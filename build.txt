@@ -1,0 +1,3 @@
+displayName = Zen&#39;s Live Workshop
+author = ZenPN
+version = 0.1
