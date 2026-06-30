@@ -1,0 +1,376 @@
+﻿using log4net.Repository.Hierarchy;
+using Microsoft.VisualBasic;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using System;
+using System.Collections.Generic;
+using System.Text;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.GameContent;
+using Terraria.GameContent.UI.Elements;
+using Terraria.ID;
+using Terraria.ModLoader;
+using Terraria.UI;
+using ZensLiveWorkshop.Content.DataControl;
+using ZensLiveWorkshop.Content.UIComponents;
+
+namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
+{
+    public struct UiSparkleParticle
+    {
+        public Vector2 Position;
+        public Vector2 Velocity;
+        public Color Color;
+        public float Scale;
+        public int Lifetime;
+        public int MaxLifetime;
+    }
+
+    public enum ProjectileType
+    {
+        Custom = 0,
+        HeadDive = 1,
+        Beam = 2,
+        Spinning = 3,
+        Lazer = 4,
+
+    }
+
+  
+
+
+    internal class SimulatorProjectile
+    {
+        public Vector2 _currentVelocity;
+        public Vector2 _drawPosition;
+
+        public float _lifeTime = 10f;
+        public int spriteLayerNum = 0;
+
+        public SimulatorProjectile(Vector2 initialVelocity, Vector2 initPosition)
+        {
+            _currentVelocity = initialVelocity;
+            _drawPosition = initPosition;
+        }
+
+    }
+
+
+
+    internal class PlayerPreviewer : UIElement
+    {
+        
+
+
+        private List<UiSparkleParticle> uiSparkles = new List<UiSparkleParticle>();
+        private List<Dust> localDustClone = new List<Dust>();
+        private Player previewPlayer;
+        private int uiAnimationTimer = 0;
+        private Item _previewSword;
+        private int cycles = 0;
+        private ZensLiveWorkshop myModInstance = ModContent.GetInstance<ZensLiveWorkshop>();
+
+
+
+        //*
+
+        private int usedProjectile = ProjectileID.ChlorophyteArrow;
+        private Vector2 gravity = new Vector2(0, 0.1f);
+        private List<SimulatorProjectile> displayProjectiles = new List<SimulatorProjectile>();
+        private Vector2 collisionBottomRightCorner = new Vector2();
+
+        private int swingInterval = 20;
+
+        private bool multiSprite = false;
+
+        //private CustomSlider gravitySlider = new CustomSlider();
+
+        private Vector2 absolutePlayerPosition;
+
+        Rectangle previewerArea;
+
+
+
+
+
+
+
+
+
+
+
+
+
+        public PlayerPreviewer()
+        {
+            
+            Width.Set(0, 1f);
+            Height.Set(0, 1f);
+            SetPadding(40f);
+            UseImmediateMode = true;
+           
+         
+            _previewSword = new Item();
+            _previewSword.SetDefaults(ItemID.Frostbrand);
+
+
+            
+
+            
+
+
+        }
+
+        public void DrawProjectile(SpriteBatch spriteBatch)
+        {
+
+            
+            Main.instance.LoadProjectile(usedProjectile);
+
+            // Grab the texture directly using TextureAssets
+            Texture2D arrowTexture = TextureAssets.Projectile[usedProjectile].Value;
+            if (uiAnimationTimer == 0)
+            {
+                SimulatorProjectile currentProj = new(new(7, 3), absolutePlayerPosition);
+                currentProj._currentVelocity *= WorkshopValues.SPEED_MULTIPLIER;
+                displayProjectiles.Add(currentProj);
+                
+            }
+
+            
+            foreach (SimulatorProjectile proj in displayProjectiles)
+            {
+                if (proj is null) continue;
+
+                
+                proj._currentVelocity.Y -= gravity.Y;
+                
+
+                proj._drawPosition.X += proj._currentVelocity.X;
+                proj._drawPosition.Y -= proj._currentVelocity.Y;
+
+                // 2. Crop the exact size of the arrow texture
+                Rectangle sourceRectangle = new Rectangle(0, 0, arrowTexture.Width, arrowTexture.Height);
+
+                // 3. Pivot exactly in the middle of the texture
+                Vector2 origin = new Vector2(arrowTexture.Width / 2f, arrowTexture.Height / 2f);
+
+                // 4. Calculate rotation (in Radians) based on its movement direction
+                float rotationInRadians = MathF.Atan2(-proj._currentVelocity.Y, proj._currentVelocity.X) + MathHelper.PiOver2;
+
+               
+                float scale = 1f;
+
+
+                spriteBatch.Draw(
+                    arrowTexture,
+                    proj._drawPosition,
+                    sourceRectangle,
+                    Color.Azure,
+                    rotationInRadians,
+                    origin,
+                    scale,
+                    SpriteEffects.None,
+                    0f
+                );
+
+               
+
+
+            }
+
+
+            //for (int i = displayProjectiles.Count - 1; i >= 0; i--)
+            //{
+            //    if (displayProjectiles[i]._drawPosition.Y > collisionBottomRightCorner.Y || displayProjectiles[i]._drawPosition.X > collisionBottomRightCorner.X)
+            //    {
+            //        displayProjectiles.RemoveAt(i); 
+            //    }
+            //}
+
+            for (int i = displayProjectiles.Count - 1; i >= 0; i--)
+            {
+                Vector2 projPos = displayProjectiles[i]._drawPosition;
+
+                // Check if the projectile is outside any of the 4 bounds of the rectangle
+                if (projPos.X < previewerArea.Left ||
+                    projPos.X > previewerArea.Right ||
+                    projPos.Y < previewerArea.Top ||
+                    projPos.Y > previewerArea.Bottom)
+                {
+                    displayProjectiles.RemoveAt(i);
+                }
+            }
+
+
+        }
+
+
+        public override void OnInitialize()
+        {
+
+
+            previewPlayer = new Player();
+            previewPlayer.isDisplayDollOrInanimate = true;
+
+            previewPlayer.skinColor = Color.White;
+            previewPlayer.hair = 1;
+            previewPlayer.hairColor = Color.Yellow;
+
+            previewPlayer.direction = 1;
+
+
+            previewerArea = GetDimensions().ToRectangle();
+            //CalculatedStyle parentDims = Parent.GetInnerDimensions();
+            //collisionBottomRightCorner = parentDims.Position() + new Vector2(parentDims.Width, parentDims.Height);
+
+        
+        }
+
+        //private void DrawDust(SpriteBatch spriteBatch)
+        //{
+        //    for (int d = localDustClone.Count - 1; d >= 0; d--)
+        //    {
+        //        Dust previewDust = localDustClone[d];
+
+        //        if (!previewDust.active || previewDust.scale <= 0f)
+        //        {
+        //            localDustClone.RemoveAt(d);
+        //            continue;
+        //        }
+
+        //        previewDust.position += previewDust.velocity;
+        //        previewDust.velocity *= 0.98f;        // drag/friction
+        //        previewDust.rotation += previewDust.velocity.X * 0.1f;
+        //        previewDust.scale -= 0.01f;           // fade out over time
+        //        if (!previewDust.noGravity)
+        //            previewDust.velocity.Y += 0.1f;   // gravity
+
+        //        Texture2D dustTexture = TextureAssets.Dust.Value;
+
+        //        // Calculate the exact source rectangle layout block from the master sheet
+        //        // Vanilla formulas rely on dust frame properties to extract the 10x10 window
+        //        Rectangle sourceRect = previewDust.frame;
+
+        //        // Force full brightness if UI context has zero environmental map light data
+        //        Color drawColor = previewDust.noLight ? Color.White : previewDust.GetAlpha(Lighting.GetColor((int)(previewDust.position.X / 16f), (int)(previewDust.position.Y / 16f)));
+
+        //        // Account for any alpha channels attached to the dust instance
+        //        drawColor *= (255 - previewDust.alpha) / 255f;
+
+        //        // Translate world positioning down to the screen projection canvas layer
+        //        Vector2 screenDrawPos = previewDust.position - Main.screenPosition;
+
+        //        // Draw directly to the screen via the open UI spriteBatch layer
+        //        Main.spriteBatch.Draw(
+        //            dustTexture,
+        //            screenDrawPos,
+        //            sourceRect,
+        //            drawColor,
+        //            previewDust.rotation,
+        //            new Vector2(4f, 4f), // 4x4 pixel origin offset centers the rotation pivot axis
+        //            previewDust.scale,
+        //            SpriteEffects.None,
+        //            0f
+        //        );
+        //    }
+        //}
+        protected override void DrawSelf(SpriteBatch spriteBatch)
+        {
+            
+            DrawPlayerSwinging(spriteBatch);
+            Main.gameMenu = false;
+            DrawProjectile(spriteBatch);
+            
+              
+            Main.gameMenu = true;
+            gravity.Y = WorkshopValues.GRAVITY.Y;
+
+
+            PrintLog(spriteBatch, 0, $"{cycles}");
+            //PrintLog(spriteBatch, 30, $"{gravitySlider.Value}");
+
+
+        }
+
+        
+        private void DrawPlayerSwinging(SpriteBatch spriteBatch)
+        {
+            var myModInstance = ModContent.GetInstance<ZensLiveWorkshop>();
+
+            CalculatedStyle dimensions = GetInnerDimensions();
+            Rectangle panelRect = dimensions.ToRectangle();
+
+            
+            Vector2 screenSpacePosition = new Vector2(panelRect.Left, panelRect.Bottom);
+
+            
+            uiAnimationTimer++;
+            if (uiAnimationTimer >= swingInterval)
+            {
+                uiAnimationTimer = 0;
+                cycles++;
+            }
+
+            previewPlayer.itemAnimation = swingInterval - uiAnimationTimer;
+            previewPlayer.itemAnimationMax = swingInterval;
+            previewPlayer.inventory[previewPlayer.selectedItem] = _previewSword;
+            previewPlayer.selectedItem = 0;
+
+            
+            previewPlayer.position = screenSpacePosition + Main.screenPosition;
+            previewPlayer.velocity = Vector2.Zero; // Prevent internal physics accumulation
+
+            previewPlayer.ItemCheck();
+            previewPlayer.PlayerFrame();
+
+          
+            previewPlayer.position = screenSpacePosition + Main.screenPosition;
+            previewPlayer.itemLocation = previewPlayer.MountedCenter + new Vector2(previewPlayer.direction * 6, 2);
+
+            // 5. Draw the player using the world space vector
+            Main.PlayerRenderer.DrawPlayer(
+                Main.Camera,
+                previewPlayer,
+                previewPlayer.position - new Vector2(0, previewPlayer.height),
+                previewPlayer.fullRotation,
+                previewPlayer.fullRotationOrigin,
+                0f
+            );
+
+            absolutePlayerPosition = screenSpacePosition - new Vector2(0, previewPlayer.height);
+
+      
+            PrintLog(spriteBatch, 50, $"UI Pos: {screenSpacePosition} | World Pos: {previewPlayer.position}");
+
+            //spriteBatch.Draw(TextureAssets.MagicPixel.Value, previewerArea, Color.White );
+
+        }
+
+     
+        private void PrintLog(SpriteBatch spriteBatch, int offset, string text)
+        {
+            CalculatedStyle dimensions = GetInnerDimensions();
+            Vector2 textPosition = dimensions.Center();
+
+
+            Vector2 textSize = FontAssets.MouseText.Value.MeasureString(text);
+            Vector2 centeredOrigin = textSize / 2f;
+
+            Utils.DrawBorderStringFourWay(
+               spriteBatch,
+               FontAssets.MouseText.Value,
+                text,
+               textPosition.X,
+               textPosition.Y + offset,
+               Color.LimeGreen,
+               Color.Black,
+               centeredOrigin,
+               1f
+            );
+        }
+   
+
+    }
+}

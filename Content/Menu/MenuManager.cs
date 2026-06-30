@@ -2,7 +2,7 @@
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.UI;
-using ZensLiveWorkshop.Content.Menu;
+using ZensLiveWorkshop.Content.Menu.Windows;
 
 namespace YourModNamespace
 {
