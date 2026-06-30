@@ -18,12 +18,14 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
         public UIText ScreenHeader;
         private PlayerPreviewerState previewer;
         private ProjectileMotionPanel motionPanel;
+        private ProjectileLifetimePanel lifetimePanel;
         
         public override void OnInitialize()
         {
             
             previewer = new PlayerPreviewerState();
             motionPanel = new();
+            lifetimePanel = new();
             
             
             BackgroundPanel = new UIPanel();
@@ -34,9 +36,15 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
             BackgroundPanel.HAlign = 0.5f;
             BackgroundPanel.VAlign = 0.5f;
 
-           
+            
             BackgroundPanel.Append(previewer);
+            
+            BackgroundPanel.Append(lifetimePanel);
+
             BackgroundPanel.Append(motionPanel);
+
+
+
 
             Append(BackgroundPanel);
         }
