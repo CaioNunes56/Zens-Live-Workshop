@@ -17,6 +17,7 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
     {
         public UIPanel BackgroundPanel;
         public UIText ScreenHeader;
+
         public CustomSlider gravitySlider;
         public CustomSlider velocitySlider;
     
@@ -26,8 +27,8 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 
           
             BackgroundPanel = new UIPanel();
-            gravitySlider = new CustomSlider(0.2f, 0, 0, 100f);
-            velocitySlider = new CustomSlider(0.4f, 0, 0, 2.5f);
+            gravitySlider = new CustomSlider(0.2f, 0, 0, 0.25f, "Gravity");
+            velocitySlider = new CustomSlider(0.4f, 0, 0, 2.5f, "Speed");
 
 
             BackgroundPanel.Width.Set(0, 0.3f);
@@ -57,7 +58,7 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             
             if (gravitySlider != null)
             {
-                WorkshopValues.GRAVITY.Y = gravitySlider.CalculatedValue;          
+                WorkshopValues.GRAVITY.Y = gravitySlider.Value;          
             }
 
             if (velocitySlider != null)

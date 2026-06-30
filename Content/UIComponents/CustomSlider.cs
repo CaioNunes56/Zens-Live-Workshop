@@ -6,28 +6,36 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Terraria;
+using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
 
 namespace ZensLiveWorkshop.Content.UIComponents
 {
     public class CustomSlider : UIElement
     {
+
+        private UIText labelText;
         public float Value { get; private set; } 
-        public float CalculatedValue
-        {
-            get => Value / 600;
-        }
+        
         public float MinValue { get; set; } 
         public float MaxValue { get; set; } 
+        public string Label { get; private set; }
+
         private bool _dragging;
 
-        public CustomSlider(float top, float left, float minValue, float maxValue)
+        public CustomSlider(float top, float left, float minValue, float maxValue, string label)
         {
             Width.Set(200f, 0f);
             Height.Set(20, 0f);
             Top.Set(0, top);
             MinValue = minValue;
             MaxValue = maxValue;
+            Label = label;
+            labelText = new(Label);
+
+            labelText.HAlign = 0.5f;
+            Append(labelText);
+
         }
 
         // 1. Handle clicking DOWN on the slider
