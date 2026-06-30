@@ -76,7 +76,6 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         //*
 
         private int usedProjectile = ProjectileID.ChlorophyteArrow;
-        private Vector2 gravity = new Vector2(0, 0.1f);
         private List<SimulatorProjectile> displayProjectiles = new List<SimulatorProjectile>();
         private Vector2 collisionBottomRightCorner = new Vector2();
 
@@ -84,7 +83,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
         private bool multiSprite = false;
 
-        //private CustomSlider gravitySlider = new CustomSlider();
+        
 
         private Vector2 absolutePlayerPosition;
 
@@ -126,10 +125,10 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         {
 
             
-            Main.instance.LoadProjectile(usedProjectile);
-
-            // Grab the texture directly using TextureAssets
+            Main.instance.LoadProjectile(usedProjectile);            
             Texture2D arrowTexture = TextureAssets.Projectile[usedProjectile].Value;
+
+
             if (uiAnimationTimer == 0)
             {
                 SimulatorProjectile currentProj = new(new(7, 3), absolutePlayerPosition);
@@ -143,11 +142,29 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             {
                 if (proj is null) continue;
 
+
                 
-                proj._currentVelocity.Y -= gravity.Y;
+                float currentFallingSpeed = proj._currentVelocity.Y;
+
+              
+                proj._currentVelocity *= WorkshopValues.AIR_DRAG;
+
+               
+                proj._currentVelocity.Y = currentFallingSpeed - WorkshopValues.GRAVITY;
+
                 
+                if (proj._currentVelocity.LengthSquared() < 0.01f)
+                {
+                    proj._currentVelocity = Vector2.Zero;
+                }
+
+
+
+
 
                 proj._drawPosition.X += proj._currentVelocity.X;
+
+                
                 proj._drawPosition.Y -= proj._currentVelocity.Y;
 
                 // 2. Crop the exact size of the arrow texture
@@ -193,7 +210,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             {
                 Vector2 projPos = displayProjectiles[i]._drawPosition;
 
-                // Check if the projectile is outside any of the 4 bounds of the rectangle
+                
                 if (projPos.X < previewerArea.Left ||
                     projPos.X > previewerArea.Right ||
                     projPos.Y < previewerArea.Top ||
@@ -285,7 +302,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             
               
             Main.gameMenu = true;
-            gravity.Y = WorkshopValues.GRAVITY.Y;
+            
 
 
             PrintLog(spriteBatch, 0, $"{cycles}");

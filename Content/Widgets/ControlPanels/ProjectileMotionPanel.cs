@@ -18,8 +18,9 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
         public UIPanel BackgroundPanel;
         public UIText ScreenHeader;
 
-        public CustomSlider gravitySlider;
-        public CustomSlider velocitySlider;
+        private CustomSlider gravitySlider;
+        private CustomSlider velocitySlider;
+        private CustomSlider airDragSlider;
     
 
         public override void OnInitialize()
@@ -29,6 +30,7 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             BackgroundPanel = new UIPanel();
             gravitySlider = new CustomSlider(0.2f, 0, 0, 0.25f, "Gravity");
             velocitySlider = new CustomSlider(0.4f, 0, 0, 2.5f, "Speed");
+            airDragSlider = new CustomSlider(0.6f, 0, 0.8f, 1f, "Air Drag");
 
 
             BackgroundPanel.Width.Set(0, 0.3f);
@@ -45,6 +47,7 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             BackgroundPanel.Append(ScreenHeader);
             BackgroundPanel.Append(gravitySlider);
             BackgroundPanel.Append(velocitySlider);
+            BackgroundPanel.Append(airDragSlider);
   
 
             Append(BackgroundPanel);
@@ -58,12 +61,17 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             
             if (gravitySlider != null)
             {
-                WorkshopValues.GRAVITY.Y = gravitySlider.Value;          
+                WorkshopValues.GRAVITY = gravitySlider.Value;          
             }
 
             if (velocitySlider != null)
             {
                 WorkshopValues.SPEED_MULTIPLIER = velocitySlider.Value;
+            }
+
+            if (velocitySlider != null)
+            {
+                WorkshopValues.AIR_DRAG = airDragSlider.Value;
             }
 
         }
