@@ -10,7 +10,8 @@ namespace ZensLiveWorkshop.Content.DataControl
     internal static class WorkshopValues
     {
 
-        public static Vector2 GRAVITY = new();
-        public static float SPEED_MULTIPLIER = new();
+        public static float GRAVITY;
+        public static float SPEED_MULTIPLIER;
+        public static float AIR_DRAG; 
     }
 }
