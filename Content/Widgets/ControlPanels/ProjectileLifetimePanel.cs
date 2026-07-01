@@ -4,10 +4,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Terraria;
+using Terraria.GameContent;
 using Terraria.GameContent.UI.Elements;
+using Terraria.ID;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.UIComponents;
+using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
 
 namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 {
@@ -17,16 +21,19 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
         public UIPanel BackgroundPanel;
         public UIText ScreenHeader;
         private CustomSlider lifeTimeSlider;
+        private ProjectileTimeline timeline;
+        private ActionBlockPicker actionBlockPicker;
 
         public override void OnInitialize()
         {
-            // 2. Set dimensions on the UIElement itself so it fits nicely
+
+            
             Width.Set(0, 0.68f);
             Height.Set(0f, 0.35f);
             HAlign = 1f;
             VAlign = 0f;
 
-            // 3. Keep the visual box, but make it fill 100% of this specific element's size
+            
             BackgroundPanel = new UIPanel();
             BackgroundPanel.Width.Set(0, 1f);  // Fill the 0.68f width limit
             BackgroundPanel.Height.Set(0, 1f); // Fill the 0.35f height limit
@@ -38,9 +45,19 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 
             lifeTimeSlider = new(0.2f, 0.05f, 0f, 10f, "Lifetime (seconds)");
 
-            // 4. Build the hierarchy: Add sliders to the Box, then add the Box to the element
+            timeline = new ProjectileTimeline();
+            actionBlockPicker = new ActionBlockPicker();
+
+
+            actionBlockPicker.OnBlockPicked += (newBlockInstance) => {
+                
+                timeline.AddActionBlock(newBlockInstance);
+            };
+
             BackgroundPanel.Append(lifeTimeSlider);
             BackgroundPanel.Append(ScreenHeader);
+            BackgroundPanel.Append(timeline);
+            BackgroundPanel.Append(actionBlockPicker);
 
             Append(BackgroundPanel);
         }

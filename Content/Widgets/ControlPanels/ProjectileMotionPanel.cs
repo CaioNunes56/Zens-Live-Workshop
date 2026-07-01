@@ -25,16 +25,16 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 
         public override void OnInitialize()
         {
-            // 2. Set dimensions on the UIElement itself so it fits nicely
+            
             Width.Set(0, 0.3f);
             Height.Set(0f, 0.35f);
             HAlign = 0f;
             VAlign = 0f;
 
-            // 3. Keep the visual box, but make it fill 100% of this specific element's size
+        
             BackgroundPanel = new UIPanel();
-            BackgroundPanel.Width.Set(0, 1f);  // Fill the 0.3f width limit
-            BackgroundPanel.Height.Set(0, 1f); // Fill the 0.35f height limit
+            BackgroundPanel.Width.Set(0, 1f);  
+            BackgroundPanel.Height.Set(0, 1f); 
 
             gravitySlider = new CustomSlider(0.2f, 0, 0, 0.25f, "Gravity");
             velocitySlider = new CustomSlider(0.4f, 0, 0, 2.5f, "Speed");
@@ -45,7 +45,7 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             ScreenHeader.Top.Set(20f, 0f);
             ScreenHeader.TextColor = Color.Gold;
 
-            // 4. Build the hierarchy: Add items to the Box, then add the Box to the element
+            
             BackgroundPanel.Append(ScreenHeader);
             BackgroundPanel.Append(gravitySlider);
             BackgroundPanel.Append(velocitySlider);

@@ -10,6 +10,7 @@ using Terraria;
 using ZensLiveWorkshop.Content.Widgets;
 using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
 using ZensLiveWorkshop.Content.Widgets.ControlPanels;
+using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
 namespace ZensLiveWorkshop.Content.Menu.Windows
 {
     internal class WorkshopWindow : UIState
@@ -20,6 +21,7 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
         private ProjectileMotionPanel motionPanel;
         private ProjectileLifetimePanel lifetimePanel;
         
+
         public override void OnInitialize()
         {
             
@@ -27,7 +29,8 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
             motionPanel = new();
             lifetimePanel = new();
             
-            
+
+
             BackgroundPanel = new UIPanel();
 
       
@@ -42,6 +45,8 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
             BackgroundPanel.Append(lifetimePanel);
 
             BackgroundPanel.Append(motionPanel);
+
+
 
 
 

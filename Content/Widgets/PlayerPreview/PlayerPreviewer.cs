@@ -323,7 +323,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             
 
 
-            PrintLog(spriteBatch, 0, $"{cycles}");
+            //PrintLog(spriteBatch, 0, $"{cycles}");
             //PrintLog(spriteBatch, 30, $"{gravitySlider.Value}");
 
 
@@ -372,7 +372,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             absolutePlayerPosition = screenSpacePosition - new Vector2(0, previewPlayer.height);
 
       
-            PrintLog(spriteBatch, 50, $"UI Pos: {screenSpacePosition} | World Pos: {previewPlayer.position}");
+            //PrintLog(spriteBatch, 50, $"UI Pos: {screenSpacePosition} | World Pos: {previewPlayer.position}");
 
             //spriteBatch.Draw(TextureAssets.MagicPixel.Value, previewerArea, Color.White );
 
