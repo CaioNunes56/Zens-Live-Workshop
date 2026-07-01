@@ -16,6 +16,7 @@ namespace YourModNamespace
         public override void Load()
         {
             On_Main.DrawMenu += AddAndHandleCustomMenu;
+            
       
             if (!Main.dedServ)
             {

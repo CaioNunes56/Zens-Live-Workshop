@@ -12,6 +12,7 @@ namespace ZensLiveWorkshop.Content.DataControl
 
         public static float GRAVITY;
         public static float SPEED_MULTIPLIER;
-        public static float AIR_DRAG; 
+        public static float AIR_DRAG;
+        public static float LIFETIME;
     }
 }

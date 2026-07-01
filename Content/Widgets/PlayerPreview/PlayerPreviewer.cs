@@ -46,12 +46,14 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         public Vector2 _drawPosition;
 
         public float _lifeTime = 10f;
+        public float _timeElapsed = 0;
         public int spriteLayerNum = 0;
 
-        public SimulatorProjectile(Vector2 initialVelocity, Vector2 initPosition)
+        public SimulatorProjectile(Vector2 initialVelocity, Vector2 initPosition, float lifeTime)
         {
             _currentVelocity = initialVelocity;
             _drawPosition = initPosition;
+            _lifeTime = lifeTime;
         }
 
     }
@@ -61,7 +63,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
     internal class PlayerPreviewer : UIElement
     {
         
-
+        
 
         private List<UiSparkleParticle> uiSparkles = new List<UiSparkleParticle>();
         private List<Dust> localDustClone = new List<Dust>();
@@ -88,6 +90,8 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         private Vector2 absolutePlayerPosition;
 
         Rectangle previewerArea;
+
+
 
 
 
@@ -131,15 +135,18 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
             if (uiAnimationTimer == 0)
             {
-                SimulatorProjectile currentProj = new(new(7, 3), absolutePlayerPosition);
+                SimulatorProjectile currentProj = new(new(7, 3), absolutePlayerPosition, WorkshopValues.LIFETIME);
                 currentProj._currentVelocity *= WorkshopValues.SPEED_MULTIPLIER;
                 displayProjectiles.Add(currentProj);
                 
             }
 
             
+
+
             foreach (SimulatorProjectile proj in displayProjectiles)
             {
+                proj._timeElapsed += (float)Main.gameTimeCache.ElapsedGameTime.TotalSeconds;
                 if (proj is null) continue;
 
 
@@ -208,7 +215,8 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
             for (int i = displayProjectiles.Count - 1; i >= 0; i--)
             {
-                Vector2 projPos = displayProjectiles[i]._drawPosition;
+                SimulatorProjectile currentProj = displayProjectiles[i];
+                Vector2 projPos = currentProj._drawPosition;
 
                 
                 if (projPos.X < previewerArea.Left ||
@@ -218,6 +226,11 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                 {
                     displayProjectiles.RemoveAt(i);
                 }
+                else if (currentProj._timeElapsed >= currentProj._lifeTime)
+                {
+                    displayProjectiles.RemoveAt(i);
+                }
+
             }
 
 
@@ -295,7 +308,12 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         //}
         protected override void DrawSelf(SpriteBatch spriteBatch)
         {
-            
+            uiAnimationTimer++;
+            if (uiAnimationTimer >= swingInterval)
+            {
+                uiAnimationTimer = 0;
+                cycles++;
+            }
             DrawPlayerSwinging(spriteBatch);
             Main.gameMenu = false;
             DrawProjectile(spriteBatch);
@@ -323,12 +341,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             Vector2 screenSpacePosition = new Vector2(panelRect.Left, panelRect.Bottom);
 
             
-            uiAnimationTimer++;
-            if (uiAnimationTimer >= swingInterval)
-            {
-                uiAnimationTimer = 0;
-                cycles++;
-            }
+           
 
             previewPlayer.itemAnimation = swingInterval - uiAnimationTimer;
             previewPlayer.itemAnimationMax = swingInterval;
