@@ -25,7 +25,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
             Main.instance.LoadProjectile(Terraria.ID.ProjectileID.WoodenArrowFriendly);
 
            
-            var initialBlock = new TimedActionBlock(Terraria.GameContent.TextureAssets.Projectile[Terraria.ID.ProjectileID.WoodenArrowFriendly], 5f);
+            var initialBlock = new TimedActionBlock(Terraria.GameContent.TextureAssets.Projectile[Terraria.ID.ProjectileID.WoodenArrowFriendly], 5f, 1f);
             _actionBlocks.Add(initialBlock);
 
             

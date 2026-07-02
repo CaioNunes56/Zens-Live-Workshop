@@ -14,6 +14,7 @@ using Terraria.ModLoader;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.UIComponents;
+using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
 
 namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 {
@@ -42,18 +43,91 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
     internal class SimulatorProjectile
     {
-        public Vector2 _currentVelocity;
-        public Vector2 _drawPosition;
 
-        public float _lifeTime = 10f;
-        public float _timeElapsed = 0;
-        public int spriteLayerNum = 0;
+        private Vector2 _currentDrawPosition;
+        private Vector2 _currentVelocity;
+        private float _lifeTime;
+        private float _timeElapsed = 0;
+        private float _spriteLayerNum = 0;
+
+        public Vector2 CurrentVelocity
+        {
+            get => _currentVelocity;
+            set
+            {
+                _currentVelocity = value;
+            }
+        }
+        public Vector2 CurrentDrawPosition
+        {
+            get => _currentDrawPosition;
+            set
+            {
+                _currentDrawPosition = value;
+            }
+        }
+
+        public float LifeTime
+        {
+            get => _lifeTime;
+            set
+            {
+                _lifeTime = value;
+            }
+        }
+        public float TimeElapsed
+        {
+            get => _timeElapsed;
+            set
+            {
+                _timeElapsed = value;
+            }
+        }
+        public int SpriteLayerNum
+        {
+            get => (int)_spriteLayerNum;
+            set
+            {
+                _spriteLayerNum = value;
+            }
+        }
 
         public SimulatorProjectile(Vector2 initialVelocity, Vector2 initPosition, float lifeTime)
         {
-            _currentVelocity = initialVelocity;
-            _drawPosition = initPosition;
-            _lifeTime = lifeTime;
+            CurrentVelocity = initialVelocity;
+            CurrentDrawPosition = initPosition;
+            LifeTime = lifeTime;
+        }
+
+        public void AI()
+        {
+            TimeElapsed += (float)Main.gameTimeCache.ElapsedGameTime.TotalSeconds;
+            
+
+
+
+            float currentFallingSpeed = CurrentVelocity.Y;
+
+
+            CurrentVelocity *= WorkshopValues.AIR_DRAG;
+
+
+            _currentVelocity.Y = currentFallingSpeed - WorkshopValues.GRAVITY;
+
+
+            if (CurrentVelocity.LengthSquared() < 0.01f)
+            {
+                CurrentVelocity = Vector2.Zero;
+            }
+
+
+
+
+
+            _currentDrawPosition.X += CurrentVelocity.X;
+
+
+            _currentDrawPosition.Y -= CurrentVelocity.Y;
         }
 
     }
@@ -92,6 +166,10 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         Rectangle previewerArea;
 
 
+        private ActionBlock currentActionBlock = null;
+        private int currentActionBlockIndex = -1;
+
+
 
 
 
@@ -125,6 +203,22 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
         }
 
+        private void CycleActionBlock()
+        {
+            if (WorkshopValues.ACTIVE_ACTION_BLOCKS.Count == 0)
+            {
+                currentActionBlock = null;
+                currentActionBlockIndex = -1;
+                return;
+            }
+            currentActionBlockIndex++;
+            if (currentActionBlockIndex >= WorkshopValues.ACTIVE_ACTION_BLOCKS.Count)
+            {
+                currentActionBlockIndex = 0;
+            }
+            currentActionBlock = WorkshopValues.ACTIVE_ACTION_BLOCKS[currentActionBlockIndex];
+        }
+
         public void DrawProjectile(SpriteBatch spriteBatch)
         {
 
@@ -136,7 +230,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             if (uiAnimationTimer == 0)
             {
                 SimulatorProjectile currentProj = new(new(7, 3), absolutePlayerPosition, WorkshopValues.LIFETIME);
-                currentProj._currentVelocity *= WorkshopValues.SPEED_MULTIPLIER;
+                currentProj.CurrentVelocity *= WorkshopValues.SPEED_MULTIPLIER;
                 displayProjectiles.Add(currentProj);
                 
             }
@@ -146,33 +240,8 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
             foreach (SimulatorProjectile proj in displayProjectiles)
             {
-                proj._timeElapsed += (float)Main.gameTimeCache.ElapsedGameTime.TotalSeconds;
-                if (proj is null) continue;
-
-
                 
-                float currentFallingSpeed = proj._currentVelocity.Y;
-
-              
-                proj._currentVelocity *= WorkshopValues.AIR_DRAG;
-
-               
-                proj._currentVelocity.Y = currentFallingSpeed - WorkshopValues.GRAVITY;
-
-                
-                if (proj._currentVelocity.LengthSquared() < 0.01f)
-                {
-                    proj._currentVelocity = Vector2.Zero;
-                }
-
-
-
-
-
-                proj._drawPosition.X += proj._currentVelocity.X;
-
-                
-                proj._drawPosition.Y -= proj._currentVelocity.Y;
+                proj.AI();
 
                 // 2. Crop the exact size of the arrow texture
                 Rectangle sourceRectangle = new Rectangle(0, 0, arrowTexture.Width, arrowTexture.Height);
@@ -181,7 +250,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                 Vector2 origin = new Vector2(arrowTexture.Width / 2f, arrowTexture.Height / 2f);
 
                 // 4. Calculate rotation (in Radians) based on its movement direction
-                float rotationInRadians = MathF.Atan2(-proj._currentVelocity.Y, proj._currentVelocity.X) + MathHelper.PiOver2;
+                float rotationInRadians = MathF.Atan2(-proj.CurrentVelocity.Y, proj.CurrentVelocity.X) + MathHelper.PiOver2;
 
                
                 float scale = 1f;
@@ -189,7 +258,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
                 spriteBatch.Draw(
                     arrowTexture,
-                    proj._drawPosition,
+                    proj.CurrentDrawPosition,
                     sourceRectangle,
                     Color.Azure,
                     rotationInRadians,
@@ -216,7 +285,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             for (int i = displayProjectiles.Count - 1; i >= 0; i--)
             {
                 SimulatorProjectile currentProj = displayProjectiles[i];
-                Vector2 projPos = currentProj._drawPosition;
+                Vector2 projPos = currentProj.CurrentDrawPosition;
 
                 
                 if (projPos.X < previewerArea.Left ||
@@ -226,7 +295,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                 {
                     displayProjectiles.RemoveAt(i);
                 }
-                else if (currentProj._timeElapsed >= currentProj._lifeTime)
+                else if (currentProj.TimeElapsed >= currentProj.LifeTime)
                 {
                     displayProjectiles.RemoveAt(i);
                 }

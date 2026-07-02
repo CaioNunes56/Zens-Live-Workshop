@@ -38,6 +38,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
 
         public abstract bool Execute();
 
+
       
         public abstract ActionBlock CloneBlock();
     }
@@ -46,11 +47,15 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
     {
         private float _duration;
         private float _elapsedTime;
+        private float _startTime;
 
-        public TimedActionBlock(Asset<Texture2D> iconAsset, float duration) : base(iconAsset, ActionBlockType.Timed)
+        public bool Active => _elapsedTime < _duration;
+
+        public TimedActionBlock(Asset<Texture2D> iconAsset, float duration, float startTime) : base(iconAsset, ActionBlockType.Timed)
         {
             _duration = duration;
             _elapsedTime = 0f;
+            _startTime = startTime;
         }
 
         public override bool Execute() => true;
@@ -58,7 +63,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
        
         public override ActionBlock CloneBlock()
         {
-            return new TimedActionBlock(_iconAsset, _duration);
+            return new TimedActionBlock(_iconAsset, _duration, _startTime);
         }
     }
 

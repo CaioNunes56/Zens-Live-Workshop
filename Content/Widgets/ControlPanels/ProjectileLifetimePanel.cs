@@ -36,7 +36,7 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             
             BackgroundPanel = new UIPanel();
             BackgroundPanel.Width.Set(0, 1f);  // Fill the 0.68f width limit
-            BackgroundPanel.Height.Set(0, 1f); // Fill the 0.35f height limit
+            BackgroundPanel.Height.Set(0, 1f); 
 
             ScreenHeader = new UIText("LifeTime Panel", 0.8f, large: false);
             ScreenHeader.HAlign = 0.5f;
@@ -46,6 +46,9 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             lifeTimeSlider = new(0.2f, 0.05f, 0f, 10f, "Lifetime (seconds)");
 
             timeline = new ProjectileTimeline();
+            
+            timeline.VAlign = 1f;
+            timeline.HAlign = 1f;
             actionBlockPicker = new ActionBlockPicker();
 
 

@@ -4,6 +4,7 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using System.Text;
 using System.Threading.Tasks;
+using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
 
 namespace ZensLiveWorkshop.Content.DataControl
 {
@@ -14,5 +15,6 @@ namespace ZensLiveWorkshop.Content.DataControl
         public static float SPEED_MULTIPLIER;
         public static float AIR_DRAG;
         public static float LIFETIME;
+        public static List<ActionBlock> ACTIVE_ACTION_BLOCKS = new List<ActionBlock>();
     }
 }
