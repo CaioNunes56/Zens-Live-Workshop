@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Terraria;
 using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
+using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
 
 namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock
 {
@@ -17,18 +18,26 @@ namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock
         private float _activationTime;
         private ActionBlockType _type;
 
-        public float ActivationTime { get; set; }
+        public float ActivationTime { get => _activationTime; set => _activationTime = value; }
 
 
-        public Action<Projectile> Behavior { get; set; }
+        public Action<SimulatorProjectile> Behavior { get; set; }
 
         public bool Active => _elapsedTime < _duration;
 
-        public ActionBlock(float duration, float startTime)
+        public float Duration => _duration;
+
+        public ActionBlock(float duration, float startTime, Action<SimulatorProjectile> behavior)
         {
             _duration = duration;
             _elapsedTime = 0f;
             _activationTime = startTime;
+            Behavior = behavior;
+        }
+
+        public override string ToString()
+        {
+            return $"ActionBlock(Duration: {_duration}, ActivationTime: {_activationTime}, Active: {Active})";
         }
        
     }

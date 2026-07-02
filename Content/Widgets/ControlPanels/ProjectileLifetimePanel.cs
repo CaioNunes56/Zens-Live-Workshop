@@ -60,6 +60,8 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             BackgroundPanel.Append(lifeTimeSlider);
             BackgroundPanel.Append(ScreenHeader);
             BackgroundPanel.Append(timeline);
+
+            actionBlockPicker.HAlign = 0.3f;
             BackgroundPanel.Append(actionBlockPicker);
 
             Append(BackgroundPanel);

@@ -51,7 +51,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
             _background = new UIPanel();
             _background.Width.Set(0, 1f);
             _background.Height.Set(0, 1f);
-            WorkshopValues.ACTIVE_ACTION_BLOCKS = _actionBlocks;
+            
 
             Append(_background);
 

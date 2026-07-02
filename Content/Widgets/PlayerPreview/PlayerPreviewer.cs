@@ -15,6 +15,8 @@ using Terraria.UI;
 using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.UIComponents;
 using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
+using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
+using System.Drawing.Printing;
 
 namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 {
@@ -38,7 +40,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
     }
 
-  
+
 
 
     internal class SimulatorProjectile
@@ -49,7 +51,19 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         private float _lifeTime;
         private float _timeElapsed = 0;
         private float _spriteLayerNum = 0;
+        private float _currentRotation;
 
+
+        public ActionBlock _currentActionBlock = null;
+
+        public float CurrentAdjustedRotation
+        {
+            get =>  MathF.Atan2(-CurrentVelocity.Y, CurrentVelocity.X) + MathHelper.PiOver2;
+            set
+            {
+                _currentRotation = value;
+            }
+        }
         public Vector2 CurrentVelocity
         {
             get => _currentVelocity;
@@ -102,33 +116,61 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         public void AI()
         {
             TimeElapsed += (float)Main.gameTimeCache.ElapsedGameTime.TotalSeconds;
+
+            FetchNextBlock();
             
-
-
-
-            float currentFallingSpeed = CurrentVelocity.Y;
-
-
-            CurrentVelocity *= WorkshopValues.AIR_DRAG;
-
-
-            _currentVelocity.Y = currentFallingSpeed - WorkshopValues.GRAVITY;
-
-
-            if (CurrentVelocity.LengthSquared() < 0.01f)
+            if (_currentActionBlock != null)
             {
-                CurrentVelocity = Vector2.Zero;
+                _currentActionBlock.Behavior(this);
+            }
+            else
+            {
+                float currentFallingSpeed = CurrentVelocity.Y;
+
+
+                CurrentVelocity *= WorkshopValues.AIR_DRAG;
+
+
+                _currentVelocity.Y = currentFallingSpeed - WorkshopValues.GRAVITY;
+
+
+                if (CurrentVelocity.LengthSquared() < 0.01f)
+                {
+                    CurrentVelocity = Vector2.Zero;
+                }
+
+                _currentDrawPosition.X += CurrentVelocity.X;
+
+
+                _currentDrawPosition.Y -= CurrentVelocity.Y;
             }
 
-            _currentDrawPosition.X += CurrentVelocity.X;
 
+                
+        }
 
-            _currentDrawPosition.Y -= CurrentVelocity.Y;
+        private void FetchNextBlock() {
+
+            if (WorkshopValues.SELECTED_ACTION_BLOCKS.Count == 0)
+            {
+                _currentActionBlock = null;
+                return;
+            }
+            foreach (ActionBlock block in WorkshopValues.SELECTED_ACTION_BLOCKS)
+            {
+                if (TimeElapsed >= block.ActivationTime && TimeElapsed <= block.ActivationTime + block.Duration)
+                {
+                    _currentActionBlock = block;
+                    return;
+                }
+            }
+            _currentActionBlock = null;
+            return;
+
+            
         }
 
     }
-
-
 
     internal class PlayerPreviewer : UIElement
     {
@@ -199,21 +241,21 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
         }
 
-        private void CycleActionBlock()
-        {
-            if (WorkshopValues.ACTIVE_ACTION_BLOCKS.Count == 0)
-            {
-                currentActionBlock = null;
-                currentActionBlockIndex = -1;
-                return;
-            }
-            currentActionBlockIndex++;
-            if (currentActionBlockIndex >= WorkshopValues.ACTIVE_ACTION_BLOCKS.Count)
-            {
-                currentActionBlockIndex = 0;
-            }
-            currentActionBlock = WorkshopValues.ACTIVE_ACTION_BLOCKS[currentActionBlockIndex];
-        }
+        //private void CycleActionBlock()
+        //{
+        //    if (WorkshopValues.SELECTED_ACTION_BLOCKS.Count == 0)
+        //    {
+        //        currentActionBlock = null;
+        //        currentActionBlockIndex = -1;
+        //        return;
+        //    }
+        //    currentActionBlockIndex++;
+        //    if (currentActionBlockIndex >= WorkshopValues.SELECTED_ACTION_BLOCKS.Count)
+        //    {
+        //        currentActionBlockIndex = 0;
+        //    }
+        //    currentActionBlock = WorkshopValues.SELECTED_ACTION_BLOCKS[currentActionBlockIndex];
+        //}
 
         public void DrawProjectile(SpriteBatch spriteBatch)
         {
@@ -251,13 +293,15 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                
                 float scale = 1f;
 
+                //PrintLog(spriteBatch, 60, $"Current Block: {proj._currentActionBlock.ToString() ?? "None"} | Proj Time: {proj.TimeElapsed}" );
+
 
                 spriteBatch.Draw(
                     arrowTexture,
                     proj.CurrentDrawPosition,
                     sourceRectangle,
                     Color.Azure,
-                    rotationInRadians,
+                    proj.CurrentAdjustedRotation,
                     origin,
                     scale,
                     SpriteEffects.None,
@@ -444,7 +488,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         }
 
      
-        private void PrintLog(SpriteBatch spriteBatch, int offset, string text)
+        public void PrintLog(SpriteBatch spriteBatch, int offset, string text)
         {
             CalculatedStyle dimensions = GetInnerDimensions();
             Vector2 textPosition = dimensions.Center();
