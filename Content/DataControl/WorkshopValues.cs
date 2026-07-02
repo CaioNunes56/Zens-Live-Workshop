@@ -15,6 +15,6 @@ namespace ZensLiveWorkshop.Content.DataControl
         public static float SPEED_MULTIPLIER;
         public static float AIR_DRAG;
         public static float LIFETIME;
-        public static List<ActionBlock> ACTIVE_ACTION_BLOCKS = new List<ActionBlock>();
+        public static List<ActionBlockButton> ACTIVE_ACTION_BLOCKS = new List<ActionBlockButton>();
     }
 }

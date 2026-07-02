@@ -15,7 +15,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
 
         private UIPanel _background;
 
-        public List<ActionBlock> _actionBlocks = new();
+        public List<ActionBlockButton> _actionBlocks = new();
 
         public int ActionBlockCount => _actionBlocks.Count;
 
@@ -27,7 +27,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
             
         }
 
-        public void AddActionBlock(ActionBlock actionBlock)
+        public void AddActionBlock(ActionBlockButton actionBlock)
         {
             _actionBlocks.Add(actionBlock);
 

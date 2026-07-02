@@ -120,10 +120,6 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                 CurrentVelocity = Vector2.Zero;
             }
 
-
-
-
-
             _currentDrawPosition.X += CurrentVelocity.X;
 
 
@@ -166,7 +162,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         Rectangle previewerArea;
 
 
-        private ActionBlock currentActionBlock = null;
+        private ActionBlockButton currentActionBlock = null;
         private int currentActionBlockIndex = -1;
 
 

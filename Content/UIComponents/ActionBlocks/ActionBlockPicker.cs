@@ -10,10 +10,15 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
 {
     internal class ActionBlockPicker : UIElement
     {
-        private List<ActionBlock> _actionBlocks = new();
+        private List<ActionBlockButton> _availableActionBlocks = new()
+        {
+            new ActionBlockButton(ActionBlockType.Timed),
+            new ActionBlockButton(ActionBlockType.Reactive),
+            new ActionBlockButton(ActionBlockType.Control)
+        };
 
         
-        public event Action<ActionBlock> OnBlockPicked;
+        public event Action<ActionBlockButton> OnBlockPicked;
 
         public ActionBlockPicker()
         {
@@ -24,14 +29,13 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
 
             Main.instance.LoadProjectile(Terraria.ID.ProjectileID.WoodenArrowFriendly);
 
-           
-            var initialBlock = new TimedActionBlock(Terraria.GameContent.TextureAssets.Projectile[Terraria.ID.ProjectileID.WoodenArrowFriendly], 5f, 1f);
-            _actionBlocks.Add(initialBlock);
 
             
-            for (int i = 0; i < _actionBlocks.Count; i++)
+
+            
+            for (int i = 0; i < _availableActionBlocks.Count; i++)
             {
-                ActionBlock actionBlock = _actionBlocks[i];
+                ActionBlockButton actionBlock = _availableActionBlocks[i];
 
                
                 actionBlock.Left.Set(i * 50, 0f);

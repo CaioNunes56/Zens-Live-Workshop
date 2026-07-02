@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<!-- Import tModLoader mod properties -->
 	<Import Project="..\tModLoader.targets" />
@@ -7,6 +7,11 @@
 	<PropertyGroup>
 		
 	</PropertyGroup>
+	<ItemGroup>
+	  <Folder Include="Content\LogicElements\ActonBlocks\" />
+	  <Folder Include="Content\NewFolder\" />
+	  <Folder Include="Content\UIComponents\ActionBlocks\UI\" />
+	</ItemGroup>
 
 	<!-- References -->
 
