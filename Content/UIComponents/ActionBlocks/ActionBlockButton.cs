@@ -64,6 +64,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
 
             WorkshopValues.SELECTED_ACTION_BLOCKS.Add(new ActionBlock(3f, 0.8f, (proj) => {
 
+                proj.dynamicRotation = false;
                 
                 proj.CurrentVelocity *= 0f; 
             }));

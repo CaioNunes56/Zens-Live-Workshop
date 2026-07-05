@@ -14,7 +14,7 @@ namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock
     internal class ActionBlock
     {
         private float _duration;
-        private float _elapsedTime;
+        
         private float _activationTime;
         private ActionBlockType _type;
 
@@ -23,21 +23,21 @@ namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock
 
         public Action<SimulatorProjectile> Behavior { get; set; }
 
-        public bool Active => _elapsedTime < _duration;
+       
 
         public float Duration => _duration;
 
         public ActionBlock(float duration, float startTime, Action<SimulatorProjectile> behavior)
         {
             _duration = duration;
-            _elapsedTime = 0f;
+            
             _activationTime = startTime;
             Behavior = behavior;
         }
 
         public override string ToString()
         {
-            return $"ActionBlock(Duration: {_duration}, ActivationTime: {_activationTime}, Active: {Active})";
+            return $"ActionBlock(Duration: {_duration}, ActivationTime: {_activationTime}";
         }
        
     }

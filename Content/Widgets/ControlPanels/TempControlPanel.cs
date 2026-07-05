@@ -15,7 +15,7 @@ using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
 
 namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 {
-    internal class ProjectileLifetimePanel : UIElement
+    internal class TempControlPanel : UIElement
     {
         // KEEP your panel declaration here!
         public UIPanel BackgroundPanel;
@@ -28,8 +28,7 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
         {
 
             
-            Width.Set(0, 0.68f);
-            Height.Set(0f, 0.35f);
+            
             HAlign = 1f;
             VAlign = 0f;
 

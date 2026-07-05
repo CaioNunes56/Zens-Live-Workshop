@@ -25,6 +25,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
             Height.Set(0, 0.5f);
             
             
+            
         }
 
         public void AddActionBlock(ActionBlockButton actionBlock)
@@ -41,7 +42,6 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
             };
 
             _background.Append(actionBlock);
-            //Append(actionBlock);
         }
 
         public override void OnInitialize()
@@ -54,13 +54,6 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
             
 
             Append(_background);
-
-
-        }
-
-        protected override void DrawSelf(SpriteBatch spriteBatch)
-        {
-            base.DrawSelf(spriteBatch);
 
 
         }

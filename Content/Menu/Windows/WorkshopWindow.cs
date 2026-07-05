@@ -1,16 +1,17 @@
-﻿using System;
+﻿using Microsoft.Xna.Framework;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Terraria;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
-using Microsoft.Xna.Framework;
-using Terraria;
-using ZensLiveWorkshop.Content.Widgets;
-using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
-using ZensLiveWorkshop.Content.Widgets.ControlPanels;
+using ZensLiveWorkshop.Content.UIComponents;
 using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
+using ZensLiveWorkshop.Content.Widgets;
+using ZensLiveWorkshop.Content.Widgets.ControlPanels;
+using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
 namespace ZensLiveWorkshop.Content.Menu.Windows
 {
     internal class WorkshopWindow : UIState
@@ -19,16 +20,62 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
         public UIText ScreenHeader;
         private PlayerPreviewerState previewer;
         private ProjectileMotionPanel motionPanel;
-        private ProjectileLifetimePanel lifetimePanel;
-        
+        private TempControlPanel tempPanel;
+        private UIElement topMenu;
+        private UIImageButton topMenuToggleButton;
+        private LifeTimeControlPanel lifeTimeControlPanel;
+
+        private bool menuVisible = true;
+
 
         public override void OnInitialize()
         {
-            
+            topMenu = new();
+            lifeTimeControlPanel = new();
+
+            topMenuToggleButton = new UIImageButton(TextureFetcher.TopMenuToggleButtonTexture);
+            topMenuToggleButton.OnLeftClick += (evt, element) =>
+            {
+
+                menuVisible = !menuVisible;
+
+                BackgroundPanel.RemoveAllChildren();
+
+                if (menuVisible)
+                {
+                    
+                    BackgroundPanel.Append(previewer);
+                    BackgroundPanel.Append(topMenu);
+                }
+                else
+                {
+                    
+                    BackgroundPanel.Append(lifeTimeControlPanel);
+                }
+
+                BackgroundPanel.Append(topMenuToggleButton);
+
+            };
+            topMenuToggleButton.Width.Set(0, 0.05f);
+            topMenuToggleButton.Height.Set(0, 0.05f);
+            topMenuToggleButton.Left.Set(0, 0.95f);
+            topMenuToggleButton.Top.Set(0, 0.05f);
+
+            topMenu.Height.Set(0, 0.35f);
+            topMenu.Width.Set(0, 1f);
+
             previewer = new PlayerPreviewerState();
+
+
             motionPanel = new();
-            lifetimePanel = new();
+            tempPanel = new();
             
+            motionPanel.Width.Set(0, 0.3f);
+            motionPanel.Height.Set(0, 1f);
+
+            tempPanel.Width.Set(0, 0.68f);
+            tempPanel.Height.Set(0, 1f);
+
 
 
             BackgroundPanel = new UIPanel();
@@ -40,11 +87,13 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
             BackgroundPanel.VAlign = 0.5f;
 
             
-            BackgroundPanel.Append(previewer);
-            
-            BackgroundPanel.Append(lifetimePanel);
+            topMenu.Append(tempPanel);
+            topMenu.Append(motionPanel);
+            topMenu.Append(topMenuToggleButton);
 
-            BackgroundPanel.Append(motionPanel);
+            BackgroundPanel.Append(previewer);
+            BackgroundPanel.Append(topMenu);
+
 
 
 
@@ -54,6 +103,22 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
             Append(BackgroundPanel);
         }
 
-        
+        public override void Update(GameTime gameTime)
+        {
+            base.Update(gameTime);
+
+            if (menuVisible)
+            {
+                topMenu.Top.Set(0, 0.05f);
+            }
+            else
+            {
+                topMenu.Top.Set(-topMenu.Height.Pixels, 0.05f);
+            }
+
+        }
+
+
+
     }
 }

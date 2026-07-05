@@ -26,8 +26,7 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
         public override void OnInitialize()
         {
             
-            Width.Set(0, 0.3f);
-            Height.Set(0f, 0.35f);
+            
             HAlign = 0f;
             VAlign = 0f;
 

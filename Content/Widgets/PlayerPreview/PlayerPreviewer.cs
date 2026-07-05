@@ -4,6 +4,8 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing.Printing;
 using System.Text;
 using Terraria;
 using Terraria.DataStructures;
@@ -13,13 +15,33 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.DataControl;
+using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 using ZensLiveWorkshop.Content.UIComponents;
 using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
-using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
-using System.Drawing.Printing;
 
 namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 {
+    public static class MenuTimeTracker
+    {
+        private static Stopwatch _stopwatch = Stopwatch.StartNew();
+        private static double _lastTime = 0;
+
+        
+
+
+        public static float GetDeltaTime()
+        {
+            double currentTime = _stopwatch.Elapsed.TotalSeconds;
+            float deltaTime = (float)(currentTime - _lastTime);
+            _lastTime = currentTime;
+
+            
+            if (deltaTime > 0.1f) deltaTime = 1f / 60f;
+
+            return deltaTime;
+        }
+    }
+
     public struct UiSparkleParticle
     {
         public Vector2 Position;
@@ -53,16 +75,19 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         private float _spriteLayerNum = 0;
         private float _currentRotation;
 
+        public bool dynamicRotation = true;
+
 
         public ActionBlock _currentActionBlock = null;
 
         public float CurrentAdjustedRotation
         {
-            get =>  MathF.Atan2(-CurrentVelocity.Y, CurrentVelocity.X) + MathHelper.PiOver2;
-            set
+            get
             {
-                _currentRotation = value;
+                _currentRotation = dynamicRotation ? MathF.Atan2(-CurrentVelocity.Y, CurrentVelocity.X) + MathHelper.PiOver2 : _currentRotation;
+                return _currentRotation;
             }
+            
         }
         public Vector2 CurrentVelocity
         {
@@ -113,9 +138,9 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             LifeTime = lifeTime;
         }
 
-        public void AI()
+        public void AI(float deltaTime)
         {
-            TimeElapsed += (float)Main.gameTimeCache.ElapsedGameTime.TotalSeconds;
+            TimeElapsed += deltaTime;
 
             FetchNextBlock();
             
@@ -125,6 +150,9 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             }
             else
             {
+
+                dynamicRotation = true;
+
                 float currentFallingSpeed = CurrentVelocity.Y;
 
 
@@ -174,8 +202,9 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
     internal class PlayerPreviewer : UIElement
     {
-        
-        
+
+        private float _accumulatedTime = 0f;
+        private const float FixedTimeStep = 1f / 60f; 
 
         private List<UiSparkleParticle> uiSparkles = new List<UiSparkleParticle>();
         private List<Dust> localDustClone = new List<Dust>();
@@ -208,19 +237,6 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         private int currentActionBlockIndex = -1;
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
         public PlayerPreviewer()
         {
             
@@ -234,30 +250,8 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             _previewSword.SetDefaults(ItemID.Frostbrand);
 
 
-            
-
-            
-
-
         }
-
-        //private void CycleActionBlock()
-        //{
-        //    if (WorkshopValues.SELECTED_ACTION_BLOCKS.Count == 0)
-        //    {
-        //        currentActionBlock = null;
-        //        currentActionBlockIndex = -1;
-        //        return;
-        //    }
-        //    currentActionBlockIndex++;
-        //    if (currentActionBlockIndex >= WorkshopValues.SELECTED_ACTION_BLOCKS.Count)
-        //    {
-        //        currentActionBlockIndex = 0;
-        //    }
-        //    currentActionBlock = WorkshopValues.SELECTED_ACTION_BLOCKS[currentActionBlockIndex];
-        //}
-
-        public void DrawProjectile(SpriteBatch spriteBatch)
+        public void DrawProjectile(SpriteBatch spriteBatch, float deltaTime)
         {
 
             
@@ -273,28 +267,31 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                 
             }
 
-            
 
+            _accumulatedTime += deltaTime;
+
+            while (_accumulatedTime >= FixedTimeStep)
+            {
+                foreach (SimulatorProjectile proj in displayProjectiles)
+                {
+                    
+                    proj.AI(FixedTimeStep);
+                }
+                _accumulatedTime -= FixedTimeStep;
+            }
 
             foreach (SimulatorProjectile proj in displayProjectiles)
             {
                 
-                proj.AI();
+                
 
                 // 2. Crop the exact size of the arrow texture
                 Rectangle sourceRectangle = new Rectangle(0, 0, arrowTexture.Width, arrowTexture.Height);
 
                 // 3. Pivot exactly in the middle of the texture
                 Vector2 origin = new Vector2(arrowTexture.Width / 2f, arrowTexture.Height / 2f);
-
-                // 4. Calculate rotation (in Radians) based on its movement direction
-                float rotationInRadians = MathF.Atan2(-proj.CurrentVelocity.Y, proj.CurrentVelocity.X) + MathHelper.PiOver2;
-
-               
+         
                 float scale = 1f;
-
-                //PrintLog(spriteBatch, 60, $"Current Block: {proj._currentActionBlock.ToString() ?? "None"} | Proj Time: {proj.TimeElapsed}" );
-
 
                 spriteBatch.Draw(
                     arrowTexture,
@@ -312,15 +309,6 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
 
             }
-
-
-            //for (int i = displayProjectiles.Count - 1; i >= 0; i--)
-            //{
-            //    if (displayProjectiles[i]._drawPosition.Y > collisionBottomRightCorner.Y || displayProjectiles[i]._drawPosition.X > collisionBottomRightCorner.X)
-            //    {
-            //        displayProjectiles.RemoveAt(i); 
-            //    }
-            //}
 
             for (int i = displayProjectiles.Count - 1; i >= 0; i--)
             {
@@ -417,6 +405,8 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         //}
         protected override void DrawSelf(SpriteBatch spriteBatch)
         {
+            float deltaTime = MenuTimeTracker.GetDeltaTime();
+
             uiAnimationTimer++;
             if (uiAnimationTimer >= swingInterval)
             {
@@ -424,11 +414,11 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                 cycles++;
             }
             DrawPlayerSwinging(spriteBatch);
-            Main.gameMenu = false;
-            DrawProjectile(spriteBatch);
+            //Main.gameMenu = false;
+            DrawProjectile(spriteBatch, deltaTime);
             
               
-            Main.gameMenu = true;
+            //Main.gameMenu = true;
             
 
 

@@ -9,6 +9,15 @@ namespace ZensLiveWorkshop.Content.UIComponents
 {
     internal static class TextureFetcher
     {
+
+        public static Asset<Texture2D> TopMenuToggleButtonTexture 
+            {
+            get
+            {
+                Main.instance.LoadItem(Terraria.ID.ItemID.Skull);
+                return TextureAssets.Item[Terraria.ID.ItemID.Skull];
+            }
+        }
         private static Asset<Texture2D> TimedActionBlockTexture
         {
 
@@ -48,5 +57,7 @@ namespace ZensLiveWorkshop.Content.UIComponents
             };
             return texture;
         }
+
+        
     }
 }
