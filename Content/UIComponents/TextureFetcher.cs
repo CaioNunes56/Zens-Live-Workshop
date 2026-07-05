@@ -1,14 +1,38 @@
 ﻿using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using System;
+using System.Collections.Generic;
 using Terraria;
 using Terraria.GameContent;
 using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
 
 namespace ZensLiveWorkshop.Content.UIComponents
 {
+
+    
     internal static class TextureFetcher
     {
+
+        private static Dictionary<int, Asset<Texture2D>> _actionBlockTextures = new Dictionary<int, Asset<Texture2D>>();
+
+        public static Asset<Texture2D> GetActionBlockTexture(int actionBlockId)
+        {
+            if (_actionBlockTextures.TryGetValue(actionBlockId, out var texture))
+            {
+                return texture;
+                
+            }
+            throw new KeyNotFoundException($"No texture registered for ActionBlockId {actionBlockId}");
+        }
+
+        public static void RegisterActionBlockTexture(int actionBlockId, Asset<Texture2D> texture)
+        {
+            if (!_actionBlockTextures.ContainsKey(actionBlockId))
+            {
+
+                _actionBlockTextures[actionBlockId] = texture;
+            }
+        }
 
         public static Asset<Texture2D> TopMenuToggleButtonTexture 
             {

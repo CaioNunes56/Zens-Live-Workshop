@@ -9,6 +9,7 @@ using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.UIComponents;
 using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
+using ZensLiveWorkshop.Content.UIComponents.TimeLineAssets;
 using ZensLiveWorkshop.Content.Widgets;
 using ZensLiveWorkshop.Content.Widgets.ControlPanels;
 using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
@@ -34,6 +35,7 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
             lifeTimeControlPanel = new();
 
             topMenuToggleButton = new UIImageButton(TextureFetcher.TopMenuToggleButtonTexture);
+
             topMenuToggleButton.OnLeftClick += (evt, element) =>
             {
 
@@ -49,11 +51,20 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
                 }
                 else
                 {
+                    //lifeTimeControlPanel._timeLineBlockLanes.Add(new TimeLineBlockLane());
+                    //lifeTimeControlPanel._timeLineBlockLanes.Add(new TimeLineBlockLane());
+                    //lifeTimeControlPanel._timeLineBlockLanes.Add(new TimeLineBlockLane());
+                    lifeTimeControlPanel.Width.Set(0, 0.9f);
+                    lifeTimeControlPanel.Height.Set(0, 0.8f);
+                    lifeTimeControlPanel.HAlign = 0.5f;
                     
                     BackgroundPanel.Append(lifeTimeControlPanel);
+
+                    lifeTimeControlPanel.RebuildLanes();
                 }
 
                 BackgroundPanel.Append(topMenuToggleButton);
+                Recalculate();
 
             };
             topMenuToggleButton.Width.Set(0, 0.05f);

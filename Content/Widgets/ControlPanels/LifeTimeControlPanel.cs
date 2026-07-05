@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
+using ZensLiveWorkshop.Content.UIComponents.TimeLineAssets;
 
 namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 {
@@ -13,12 +14,51 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 
         public UIPanel BackgroundPanel;
 
-        public override void OnInitialize()
+        public List<TimeLineBlockLane> _timeLineBlockLanes = new List<TimeLineBlockLane>();
+
+        public LifeTimeControlPanel()
         {
             BackgroundPanel = new UIPanel();
-            BackgroundPanel.Width.Set(0, 1f);
-            BackgroundPanel.Height.Set(0, 1f);
+            BackgroundPanel.Width.Set(0, 1f); 
+            BackgroundPanel.Height.Set(0, 1f); 
+
+            
+
             Append(BackgroundPanel);
+
+            
         }
+
+        public void RebuildLanes()
+        {
+           
+            BackgroundPanel.RemoveAllChildren();
+
+            if (_timeLineBlockLanes.Count == 0) return;
+
+            
+            for (int i = 0; i < _timeLineBlockLanes.Count; i++)
+            {
+                TimeLineBlockLane lane = _timeLineBlockLanes[i];
+
+                
+                float percentHeight = 1f / _timeLineBlockLanes.Count;
+
+                lane.Width.Set(0, 1f);
+                lane.Height.Set(0, 0.2f);
+                lane.HAlign = 0.5f;
+
+
+                lane.Top.Set(0, percentHeight * i);
+
+                BackgroundPanel.Append(lane);
+            }
+
+            
+            Recalculate();
+        }
+
+
+
     }
 }
