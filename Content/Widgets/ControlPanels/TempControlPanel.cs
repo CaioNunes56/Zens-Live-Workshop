@@ -45,14 +45,16 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             lifeTimeSlider = new(0.2f, 0.05f, 0f, 10f, "Lifetime (seconds)");
 
             timeline = new ProjectileTimeline();
-            
+
             timeline.VAlign = 1f;
             timeline.HAlign = 1f;
             actionBlockPicker = new ActionBlockPicker();
 
+           
 
-            actionBlockPicker.OnBlockPicked += (newBlockInstance) => {
-                
+            actionBlockPicker.OnBlockPicked += (newBlockInstance) =>
+            {
+
                 timeline.AddActionBlock(newBlockInstance);
             };
 

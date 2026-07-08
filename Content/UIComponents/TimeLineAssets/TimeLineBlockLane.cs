@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
+using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 
 namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
@@ -24,14 +25,15 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
             set
             {
                 _selectedActionBlock = value;
-                
+
             }
         }
 
-        public TimeLineBlockLane()
+        public TimeLineBlockLane(ActionBlock selectedActionBlock)
         {
+            _selectedActionBlock = selectedActionBlock;
             _blockDisplayBackground = new UIPanel();
-            
+
             _blockDisplayBackground.Height.Set(0, 1f);
             _blockDisplayBackground.Width.Set(0, 0.2f);
 
@@ -46,6 +48,16 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
             Append(_blockDisplayBackground);
             Append(_timeLineDisplayPanelBackground);
         }
-        
+
+        public void SetupLane()
+        {
+
+            UIImage actionBlockImage = new UIImage(ActionBlockLoader.GetTexture(_selectedActionBlock.Type));
+            actionBlockImage.Width.Set(0, 1f);
+            actionBlockImage.Height.Set(0, 1f);
+            _blockDisplayBackground.Append(actionBlockImage);
+
+        }
+
     }
-}
+ }

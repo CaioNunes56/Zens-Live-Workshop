@@ -7,12 +7,13 @@ using System.Threading.Tasks;
 using Terraria;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
-using ZensLiveWorkshop.Content.UIComponents;
+using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
 using ZensLiveWorkshop.Content.UIComponents.TimeLineAssets;
 using ZensLiveWorkshop.Content.Widgets;
 using ZensLiveWorkshop.Content.Widgets.ControlPanels;
 using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
+using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 namespace ZensLiveWorkshop.Content.Menu.Windows
 {
     internal class WorkshopWindow : UIState
@@ -25,6 +26,7 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
         private UIElement topMenu;
         private UIImageButton topMenuToggleButton;
         private LifeTimeControlPanel lifeTimeControlPanel;
+        public ActionBlockPicker actionBlockPicker;
 
         private bool menuVisible = true;
 
@@ -33,6 +35,7 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
         {
             topMenu = new();
             lifeTimeControlPanel = new();
+            actionBlockPicker = new();
 
             topMenuToggleButton = new UIImageButton(TextureFetcher.TopMenuToggleButtonTexture);
 
@@ -61,6 +64,17 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
                     BackgroundPanel.Append(lifeTimeControlPanel);
 
                     lifeTimeControlPanel.RebuildLanes();
+
+                    actionBlockPicker.Width.Set(0, 0.9f);
+                    actionBlockPicker.Height.Set(0,0.1f);  
+                    actionBlockPicker.VAlign = 1f;
+
+                    actionBlockPicker.OnBlockPicked += (ActionBlock obj) =>
+                    {
+                        lifeTimeControlPanel.AddActionBlock(obj);
+                    }
+                    ;
+                    BackgroundPanel.Append(actionBlockPicker);
                 }
 
                 BackgroundPanel.Append(topMenuToggleButton);
@@ -112,6 +126,16 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
 
 
             Append(BackgroundPanel);
+        }
+
+        private void ActionBlockPicker_OnBlockPicked1(ActionBlockButton obj)
+        {
+            throw new NotImplementedException();
+        }
+
+        private void ActionBlockPicker_OnBlockPicked(ActionBlockButton obj)
+        {
+            throw new NotImplementedException();
         }
 
         public override void Update(GameTime gameTime)

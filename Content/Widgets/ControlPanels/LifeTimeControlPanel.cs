@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
+using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 using ZensLiveWorkshop.Content.UIComponents.TimeLineAssets;
 
 namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
@@ -56,6 +57,13 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 
             
             Recalculate();
+        }
+
+        public void AddActionBlock(ActionBlock actionBlock)
+        {
+            TimeLineBlockLane lane = new TimeLineBlockLane(actionBlock);
+            _timeLineBlockLanes.Add(lane);
+            RebuildLanes();
         }
 
 

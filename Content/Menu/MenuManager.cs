@@ -58,6 +58,14 @@ namespace YourModNamespace
                         Terraria.Audio.SoundEngine.PlaySound(Terraria.ID.SoundID.MenuOpen);
                         Main.menuMode = 999;
                         MySubMenuMode = 1;
+
+                        // --- FIX: Force the picker to populate right here when clicked! ---
+                        // Access your nested picker component inside the master UI state and fill it.
+                        // Replace '_myUIState.workshopWindow' with your actual nested property path.
+                        if (_myUIState != null && _myUIState != null && _myUIState.actionBlockPicker != null)
+                        {
+                            _myUIState.actionBlockPicker.PopulateButtons();
+                        }
                     }
                 }
                 else

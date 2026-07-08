@@ -6,7 +6,7 @@ using Terraria;
 using Terraria.GameContent;
 using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
 
-namespace ZensLiveWorkshop.Content.UIComponents
+namespace ZensLiveWorkshop.Content.DataControl
 {
 
     
@@ -70,17 +70,17 @@ namespace ZensLiveWorkshop.Content.UIComponents
             }
         }
 
-        public static Asset<Texture2D> GetActionBlockButtonTexture(ActionBlockType type)
-        {
-            Asset<Texture2D> texture = type switch
-            {
-                ActionBlockType.Timed => TimedActionBlockTexture,
-                ActionBlockType.Reactive => ReactiveActionBlockTexture,
-                ActionBlockType.Control => ControlActionBlockTexture,
-                _ => throw new ArgumentOutOfRangeException(nameof(type), $"No texture defined for ActionBlockType {type}")
-            };
-            return texture;
-        }
+        //public static Asset<Texture2D> GetActionBlockButtonTexture(ActionBlockType type)
+        //{
+        //    Asset<Texture2D> texture = type switch
+        //    {
+        //        ActionBlockType.Timed => TimedActionBlockTexture,
+        //        ActionBlockType.Reactive => ReactiveActionBlockTexture,
+        //        ActionBlockType.Control => ControlActionBlockTexture,
+        //        _ => throw new ArgumentOutOfRangeException(nameof(type), $"No texture defined for ActionBlockType {type}")
+        //    };
+        //    return texture;
+        //}
 
         
     }

@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.DataControl;
+using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 
 namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
 {
@@ -28,20 +29,22 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
             
         }
 
-        public void AddActionBlock(ActionBlockButton actionBlock)
+        public void AddActionBlock(ActionBlock actionBlock)
         {
-            _actionBlocks.Add(actionBlock);
 
-            actionBlock.Left.Set(_actionBlocks.Count * 50, 0f);
-            actionBlock.VAlign = 0.5f;
+            ActionBlockButton actionBlockButton = new(actionBlock.Type);
+            _actionBlocks.Add(actionBlockButton);
 
-            actionBlock.OnBlockSelected += (nestedClone) => {
+            actionBlockButton.Left.Set(_actionBlocks.Count * 50, 0f);
+            actionBlockButton.VAlign = 0.5f;
+
+            actionBlockButton.OnBlockSelected += (nestedClone) => {
                 
-                _actionBlocks.Remove(actionBlock);
-                _background.RemoveChild(actionBlock);
+                _actionBlocks.Remove(actionBlockButton);
+                _background.RemoveChild(actionBlockButton);
             };
 
-            _background.Append(actionBlock);
+            _background.Append(actionBlockButton);
         }
 
         public override void OnInitialize()

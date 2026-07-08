@@ -65,7 +65,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
 
 
-    internal class SimulatorProjectile
+    public class SimulatorProjectile
     {
 
         private Vector2 _currentDrawPosition;
@@ -146,7 +146,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             
             if (_currentActionBlock != null)
             {
-                _currentActionBlock.Behavior(this);
+                _currentActionBlock.ExecuteBehavior(this);
             }
             else
             {
@@ -186,7 +186,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             }
             foreach (ActionBlock block in WorkshopValues.SELECTED_ACTION_BLOCKS)
             {
-                if (TimeElapsed >= block.ActivationTime && TimeElapsed <= block.ActivationTime + block.Duration)
+                if (TimeElapsed >= block.StartTime && TimeElapsed <= block.StartTime + block.Duration)
                 {
                     _currentActionBlock = block;
                     return;
@@ -471,8 +471,16 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             absolutePlayerPosition = screenSpacePosition - new Vector2(0, previewPlayer.height);
 
       
-            //PrintLog(spriteBatch, 50, $"UI Pos: {screenSpacePosition} | World Pos: {previewPlayer.position}");
+            PrintLog(spriteBatch, 50, WorkshopValues.TempLog);
+            PrintLog(spriteBatch, 30, WorkshopValues.TempLog2);
 
+            int counter = 0;
+            foreach (var block in ActionBlockLoader.GetTemplates())
+            {
+                counter++;
+                PrintLog(spriteBatch, 50 + counter * 10, block.ToString()   );
+            }
+            
             //spriteBatch.Draw(TextureAssets.MagicPixel.Value, previewerArea, Color.White );
 
         }

@@ -1,106 +1,71 @@
-﻿using Microsoft.CodeAnalysis.FlowAnalysis.DataFlow;
-using Microsoft.Xna.Framework.Graphics;
+﻿using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using System;
-using Terraria;
 using Terraria.GameContent.UI.Elements;
+using Terraria.ModLoader;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.DataControl;
-using ZensLiveWorkshop.Content.LogicElements.ActionBlock; 
+using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
+using Microsoft.Xna.Framework;
 
 
 namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
 {
     public enum ActionBlockType
     {
-        Timed,
-        Reactive,
-        Control
+        Instant,
+        Progressive,
+        Reactive
 
     }
     internal class ActionBlockButton : UIImageButton
     {
-        private ActionBlockType _type;
-        protected Asset<Texture2D> _iconAsset; 
+        protected Asset<Texture2D> _iconAsset;
+        public int BlockType { get; private set; }
 
-        private UIText _tooltipText = new UIText("Freeze projectile after 0.8 seconds", 0.8f);
+        
+        public event Action<ActionBlock> OnBlockSelected;
 
-
-        public event Action<ActionBlockButton> OnBlockSelected;
-
-        public ActionBlockButton(ActionBlockType type) : base(TextureFetcher.GetActionBlockButtonTexture(type))
+        public ActionBlockButton(int type) : base(ActionBlockLoader.GetTexture(type))
         {
-            _iconAsset = TextureFetcher.GetActionBlockButtonTexture(type);
-            _type = type;
+            _iconAsset = ActionBlockLoader.GetTexture(type);
+            BlockType = type;
 
-            if (type == ActionBlockType.Timed)
-            {
-                _tooltipText.SetText("Freeze projectile after 0.8 seconds");
-            }
-            else
-            {
-                _tooltipText.SetText("");
-            }
+            Width.Set(32, 0f);
+            Height.Set(32, 0f);
+        }
 
-            _tooltipText.HAlign = 0.5f;
-            _tooltipText.Top.Set(50, 0);
-            Append(_tooltipText);
+        public override void LeftClick(UIMouseEvent evt)
+        {
+            base.LeftClick(evt);
 
+           
+            ActionBlock configuredBlock = AddActionBlockToActiveSequence();
+            OnBlockSelected?.Invoke(configuredBlock);
 
+            Terraria.Audio.SoundEngine.PlaySound(Terraria.ID.SoundID.MenuTick);
         }
 
         
-        public override void LeftMouseDown(UIMouseEvent evt)
+        public virtual ActionBlock AddActionBlockToActiveSequence()
         {
-            base.LeftMouseDown(evt);
-      
-            OnBlockSelected?.Invoke(AddActionBlockToActiveSequence());
+            ActionBlock runtimeBlock = ActionBlockLoader.CreateFreshInstance(BlockType);
+
+            // MOCK CONFIGURATION
+            runtimeBlock.StartTime = 1; 
+            WorkshopValues.SELECTED_ACTION_BLOCKS.Add(runtimeBlock);
+
+            return runtimeBlock;
         }
 
-
-      
-        public virtual ActionBlockButton AddActionBlockToActiveSequence()
-        {
-
-            WorkshopValues.SELECTED_ACTION_BLOCKS.Add(new ActionBlock(3f, 0.8f, (proj) => {
-
-                proj.dynamicRotation = false;
-                
-                proj.CurrentVelocity *= 0f; 
-            }));
-            return new ActionBlockButton(_type);
-        }
+        //protected override void DrawSelf(SpriteBatch spriteBatch)
+        //{
+        //    spriteBatch.Draw(_iconAsset.Value, GetDimensions().ToRectangle(), Color.White * 0.5f);
+        //}
     }
 
-    //internal class TimedActionBlock : ActionBlockButton
-    //{
-    //    private float _duration;
-    //    private float _elapsedTime;
-    //    private float _activationTime;
 
-       
-    //    public float ActivationTime { get; set; }
 
-        
-    //    public Action<Projectile> Behavior { get; set; }
-
-    //    public bool Active => _elapsedTime < _duration;
-
-    //    public TimedActionBlock(float duration, float startTime) : base(ActionBlockType.Timed)
-    //    {
-    //        _duration = duration;
-    //        _elapsedTime = 0f;
-    //        _activationTime = startTime;
-    //    }
-
-       
-
-       
-    //    public override ActionBlockButton CloneBlock()
-    //    {
-    //        return new TimedActionBlock(_duration, _activationTime);
-    //    }
-    //}
 
 
 }
