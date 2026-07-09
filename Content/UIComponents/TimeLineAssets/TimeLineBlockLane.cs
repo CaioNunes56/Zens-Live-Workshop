@@ -72,7 +72,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
             _removeLaneButton.OnLeftClick += (sender, e) =>
             {
                 DeleteRequested?.Invoke(this, EventArgs.Empty);
-                WorkshopValues.SELECTED_ACTION_BLOCKS.Remove(_selectedActionBlock);
+                WorkshopValues.SELECTED_ACTION_BLOCKS.RemoveAll(block => block.Type == _selectedActionBlock.Type);
             };
             _blockDisplayBackground.Append(_removeLaneButton);
             _blockDisplayBackground.Append(_blockAmount);
