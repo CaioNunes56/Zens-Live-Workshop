@@ -49,16 +49,16 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
           
             for (int i = 0; i < _availableActionBlocks.Count; i++)
             {
-                ActionBlockButton actionBlock = _availableActionBlocks[i];
+                ActionBlockButton actionBlockButton = _availableActionBlocks[i];
 
-                actionBlock.Left.Set(i * 50, 0f);
-                actionBlock.Top.Set(0, 0.5f);
+                actionBlockButton.Left.Set(i * 50, 0f);
+                actionBlockButton.Top.Set(0, 0.5f);
 
-                actionBlock.OnBlockSelected += (clonedBlock) => {
+                actionBlockButton.OnBlockSelected += (clonedBlock) => {
                     OnBlockPicked?.Invoke(clonedBlock);
                 };
 
-                Append(actionBlock);
+                Append(actionBlockButton);
                 
             }
 

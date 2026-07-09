@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Terraria.GameContent;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
@@ -61,13 +62,25 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 
         public void AddActionBlock(ActionBlock actionBlock)
         {
-            TimeLineBlockLane lane = new TimeLineBlockLane(actionBlock);
 
-            lane.DeleteRequested += (sender, e) =>
+            TimeLineBlockLane existingLane = _timeLineBlockLanes.FirstOrDefault(lane => lane.LaneType == actionBlock.Type);
+           
+            if (existingLane != null)
             {
-                RemoveLane((TimeLineBlockLane)sender);
-            };
-            _timeLineBlockLanes.Add(lane);
+                existingLane.ActiveBlocksList.Add(actionBlock);
+                existingLane.UpdateLane();
+            }
+            else
+            {
+                existingLane = new TimeLineBlockLane(actionBlock);
+
+                existingLane.DeleteRequested += (sender, e) =>
+                {
+                    RemoveLane((TimeLineBlockLane)sender);
+                };
+                _timeLineBlockLanes.Add(existingLane);
+            }
+                
             RebuildLanes();
         }
 

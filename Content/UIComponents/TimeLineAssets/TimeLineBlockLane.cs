@@ -16,6 +16,8 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
     {
         private ActionBlock _selectedActionBlock;
 
+        private List<ActionBlock> _activeBlocksList = new();
+
         private UIPanel _blockDisplayBackground;
         private UIPanel _timeLineDisplayPanelBackground;
 
@@ -23,20 +25,17 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
 
         public event EventHandler DeleteRequested;
 
+        private UIText _blockAmount;
 
-        public ActionBlock SelectedActionBlock
-        {
-            get => _selectedActionBlock;
-            set
-            {
-                _selectedActionBlock = value;
 
-            }
-        }
+        public List<ActionBlock> ActiveBlocksList => _activeBlocksList;
 
+        public int LaneType => _selectedActionBlock.Type;
+        
         public TimeLineBlockLane(ActionBlock selectedActionBlock)
         {
             _selectedActionBlock = selectedActionBlock;
+            _activeBlocksList.Add(_selectedActionBlock);
             _blockDisplayBackground = new UIPanel();
             
 
@@ -64,6 +63,8 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
         {
 
             UIImage actionBlockImage = new UIImage(ActionBlockLoader.GetTexture(_selectedActionBlock.Type));
+            _blockAmount = new(_activeBlocksList.Count.ToString());
+
 
             _removeLaneButton = new(TextureFetcher.RemoveLaneButton);
             _removeLaneButton.HAlign = 0.8f;
@@ -74,6 +75,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
                 WorkshopValues.SELECTED_ACTION_BLOCKS.Remove(_selectedActionBlock);
             };
             _blockDisplayBackground.Append(_removeLaneButton);
+            _blockDisplayBackground.Append(_blockAmount);
 
             actionBlockImage.VAlign = 0.5f;
             actionBlockImage.HAlign = 0.2f;
@@ -83,6 +85,11 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
             DrawTimeDivisons();
 
 
+        }
+
+        public void UpdateLane()
+        {
+            _blockAmount.SetText(_activeBlocksList.Count.ToString());
         }
 
 

@@ -95,5 +95,7 @@ namespace ZensLiveWorkshop.Content.UIComponents
 
             spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, knobRect, Color.White);
         }
+
+        
     }
 }
