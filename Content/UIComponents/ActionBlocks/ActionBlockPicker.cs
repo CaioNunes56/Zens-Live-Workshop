@@ -20,9 +20,12 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
 
         private List<ActionBlockButton> _availableActionBlocks = new List<ActionBlockButton>();
 
-       
+        //private List<ActionBlockButton> _postLoadingButtons = new List<ActionBlockButton>();
+
+
         public event Action<ActionBlock> OnBlockPicked;
 
+        //private UIPanel _backgroundPanel;
         public void PopulateButtons()
         {
            
@@ -56,29 +59,28 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
                 };
 
                 Append(actionBlock);
+                
             }
 
             WorkshopValues.TempLog2 = logBuilder.ToString();
 
-            // Force the layout engine to draw the freshly added elements
+            
             Recalculate();
         }
 
         public override void OnInitialize()
         {
-            Width.Set(0, 0.5f);
-            Height.Set(0, 0.5f);
-            HAlign = 0f;
-            VAlign = 1f;
+            //Width.Set(0, 0.5f);
+            //Height.Set(0, 0.5f);
+            //HAlign = 0f;
+            //VAlign = 1f;
 
             
+
+
+           
         }
 
-        protected override void DrawSelf(SpriteBatch spriteBatch)
-        {
-            base.DrawSelf(spriteBatch);
-            
-            //spriteBatch.Draw(ModContent.Request<Texture2D>("ZensLiveWorkshop/Content/Assets/Textures/DefaultIcon").Value, GetDimensions().ToRectangle(), Color.White * 0.5f);
-        }
+       
     }
 }

@@ -29,8 +29,7 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 
             
             
-            HAlign = 1f;
-            VAlign = 0f;
+            
 
             
             BackgroundPanel = new UIPanel();

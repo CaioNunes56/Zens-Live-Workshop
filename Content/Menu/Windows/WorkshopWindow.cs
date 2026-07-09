@@ -1,19 +1,12 @@
 ﻿using Microsoft.Xna.Framework;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Terraria;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.DataControl;
+using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
-using ZensLiveWorkshop.Content.UIComponents.TimeLineAssets;
-using ZensLiveWorkshop.Content.Widgets;
 using ZensLiveWorkshop.Content.Widgets.ControlPanels;
 using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
-using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 namespace ZensLiveWorkshop.Content.Menu.Windows
 {
     internal class WorkshopWindow : UIState
@@ -34,9 +27,12 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
         public override void OnInitialize()
         {
             topMenu = new();
-            lifeTimeControlPanel = new();
-            actionBlockPicker = new();
-
+            lifeTimeControlPanel = UIManager.CreateNewWidget<LifeTimeControlPanel>(0.5f, 0, 0.9f, 0.8f);
+            actionBlockPicker = UIManager.CreateNewWidget<ActionBlockPicker>(0.5f, 1f, 0.9f, 0.1f);
+            actionBlockPicker.OnBlockPicked += (ActionBlock obj) =>
+            {
+                lifeTimeControlPanel.AddActionBlock(obj);
+            };
             topMenuToggleButton = new UIImageButton(TextureFetcher.TopMenuToggleButtonTexture);
 
             topMenuToggleButton.OnLeftClick += (evt, element) =>
@@ -48,32 +44,18 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
 
                 if (menuVisible)
                 {
-                    
+
                     BackgroundPanel.Append(previewer);
                     BackgroundPanel.Append(topMenu);
                 }
                 else
                 {
-                    //lifeTimeControlPanel._timeLineBlockLanes.Add(new TimeLineBlockLane());
-                    //lifeTimeControlPanel._timeLineBlockLanes.Add(new TimeLineBlockLane());
-                    //lifeTimeControlPanel._timeLineBlockLanes.Add(new TimeLineBlockLane());
-                    lifeTimeControlPanel.Width.Set(0, 0.9f);
-                    lifeTimeControlPanel.Height.Set(0, 0.8f);
-                    lifeTimeControlPanel.HAlign = 0.5f;
-                    
+
                     BackgroundPanel.Append(lifeTimeControlPanel);
 
                     lifeTimeControlPanel.RebuildLanes();
 
-                    actionBlockPicker.Width.Set(0, 0.9f);
-                    actionBlockPicker.Height.Set(0,0.1f);  
-                    actionBlockPicker.VAlign = 1f;
 
-                    actionBlockPicker.OnBlockPicked += (ActionBlock obj) =>
-                    {
-                        lifeTimeControlPanel.AddActionBlock(obj);
-                    }
-                    ;
                     BackgroundPanel.Append(actionBlockPicker);
                 }
 
@@ -92,37 +74,17 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
             previewer = new PlayerPreviewerState();
 
 
-            motionPanel = new();
-            tempPanel = new();
-            
-            motionPanel.Width.Set(0, 0.3f);
-            motionPanel.Height.Set(0, 1f);
-
-            tempPanel.Width.Set(0, 0.68f);
-            tempPanel.Height.Set(0, 1f);
+            motionPanel = UIManager.CreateNewWidget<ProjectileMotionPanel>(0, 0, 0.3f, 1f);
+            tempPanel = UIManager.CreateNewWidget<TempControlPanel>(1f, 0, 0.68f, 1f);
+            BackgroundPanel = UIManager.CreateNewWidget<UIPanel>(0.5f, 0.5f, 0.9f, 0.8f);
 
 
-
-            BackgroundPanel = new UIPanel();
-
-      
-            BackgroundPanel.Width.Set(0, 0.9f);
-            BackgroundPanel.Height.Set(0f, 0.8f);
-            BackgroundPanel.HAlign = 0.5f;
-            BackgroundPanel.VAlign = 0.5f;
-
-            
             topMenu.Append(tempPanel);
             topMenu.Append(motionPanel);
             topMenu.Append(topMenuToggleButton);
 
             BackgroundPanel.Append(previewer);
             BackgroundPanel.Append(topMenu);
-
-
-
-
-
 
 
             Append(BackgroundPanel);

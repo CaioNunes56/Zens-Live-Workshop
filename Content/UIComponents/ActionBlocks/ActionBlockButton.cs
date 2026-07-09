@@ -33,6 +33,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
 
             Width.Set(32, 0f);
             Height.Set(32, 0f);
+            
         }
 
         public override void LeftClick(UIMouseEvent evt)
@@ -58,10 +59,14 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
             return runtimeBlock;
         }
 
-        //protected override void DrawSelf(SpriteBatch spriteBatch)
-        //{
-        //    spriteBatch.Draw(_iconAsset.Value, GetDimensions().ToRectangle(), Color.White * 0.5f);
-        //}
+        protected override void DrawSelf(SpriteBatch spriteBatch)
+        {
+            
+            Color drawColor = IsMouseHovering ? Color.White : Color.Gray;
+
+            
+            spriteBatch.Draw(_iconAsset.Value, GetDimensions().ToRectangle(), drawColor);
+        }
     }
 
 
