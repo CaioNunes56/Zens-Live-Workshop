@@ -42,6 +42,15 @@ namespace ZensLiveWorkshop.Content.DataControl
                 return TextureAssets.Item[Terraria.ID.ItemID.Skull];
             }
         }
+        public static Asset<Texture2D> RemoveLaneButton
+        {
+            get
+            {
+                Main.instance.LoadItem(Terraria.ID.ItemID.TrashCan);
+                return TextureAssets.Item[Terraria.ID.ItemID.TrashCan];
+            }
+        }
+
         private static Asset<Texture2D> TimedActionBlockTexture
         {
 

@@ -1,12 +1,13 @@
-﻿using Microsoft.Xna.Framework.Graphics;
+﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using System;
+using Terraria;
 using Terraria.GameContent.UI.Elements;
 using Terraria.ModLoader;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
-using Microsoft.Xna.Framework;
 
 
 namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
@@ -64,7 +65,13 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
             
             Color drawColor = IsMouseHovering ? Color.White : Color.Gray;
 
-            
+            if (IsMouseHovering)
+            {
+
+                Main.instance.MouseText(ActionBlockLoader.GetDescription(BlockType));
+            }
+
+
             spriteBatch.Draw(_iconAsset.Value, GetDimensions().ToRectangle(), drawColor);
         }
     }

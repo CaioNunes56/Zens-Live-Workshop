@@ -5,6 +5,7 @@ using System.Net.NetworkInformation;
 using System.Text;
 using System.Threading.Tasks;
 using Terraria.GameContent.UI.Elements;
+using Terraria.ModLoader.UI;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
@@ -17,6 +18,10 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
 
         private UIPanel _blockDisplayBackground;
         private UIPanel _timeLineDisplayPanelBackground;
+
+        private UIImageButton _removeLaneButton;
+
+        public event EventHandler DeleteRequested;
 
 
         public ActionBlock SelectedActionBlock
@@ -33,9 +38,12 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
         {
             _selectedActionBlock = selectedActionBlock;
             _blockDisplayBackground = new UIPanel();
+            
 
             _blockDisplayBackground.Height.Set(0, 1f);
             _blockDisplayBackground.Width.Set(0, 0.2f);
+
+            
 
 
             _blockDisplayBackground.HAlign = 0f;
@@ -45,18 +53,71 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
             _timeLineDisplayPanelBackground.Height.Set(0, 1f);
             _timeLineDisplayPanelBackground.HAlign = 1f;
 
+            
             Append(_blockDisplayBackground);
             Append(_timeLineDisplayPanelBackground);
+
+            SetupLane();
         }
 
         public void SetupLane()
         {
 
             UIImage actionBlockImage = new UIImage(ActionBlockLoader.GetTexture(_selectedActionBlock.Type));
-            actionBlockImage.Width.Set(0, 1f);
-            actionBlockImage.Height.Set(0, 1f);
+
+            _removeLaneButton = new(TextureFetcher.RemoveLaneButton);
+            _removeLaneButton.HAlign = 0.8f;
+            _removeLaneButton.VAlign = 0.5f;
+            _removeLaneButton.OnLeftClick += (sender, e) =>
+            {
+                DeleteRequested?.Invoke(this, EventArgs.Empty);
+                WorkshopValues.SELECTED_ACTION_BLOCKS.Remove(_selectedActionBlock);
+            };
+            _blockDisplayBackground.Append(_removeLaneButton);
+
+            actionBlockImage.VAlign = 0.5f;
+            actionBlockImage.HAlign = 0.2f;
+            actionBlockImage.ImageScale = 3f;
             _blockDisplayBackground.Append(actionBlockImage);
 
+            DrawTimeDivisons();
+
+
+        }
+
+
+
+        private void DrawTimeDivisons()
+        {
+
+
+            TimeLineDivision division;
+            
+
+            for (float j = 0; j < 5; j++)
+            {
+
+                for (float i = 0; i < 5; i++)
+                {
+                    TimeLineDivision divisionNext = new();
+                    divisionNext.Left.Set(0f, (0.04f * i) + (0.2f * j));
+                    divisionNext.VAlign = 0.5f;
+                    _timeLineDisplayPanelBackground.Append(divisionNext);
+
+                    
+                }
+
+                division = new(true, (WorkshopValues.LIFETIME / 5) * j);
+                division.Left.Set(0f, 0.2f * j);
+                division.VAlign = 0.5f;
+                _timeLineDisplayPanelBackground.Append(division);
+
+            }
+
+            division = new(true, WorkshopValues.LIFETIME);
+            division.Left.Set(0f, 1f);
+            division.VAlign = 0.5f;
+            _timeLineDisplayPanelBackground.Append(division);
         }
 
     }

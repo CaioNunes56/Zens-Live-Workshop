@@ -62,7 +62,20 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
         public void AddActionBlock(ActionBlock actionBlock)
         {
             TimeLineBlockLane lane = new TimeLineBlockLane(actionBlock);
+
+            lane.DeleteRequested += (sender, e) =>
+            {
+                RemoveLane((TimeLineBlockLane)sender);
+            };
             _timeLineBlockLanes.Add(lane);
+            RebuildLanes();
+        }
+
+       
+
+        public void RemoveLane(TimeLineBlockLane laneToRemove)
+        {
+            _timeLineBlockLanes.Remove(laneToRemove);
             RebuildLanes();
         }
 

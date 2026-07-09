@@ -46,5 +46,7 @@ namespace ZensLiveWorkshop.Content.DataControl
             LIFETIME = 300f;
             SELECTED_ACTION_BLOCKS.Clear();
         }
+
+        //public static string ActionBlockAssetsPath => ""
     }
 }

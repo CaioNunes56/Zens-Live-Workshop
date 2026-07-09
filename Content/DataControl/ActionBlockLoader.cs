@@ -55,6 +55,11 @@ namespace ZensLiveWorkshop.Content.DataControl
 
         public static Asset<Texture2D> GetTexture(int type) => _textures[type];
 
+        public static string GetDescription(int type)
+        {
+            return _registeredBlocks[type].BlockName;
+        }
+
         // FACTORY PATTERN
         public static ActionBlock CreateFreshInstance(int type)
         {
