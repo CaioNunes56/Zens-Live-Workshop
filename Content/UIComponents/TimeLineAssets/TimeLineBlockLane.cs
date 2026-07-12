@@ -53,10 +53,12 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
             _timeLineDisplayPanelBackground.HAlign = 1f;
 
             
-            Append(_blockDisplayBackground);
-            Append(_timeLineDisplayPanelBackground);
+            
 
             SetupLane();
+
+            Append(_blockDisplayBackground);
+            Append(_timeLineDisplayPanelBackground);
         }
 
         public void SetupLane()
@@ -65,6 +67,13 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
             UIImage actionBlockImage = new UIImage(ActionBlockLoader.GetTexture(_selectedActionBlock.Type));
             _blockAmount = new(_activeBlocksList.Count.ToString());
 
+            TimeLine timeLine = new(_activeBlocksList);
+            timeLine.Height.Set(0, 1f);
+            timeLine.Width.Set(0, 1f);
+            timeLine.HAlign = 0.5f;
+            timeLine.VAlign = 0.5f;
+
+            _timeLineDisplayPanelBackground.Append(timeLine); 
 
             _removeLaneButton = new(TextureFetcher.RemoveLaneButton);
             _removeLaneButton.HAlign = 0.8f;
@@ -82,7 +91,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
             actionBlockImage.ImageScale = 3f;
             _blockDisplayBackground.Append(actionBlockImage);
 
-            DrawTimeDivisons();
+            //DrawTimeDivisons();
 
 
         }
@@ -90,6 +99,11 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
         public void UpdateLane()
         {
             _blockAmount.SetText(_activeBlocksList.Count.ToString());
+
+            foreach (ActionBlock block in _activeBlocksList)
+            {
+
+            }
         }
 
 

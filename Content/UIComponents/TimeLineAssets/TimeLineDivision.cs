@@ -10,6 +10,7 @@ using Microsoft.Xna.Framework;
 using Terraria.GameContent.UI.Elements;
 
 
+
 namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
 {
     internal class TimeLineDivision : UIElement
