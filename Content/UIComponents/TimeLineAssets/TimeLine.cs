@@ -15,18 +15,19 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
     internal class TimeLine : UIElement
     {
         UIElement _timeLineContainer = new UIElement();
+        TimeLineBlockSlider _blockSlider;
         
         public TimeLine(List<ActionBlock> activeBlocks)
         {
-            TimeLineBlockSlider blockSlider = new(0, WorkshopValues.LIFETIME, "BLOCK", activeBlocks);
-            blockSlider.VAlign = 0.5f;
-            blockSlider.Height.Set(0f, 1f);
-            blockSlider.Width.Set(0, 1f);
+            _blockSlider = new(0, WorkshopValues.LIFETIME, "BLOCK", activeBlocks);
+            _blockSlider.VAlign = 0.5f;
+            _blockSlider.Height.Set(0f, 1f);
+            _blockSlider.Width.Set(0, 1f);
 
             _timeLineContainer.Width.Set(0, 1f);
             _timeLineContainer.Height.Set(0, 1f);
             DrawTimeDivisons();
-            _timeLineContainer.Append(blockSlider);
+            _timeLineContainer.Append(_blockSlider);
 
 
             Append(_timeLineContainer);
@@ -64,10 +65,12 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
             _timeLineContainer.Append(division);
         }
 
-        private void UpdateTimeLine()
+        public void UpdateTimeLine()
         {
             _timeLineContainer.RemoveAllChildren();
             DrawTimeDivisons();
+            _blockSlider.RefreshKnobs();
+            _timeLineContainer.Append(_blockSlider);
         }
     }
 }

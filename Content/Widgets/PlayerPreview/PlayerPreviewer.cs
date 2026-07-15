@@ -130,13 +130,37 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                 _spriteLayerNum = value;
             }
         }
-
-        public SimulatorProjectile(Vector2 initialVelocity, Vector2 initPosition, float lifeTime)
+        public int Id { get; private set; }
+        public Texture2D Texture { get; private set; }
+        public SimulatorProjectile(int projectileId, Vector2 initialVelocity, Vector2 initPosition, float lifeTime)
         {
             CurrentVelocity = initialVelocity;
             CurrentDrawPosition = initPosition;
             LifeTime = lifeTime;
+            Id = projectileId;
+            LoadVisuals();
         }
+
+        public bool Active { get; private set; } = true;
+
+        public void Kill()
+        {
+            Active = false;
+            
+        }
+        public void ChangeProjectileType(int newProjectileId)
+        {
+            Id = newProjectileId;
+            LoadVisuals();
+        }
+
+        private void LoadVisuals()
+        {
+            
+            Main.instance.LoadProjectile(Id);
+            Texture = TextureAssets.Projectile[Id].Value;
+        }
+
 
         public void AI(float deltaTime)
         {
@@ -255,13 +279,13 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         {
 
             
-            Main.instance.LoadProjectile(usedProjectile);            
-            Texture2D arrowTexture = TextureAssets.Projectile[usedProjectile].Value;
+            //Main.instance.LoadProjectile(usedProjectile);            
+            //Texture2D arrowTexture = TextureAssets.Projectile[usedProjectile].Value;
 
 
             if (uiAnimationTimer == 0)
             {
-                SimulatorProjectile currentProj = new(new(7, 3), absolutePlayerPosition, WorkshopValues.LIFETIME);
+                SimulatorProjectile currentProj = new(usedProjectile, new(7, 3), absolutePlayerPosition, WorkshopValues.LIFETIME);
                 currentProj.CurrentVelocity *= WorkshopValues.SPEED_MULTIPLIER;
                 displayProjectiles.Add(currentProj);
                 
@@ -282,8 +306,8 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
             foreach (SimulatorProjectile proj in displayProjectiles)
             {
-                
-                
+
+                Texture2D arrowTexture = proj.Texture;
 
                 // 2. Crop the exact size of the arrow texture
                 Rectangle sourceRectangle = new Rectangle(0, 0, arrowTexture.Width, arrowTexture.Height);
@@ -323,7 +347,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                 {
                     displayProjectiles.RemoveAt(i);
                 }
-                else if (currentProj.TimeElapsed >= currentProj.LifeTime)
+                else if (currentProj.TimeElapsed >= currentProj.LifeTime || !currentProj.Active)
                 {
                     displayProjectiles.RemoveAt(i);
                 }

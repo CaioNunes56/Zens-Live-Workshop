@@ -23,8 +23,8 @@ namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock.MyActionBlocks
         {
             base.SetStaticDefaults();
 
-            StartTime = 1.5f;
-            Duration = 3f;
+            StartTime = 3f;
+            Duration = 1f;
         }
     }
 }

@@ -27,6 +27,8 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
 
         private UIText _blockAmount;
 
+        private TimeLine _timeLine;
+
 
         public List<ActionBlock> ActiveBlocksList => _activeBlocksList;
 
@@ -67,13 +69,13 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
             UIImage actionBlockImage = new UIImage(ActionBlockLoader.GetTexture(_selectedActionBlock.Type));
             _blockAmount = new(_activeBlocksList.Count.ToString());
 
-            TimeLine timeLine = new(_activeBlocksList);
-            timeLine.Height.Set(0, 1f);
-            timeLine.Width.Set(0, 1f);
-            timeLine.HAlign = 0.5f;
-            timeLine.VAlign = 0.5f;
+            _timeLine = new(_activeBlocksList);
+            _timeLine.Height.Set(0, 1f);
+            _timeLine.Width.Set(0, 1f);
+            _timeLine.HAlign = 0.5f;
+            _timeLine.VAlign = 0.5f;
 
-            _timeLineDisplayPanelBackground.Append(timeLine); 
+            _timeLineDisplayPanelBackground.Append(_timeLine); 
 
             _removeLaneButton = new(TextureFetcher.RemoveLaneButton);
             _removeLaneButton.HAlign = 0.8f;
@@ -100,10 +102,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
         {
             _blockAmount.SetText(_activeBlocksList.Count.ToString());
 
-            foreach (ActionBlock block in _activeBlocksList)
-            {
-
-            }
+            _timeLine.UpdateTimeLine();
         }
 
 

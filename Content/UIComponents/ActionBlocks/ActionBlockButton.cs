@@ -54,7 +54,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
             ActionBlock runtimeBlock = ActionBlockLoader.CreateFreshInstance(BlockType);
 
             // MOCK CONFIGURATION
-            runtimeBlock.StartTime = 1; 
+            //runtimeBlock.StartTime = 1; 
             WorkshopValues.SELECTED_ACTION_BLOCKS.Add(runtimeBlock);
 
             return runtimeBlock;
