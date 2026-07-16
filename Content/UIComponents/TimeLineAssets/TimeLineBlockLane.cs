@@ -16,6 +16,8 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
     {
         private ActionBlock _selectedActionBlock;
 
+        public ActionBlock SelectedActionBlock => _selectedActionBlock;
+
         private List<ActionBlock> _activeBlocksList = new();
 
         private UIPanel _blockDisplayBackground;
@@ -29,13 +31,19 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
 
         private TimeLine _timeLine;
 
+        private Action<TimeLineBlockLane> _deleteHandler;
+
 
         public List<ActionBlock> ActiveBlocksList => _activeBlocksList;
 
-        public int LaneType => _selectedActionBlock.Type;
-        
-        public TimeLineBlockLane(ActionBlock selectedActionBlock)
+        public int LaneType { get; private set; }
+
+        public TimeLineBlockLane(ActionBlock selectedActionBlock, Action<TimeLineBlockLane> deleteHandler)
         {
+            LaneType = selectedActionBlock.Type;
+            _selectedActionBlock = selectedActionBlock;
+
+            _deleteHandler = deleteHandler;
             _selectedActionBlock = selectedActionBlock;
             _activeBlocksList.Add(_selectedActionBlock);
             _blockDisplayBackground = new UIPanel();
@@ -69,7 +77,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
             UIImage actionBlockImage = new UIImage(ActionBlockLoader.GetTexture(_selectedActionBlock.Type));
             _blockAmount = new(_activeBlocksList.Count.ToString());
 
-            _timeLine = new(_activeBlocksList);
+            _timeLine = new(_activeBlocksList, this, _deleteHandler);
             _timeLine.Height.Set(0, 1f);
             _timeLine.Width.Set(0, 1f);
             _timeLine.HAlign = 0.5f;
@@ -83,7 +91,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
             _removeLaneButton.OnLeftClick += (sender, e) =>
             {
                 DeleteRequested?.Invoke(this, EventArgs.Empty);
-                WorkshopValues.SELECTED_ACTION_BLOCKS.RemoveAll(block => block.Type == _selectedActionBlock.Type);
+                //WorkshopValues.SELECTED_ACTION_BLOCKS.RemoveAll(block => block.Type == _selectedActionBlock.Type);
             };
             _blockDisplayBackground.Append(_removeLaneButton);
             _blockDisplayBackground.Append(_blockAmount);

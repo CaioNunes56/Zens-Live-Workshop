@@ -238,10 +238,10 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                 _currentVelocity.Y = currentFallingSpeed - WorkshopValues.GRAVITY;
 
 
-                if (CurrentVelocity.LengthSquared() < 0.01f)
-                {
-                    CurrentVelocity = Vector2.Zero;
-                }
+                //if (CurrentVelocity.LengthSquared() < 0.01f)
+                //{
+                //    CurrentVelocity = Vector2.Zero;
+                //}
 
                 
             }

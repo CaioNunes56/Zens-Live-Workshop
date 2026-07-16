@@ -179,7 +179,9 @@ using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.GameContent.UI.Elements;
+using Terraria.ModLoader.UI;
 using Terraria.UI;
+using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 
 namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
@@ -187,13 +189,19 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
     internal class TimeLineBlockSlider : UIElement
     {
         private List<ActionBlock> _activeActionBlocks;
+
+        private Action<TimeLineBlockLane> _laneDeleteHandler;
+
+        private TimeLineBlockLane _parentLane;
         public float MinValue { get; set; }
         public float MaxValue { get; set; }
        
 
 
-        public TimeLineBlockSlider(float minValue, float maxValue, List<ActionBlock> activeBlocks)
+        public TimeLineBlockSlider(float minValue, float maxValue, List<ActionBlock> activeBlocks, TimeLineBlockLane parentLane, Action<TimeLineBlockLane> deleteHandler)
         {
+            _parentLane = parentLane;
+            _laneDeleteHandler = deleteHandler;
             _activeActionBlocks = activeBlocks;
             MinValue = minValue;
             MaxValue = maxValue;
@@ -206,14 +214,36 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
 
         public void RefreshKnobs()
         {
+
+            
             RemoveAllChildren();
+
+            if (_activeActionBlocks.Count == 0 )
+            {
+                _laneDeleteHandler?.Invoke(_parentLane);
+                return;
+            }
+
+            
 
             foreach (ActionBlock block in _activeActionBlocks)
             {
-                
-                var knob = new TimeLineBlockIndicator(block, this, MinValue, MaxValue);
+
+                var knob = new TimeLineBlockIndicator(block, this, MinValue, MaxValue, KnobDeleteHandler);
+
                 Append(knob);
             }
+
+           
+        }
+
+        private void KnobDeleteHandler(ActionBlock blockToDelete)
+        {
+            _activeActionBlocks.Remove(blockToDelete);
+            WorkshopValues.SELECTED_ACTION_BLOCKS.Remove(blockToDelete);
+            _parentLane?.UpdateLane();
+
+            RefreshKnobs();
         }
 
       
@@ -235,10 +265,13 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
 
         
         private const int KnobWidth = 10;
-        
 
-        public TimeLineBlockIndicator(ActionBlock connectedBlock, UIElement parentSlider, float minValue, float maxValue)
+        public Action<ActionBlock> _deleteHandler;
+
+
+        public TimeLineBlockIndicator(ActionBlock connectedBlock, UIElement parentSlider, float minValue, float maxValue, Action<ActionBlock> deleteHandler)
         {
+            _deleteHandler = deleteHandler;
             _connectedBlock = connectedBlock;
             _parentSlider = parentSlider;
             MinValue = minValue;
@@ -274,6 +307,12 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
         {
             base.LeftMouseUp(evt);
             _dragging = false;
+        }
+
+        public override void RightClick(UIMouseEvent evt)
+        {
+            base.RightClick(evt);
+            _deleteHandler?.Invoke(_connectedBlock);
         }
 
         public override void Update(GameTime gameTime)

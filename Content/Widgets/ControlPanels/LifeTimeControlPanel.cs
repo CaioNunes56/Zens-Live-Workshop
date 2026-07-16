@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Terraria.GameContent;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
+using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 using ZensLiveWorkshop.Content.UIComponents.TimeLineAssets;
 
@@ -72,7 +73,7 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             }
             else
             {
-                existingLane = new TimeLineBlockLane(actionBlock);
+                existingLane = new TimeLineBlockLane(actionBlock, RemoveLane);
 
                 existingLane.DeleteRequested += (sender, e) =>
                 {
@@ -88,6 +89,7 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 
         public void RemoveLane(TimeLineBlockLane laneToRemove)
         {
+            WorkshopValues.SELECTED_ACTION_BLOCKS.RemoveAll(block => block.Type == laneToRemove.LaneType);
             _timeLineBlockLanes.Remove(laneToRemove);
             RebuildLanes();
         }

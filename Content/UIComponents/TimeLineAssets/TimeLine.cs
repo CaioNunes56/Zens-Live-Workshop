@@ -16,10 +16,13 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
     {
         UIElement _timeLineContainer = new UIElement();
         TimeLineBlockSlider _blockSlider;
+
+        private Action<TimeLineBlockLane> _deleteHandler;
         
-        public TimeLine(List<ActionBlock> activeBlocks)
+        public TimeLine(List<ActionBlock> activeBlocks, TimeLineBlockLane parentLane, Action<TimeLineBlockLane> deleteHandler )
         {
-            _blockSlider = new(0, WorkshopValues.LIFETIME, activeBlocks);
+            _deleteHandler = deleteHandler;
+            _blockSlider = new(0, WorkshopValues.LIFETIME, activeBlocks, parentLane, _deleteHandler);
             _blockSlider.VAlign = 0.5f;
             _blockSlider.Height.Set(0f, 1f);
             _blockSlider.Width.Set(0, 1f);
