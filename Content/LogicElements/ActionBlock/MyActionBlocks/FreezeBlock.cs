@@ -23,6 +23,7 @@ namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock.MyActionBlocks
         {
             base.SetStaticDefaults();
 
+            UseType = BlockUseType.Timed;
             StartTime = 3f;
             Duration = 1f;
         }

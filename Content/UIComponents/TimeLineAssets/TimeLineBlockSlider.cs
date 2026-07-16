@@ -189,7 +189,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
         private List<ActionBlock> _activeActionBlocks;
         public float MinValue { get; set; }
         public float MaxValue { get; set; }
-        public string Label { get; private set; }
+       
 
 
         public TimeLineBlockSlider(float minValue, float maxValue, List<ActionBlock> activeBlocks)
@@ -197,7 +197,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
             _activeActionBlocks = activeBlocks;
             MinValue = minValue;
             MaxValue = maxValue;
-            Label = label;
+            
 
             
             

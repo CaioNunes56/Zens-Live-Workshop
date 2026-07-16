@@ -4,19 +4,19 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
+using Microsoft.Xna.Framework;
 
 namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock.MyActionBlocks
 {
-    internal class JumpBlock : ActionBlock
+    internal class SpeedBlock : ActionBlock
     {
 
-        public override string InfoTag => "INACTIVE";
-        public override string BlockName => "Jump Block";
+        public override string InfoTag => "ZOOM";
+        public override string BlockName => "Speed Block";
         public override void ExecuteBehavior(SimulatorProjectile projectile)
         {
-            projectile.dynamicRotation = false;
 
-            projectile.CurrentVelocity *= 0f;
+            projectile.CurrentVelocity = new Vector2(8, 0);
         }
  
 
@@ -24,8 +24,9 @@ namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock.MyActionBlocks
         {
             base.SetStaticDefaults();
 
+            UseType = BlockUseType.Instant;
             StartTime = 1.5f;
-            Duration = 3f;
+            Duration = 0.1f;
         }
     }
 

@@ -15,7 +15,7 @@ namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock.MyActionBlocks
         public override string BlockName => "Transform Block";
         public override void ExecuteBehavior(SimulatorProjectile projectile)
         {
-            projectile.ChangeProjectileType(ProjectileID.ChlorophyteBullet);
+            projectile.ChangeProjectileType(ProjectileID.RocketII);
         }
 
 
@@ -23,6 +23,7 @@ namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock.MyActionBlocks
         {
             base.SetStaticDefaults();
 
+            UseType = BlockUseType.Instant;
             StartTime = 3f;
             Duration = 0.1f;
         }

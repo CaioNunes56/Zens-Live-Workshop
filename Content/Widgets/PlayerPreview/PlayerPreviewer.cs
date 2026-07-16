@@ -76,6 +76,9 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         private float _currentRotation;
 
         public bool dynamicRotation = true;
+        public float DisplayScale { get; private set; } = 1f;
+        private bool _isMorphing = false;
+
 
 
         public ActionBlock _currentActionBlock = null;
@@ -148,10 +151,15 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             Active = false;
             
         }
+
+        
         public void ChangeProjectileType(int newProjectileId)
         {
             Id = newProjectileId;
             LoadVisuals();
+
+            DisplayScale = 0.3f;
+            _isMorphing = true;
         }
 
         private void LoadVisuals()
@@ -164,6 +172,16 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
         public void AI(float deltaTime)
         {
+
+            if (_isMorphing)
+            {
+                DisplayScale = MathHelper.Lerp(DisplayScale, 1f, 0.2f);
+                if (DisplayScale >= 0.95f)
+                {
+                    DisplayScale = 1f;
+                    _isMorphing = false;
+                }
+            }
             TimeElapsed += deltaTime;
 
             FetchNextBlock();
@@ -191,14 +209,16 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                     CurrentVelocity = Vector2.Zero;
                 }
 
-                _currentDrawPosition.X += CurrentVelocity.X;
-
-
-                _currentDrawPosition.Y -= CurrentVelocity.Y;
+                
             }
 
+            _currentDrawPosition.X += CurrentVelocity.X;
 
-                
+
+            _currentDrawPosition.Y -= CurrentVelocity.Y;
+
+
+
         }
 
         private void FetchNextBlock() {
@@ -315,7 +335,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                 // 3. Pivot exactly in the middle of the texture
                 Vector2 origin = new Vector2(arrowTexture.Width / 2f, arrowTexture.Height / 2f);
          
-                float scale = 1f;
+                //float scale = 1f;
 
                 spriteBatch.Draw(
                     arrowTexture,
@@ -324,7 +344,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                     Color.Azure,
                     proj.CurrentAdjustedRotation,
                     origin,
-                    scale,
+                    proj.DisplayScale,
                     SpriteEffects.None,
                     0f
                 );
@@ -495,15 +515,15 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             absolutePlayerPosition = screenSpacePosition - new Vector2(0, previewPlayer.height);
 
       
-            PrintLog(spriteBatch, 50, WorkshopValues.TempLog);
-            PrintLog(spriteBatch, 30, WorkshopValues.TempLog2);
+            //PrintLog(spriteBatch, 50, WorkshopValues.TempLog);
+            //PrintLog(spriteBatch, 30, WorkshopValues.TempLog2);
 
-            int counter = 0;
-            foreach (var block in ActionBlockLoader.GetTemplates())
-            {
-                counter++;
-                PrintLog(spriteBatch, 50 + counter * 10, block.ToString()   );
-            }
+            //int counter = 0;
+            //foreach (var block in ActionBlockLoader.GetTemplates())
+            //{
+            //    counter++;
+            //    PrintLog(spriteBatch, 50 + counter * 10, block.ToString()   );
+            //}
             
             //spriteBatch.Draw(TextureAssets.MagicPixel.Value, previewerArea, Color.White );
 

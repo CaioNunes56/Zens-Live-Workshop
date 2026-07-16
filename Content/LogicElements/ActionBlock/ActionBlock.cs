@@ -4,8 +4,17 @@ using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
 
 namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock
 {
+
+    public enum BlockUseType 
+    {
+        Instant,
+        Timed
+    }
+
     public abstract class ActionBlock : ModTexturedType
     {
+
+        protected BlockUseType UseType { get; set; }
         public int Type { get; private set; }
 
         public abstract string InfoTag { get; }
