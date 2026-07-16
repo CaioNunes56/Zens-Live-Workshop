@@ -141,9 +141,6 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             LoadVisuals();
         }
 
-        
-
-
         public bool Active { get; private set; } = true;
 
         public void Kill()
