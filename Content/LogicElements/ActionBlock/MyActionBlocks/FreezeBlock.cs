@@ -7,7 +7,7 @@ using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
 
 namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock.MyActionBlocks
 {
-    public class FreezeBlock : ActionBlock
+    public class FreezeBlock : TimedActionBlock
     {
         public override string InfoTag => "ice ice baby";
         public override string BlockName => "Freeze Block";
@@ -17,13 +17,11 @@ namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock.MyActionBlocks
 
             projectile.CurrentVelocity *= 0f;
         }
-        
+
 
         public override void SetStaticDefaults()
         {
             base.SetStaticDefaults();
-
-            UseType = BlockUseType.Timed;
             StartTime = 3f;
             Duration = 1f;
         }

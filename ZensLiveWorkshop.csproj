@@ -13,12 +13,8 @@
 	  <AdditionalFiles Remove="Content\LogicElements\ActionBlock\MyActionBlocks\SpeedBlock.png" />
 	</ItemGroup>
 	<ItemGroup>
-	  <Compile Remove="Content\LogicElements\ActionBlock\MyActionBlocks\FreezeBlock.cs" />
-	</ItemGroup>
-	<ItemGroup>
 	  <Content Include="Content\Assets\Textures\DefaultIcon.png" />
 	  <Content Include="Content\LogicElements\ActionBlock\MyActionBlocks\SpeedBlock.png" />
-	  <Content Include="Content\LogicElements\ActionBlock\MyActionBlocks\FreezeBlock.cs" />
 	  <Content Include="Content\LogicElements\ActionBlock\MyActionBlocks\FreezeBlock.png" />
 	</ItemGroup>
 	<ItemGroup>

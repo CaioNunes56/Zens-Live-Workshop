@@ -279,7 +279,8 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
         public override void Update(GameTime gameTime)
         {
 
-            //TODO UPDATE BUG WHERE SLIDER'S RANGE DOESNT UPDATE WHEN LIFETIME IS CHANGED
+            //TODO: FIX BUG WHERE SLIDER'S RANGE DOESNT UPDATE WHEN LIFETIME IS CHANGED
+            //TODO: FIX BUG WHERE SLIDER CANT BE MOVED WHEN DRAGGED TO THE END OF THE LINE
             base.Update(gameTime);
 
             if (_dragging)

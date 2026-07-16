@@ -14,7 +14,7 @@ namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock
     public abstract class ActionBlock : ModTexturedType
     {
 
-        protected BlockUseType UseType { get; set; }
+        public abstract BlockUseType UseType { get; }
         public int Type { get; private set; }
 
         public abstract string InfoTag { get; }
@@ -22,7 +22,9 @@ namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock
         public abstract string BlockName { get; }
 
         public float StartTime { get; set; }
-        public float Duration { get; set; }
+        //public float Duration { get; set; }
+
+        public bool IsConsumed { get; set; }
 
 
         public virtual string TexturePath => Texture;
@@ -50,16 +52,32 @@ namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock
             var clone = (ActionBlock)System.Activator.CreateInstance(GetType());
             clone.Type = this.Type;
             clone.StartTime = this.StartTime;
-            clone.Duration = this.Duration;
+            if (this is TimedActionBlock sourceTimed && clone is TimedActionBlock cloneTimed)
+            {
+                cloneTimed.Duration = sourceTimed.Duration;
+            }
             return clone;
         }
 
         public override string ToString()
         {
-            return $"ActionBlock: {BlockName}, Type: {Type}, StartTime: {StartTime}, Duration: {Duration}";
+            return $"ActionBlock: {BlockName}, Type: {Type}, StartTime: {StartTime}";
         }
 
 
+    }
+
+   
+    public abstract class InstantActionBlock : ActionBlock
+    {
+        public sealed override BlockUseType UseType => BlockUseType.Instant;
+    }
+
+   
+    public abstract class TimedActionBlock : ActionBlock
+    {
+        public sealed override BlockUseType UseType => BlockUseType.Timed;    
+        public float Duration { get; internal set; }
     }
 
 

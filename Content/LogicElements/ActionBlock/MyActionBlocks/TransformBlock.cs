@@ -8,7 +8,7 @@ using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
 
 namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock.MyActionBlocks
 {
-    internal class TransformBlock : ActionBlock
+    internal class TransformBlock : InstantActionBlock
     {
 
         public override string InfoTag => "Chlorophyte Arrow";
@@ -23,9 +23,9 @@ namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock.MyActionBlocks
         {
             base.SetStaticDefaults();
 
-            UseType = BlockUseType.Instant;
+            
             StartTime = 3f;
-            Duration = 0.1f;
+
         }
 
     }

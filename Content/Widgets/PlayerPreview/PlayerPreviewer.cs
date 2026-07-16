@@ -79,9 +79,11 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         public float DisplayScale { get; private set; } = 1f;
         private bool _isMorphing = false;
 
+        private List<ActionBlock> _consumedBlocks = new();
 
 
-        public ActionBlock _currentActionBlock = null;
+
+        public List<ActionBlock> _currentActionBlocks;
 
         public float CurrentAdjustedRotation
         {
@@ -137,11 +139,13 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         public Texture2D Texture { get; private set; }
         public SimulatorProjectile(int projectileId, Vector2 initialVelocity, Vector2 initPosition, float lifeTime)
         {
+            _currentActionBlocks = new();
             CurrentVelocity = initialVelocity;
             CurrentDrawPosition = initPosition;
             LifeTime = lifeTime;
             Id = projectileId;
             LoadVisuals();
+            
         }
 
         public bool Active { get; private set; } = true;
@@ -169,6 +173,13 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             Texture = TextureAssets.Projectile[Id].Value;
         }
 
+        private void CleanUpBlocks()
+        {
+            foreach (ActionBlock block in _consumedBlocks)
+            {
+                _currentActionBlocks.Remove(block);
+            }
+        }
 
         public void AI(float deltaTime)
         {
@@ -186,9 +197,32 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
             FetchNextBlock();
             
-            if (_currentActionBlock != null)
+            if (_currentActionBlocks != null && _currentActionBlocks.Count > 0)
             {
-                _currentActionBlock.ExecuteBehavior(this);
+
+                
+                foreach (ActionBlock block in _currentActionBlocks)
+                {
+                
+                    block.ExecuteBehavior(this);
+
+                    if (block is InstantActionBlock)
+                    {
+                        _consumedBlocks.Add(block);
+                        
+                    }
+                    else if (block is TimedActionBlock timedBlock)
+                    {
+                        if (TimeElapsed >= timedBlock.StartTime + timedBlock.Duration)
+                        {
+                            _consumedBlocks.Add(timedBlock);
+                           
+                        }
+                    }
+                }
+
+                CleanUpBlocks();
+
             }
             else
             {
@@ -225,18 +259,19 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
             if (WorkshopValues.SELECTED_ACTION_BLOCKS.Count == 0)
             {
-                _currentActionBlock = null;
+                
                 return;
             }
             foreach (ActionBlock block in WorkshopValues.SELECTED_ACTION_BLOCKS)
             {
-                if (TimeElapsed >= block.StartTime && TimeElapsed <= block.StartTime + block.Duration)
+
+                if (TimeElapsed >= block.StartTime && !_currentActionBlocks.Contains(block) && !_consumedBlocks.Contains(block))
                 {
-                    _currentActionBlock = block;
-                    return;
+                    _currentActionBlocks.Add(block);
+
                 }
             }
-            _currentActionBlock = null;
+            
             return;
 
             

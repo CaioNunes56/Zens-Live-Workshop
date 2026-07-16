@@ -8,7 +8,7 @@ using Microsoft.Xna.Framework;
 
 namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock.MyActionBlocks
 {
-    internal class SpeedBlock : ActionBlock
+    internal class SpeedBlock : InstantActionBlock
     {
 
         public override string InfoTag => "ZOOM";
@@ -23,10 +23,7 @@ namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock.MyActionBlocks
         public override void SetStaticDefaults()
         {
             base.SetStaticDefaults();
-
-            UseType = BlockUseType.Instant;
             StartTime = 1.5f;
-            Duration = 0.1f;
         }
     }
 

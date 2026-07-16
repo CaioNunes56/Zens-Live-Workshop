@@ -27,15 +27,35 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
         
         public event Action<ActionBlock> OnBlockSelected;
 
+        private Color _borderColor;
+
         public ActionBlockButton(int type) : base(ActionBlockLoader.GetTexture(type))
         {
             _iconAsset = ActionBlockLoader.GetTexture(type);
+            
             BlockType = type;
 
             Width.Set(32, 0f);
             Height.Set(32, 0f);
+
+            LoadBorder(ActionBlockLoader.GetUseType(type));
             
         }
+
+        private void LoadBorder(BlockUseType useType)
+        {
+
+            
+            switch (useType)
+            {
+                case BlockUseType.Instant:
+                    _borderColor = Color.Green; break;
+                case BlockUseType.Timed:
+                    _borderColor = Color.BlueViolet; break;
+
+            }
+        }
+
 
         public override void LeftClick(UIMouseEvent evt)
         {
@@ -64,14 +84,18 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
         {
             
             Color drawColor = IsMouseHovering ? Color.White : Color.Gray;
-
+            Color borderColor = _borderColor;
             if (IsMouseHovering)
             {
-
+                borderColor = _borderColor * 1.3f;
                 Main.instance.MouseText(ActionBlockLoader.GetDescription(BlockType));
             }
 
+            Rectangle border = GetDimensions().ToRectangle();
 
+            border.Inflate(8, 8);
+            Utils.DrawInvBG(spriteBatch, border, borderColor);
+            
             spriteBatch.Draw(_iconAsset.Value, GetDimensions().ToRectangle(), drawColor);
         }
     }

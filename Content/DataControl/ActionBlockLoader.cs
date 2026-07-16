@@ -55,6 +55,8 @@ namespace ZensLiveWorkshop.Content.DataControl
 
         public static Asset<Texture2D> GetTexture(int type) => _textures[type];
 
+        public static BlockUseType GetUseType(int type) => _registeredBlocks[type].UseType;
+
         public static string GetDescription(int type)
         {
             return _registeredBlocks[type].BlockName;
