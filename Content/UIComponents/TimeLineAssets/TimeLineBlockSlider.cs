@@ -1,182 +1,10 @@
-﻿//using Microsoft.Xna.Framework;
-//using Microsoft.Xna.Framework.Graphics;
-//using System;
-//using System.Collections.Generic;
-//using Terraria;
-//using Terraria.GameContent.UI.Elements;
-//using Terraria.UI;
-//using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
-
-
-//namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
-//{
-//    internal class TimeLineBlockSlider : UIElement
-//    {
-
-//        private List<ActionBlock> _activeActionBlocks;
-//        private UIText labelText;
-
-//        private UIText valueText;
-//        public float Value { get; private set; }
-
-//        public float MinValue { get; set; }
-//        public float MaxValue { get; set; }
-//        public string Label { get; private set; }
-
-
-
-
-//        public TimeLineBlockSlider(float minValue, float maxValue, string label, List<ActionBlock> activeBlocks)
-//        {
-
-//            _activeActionBlocks = activeBlocks;
-//            MinValue = minValue;
-//            MaxValue = maxValue;
-//            Label = label;
-
-//            RefreshKnobs();
-
-
-//        }
-
-//        public void RefreshKnobs()
-//        {
-
-//            RemoveAllChildren();
-
-
-//            foreach (var block in _activeActionBlocks)
-//            {
-//                var knob = new TimeLineBlockIndicator(block, GetDimensions().ToRectangle(), MinValue, MaxValue, Label);
-//                knob.Height.Set(0, 1f);
-//                knob.Width.Set(20f, 0f);
-//                Append(knob);
-//            }
-//        }
-
-
-//        //protected override void DrawSelf(SpriteBatch spriteBatch)
-//        //{
-//        //    base.DrawSelf(spriteBatch);
-
-
-//        //    Rectangle rect = GetDimensions().ToRectangle();
-//        //    spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, rect, Color.Gray);
-
-
-
-//        //}
-
-//    }
-
-//    public class TimeLineBlockIndicator : UIElement
-//    {
-//        private UIElement _knob;
-//        private Rectangle _timeLine;
-//        private ActionBlock _connectedBlock;
-//        private bool _dragging;
-//        public float Value { get; private set; }
-
-//        private UIText valueText;
-
-//        public float MinValue { get; set; }
-//        public float MaxValue { get; set; }
-
-//        public string Label { get; private set; }
-
-//        private UIText labelText;
-
-//        public TimeLineBlockIndicator(ActionBlock connectedBlock, Rectangle timeLine, float minValue, float maxValue, string label)
-//        {
-//            _connectedBlock = connectedBlock;
-
-//            _timeLine = timeLine;
-//            _knob.Width.Set(0f, 1f);
-//            _knob.Height.Set(0f, 1f);
-//            MinValue = minValue;
-//            MaxValue = maxValue;
-//            _connectedBlock = connectedBlock;
-//            Label = label;
-//            Value = _connectedBlock.StartTime;
-//            labelText = new(Label);
-
-//            labelText.HAlign = 0.5f;
-//            Append(labelText);
-
-//            valueText = new($"{Value}s");
-//            valueText.Top.Set(10f, 0);
-
-//            Append(valueText);
-
-//        }
-
-//        public override void LeftMouseDown(UIMouseEvent evt)
-//        {
-//            base.LeftMouseDown(evt);
-//            _dragging = true;
-//        }
-
-
-//        public override void LeftMouseUp(UIMouseEvent evt)
-//        {
-//            base.LeftMouseUp(evt);
-//            _dragging = false;
-//        }
-
-//        public override void Update(GameTime gameTime)
-//        {
-//            base.Update(gameTime);
-
-//            if (_dragging)
-//            {
-
-//                float mouseX = Main.mouseX - _timeLine.X;
-
-
-//                float percentage = mouseX / _knob.Width.Pixels;
-//                percentage = MathHelper.Clamp(percentage, 0f, 1f);
-
-
-//                Value = MinValue + percentage * (MaxValue - MinValue);
-//                valueText.SetText(Math.Round(Value, 2).ToString());
-//                _connectedBlock.StartTime = Value;
-//            }
-//        }
-
-//        //protected override void DrawSelf(SpriteBatch spriteBatch)
-//        //{
-//        //    base.DrawSelf(spriteBatch);
-
-
-//        //    //Rectangle rect = GetDimensions().ToRectangle();
-//        //    ////spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, rect, Color.Gray);
-
-
-//        //    float percent = (Value - MinValue) / (MaxValue - MinValue);
-//        //    int knobX = _timeLine.X + (int)(percent * _timeLine.Width) - 5;
-//        //    _knob = new Rectangle(knobX, _timeLine.Y - 2, 10, _timeLine.Height + 4);
-
-//        //    spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, _knob, Color.Red);
-//        //}
-
-//        protected override void DrawSelf(SpriteBatch spriteBatch)
-//        {
-//            base.DrawSelf(spriteBatch);
-
-
-//            float percent = (Value - MinValue) / (MaxValue - MinValue);
-//            int knobX = _timeLine.X + (int)(percent * _timeLine.Width) - 5;
-
-
-//            spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, new Rectangle(knobX, _timeLine.Y - 2, 10, _timeLine.Height + 4), Color.Red);
-//        }
-//    }
-//}
-
+﻿
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
+using System.Reflection.Emit;
 using Terraria;
 using Terraria.GameContent.UI.Elements;
 using Terraria.ModLoader.UI;
@@ -224,17 +52,26 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
                 return;
             }
 
-            
+
 
             foreach (ActionBlock block in _activeActionBlocks)
             {
+                if (block.UseType == BlockUseType.Timed && block is TimedActionBlock timedBlock)
+                {
 
-                var knob = new TimeLineBlockIndicator(block, this, MinValue, MaxValue, KnobDeleteHandler);
-
-                Append(knob);
+                    Append(new TimeLineBlockCompoundIndicator(timedBlock, this, KnobDeleteHandler));
+                    
+                    //TEMP WORKING SOLUTION
+                    //Append(new TimeLineBlockIndicator(timedBlock, this, KnobDeleteHandler, controlStartTime: true));
+                    //Append(new TimeLineBlockIndicator(timedBlock, this, KnobDeleteHandler, controlStartTime: false));
+                }
+                else if (block.UseType == BlockUseType.Instant)
+                {
+                    Append(new TimeLineBlockIndicator(block, this, KnobDeleteHandler, controlStartTime: true));
+                }
             }
 
-           
+
         }
 
         private void KnobDeleteHandler(ActionBlock blockToDelete)
@@ -249,11 +86,78 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
       
     }
 
-    public class TimeLineBlockIndicator : UIElement
+    internal class TimeLineBlockCompoundIndicator : UIElement
     {
+        private TimedActionBlock _connectedBlock;
+
+        public float StartTimeValue { get; private set; }
+
+        public float DurationValue { get; private set; }
+
+        private TimeLineBlockIndicator _startTimeIndicator;
+
+        private TimeLineBlockIndicator _endTimeIndicator;
+
+        public Action<ActionBlock> _deleteHandler;
+
+        public TimeLineBlockCompoundIndicator(TimedActionBlock connectedBlock, TimeLineBlockSlider parentSlider, Action<ActionBlock> deleteHandler)
+        {
+            _connectedBlock = connectedBlock;
+            _deleteHandler = deleteHandler;
+
+            Height.Set(4f, 1f);
+           
+     
+
+         
+            Left.Set(0f, _connectedBlock.StartTime / parentSlider.MaxValue);
+            Width.Set(0f, _connectedBlock.Duration / parentSlider.MaxValue);
+
+
+            _startTimeIndicator = new(connectedBlock, parentSlider, deleteHandler);
+            _endTimeIndicator = new(connectedBlock, parentSlider, deleteHandler, false);
+
+            //Label = $"{_connectedBlock.BlockName}-({_connectedBlock.Duration}s)";
+
+            StartTimeValue = _connectedBlock.StartTime;
+
+
+
+
+
+            Append(_startTimeIndicator);
+            Append(_endTimeIndicator);
+
+
+
+        }
+
+        //private float GetDistanceBetweenKnobs()
+        //{
+        //    //return _endTimeIndicator.
+        //}
+        //public override void Update(GameTime gameTime)
+        //{
+        //    base.Update(gameTime);
+
+        //    Left.Set()
+        //    Width.Set(GetDistanceBetweenKnobs(), 0f);
+        //}
+        protected override void DrawSelf(SpriteBatch spriteBatch)
+        {
+            spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, GetInnerDimensions().ToRectangle(), Color.Chocolate);
+            
+        }
+    }
+
+   
+
+    internal class TimeLineBlockIndicator : UIElement
+    {
+        private float _endTimeValue;
         private UIElement _parentSlider;
         private ActionBlock _connectedBlock;
-        private bool _dragging;
+        public bool _dragging;
 
         public float Value { get; private set; }
         public float MinValue { get; set; }
@@ -268,20 +172,32 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
 
         public Action<ActionBlock> _deleteHandler;
 
+        private bool _controlStartTime;
 
-        public TimeLineBlockIndicator(ActionBlock connectedBlock, UIElement parentSlider, float minValue, float maxValue, Action<ActionBlock> deleteHandler)
+
+        public TimeLineBlockIndicator(ActionBlock connectedBlock, TimeLineBlockSlider parentSlider, Action<ActionBlock> deleteHandler, bool controlStartTime = true)
         {
             _deleteHandler = deleteHandler;
             _connectedBlock = connectedBlock;
             _parentSlider = parentSlider;
-            MinValue = minValue;
-            MaxValue = maxValue;
+            MinValue = parentSlider.MinValue;
+            MaxValue = parentSlider.MaxValue;
             //Label = $"{_connectedBlock.BlockName}-({_connectedBlock.Duration}s)";
-            Label = _connectedBlock.InfoTag;
-            Value = _connectedBlock.StartTime;
-            
+            //Label = _connectedBlock.InfoTag;
 
-            
+            Label = controlStartTime ? "START" : "STOP";
+            _controlStartTime = controlStartTime;
+
+            if (_controlStartTime) Value = _connectedBlock.StartTime;
+            else if (_connectedBlock is TimedActionBlock timedBlock)
+            {
+                Value = timedBlock.StartTime + timedBlock.Duration;
+                _endTimeValue = Value;
+            }
+
+
+
+
             Width.Set(KnobWidth, 0);
             Height.Set(4f, 1f);
             Left.Set(0, Value / MaxValue);
@@ -336,15 +252,33 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
                     // Update values
                     Value = MinValue + percentage * (MaxValue - MinValue);
                     valueText.SetText($"{Math.Round(Value, 2)}s");
-                    _connectedBlock.StartTime = Value;
+                    if (_controlStartTime)
+                    {
+                        _connectedBlock.StartTime = Value;
+                        
+                    }
+                    else if (_connectedBlock is TimedActionBlock timedBlock)
+                    {
+                        _endTimeValue = Value;
+                        //this.MinValue = timedBlock.StartTime;
+                    }
+
                     Left.Set(0, Value / MaxValue);
                     Recalculate();
                 }
             }
             else
             {
-                // Keep UI in sync if the value is changed elsewhere outside dragging
-                Value = _connectedBlock.StartTime;
+                if (_controlStartTime)
+                {
+                    Value = _connectedBlock.StartTime;
+                }
+                else if (_connectedBlock is TimedActionBlock timedBlock)
+                {
+                    Value = _endTimeValue;
+                    timedBlock.Duration = _endTimeValue - timedBlock.StartTime;
+                }
+
                 valueText.SetText($"{Math.Round(Value, 2)}s");
             }
         }
@@ -353,17 +287,6 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
         {
             base.DrawSelf(spriteBatch);
 
-
-
-            //Rectangle parentRect = _parentSlider.GetDimensions().ToRectangle();
-
-            //// Calculate exact position based on current value percentage
-            //float percent = (Value - MinValue) / (MaxValue - MinValue);
-            //int knobX = parentRect.X + (int)(percent * parentRect.Width) - (KnobWidth / 2);
-
-            //Rectangle visualKnob = new Rectangle(knobX, parentRect.Y - 2, KnobWidth, parentRect.Height + 4);
-
-            //// Draw the indicator handle
             spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, this.GetDimensions().ToRectangle(), Color.Red);
         }
     }
