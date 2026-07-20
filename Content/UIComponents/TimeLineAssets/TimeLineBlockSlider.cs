@@ -128,24 +128,39 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
             Append(_startTimeIndicator);
             Append(_endTimeIndicator);
 
-
+            
 
         }
+
+
 
         //private float GetDistanceBetweenKnobs()
         //{
         //    //return _endTimeIndicator.
         //}
-        //public override void Update(GameTime gameTime)
-        //{
-        //    base.Update(gameTime);
+        public override void Update(GameTime gameTime)
+        {
+            base.Update(gameTime);
+            if (Parent is TimeLineBlockSlider slider)
+            {
+                float totalRange = slider.MaxValue - slider.MinValue;
+                if (totalRange > 0)
+                {
+                    float startPercent = _connectedBlock.StartTime / totalRange;
+                    float widthPercent = (_connectedBlock is TimedActionBlock t ? t.Duration : 0f) / totalRange;
 
-        //    Left.Set()
-        //    Width.Set(GetDistanceBetweenKnobs(), 0f);
-        //}
+
+                    Left.Set(0f, startPercent);
+                    Width.Set(10f, widthPercent);
+                    Recalculate();
+                }
+            }
+        }
         protected override void DrawSelf(SpriteBatch spriteBatch)
         {
-            spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, GetInnerDimensions().ToRectangle(), Color.Chocolate);
+
+            Color barColor = Color.Aqua * 0.4f;
+            spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, GetInnerDimensions().ToRectangle(), barColor);
             
         }
     }
@@ -155,7 +170,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
     internal class TimeLineBlockIndicator : UIElement
     {
         private float _endTimeValue;
-        private UIElement _parentSlider;
+        private TimeLineBlockSlider _parentSlider;
         private ActionBlock _connectedBlock;
         public bool _dragging;
 
@@ -233,53 +248,95 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
 
         public override void Update(GameTime gameTime)
         {
-
-            //TODO: FIX BUG WHERE SLIDER'S RANGE DOESNT UPDATE WHEN LIFETIME IS CHANGED
-            //TODO: FIX BUG WHERE SLIDER CANT BE MOVED WHEN DRAGGED TO THE END OF THE LINE
             base.Update(gameTime);
+
+            
+            TimedActionBlock timedBlock = _connectedBlock as TimedActionBlock;
 
             if (_dragging)
             {
-                Rectangle parentRect = _parentSlider.GetDimensions().ToRectangle();
+                Rectangle sliderRect = _parentSlider.GetDimensions().ToRectangle();
 
-                if (parentRect.Width > 0)
+                if (sliderRect.Width > 0)
                 {
-                    // Calculate mouse position relative to the timeline track
-                    float mouseX = Main.mouseX - parentRect.X;
-                    float percentage = mouseX / parentRect.Width;
+                    float mouseX = Main.MouseScreen.X - sliderRect.X;
+                    float percentage = mouseX / sliderRect.Width;
                     percentage = MathHelper.Clamp(percentage, 0f, 1f);
 
-                    // Update values
                     Value = MinValue + percentage * (MaxValue - MinValue);
-                    valueText.SetText($"{Math.Round(Value, 2)}s");
+
                     if (_controlStartTime)
                     {
+                        if (timedBlock != null)
+                        {
+                            float maxAllowedStart = timedBlock.StartTime + timedBlock.Duration;
+                            Value = MathHelper.Clamp(Value, MinValue, maxAllowedStart);
+                            timedBlock.Duration = maxAllowedStart - Value;
+                        }
                         _connectedBlock.StartTime = Value;
-                        
                     }
-                    else if (_connectedBlock is TimedActionBlock timedBlock)
+                    else 
                     {
-                        _endTimeValue = Value;
-                        //this.MinValue = timedBlock.StartTime;
+                        if (timedBlock != null)
+                        {
+                            
+                            Value = MathHelper.Max(Value, timedBlock.StartTime);
+                            timedBlock.Duration = Value - timedBlock.StartTime;
+                        }
                     }
 
-                    Left.Set(0, Value / MaxValue);
-                    Recalculate();
+                    valueText.SetText($"{Math.Round(Value, 2)}s");
+
+                    
+                    if (Parent is TimeLineBlockCompoundIndicator compoundBox)
+                    {
+                        float totalRange = _parentSlider.MaxValue - _parentSlider.MinValue;
+                        if (totalRange > 0)
+                        {
+                            float startPercent = _connectedBlock.StartTime / totalRange;
+
+                            
+                            float currentDuration = timedBlock != null ? timedBlock.Duration : 0f;
+                            float widthPercent = currentDuration / totalRange;
+
+                            // Apply the new dimensions instantly to the layout container box
+                            compoundBox.Left.Set(0f, startPercent);
+                            compoundBox.Width.Set(KnobWidth, widthPercent);
+                        }
+
+                        // Force the layout engine to refresh visual bounds mid-frame
+                        _parentSlider.Recalculate();
+                    }
+                    else
+                    {
+                        Left.Set(0f, (Value - MinValue) / (MaxValue - MinValue));
+                        Recalculate();
+                    }
                 }
             }
             else
             {
+                
                 if (_controlStartTime)
                 {
                     Value = _connectedBlock.StartTime;
                 }
-                else if (_connectedBlock is TimedActionBlock timedBlock)
+                else if (timedBlock != null)
                 {
-                    Value = _endTimeValue;
-                    timedBlock.Duration = _endTimeValue - timedBlock.StartTime;
+                    Value = timedBlock.StartTime + timedBlock.Duration;
                 }
 
                 valueText.SetText($"{Math.Round(Value, 2)}s");
+
+                if (Parent is TimeLineBlockCompoundIndicator)
+                {
+                    if (_controlStartTime) Left.Set(0f, 0f); 
+                    else Left.Set(-KnobWidth, 1f);                  
+                }
+                else
+                {
+                    Left.Set(0f, (Value - MinValue) / (MaxValue - MinValue));
+                }
             }
         }
 
