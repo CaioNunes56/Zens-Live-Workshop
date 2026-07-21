@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<!-- Import tModLoader mod properties -->
 	<Import Project="..\tModLoader.targets" />
@@ -7,6 +7,21 @@
 	<PropertyGroup>
 		
 	</PropertyGroup>
+	<ItemGroup>
+	  <AdditionalFiles Remove="Content\Assets\Textures\DefaultIcon.png" />
+	  <AdditionalFiles Remove="Content\LogicElements\ActionBlock\MyActionBlocks\FreezeBlock.png" />
+	  <AdditionalFiles Remove="Content\LogicElements\ActionBlock\MyActionBlocks\SpeedBlock.png" />
+	</ItemGroup>
+	<ItemGroup>
+	  <Content Include="Content\Assets\Textures\DefaultIcon.png" />
+	  <Content Include="Content\LogicElements\ActionBlock\MyActionBlocks\SpeedBlock.png" />
+	  <Content Include="Content\LogicElements\ActionBlock\MyActionBlocks\FreezeBlock.png" />
+	</ItemGroup>
+	<ItemGroup>
+	  <Folder Include="Content\LogicElements\ActonBlocks\" />
+	  <Folder Include="Content\NewFolder\" />
+	  <Folder Include="Content\UIComponents\ActionBlocks\UI\" />
+	</ItemGroup>
 
 	<!-- References -->
 

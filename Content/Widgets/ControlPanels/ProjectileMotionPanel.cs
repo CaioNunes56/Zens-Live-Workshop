@@ -1,42 +1,63 @@
-﻿using System;
+﻿using Microsoft.Xna.Framework;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Terraria.GameContent.UI.Elements;
+using Terraria.ID;
 using Terraria.UI;
-using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
-using Microsoft.Xna.Framework;
-using ZensLiveWorkshop.Content.UIComponents;
 using ZensLiveWorkshop.Content.DataControl;
+using ZensLiveWorkshop.Content.UIComponents;
+using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
 
 
 namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 {
-    internal class ProjectileMotionPanel : UIState
+    internal class ProjectileMotionPanel : UIElement
     {
+        // KEEP your panel declaration here!
         public UIPanel BackgroundPanel;
         public UIText ScreenHeader;
 
         private CustomSlider gravitySlider;
         private CustomSlider velocitySlider;
         private CustomSlider airDragSlider;
-    
+
+        private UIImageButton _changeWeaponButton;
+
+        //TEMP
+        bool weaponSwitched = true;
 
         public override void OnInitialize()
         {
+            _changeWeaponButton = new UIImageButton(TextureFetcher.TopMenuToggleButtonTexture);
 
-          
+            _changeWeaponButton.OnLeftClick += (evt, element) =>
+            {
+
+                weaponSwitched = !weaponSwitched;
+
+                if (weaponSwitched) 
+                WorkshopValues.RUNTIME_ITEM.SetDefaults(ItemID.ChlorophyteClaymore);
+                else WorkshopValues.RUNTIME_ITEM.SetDefaults(ItemID.TrueExcalibur);
+
+            };
+            _changeWeaponButton.Width.Set(0, 0.05f);
+            _changeWeaponButton.Height.Set(0, 0.05f);
+            _changeWeaponButton.Left.Set(0, 0.95f);
+            _changeWeaponButton.Top.Set(0, 0.05f);
+            //HAlign = 0f;
+            //VAlign = 0f;
+
+
             BackgroundPanel = new UIPanel();
+            BackgroundPanel.Width.Set(0, 1f);  
+            BackgroundPanel.Height.Set(0, 1f); 
+
             gravitySlider = new CustomSlider(0.2f, 0, 0, 0.25f, "Gravity");
             velocitySlider = new CustomSlider(0.4f, 0, 0, 2.5f, "Speed");
             airDragSlider = new CustomSlider(0.6f, 0, 0.8f, 1f, "Air Drag");
-
-
-            BackgroundPanel.Width.Set(0, 0.3f);
-            BackgroundPanel.Height.Set(0f, 0.35f);
-            BackgroundPanel.HAlign = 0f;
-            BackgroundPanel.VAlign = 0f;
 
             ScreenHeader = new UIText("Motion Panel", 0.8f, large: false);
             ScreenHeader.HAlign = 0.5f;
@@ -48,33 +69,29 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             BackgroundPanel.Append(gravitySlider);
             BackgroundPanel.Append(velocitySlider);
             BackgroundPanel.Append(airDragSlider);
-  
+            BackgroundPanel.Append(_changeWeaponButton);
 
             Append(BackgroundPanel);
         }
 
         public override void Update(GameTime gameTime)
         {
-            
             base.Update(gameTime);
 
-            
             if (gravitySlider != null)
             {
-                WorkshopValues.GRAVITY = gravitySlider.Value;          
+                WorkshopValues.GRAVITY = gravitySlider.Value;
             }
-
             if (velocitySlider != null)
             {
                 WorkshopValues.SPEED_MULTIPLIER = velocitySlider.Value;
             }
-
-            if (velocitySlider != null)
+            if (airDragSlider != null)
             {
                 WorkshopValues.AIR_DRAG = airDragSlider.Value;
             }
-
         }
-
     }
+
+
 }
