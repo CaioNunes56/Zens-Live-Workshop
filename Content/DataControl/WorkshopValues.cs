@@ -1,11 +1,14 @@
-﻿using System;
+﻿using Ionic.Zip;
+using Microsoft.Xna.Framework;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Xna.Framework;
 using System.Text;
 using System.Threading.Tasks;
+using Terraria;
+using Terraria.ModLoader;
+using ZensLiveWorkshop.Content.Items;
 using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
-using Ionic.Zip;
 
 namespace ZensLiveWorkshop.Content.DataControl
 {
@@ -22,6 +25,7 @@ namespace ZensLiveWorkshop.Content.DataControl
         public static float AIR_DRAG;
         public static float LIFETIME;
         public static List<ActionBlock> SELECTED_ACTION_BLOCKS = new List<ActionBlock>();
+        public static Item RUNTIME_ITEM = new();
 
         public static List<ActionBlock> AVAILABLE_BLOCKS = new List<ActionBlock>()
         {

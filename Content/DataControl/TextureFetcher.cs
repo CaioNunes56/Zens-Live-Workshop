@@ -25,6 +25,8 @@ namespace ZensLiveWorkshop.Content.DataControl
             throw new KeyNotFoundException($"No texture registered for ActionBlockId {actionBlockId}");
         }
 
+
+
         public static void RegisterActionBlockTexture(int actionBlockId, Asset<Texture2D> texture)
         {
             if (!_actionBlockTextures.ContainsKey(actionBlockId))
@@ -42,6 +44,15 @@ namespace ZensLiveWorkshop.Content.DataControl
                 return TextureAssets.Item[Terraria.ID.ItemID.Skull];
             }
         }
+        public static Asset<Texture2D> TopWeaponToggleButton
+        {
+            get
+            {
+                Main.instance.LoadItem(Terraria.ID.ItemID.Swordfish);
+                return TextureAssets.Item[Terraria.ID.ItemID.Swordfish];
+            }
+        }
+
         public static Asset<Texture2D> RemoveLaneButton
         {
             get

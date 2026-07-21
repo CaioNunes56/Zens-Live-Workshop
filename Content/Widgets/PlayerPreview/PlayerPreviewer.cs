@@ -323,10 +323,12 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             Height.Set(0, 1f);
             SetPadding(40f);
             UseImmediateMode = true;
-           
+
+        
+            WorkshopValues.RUNTIME_ITEM.SetDefaults(ItemID.Frostbrand);
+            _previewSword = WorkshopValues.RUNTIME_ITEM;
          
-            _previewSword = new Item();
-            _previewSword.SetDefaults(ItemID.Frostbrand);
+    
 
 
         }
@@ -492,12 +494,10 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                 uiAnimationTimer = 0;
                 cycles++;
             }
-            DrawPlayerSwinging(spriteBatch);
-            //Main.gameMenu = false;
+            DrawPlayerSwinging(spriteBatch);           
             DrawProjectile(spriteBatch, deltaTime);
-            
-              
-            //Main.gameMenu = true;
+                         
+         
             
 
 
