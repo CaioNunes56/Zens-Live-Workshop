@@ -1,11 +1,14 @@
-﻿using System;
+﻿using ReLogic.Content;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Terraria;
 using Terraria.GameContent.Bestiary;
+using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace ZensLiveWorkshop.Content.DataControl
 {
@@ -24,6 +27,21 @@ namespace ZensLiveWorkshop.Content.DataControl
             
             return widget;
         }
+
+        public static UIImage CreateNewImageWidget(Asset<Texture2D> texture, float alignHorizontal, float alignVertical, float widthPct, float heightPct)
+        {
+            
+            UIImage widget = new UIImage(texture);
+
+            widget.HAlign = alignHorizontal;
+            widget.VAlign = alignVertical;
+            widget.Width.Set(0, widthPct);
+            widget.Height.Set(0, heightPct);
+
+            return widget;
+        }
+
+
 
         public static void AppendChildren(UIElement parent, List<UIElement> children)
         {

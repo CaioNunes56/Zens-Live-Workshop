@@ -15,6 +15,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.DataControl;
+using ZensLiveWorkshop.Content.Items;
 using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 using ZensLiveWorkshop.Content.UIComponents;
 using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
@@ -324,14 +325,40 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             SetPadding(40f);
             UseImmediateMode = true;
 
-        
-            WorkshopValues.RUNTIME_ITEM.SetDefaults(ItemID.Frostbrand);
-            _previewSword = WorkshopValues.RUNTIME_ITEM;
-         
-    
+            
+
+
+
+            ////WorkshopValues.RUNTIME_ITEM.SetDefaults(ItemID.BladeofGrass);
+            //WorkshopValues.RUNTIME_ITEM.SetDefaults(ModContent.ItemType<RuntimeItem>());
+            //_previewSword = WorkshopValues.RUNTIME_ITEM;
+
+
 
 
         }
+
+        public override void OnActivate()
+        {
+            base.OnActivate();
+            int targetID = ModContent.ItemType<RuntimeItem>();
+
+            WorkshopValues.RUNTIME_ITEM = new Item();
+
+
+            WorkshopValues.RUNTIME_ITEM.SetDefaults(targetID);
+
+
+            WorkshopValues.RUNTIME_ITEM.useStyle = Terraria.ID.ItemUseStyleID.Swing;
+            WorkshopValues.RUNTIME_ITEM.useAnimation = 20;
+            WorkshopValues.RUNTIME_ITEM.useTime = 20;
+
+
+            _previewSword = WorkshopValues.RUNTIME_ITEM;
+
+
+        }
+        
         public void DrawProjectile(SpriteBatch spriteBatch, float deltaTime)
         {
 
@@ -418,6 +445,8 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         public override void OnInitialize()
         {
 
+
+           
 
             previewPlayer = new Player();
             previewPlayer.isDisplayDollOrInanimate = true;

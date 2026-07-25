@@ -1,17 +1,15 @@
 ﻿using Microsoft.Xna.Framework;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Microsoft.Xna.Framework.Input;
 using Terraria;
-using Terraria.GameContent;
 using Terraria.GameContent.UI.Elements;
-using Terraria.ID;
+using Terraria.Localization;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.UIComponents;
 using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
+
+
+
 
 namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 {
@@ -23,18 +21,26 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
         private CustomSlider lifeTimeSlider;
         private ProjectileTimeline timeline;
         private ActionBlockPicker actionBlockPicker;
+        private UIImageButton _createWeaponButton;
 
         public override void OnInitialize()
         {
 
-            
-            
-            
 
-            
+            _createWeaponButton = new UIImageButton(TextureFetcher.CreateWeaponButton);
+
+            _createWeaponButton.OnLeftClick += (evt, element) =>
+            {
+                CreateWeapon();
+            };
+            _createWeaponButton.Width.Set(0, 0.05f);
+            _createWeaponButton.Height.Set(0, 0.05f);
+            _createWeaponButton.Left.Set(0, 0.05f);
+            _createWeaponButton.Top.Set(0, 0.8f);
+
             BackgroundPanel = new UIPanel();
             BackgroundPanel.Width.Set(0, 1f);  // Fill the 0.68f width limit
-            BackgroundPanel.Height.Set(0, 1f); 
+            BackgroundPanel.Height.Set(0, 1f);
 
             ScreenHeader = new UIText("LifeTime Panel", 0.8f, large: false);
             ScreenHeader.HAlign = 0.5f;
@@ -49,7 +55,7 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             timeline.HAlign = 1f;
             actionBlockPicker = new ActionBlockPicker();
 
-           
+
 
             actionBlockPicker.OnBlockPicked += (newBlockInstance) =>
             {
@@ -63,6 +69,7 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 
             actionBlockPicker.HAlign = 0.3f;
             BackgroundPanel.Append(actionBlockPicker);
+            BackgroundPanel.Append(_createWeaponButton);
 
             Append(BackgroundPanel);
         }
@@ -76,7 +83,12 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
                 WorkshopValues.LIFETIME = lifeTimeSlider.Value;
             }
         }
-    }
 
+        private void CreateWeapon()
+        {
+            WeaponCompiler.SaveGeneratedWeaponCode("TestWorkshopWeapon", WeaponCompiler.GenerateProjectileCode());
+        }  
+
+    }
 
 }

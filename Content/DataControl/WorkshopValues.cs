@@ -27,6 +27,13 @@ namespace ZensLiveWorkshop.Content.DataControl
         public static List<ActionBlock> SELECTED_ACTION_BLOCKS = new List<ActionBlock>();
         public static Item RUNTIME_ITEM = new();
 
+
+        public static WeaponState CURRENT_WEAPON = new();
+
+
+
+
+
         public static List<ActionBlock> AVAILABLE_BLOCKS = new List<ActionBlock>()
         {
             
@@ -51,6 +58,84 @@ namespace ZensLiveWorkshop.Content.DataControl
             SELECTED_ACTION_BLOCKS.Clear();
         }
 
-        //public static string ActionBlockAssetsPath => ""
+        
+    }
+    public enum WeaponClass
+    {
+        Melee,
+        Ranged,
+        Magic,
+        Summon,
+        Throwing
+    }
+    public class WeaponState
+    {
+        //private string _name = string.Empty;
+        //private string _description = string.Empty;
+        //private uint _damage = 0;
+        //private float _knockback = 0f;
+        //private float _useSpeed = 0f;
+        //private uint _critChance = 0;
+        //private WeaponClass _class;
+        //private string _spritePath = string.Empty;
+
+        //TEST
+
+        private string _name = "MyWeapon";
+        private string _description = "Test";
+        private uint _damage = 20;
+        private float _knockback = 1f;
+        private float _useSpeed = 2f;
+        private uint _critChance = 10;
+        private WeaponClass _class = WeaponClass.Melee;
+        private string _spritePath = string.Empty;
+
+        public string SpritePath
+        {
+            get => _spritePath;
+ 
+        }
+        public string Name
+        {
+            get => _name;
+
+        }
+
+        public string Description
+        {
+            get => _description;
+   
+        }
+
+        public uint Damage
+        {
+            get => _damage;
+
+        }
+
+        public float Knockback
+        {
+            get => _knockback;
+
+        }
+
+        public float UseSpeed
+        {
+            get => _useSpeed;
+
+        }
+
+        public uint CritChance
+        {
+            get => _critChance;
+  
+        }
+
+        public WeaponClass Class
+        {
+            get => _class;
+
+        }
+
     }
 }

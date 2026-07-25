@@ -9,7 +9,10 @@ using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
 namespace ZensLiveWorkshop.Content.DataControl
 {
 
-    
+    public enum SupportedWeaponClass
+    {
+        Melee,
+    }
     internal static class TextureFetcher
     {
 
@@ -24,6 +27,22 @@ namespace ZensLiveWorkshop.Content.DataControl
             }
             throw new KeyNotFoundException($"No texture registered for ActionBlockId {actionBlockId}");
         }
+
+        public static Asset<Texture2D> GetMenuCreationCardTexture(SupportedWeaponClass requestedClass)
+        {
+            switch (requestedClass)
+            {
+                case SupportedWeaponClass.Melee:
+                    Main.instance.LoadItem(Terraria.ID.ItemID.TerraBlade);
+                    return TextureAssets.Item[Terraria.ID.ItemID.TerraBlade];
+                default:
+                    return null;
+                    
+            }
+
+        }
+
+            
 
 
 
@@ -44,12 +63,12 @@ namespace ZensLiveWorkshop.Content.DataControl
                 return TextureAssets.Item[Terraria.ID.ItemID.Skull];
             }
         }
-        public static Asset<Texture2D> TopWeaponToggleButton
+        public static Asset<Texture2D> CreateWeaponButton
         {
             get
             {
-                Main.instance.LoadItem(Terraria.ID.ItemID.Swordfish);
-                return TextureAssets.Item[Terraria.ID.ItemID.Swordfish];
+                Main.instance.LoadItem(Terraria.ID.ItemID.HammerStatue);
+                return TextureAssets.Item[Terraria.ID.ItemID.HammerStatue];
             }
         }
 

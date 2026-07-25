@@ -18,6 +18,7 @@
 	  <Content Include="Content\LogicElements\ActionBlock\MyActionBlocks\FreezeBlock.png" />
 	</ItemGroup>
 	<ItemGroup>
+	  <Folder Include="Content\Items\Test\" />
 	  <Folder Include="Content\LogicElements\ActonBlocks\" />
 	  <Folder Include="Content\NewFolder\" />
 	  <Folder Include="Content\UIComponents\ActionBlocks\UI\" />

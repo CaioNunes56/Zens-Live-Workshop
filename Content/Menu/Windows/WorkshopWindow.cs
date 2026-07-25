@@ -23,6 +23,8 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
 
         private bool menuVisible = true;
 
+        private bool weaponClassSelection;
+
 
         public override void OnInitialize()
         {
@@ -90,15 +92,6 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
             Append(BackgroundPanel);
         }
 
-        private void ActionBlockPicker_OnBlockPicked1(ActionBlockButton obj)
-        {
-            throw new NotImplementedException();
-        }
-
-        private void ActionBlockPicker_OnBlockPicked(ActionBlockButton obj)
-        {
-            throw new NotImplementedException();
-        }
 
         public override void Update(GameTime gameTime)
         {
