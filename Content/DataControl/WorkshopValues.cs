@@ -33,6 +33,8 @@ namespace ZensLiveWorkshop.Content.DataControl
 
         public static WeaponState CURRENT_WEAPON = new();
 
+        public static string OUTPUT_PATH;
+
 
 
 

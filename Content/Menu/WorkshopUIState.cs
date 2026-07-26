@@ -20,6 +20,7 @@ namespace ZensLiveWorkshop.Content.Menu
         private UIPanel _backgroundContainer;
         private ClassSelectionMenu _classMenu;
         private WorkshopWindow _workshopWindow;
+        private CustomFileExplorer _outputPathFileExplorer;
 
         public override void OnInitialize()
         {
@@ -28,20 +29,39 @@ namespace ZensLiveWorkshop.Content.Menu
             _backgroundContainer = UIManager.CreateNewWidget<UIPanel>(0.5f, 0.5f, 1f, 1f);
 
             _classMenu = UIManager.CreateNewWidget<ClassSelectionMenu>(0.5f, 0.5f, 0.9f, 0.8f);
-            _classMenu.CardSelected += (path) => LoadWeaponWorkshop(path);
+
+            
+
+            _classMenu.CardSelected += (path) => GetOutputDestination(path);
             _backgroundContainer.Append(_classMenu);
             Append(_backgroundContainer);
         }
 
         private void LoadWeaponWorkshop(string path)
         {
+            
+           
             WorkshopValues.RUNTIME_PROJECTILE_TEXTURE_PATH = path;
+            
             _backgroundContainer.RemoveAllChildren();
 
             _workshopWindow = UIManager.CreateNewWidget<WorkshopWindow>(0.5f, 0.5f, 0.9f, 0.8f);
             _backgroundContainer.Append(_workshopWindow);
 
             _workshopWindow.Activate();
+
+        }
+
+        private void GetOutputDestination(string inputPath)
+        {
+            _backgroundContainer.RemoveAllChildren();
+            _outputPathFileExplorer = new();
+            _outputPathFileExplorer.FileSelected += (path) =>
+            {
+                WorkshopValues.OUTPUT_PATH = path;
+                LoadWeaponWorkshop(inputPath);
+            };
+            _backgroundContainer.Append(_outputPathFileExplorer);
 
         }
 

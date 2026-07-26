@@ -78,6 +78,14 @@ namespace ZensLiveWorkshop.Content.DataControl
             }
         }
 
+        public static Asset<Texture2D> ConfirmChoiceButton
+        {
+            get
+            {
+                Main.instance.LoadItem(Terraria.ID.ItemID.ArrowSign);
+                return TextureAssets.Item[Terraria.ID.ItemID.ArrowSign];
+            }
+        }
         private static Asset<Texture2D> TimedActionBlockTexture
         {
 

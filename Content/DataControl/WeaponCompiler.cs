@@ -169,7 +169,8 @@ namespace ZensLiveWorkshop.Content.DataControl
         public static void SaveGeneratedWeaponCode(string fileName, string generatedCodeText)
         {
 
-            string targetFolder = Path.Combine(Main.SavePath, "ZensWeaponWorkshop", "GeneratedWeapons", "Melee"); //TEMP SOLUTION
+            //string targetFolder = Path.Combine(Main.SavePath, "ZensWeaponWorkshop", "GeneratedWeapons", "Melee"); //TEMP SOLUTION
+            string targetFolder = WorkshopValues.OUTPUT_PATH;
             Directory.CreateDirectory(targetFolder);
 
 
