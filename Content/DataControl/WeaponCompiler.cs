@@ -1,4 +1,5 @@
 ﻿using Microsoft.Build.Tasks;
+using Newtonsoft.Json.Bson;
 using Steamworks;
 using System;
 using System.Collections.Generic;
@@ -12,6 +13,13 @@ using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 
 namespace ZensLiveWorkshop.Content.DataControl
 {
+
+    public enum SupportedWeaponClass
+    {
+        Melee,
+        Ranged,
+        Magic
+    }
     internal static class WeaponCompiler
     {
         public const string ELAPSED_TIME_VARIBALE = "elapsedTicks";
@@ -48,7 +56,7 @@ namespace ZensLiveWorkshop.Content.DataControl
             codeBuilder.Append($"\t\t}}\n");
 
             return codeBuilder.ToString();
-            Main
+        
 
 
         }
@@ -173,6 +181,14 @@ namespace ZensLiveWorkshop.Content.DataControl
 
             File.WriteAllText(fullFilePath, generatedCodeText);
 
+        }
+
+        public static string[] FetchUploadedWeaponSprites(SupportedWeaponClass selectedClass)
+        {
+            string folderPath = Path.Combine(Main.SavePath, "ZensWeaponWorkshop", "InputFolder", Enum.GetName(selectedClass));
+
+
+            return Directory.GetFiles(folderPath, "*.png");
         }
 
     }

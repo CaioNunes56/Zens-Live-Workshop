@@ -82,6 +82,8 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
         private List<ActionBlock> _consumedBlocks = new();
 
+        private string _texturePath;
+
 
 
         public List<ActionBlock> _currentActionBlocks;
@@ -138,13 +140,14 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         }
         public int Id { get; private set; }
         public Texture2D Texture { get; private set; }
-        public SimulatorProjectile(int projectileId, Vector2 initialVelocity, Vector2 initPosition, float lifeTime)
+        public SimulatorProjectile(int projectileId, Vector2 initialVelocity, Vector2 initPosition, float lifeTime, string path)
         {
             _currentActionBlocks = new();
             CurrentVelocity = initialVelocity;
             CurrentDrawPosition = initPosition;
             LifeTime = lifeTime;
             Id = projectileId;
+            _texturePath = path;
             LoadVisuals();
             
         }
@@ -169,9 +172,16 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
         private void LoadVisuals()
         {
-            
-            Main.instance.LoadProjectile(Id);
-            Texture = TextureAssets.Projectile[Id].Value;
+
+            if (!string.IsNullOrEmpty(_texturePath) && System.IO.File.Exists(_texturePath))
+            {
+
+                using (System.IO.FileStream stream = System.IO.File.OpenRead(_texturePath))
+                {
+
+                    Texture = Texture2D.FromStream(Terraria.Main.graphics.GraphicsDevice, stream);
+                }
+            }
         }
 
         private void CleanUpBlocks()
@@ -343,6 +353,8 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             base.OnActivate();
             int targetID = ModContent.ItemType<RuntimeItem>();
 
+            //RuntimeItem item = new RuntimeItem();
+
             WorkshopValues.RUNTIME_ITEM = new Item();
 
 
@@ -369,7 +381,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
             if (uiAnimationTimer == 0)
             {
-                SimulatorProjectile currentProj = new(usedProjectile, new(7, 3), absolutePlayerPosition, WorkshopValues.LIFETIME);
+                SimulatorProjectile currentProj = new(usedProjectile, new(7, 3), absolutePlayerPosition, WorkshopValues.LIFETIME, WorkshopValues.RUNTIME_PROJECTILE_TEXTURE);
                 currentProj.CurrentVelocity *= WorkshopValues.SPEED_MULTIPLIER;
                 displayProjectiles.Add(currentProj);
                 

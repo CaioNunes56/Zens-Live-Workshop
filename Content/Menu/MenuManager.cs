@@ -2,6 +2,7 @@
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.UI;
+using ZensLiveWorkshop.Content.Menu;
 using ZensLiveWorkshop.Content.Menu.Windows;
 
 namespace YourModNamespace
@@ -11,7 +12,7 @@ namespace YourModNamespace
         
         public static int MySubMenuMode = 1;
         private UserInterface _myCustomInterface;
-        private WorkshopWindow _myUIState;
+        private WorkshopUIState _myUIState;
 
         public override void Load()
         {
@@ -21,7 +22,7 @@ namespace YourModNamespace
             if (!Main.dedServ)
             {
                 _myCustomInterface = new UserInterface();
-                _myUIState = new WorkshopWindow();
+                _myUIState = new WorkshopUIState();
                 _myUIState.Activate();
             }
         }
@@ -62,10 +63,10 @@ namespace YourModNamespace
                         // --- FIX: Force the picker to populate right here when clicked! ---
                         // Access your nested picker component inside the master UI state and fill it.
                         // Replace '_myUIState.workshopWindow' with your actual nested property path.
-                        if (_myUIState != null && _myUIState != null && _myUIState.actionBlockPicker != null)
-                        {
-                            _myUIState.actionBlockPicker.PopulateButtons();
-                        }
+                        //if (_myUIState != null && _myUIState != null && _myUIState.actionBlockPicker != null)
+                        //{
+                        //    _myUIState.actionBlockPicker.PopulateButtons();
+                        //}
                     }
                 }
                 else

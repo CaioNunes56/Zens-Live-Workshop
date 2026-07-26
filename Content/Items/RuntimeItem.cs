@@ -12,7 +12,7 @@ namespace ZensLiveWorkshop.Content.Items
 {
     internal class RuntimeItem : ModItem
     {
-       
+        
         public Texture2D CustomRuntimeTexture { get; set; }
 
         public override void SetDefaults()
@@ -22,6 +22,7 @@ namespace ZensLiveWorkshop.Content.Items
             Item.knockBack = 6;
             Item.value = 0;
             Item.rare = ItemRarityID.White;
+ 
 
             
         }

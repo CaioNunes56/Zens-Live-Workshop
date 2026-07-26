@@ -9,7 +9,7 @@ using ZensLiveWorkshop.Content.Widgets.ControlPanels;
 using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
 namespace ZensLiveWorkshop.Content.Menu.Windows
 {
-    internal class WorkshopWindow : UIState
+    internal class WorkshopWindow : UIElement
     {
         public UIPanel BackgroundPanel;
         public UIText ScreenHeader;

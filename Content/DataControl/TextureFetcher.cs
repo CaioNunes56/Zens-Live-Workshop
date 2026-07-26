@@ -9,10 +9,7 @@ using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
 namespace ZensLiveWorkshop.Content.DataControl
 {
 
-    public enum SupportedWeaponClass
-    {
-        Melee,
-    }
+    
     internal static class TextureFetcher
     {
 

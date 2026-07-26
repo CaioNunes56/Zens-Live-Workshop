@@ -26,6 +26,7 @@ namespace ZensLiveWorkshop.Content.DataControl
         public static float LIFETIME;
         public static List<ActionBlock> SELECTED_ACTION_BLOCKS = new List<ActionBlock>();
         public static Item RUNTIME_ITEM = new();
+        public static string RUNTIME_PROJECTILE_TEXTURE;
 
 
         public static WeaponState CURRENT_WEAPON = new();

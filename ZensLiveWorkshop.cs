@@ -33,7 +33,7 @@ namespace ZensLiveWorkshop
 
         private void SetupProductionDataFolders()
         {
-            string[] classFolders = new string[] { "Melee", "Ranged", "Magic", "Throwable" };
+            string[] classFolders = Enum.GetNames<SupportedWeaponClass>();
             string parentFolder = Path.Combine(Main.SavePath, "ZensWeaponWorkshop");
 
 
