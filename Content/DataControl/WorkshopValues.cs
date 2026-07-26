@@ -2,6 +2,7 @@
 using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -26,7 +27,8 @@ namespace ZensLiveWorkshop.Content.DataControl
         public static float LIFETIME;
         public static List<ActionBlock> SELECTED_ACTION_BLOCKS = new List<ActionBlock>();
         public static Item RUNTIME_ITEM = new();
-        public static string RUNTIME_PROJECTILE_TEXTURE;
+        public static string RUNTIME_PROJECTILE_TEXTURE_PATH;
+        public static string RUNTIME_PROJECTILE_NAME => Path.GetFileNameWithoutExtension(RUNTIME_PROJECTILE_TEXTURE_PATH);
 
 
         public static WeaponState CURRENT_WEAPON = new();

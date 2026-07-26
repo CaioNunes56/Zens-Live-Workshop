@@ -35,7 +35,7 @@ namespace ZensLiveWorkshop.Content.Menu
 
         private void LoadWeaponWorkshop(string path)
         {
-            WorkshopValues.RUNTIME_PROJECTILE_TEXTURE = path;
+            WorkshopValues.RUNTIME_PROJECTILE_TEXTURE_PATH = path;
             _backgroundContainer.RemoveAllChildren();
 
             _workshopWindow = UIManager.CreateNewWidget<WorkshopWindow>(0.5f, 0.5f, 0.9f, 0.8f);

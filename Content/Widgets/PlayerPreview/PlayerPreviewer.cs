@@ -389,7 +389,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
             if (uiAnimationTimer == 0)
             {
-                SimulatorProjectile currentProj = new(usedProjectile, new(7, 3), absolutePlayerPosition, WorkshopValues.LIFETIME, WorkshopValues.RUNTIME_PROJECTILE_TEXTURE);
+                SimulatorProjectile currentProj = new(usedProjectile, new(7, 3), absolutePlayerPosition, WorkshopValues.LIFETIME, WorkshopValues.RUNTIME_PROJECTILE_TEXTURE_PATH);
                 currentProj.CurrentVelocity *= WorkshopValues.SPEED_MULTIPLIER;
                 displayProjectiles.Add(currentProj);
                 

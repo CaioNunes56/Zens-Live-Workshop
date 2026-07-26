@@ -86,7 +86,7 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 
         private void CreateWeapon()
         {
-            WeaponCompiler.SaveGeneratedWeaponCode("TestWorkshopWeapon", WeaponCompiler.GenerateProjectileCode());
+            WeaponCompiler.SaveGeneratedWeaponCode(WorkshopValues.RUNTIME_PROJECTILE_NAME, WeaponCompiler.GenerateProjectileCode());
         }  
 
     }

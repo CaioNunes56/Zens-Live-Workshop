@@ -8,6 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Terraria;
+using Terraria.ModLoader.Default;
 using TmodCreationTool.Constants;
 using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 
@@ -78,7 +79,7 @@ namespace ZensLiveWorkshop.Content.DataControl
             
             
             // 3. ModProjectile Class Declaration Boundary
-            codeBuilder.AppendLine($"\tpublic class {PLACEHOLDER_CLASSNAME} : ModProjectile");
+            codeBuilder.AppendLine($"\tpublic class {WorkshopValues.RUNTIME_PROJECTILE_NAME} : ModProjectile");
             codeBuilder.AppendLine("\t{");
             codeBuilder.AppendLine($"\t\tprivate int LifeTime;");
 
@@ -167,20 +168,23 @@ namespace ZensLiveWorkshop.Content.DataControl
 
         public static void SaveGeneratedWeaponCode(string fileName, string generatedCodeText)
         {
-            
-            string targetFolder = Path.Combine(Main.SavePath, "GeneratedWeapons");
 
-           
+            string targetFolder = Path.Combine(Main.SavePath, "ZensWeaponWorkshop", "GeneratedWeapons", "Melee"); //TEMP SOLUTION
             Directory.CreateDirectory(targetFolder);
-            
 
+
+            string textureFileName = Path.GetFileName(WorkshopValues.RUNTIME_PROJECTILE_TEXTURE_PATH);
+            string textureDestinationPath = Path.Combine(targetFolder, textureFileName);
+
+            if (File.Exists(WorkshopValues.RUNTIME_PROJECTILE_TEXTURE_PATH))
+            {
+                File.Copy(WorkshopValues.RUNTIME_PROJECTILE_TEXTURE_PATH, textureDestinationPath, true);
+            }
 
             string fullFilePath = Path.Combine(targetFolder, fileName);
             fullFilePath = Path.ChangeExtension(fullFilePath, ".cs");
 
-
             File.WriteAllText(fullFilePath, generatedCodeText);
-
         }
 
         public static string[] FetchUploadedWeaponSprites(SupportedWeaponClass selectedClass)
