@@ -21,7 +21,7 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
         {
             base.OnInitialize();
 
-            _backgroundPanel = UIManager.CreateNewWidget<UIPanel>(0.5f, 0.5f, 0.9f, 0.8f);
+            _backgroundPanel = UIManager.CreateNewWidget<UIPanel>(0.5f, 0.5f, 1f, 1f);
             SetupMenu();
             ShowPanels();
             Append(_backgroundPanel);

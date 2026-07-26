@@ -148,7 +148,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             LifeTime = lifeTime;
             Id = projectileId;
             _texturePath = path;
-            LoadVisuals();
+            LoadVisuals(true); //TEMP SOLUTION
             
         }
 
@@ -164,24 +164,32 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         public void ChangeProjectileType(int newProjectileId)
         {
             Id = newProjectileId;
-            LoadVisuals();
+            LoadVisuals(false);
 
             DisplayScale = 0.3f;
             _isMorphing = true;
         }
 
-        private void LoadVisuals()
+        private void LoadVisuals(bool customTexture)
         {
-
-            if (!string.IsNullOrEmpty(_texturePath) && System.IO.File.Exists(_texturePath))
+            if (customTexture)
             {
-
-                using (System.IO.FileStream stream = System.IO.File.OpenRead(_texturePath))
+                if (!string.IsNullOrEmpty(_texturePath) && System.IO.File.Exists(_texturePath))
                 {
 
-                    Texture = Texture2D.FromStream(Terraria.Main.graphics.GraphicsDevice, stream);
+                    using (System.IO.FileStream stream = System.IO.File.OpenRead(_texturePath))
+                    {
+
+                        Texture = Texture2D.FromStream(Terraria.Main.graphics.GraphicsDevice, stream);
+                    }
                 }
             }
+            else
+            {
+                Main.instance.LoadProjectile(Id);
+                Texture = TextureAssets.Projectile[Id].Value;
+
+            }   
         }
 
         private void CleanUpBlocks()
@@ -590,7 +598,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
             absolutePlayerPosition = screenSpacePosition - new Vector2(0, previewPlayer.height);
 
-      
+
             //PrintLog(spriteBatch, 50, WorkshopValues.TempLog);
             //PrintLog(spriteBatch, 30, WorkshopValues.TempLog2);
 
@@ -598,9 +606,9 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             //foreach (var block in ActionBlockLoader.GetTemplates())
             //{
             //    counter++;
-            //    PrintLog(spriteBatch, 50 + counter * 10, block.ToString()   );
+            //    PrintLog(spriteBatch, 50 + counter * 10, block.ToString());
             //}
-            
+
             //spriteBatch.Draw(TextureAssets.MagicPixel.Value, previewerArea, Color.White );
 
         }

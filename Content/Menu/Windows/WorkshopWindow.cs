@@ -31,6 +31,8 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
             topMenu = new();
             lifeTimeControlPanel = UIManager.CreateNewWidget<LifeTimeControlPanel>(0.5f, 0, 0.9f, 0.8f);
             actionBlockPicker = UIManager.CreateNewWidget<ActionBlockPicker>(0.5f, 1f, 0.9f, 0.1f);
+            actionBlockPicker.PopulateButtons();
+
             actionBlockPicker.OnBlockPicked += (ActionBlock obj) =>
             {
                 lifeTimeControlPanel.AddActionBlock(obj);
@@ -78,7 +80,7 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
 
             motionPanel = UIManager.CreateNewWidget<ProjectileMotionPanel>(0, 0, 0.3f, 1f);
             tempPanel = UIManager.CreateNewWidget<TempControlPanel>(1f, 0, 0.68f, 1f);
-            BackgroundPanel = UIManager.CreateNewWidget<UIPanel>(0.5f, 0.5f, 0.9f, 0.8f);
+            BackgroundPanel = UIManager.CreateNewWidget<UIPanel>(0.5f, 0.5f, 1f, 1f);
 
 
             topMenu.Append(tempPanel);

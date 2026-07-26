@@ -23,22 +23,23 @@ namespace ZensLiveWorkshop.Content.Menu
 
         public override void OnInitialize()
         {
-
-            //_backgroundContainer = UIManager.CreateNewWidget<UIPanel>(0.5f, 0.5f, 0.9f, 0.8f);
-            //Append(_backgroundContainer);
+            Width.Set(0, 1f);
+            Height.Set(0, 1f);
+            _backgroundContainer = UIManager.CreateNewWidget<UIPanel>(0.5f, 0.5f, 1f, 1f);
 
             _classMenu = UIManager.CreateNewWidget<ClassSelectionMenu>(0.5f, 0.5f, 0.9f, 0.8f);
             _classMenu.CardSelected += (path) => LoadWeaponWorkshop(path);
-            Append(_classMenu);
+            _backgroundContainer.Append(_classMenu);
+            Append(_backgroundContainer);
         }
 
         private void LoadWeaponWorkshop(string path)
         {
             WorkshopValues.RUNTIME_PROJECTILE_TEXTURE = path;
-            RemoveAllChildren();
+            _backgroundContainer.RemoveAllChildren();
 
             _workshopWindow = UIManager.CreateNewWidget<WorkshopWindow>(0.5f, 0.5f, 0.9f, 0.8f);
-            Append(_workshopWindow);
+            _backgroundContainer.Append(_workshopWindow);
 
             _workshopWindow.Activate();
 

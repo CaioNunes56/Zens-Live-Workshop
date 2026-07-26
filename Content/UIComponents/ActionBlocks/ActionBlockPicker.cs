@@ -20,12 +20,9 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
 
         private List<ActionBlockButton> _availableActionBlocks = new List<ActionBlockButton>();
 
-        //private List<ActionBlockButton> _postLoadingButtons = new List<ActionBlockButton>();
-
 
         public event Action<ActionBlock> OnBlockPicked;
 
-        //private UIPanel _backgroundPanel;
         public void PopulateButtons()
         {
            
