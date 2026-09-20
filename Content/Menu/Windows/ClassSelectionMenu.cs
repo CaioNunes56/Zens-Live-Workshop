@@ -1,7 +1,9 @@
-﻿using Microsoft.Xna.Framework.Graphics;
+﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
@@ -17,6 +19,7 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
         UIPanel _backgroundPanel;
         List<UIPanel> _weaponClassPanels = new();
         public event Action<string> CardSelected;
+        public event Action _resetStateCall;    
         public override void OnInitialize()
         {
             base.OnInitialize();
@@ -118,7 +121,7 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
 
             _cardList.SetScrollbar(_scrollbar);
 
-
+            
             string[] pngFiles = WeaponCompiler.FetchUploadedWeaponSprites(selectedClass);
             foreach (string filePath in pngFiles)
             {
@@ -130,16 +133,38 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
                     CardSelected?.Invoke(path);
                 };
 
+                card.Activate();
 
                 _cardList.Add(card);
+
             }
+
+            
+
+            
+            _backgroundPanel.Recalculate();
 
             _backgroundPanel.Append(_cardList);
             _backgroundPanel.Append(_scrollbar);
 
-            _cardList.Recalculate();
-            _scrollbar.Recalculate();
-            _backgroundPanel.Recalculate();
+            LogCollector.LogHierarchy(_backgroundPanel, 1);
+
+            //_backgroundPanel.RecalculateChildren();
+            //_backgroundPanel.Recalculate();
+
+            
+
+            //_cardList.Recalculate();
+
+            
+            //_scrollbar.Recalculate();
+            //_backgroundPanel.Recalculate();
+        }
+
+        public override void Update(GameTime gameTime)
+        {
+            base.Update(gameTime);
+            //LogCollector.LogHierarchy(_backgroundPanel, 1);
         }
 
     }

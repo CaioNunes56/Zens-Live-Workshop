@@ -22,6 +22,7 @@ namespace ZensLiveWorkshop.Content.Menu
         private WorkshopWindow _workshopWindow;
         private CustomFileExplorer _outputPathFileExplorer;
 
+
         public override void OnInitialize()
         {
             Width.Set(0, 1f);
@@ -30,8 +31,8 @@ namespace ZensLiveWorkshop.Content.Menu
 
             _classMenu = UIManager.CreateNewWidget<ClassSelectionMenu>(0.5f, 0.5f, 0.9f, 0.8f);
 
-            
 
+            _classMenu._resetStateCall += () => this.Recalculate();
             _classMenu.CardSelected += (path) => GetOutputDestination(path);
             _backgroundContainer.Append(_classMenu);
             Append(_backgroundContainer);

@@ -92,7 +92,7 @@ public class CustomFileExplorer : UIState
             foreach (string filePath in files)
             {
                 string fileName = Path.GetFileName(filePath);
-                AddExplorerItem($"📄 {fileName}", () =>
+                AddExplorerItem($"{fileName}", () =>
                 {
                     OnLocationSelected(filePath);
                 },
