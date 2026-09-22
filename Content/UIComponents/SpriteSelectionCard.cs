@@ -71,21 +71,21 @@ namespace ZensLiveWorkshop.Content.UIComponents
             Append(_background);
         }
 
-        override protected void DrawSelf(SpriteBatch spriteBatch)
-        {
+        //override protected void DrawSelf(SpriteBatch spriteBatch)
+        //{
             
-            Rectangle rect = GetDimensions().ToRectangle();
-            spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, rect, Color.Gray);
+        //    Rectangle rect = GetDimensions().ToRectangle();
+        //    spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, rect, Color.Gray);
 
-            Rectangle clipRect = GetClippingRectangle(spriteBatch);
+        //    Rectangle clipRect = GetClippingRectangle(spriteBatch);
 
-            // Log it to your Launch.log file
-            Terraria.ModLoader.ModContent.GetInstance<ZensLiveWorkshop>().Logger.Info(
-                $"[Card Debug] ClipRect -> X: {clipRect.X}, Y: {clipRect.Y}, Width: {clipRect.Width}, Height: {clipRect.Height}"
-            );
+        //    // Log it to your Launch.log file
+        //    Terraria.ModLoader.ModContent.GetInstance<ZensLiveWorkshop>().Logger.Info(
+        //        $"[Card Debug] ClipRect -> X: {clipRect.X}, Y: {clipRect.Y}, Width: {clipRect.Width}, Height: {clipRect.Height}"
+        //    );
 
-            base.DrawSelf(spriteBatch);
-        }
+        //    base.DrawSelf(spriteBatch);
+        //}
     }
 
 }

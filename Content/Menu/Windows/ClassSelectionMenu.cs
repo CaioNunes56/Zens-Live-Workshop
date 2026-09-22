@@ -149,16 +149,16 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
 
             LogCollector.LogHierarchy(_backgroundPanel, 1);
 
-            //_backgroundPanel.RecalculateChildren();
-            //_backgroundPanel.Recalculate();
+            _backgroundPanel.RecalculateChildren();
+            _backgroundPanel.Recalculate();
 
-            
 
-            //_cardList.Recalculate();
 
-            
-            //_scrollbar.Recalculate();
-            //_backgroundPanel.Recalculate();
+            _cardList.Recalculate();
+
+
+            _scrollbar.Recalculate();
+            _backgroundPanel.Recalculate();
         }
 
         public override void Update(GameTime gameTime)
