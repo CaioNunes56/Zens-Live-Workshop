@@ -19,6 +19,7 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
         // KEEP your panel declaration here!
         public UIPanel BackgroundPanel;
         public UIText ScreenHeader;
+        private UIList verticalSliderContainer;
 
         private CustomSlider gravitySlider;
         private CustomSlider velocitySlider;
@@ -64,6 +65,9 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             ScreenHeader.Top.Set(20f, 0f);
             ScreenHeader.TextColor = Color.Gold;
 
+            verticalSliderContainer = new();
+
+            
             
             BackgroundPanel.Append(ScreenHeader);
             BackgroundPanel.Append(gravitySlider);
