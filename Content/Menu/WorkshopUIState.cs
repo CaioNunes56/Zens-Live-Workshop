@@ -32,7 +32,7 @@ namespace ZensLiveWorkshop.Content.Menu
             _classMenu = UIManager.CreateNewWidget<ClassSelectionMenu>(0.5f, 0.5f, 0.9f, 0.8f);
 
 
-            _classMenu._resetStateCall += () => this.Recalculate();
+
             _classMenu.CardSelected += (path) => GetOutputDestination(path);
             _backgroundContainer.Append(_classMenu);
             Append(_backgroundContainer);
@@ -57,6 +57,7 @@ namespace ZensLiveWorkshop.Content.Menu
         {
             _backgroundContainer.RemoveAllChildren();
             _outputPathFileExplorer = new();
+            _outputPathFileExplorer.Activate();
             _outputPathFileExplorer.FileSelected += (path) =>
             {
                 WorkshopValues.OUTPUT_PATH = path;
