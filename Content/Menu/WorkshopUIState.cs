@@ -62,6 +62,7 @@ namespace ZensLiveWorkshop.Content.Menu
                 WorkshopValues.OUTPUT_PATH = path;
                 LoadWeaponWorkshop(inputPath);
             };
+            _outputPathFileExplorer.Activate();
             _backgroundContainer.Append(_outputPathFileExplorer);
 
         }
