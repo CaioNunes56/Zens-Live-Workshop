@@ -14,6 +14,8 @@ namespace ZensLiveWorkshop.Content.DataControl
 {
     internal static class UIManager
     {
+
+        
         public static T CreateNewWidget<T>(float alignHorizontal, float alignVertical, float widthPct, float heightPct) where T : UIElement, new()
         {
             
@@ -67,4 +69,6 @@ namespace ZensLiveWorkshop.Content.DataControl
             }
         }
     }
+
+    
 }

@@ -200,7 +200,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             }
         }
 
-        public void AI(float deltaTime)
+        public void AI(float deltaTime, float zoom)
         {
 
             if (_isMorphing)
@@ -265,10 +265,10 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                 
             }
 
-            _currentDrawPosition.X += CurrentVelocity.X;
+            _currentDrawPosition.X += CurrentVelocity.X * zoom;
 
 
-            _currentDrawPosition.Y -= CurrentVelocity.Y;
+            _currentDrawPosition.Y -= CurrentVelocity.Y * zoom;
 
 
 
@@ -307,6 +307,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         private List<UiSparkleParticle> uiSparkles = new List<UiSparkleParticle>();
         private List<Dust> localDustClone = new List<Dust>();
         private Player previewPlayer;
+        private float zoom = 1f;
         private int uiAnimationTimer = 0;
         private Item _previewSword;
         private int cycles = 0;
@@ -356,6 +357,12 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
         }
 
+        public override void ScrollWheel(UIScrollWheelEvent evt)
+        {
+            base.ScrollWheel(evt);
+            zoom += evt.ScrollWheelValue / 1200f;
+            zoom = MathHelper.Clamp(zoom, 0.5f, 2f);
+        }
         public override void OnActivate()
         {
             base.OnActivate();
@@ -389,7 +396,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
             if (uiAnimationTimer == 0)
             {
-                SimulatorProjectile currentProj = new(usedProjectile, new(7, 3), absolutePlayerPosition, WorkshopValues.LIFETIME, WorkshopValues.RUNTIME_PROJECTILE_TEXTURE_PATH);
+                SimulatorProjectile currentProj = new(usedProjectile, new(7, 3), absolutePlayerPosition , WorkshopValues.LIFETIME, WorkshopValues.RUNTIME_PROJECTILE_TEXTURE_PATH);
                 currentProj.CurrentVelocity *= WorkshopValues.SPEED_MULTIPLIER;
                 displayProjectiles.Add(currentProj);
                 
@@ -403,7 +410,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                 foreach (SimulatorProjectile proj in displayProjectiles)
                 {
                     
-                    proj.AI(FixedTimeStep);
+                    proj.AI(FixedTimeStep, zoom);
                 }
                 _accumulatedTime -= FixedTimeStep;
             }
@@ -428,7 +435,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                     Color.Azure,
                     proj.CurrentAdjustedRotation,
                     origin,
-                    proj.DisplayScale,
+                    proj.DisplayScale * zoom,
                     SpriteEffects.None,
                     0f
                 );
@@ -576,27 +583,49 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             previewPlayer.selectedItem = 0;
 
             
-            previewPlayer.position = screenSpacePosition + Main.screenPosition;
+            
             previewPlayer.velocity = Vector2.Zero; // Prevent internal physics accumulation
 
             previewPlayer.ItemCheck();
             previewPlayer.PlayerFrame();
 
-          
-            previewPlayer.position = screenSpacePosition + Main.screenPosition;
+
+            previewPlayer.position = screenSpacePosition - new Vector2(0, previewPlayer.height);
+
             previewPlayer.itemLocation = previewPlayer.MountedCenter + new Vector2(previewPlayer.direction * 6, 2);
+
+            PrintLog(spriteBatch, 0, $"Player Position: {previewPlayer.position}");
 
             // 5. Draw the player using the world space vector
             Main.PlayerRenderer.DrawPlayer(
                 Main.Camera,
                 previewPlayer,
-                previewPlayer.position - new Vector2(0, previewPlayer.height),
+                previewPlayer.position + Main.screenPosition,
                 previewPlayer.fullRotation,
                 previewPlayer.fullRotationOrigin,
-                0f
+                0f,
+                zoom
             );
 
-            absolutePlayerPosition = screenSpacePosition - new Vector2(0, previewPlayer.height);
+            // 1. Find the unscaled origin point (the feet)
+            Vector2 unscaledFeet = previewPlayer.position + previewPlayer.Size * new Vector2(0.5f, 1f);
+
+            // 2. Calculate the new scaled dimensions of the player
+            Vector2 scaledSize = previewPlayer.Size * zoom;
+
+            // 3. Extrapolate back to the new top-left corner from the feet anchor
+            Vector2 scaledPlayerPosition = unscaledFeet - scaledSize * new Vector2(0.5f, 1f);
+
+            // If you want it to spawn at the center of the scaled player:
+            Vector2 scaledCenter = scaledPlayerPosition + (scaledSize * 0.5f);
+
+            // If you want it to spawn at the top-left corner of the scaled player:
+            absolutePlayerPosition = scaledPlayerPosition;
+
+            
+            PrintLog(spriteBatch, 20, $"Absolute Position: {absolutePlayerPosition}");
+          
+ 
 
 
             //PrintLog(spriteBatch, 50, WorkshopValues.TempLog);
@@ -635,6 +664,8 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                1f
             );
         }
+
+        
    
 
     }
