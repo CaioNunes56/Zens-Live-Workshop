@@ -18,9 +18,17 @@ namespace ZensLiveWorkshop.Content.DataControl
     {
         FreezeBlock,
     }
+    public enum PlayerModelPosition
+    {
+        Left,
+        Center,
+        Right
+    }
     internal static class WorkshopValues
     {
-
+        public static Vector2 PREVIEWER_SHOOTING_ANGLE = new(7, 3);
+        public static PlayerModelPosition PLAYER_MODEL_POSITION = PlayerModelPosition.Left;
+        public static int SWING_INTERVAL = 20;
         public static float GRAVITY;
         public static float SPEED_MULTIPLIER;
         public static float AIR_DRAG;

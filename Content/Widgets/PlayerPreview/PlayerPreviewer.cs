@@ -19,6 +19,7 @@ using ZensLiveWorkshop.Content.Items;
 using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 using ZensLiveWorkshop.Content.UIComponents;
 using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
+using ZensLiveWorkshop.Content.Widgets.ControlPanels;
 
 namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 {
@@ -312,6 +313,9 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         private Item _previewSword;
         private int cycles = 0;
         private ZensLiveWorkshop myModInstance = ModContent.GetInstance<ZensLiveWorkshop>();
+        
+
+        
 
 
 
@@ -321,13 +325,16 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         private List<SimulatorProjectile> displayProjectiles = new List<SimulatorProjectile>();
         private Vector2 collisionBottomRightCorner = new Vector2();
 
-        private int swingInterval = 20;
+        private int swingInterval = WorkshopValues.SWING_INTERVAL;
 
         private bool multiSprite = false;
 
         
 
         private Vector2 absolutePlayerPosition;
+        private Vector2 playerStartingPosition = new();
+
+
 
         Rectangle previewerArea;
 
@@ -335,6 +342,8 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         private ActionBlockButton currentActionBlock = null;
         private int currentActionBlockIndex = -1;
 
+        
+        
 
         public PlayerPreviewer()
         {
@@ -344,7 +353,11 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             SetPadding(40f);
             UseImmediateMode = true;
 
+            PreviewerControlPanel previewerController = UIManager.CreateNewWidget<PreviewerControlPanel>(1f, 0f, 0.15f, 1f);
+
             
+
+            Append(previewerController);
 
 
 
@@ -377,8 +390,8 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
 
             WorkshopValues.RUNTIME_ITEM.useStyle = Terraria.ID.ItemUseStyleID.Swing;
-            WorkshopValues.RUNTIME_ITEM.useAnimation = 20;
-            WorkshopValues.RUNTIME_ITEM.useTime = 20;
+            WorkshopValues.RUNTIME_ITEM.useAnimation = WorkshopValues.SWING_INTERVAL;
+            WorkshopValues.RUNTIME_ITEM.useTime = WorkshopValues.SWING_INTERVAL;
 
 
             _previewSword = WorkshopValues.RUNTIME_ITEM;
@@ -396,7 +409,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
             if (uiAnimationTimer == 0)
             {
-                SimulatorProjectile currentProj = new(usedProjectile, new(7, 3), absolutePlayerPosition , WorkshopValues.LIFETIME, WorkshopValues.RUNTIME_PROJECTILE_TEXTURE_PATH);
+                SimulatorProjectile currentProj = new(usedProjectile, WorkshopValues.PREVIEWER_SHOOTING_ANGLE, absolutePlayerPosition , WorkshopValues.LIFETIME, WorkshopValues.RUNTIME_PROJECTILE_TEXTURE_PATH);
                 currentProj.CurrentVelocity *= WorkshopValues.SPEED_MULTIPLIER;
                 displayProjectiles.Add(currentProj);
                 
@@ -545,7 +558,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             float deltaTime = MenuTimeTracker.GetDeltaTime();
 
             uiAnimationTimer++;
-            if (uiAnimationTimer >= swingInterval)
+            if (uiAnimationTimer >= WorkshopValues.SWING_INTERVAL)
             {
                 uiAnimationTimer = 0;
                 cycles++;
@@ -570,15 +583,39 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
             CalculatedStyle dimensions = GetInnerDimensions();
             Rectangle panelRect = dimensions.ToRectangle();
+            playerStartingPosition.Y = panelRect.Bottom;
 
-            
-            Vector2 screenSpacePosition = new Vector2(panelRect.Left, panelRect.Bottom);
+            if (WorkshopValues.PLAYER_MODEL_POSITION == PlayerModelPosition.Center)
+            {
 
-            
-           
+                playerStartingPosition.X = panelRect.Center.X;
 
-            previewPlayer.itemAnimation = swingInterval - uiAnimationTimer;
-            previewPlayer.itemAnimationMax = swingInterval;
+            }
+            else if (WorkshopValues.PLAYER_MODEL_POSITION == PlayerModelPosition.Right)
+            {
+                playerStartingPosition.X = panelRect.Right;
+                
+            }
+            else if (WorkshopValues.PLAYER_MODEL_POSITION == PlayerModelPosition.Left)
+            {
+                playerStartingPosition.X = panelRect.Left;
+       
+            }
+
+            if (WorkshopValues.PREVIEWER_SHOOTING_ANGLE.X < 0)
+            {
+                previewPlayer.direction = -1;
+            }
+            else
+            {
+                previewPlayer.direction = 1;
+            }
+
+
+
+
+            previewPlayer.itemAnimation = WorkshopValues.SWING_INTERVAL - uiAnimationTimer;
+            previewPlayer.itemAnimationMax = WorkshopValues.SWING_INTERVAL;
             previewPlayer.inventory[previewPlayer.selectedItem] = _previewSword;
             previewPlayer.selectedItem = 0;
 
@@ -590,9 +627,10 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             previewPlayer.PlayerFrame();
 
 
-            previewPlayer.position = screenSpacePosition - new Vector2(0, previewPlayer.height);
+            previewPlayer.position = playerStartingPosition - new Vector2(0, previewPlayer.height);
 
             previewPlayer.itemLocation = previewPlayer.MountedCenter + new Vector2(previewPlayer.direction * 6, 2);
+            
 
             PrintLog(spriteBatch, 0, $"Player Position: {previewPlayer.position}");
 
@@ -624,8 +662,10 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
             
             PrintLog(spriteBatch, 20, $"Absolute Position: {absolutePlayerPosition}");
-          
- 
+
+            PrintLog(spriteBatch, 30, $"PreviwerPos: {WorkshopValues.PLAYER_MODEL_POSITION}");
+
+
 
 
             //PrintLog(spriteBatch, 50, WorkshopValues.TempLog);

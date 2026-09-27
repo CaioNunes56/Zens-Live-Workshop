@@ -57,7 +57,7 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             BackgroundPanel.Height.Set(0, 1f); 
 
             gravitySlider = new CustomSlider(0.2f, 0, 0, 0.25f, "Gravity");
-            velocitySlider = new CustomSlider(0.4f, 0, 0, 2.5f, "Speed");
+            velocitySlider = new CustomSlider(0.4f, 0, 0, 30f, "Speed");
             airDragSlider = new CustomSlider(0.6f, 0, 0.8f, 1f, "Air Drag");
 
             ScreenHeader = new UIText("Motion Panel", 0.8f, large: false);

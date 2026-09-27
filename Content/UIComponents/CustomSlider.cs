@@ -34,6 +34,7 @@ namespace ZensLiveWorkshop.Content.UIComponents
             MaxValue = maxValue;
             Label = label;
             labelText = new(Label);
+            Value = minValue;
 
             labelText.HAlign = 0.5f;
             Append(labelText);

@@ -59,6 +59,30 @@ namespace ZensLiveWorkshop.Content.DataControl
 
         }
 
+        public static UIElement CreateRow(float alignHorizontal, float alignVertical, float widthPct, float heightPct, List<UIElement> children)
+        {
+            UIElement row = new UIElement();
+
+            float currentLeft = 0f;
+            float padding = 4f;
+
+            foreach (var element in children)
+            {
+                element.Left.Set(currentLeft, 0f);
+                element.Top.Set(0f, 0f); 
+
+                row.Append(element);
+
+                
+                currentLeft += element.Width.Pixels + padding;
+            }
+            row.HAlign = alignHorizontal;
+            row.VAlign = alignVertical;
+            row.Width.Set(0, widthPct);
+            row.Height.Set(0, heightPct);
+            return row;
+        }
+
 
 
         public static void AppendChildren(UIElement parent, List<UIElement> children)
