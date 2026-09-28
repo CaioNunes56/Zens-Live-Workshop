@@ -76,10 +76,10 @@ namespace ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents
 
         protected override void DrawSelf(SpriteBatch spriteBatch)
         {
-            base.DrawSelf(spriteBatch);
-            Microsoft.Xna.Framework.Rectangle rect = GetInnerDimensions().ToRectangle();
+            //base.DrawSelf(spriteBatch);
+            //Microsoft.Xna.Framework.Rectangle rect = GetInnerDimensions().ToRectangle();
 
-            spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, rect, Microsoft.Xna.Framework.Color.Red);
+            //spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, rect, Microsoft.Xna.Framework.Color.Red);
 
          
 

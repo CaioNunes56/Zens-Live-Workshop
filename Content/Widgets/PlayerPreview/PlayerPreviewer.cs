@@ -632,7 +632,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             previewPlayer.itemLocation = previewPlayer.MountedCenter + new Vector2(previewPlayer.direction * 6, 2);
             
 
-            PrintLog(spriteBatch, 0, $"Player Position: {previewPlayer.position}");
+            //PrintLog(spriteBatch, 0, $"Player Position: {previewPlayer.position}");
 
             // 5. Draw the player using the world space vector
             Main.PlayerRenderer.DrawPlayer(
@@ -661,9 +661,9 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             absolutePlayerPosition = scaledPlayerPosition;
 
             
-            PrintLog(spriteBatch, 20, $"Absolute Position: {absolutePlayerPosition}");
+            //PrintLog(spriteBatch, 20, $"Absolute Position: {absolutePlayerPosition}");
 
-            PrintLog(spriteBatch, 30, $"PreviwerPos: {WorkshopValues.PLAYER_MODEL_POSITION}");
+            //PrintLog(spriteBatch, 30, $"PreviwerPos: {WorkshopValues.PLAYER_MODEL_POSITION}");
 
 
 

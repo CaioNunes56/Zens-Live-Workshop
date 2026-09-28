@@ -14,9 +14,9 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
         public UIPanel BackgroundPanel;
         public UIText ScreenHeader;
         private PlayerPreviewerState previewer;
-        private ProjectileMotionPanel motionPanel;
-        private TempControlPanel tempPanel;
-        private UIElement topMenu;
+        //private ProjectileMotionPanel motionPanel;
+        //private TempControlPanel tempPanel;
+        private ControlPanelManager topMenu;
         private UIImageButton topMenuToggleButton;
         private LifeTimeControlPanel lifeTimeControlPanel;
         public ActionBlockPicker actionBlockPicker;
@@ -29,6 +29,7 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
         public override void OnInitialize()
         {
             topMenu = new();
+            
             lifeTimeControlPanel = UIManager.CreateNewWidget<LifeTimeControlPanel>(0.5f, 0, 0.9f, 0.8f);
             actionBlockPicker = UIManager.CreateNewWidget<ActionBlockPicker>(0.5f, 1f, 0.9f, 0.1f);
             actionBlockPicker.PopulateButtons();
@@ -78,13 +79,13 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
             previewer = new PlayerPreviewerState();
 
 
-            motionPanel = UIManager.CreateNewWidget<ProjectileMotionPanel>(0, 0, 0.3f, 1f);
-            tempPanel = UIManager.CreateNewWidget<TempControlPanel>(1f, 0, 0.68f, 1f);
+            //motionPanel = UIManager.CreateNewWidget<ProjectileMotionPanel>(0, 0, 0.3f, 1f);
+            //tempPanel = UIManager.CreateNewWidget<TempControlPanel>(1f, 0, 0.68f, 1f);
             BackgroundPanel = UIManager.CreateNewWidget<UIPanel>(0.5f, 0.5f, 1f, 1f);
 
 
-            topMenu.Append(tempPanel);
-            topMenu.Append(motionPanel);
+            //topMenu.Append(tempPanel);
+            //topMenu.Append(motionPanel);
             topMenu.Append(topMenuToggleButton);
 
             BackgroundPanel.Append(previewer);

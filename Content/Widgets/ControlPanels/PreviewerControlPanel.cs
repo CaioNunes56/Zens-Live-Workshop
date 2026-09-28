@@ -87,7 +87,7 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             StackPanel.InsertChild(ScreenHeader);
             StackPanel.insertSpace(20f);
             StackPanel.InsertChild(swingIntervalSlider);
-            StackPanel.insertSpace(50f);
+            StackPanel.insertSpace(50f, true);
             StackPanel.InsertChild(shootingAngleSlider);
             StackPanel.insertSpace(30f);
             StackPanel.InsertChild(playerPositionsLabel);
