@@ -60,6 +60,8 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             velocitySlider = new CustomSlider(0.4f, 0, 0, 30f, "Speed");
             airDragSlider = new CustomSlider(0.6f, 0, 0.8f, 1f, "Air Drag");
 
+            SetSliderDefaults();
+
             ScreenHeader = new UIText("Motion Panel", 0.8f, large: false);
             ScreenHeader.HAlign = 0.5f;
             ScreenHeader.Top.Set(20f, 0f);
@@ -76,6 +78,13 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             BackgroundPanel.Append(_changeWeaponButton);
 
             Append(BackgroundPanel);
+        }
+
+        private void SetSliderDefaults()
+        {
+            gravitySlider.Value = WorkshopValues.GRAVITY;
+            velocitySlider.Value = WorkshopValues.SPEED_MULTIPLIER;
+            airDragSlider.Value = WorkshopValues.AIR_DRAG;
         }
 
         public override void Update(GameTime gameTime)

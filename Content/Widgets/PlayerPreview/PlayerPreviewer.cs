@@ -370,6 +370,13 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
         }
 
+        //public override void Draw(SpriteBatch spriteBatch)
+        //{
+        //    Rectangle rect = GetDimensions().ToRectangle();
+
+        //    spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, rect, Microsoft.Xna.Framework.Color.Red);
+        //}
+
         public override void ScrollWheel(UIScrollWheelEvent evt)
         {
             base.ScrollWheel(evt);
@@ -395,10 +402,18 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
 
             _previewSword = WorkshopValues.RUNTIME_ITEM;
+            //previewerArea = GetDimensions().ToRectangle();
+
 
 
         }
-        
+        public override void Recalculate()
+        {
+            base.Recalculate();
+            previewerArea = GetDimensions().ToRectangle();
+
+        }
+
         public void DrawProjectile(SpriteBatch spriteBatch, float deltaTime)
         {
 
@@ -409,6 +424,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
             if (uiAnimationTimer == 0)
             {
+  
                 SimulatorProjectile currentProj = new(usedProjectile, WorkshopValues.PREVIEWER_SHOOTING_ANGLE, absolutePlayerPosition , WorkshopValues.LIFETIME, WorkshopValues.RUNTIME_PROJECTILE_TEXTURE_PATH);
                 currentProj.CurrentVelocity *= WorkshopValues.SPEED_MULTIPLIER;
                 displayProjectiles.Add(currentProj);
@@ -458,16 +474,20 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
             }
 
+            
+
             for (int i = displayProjectiles.Count - 1; i >= 0; i--)
             {
+
                 SimulatorProjectile currentProj = displayProjectiles[i];
                 Vector2 projPos = currentProj.CurrentDrawPosition;
+                //PrintLog(spriteBatch, 120, currentProj.CurrentDrawPosition.ToString());
 
-                
                 if (projPos.X < previewerArea.Left ||
                     projPos.X > previewerArea.Right ||
                     projPos.Y < previewerArea.Top ||
-                    projPos.Y > previewerArea.Bottom)
+                    projPos.Y > previewerArea.Bottom
+                    )
                 {
                     displayProjectiles.RemoveAt(i);
                 }
@@ -498,7 +518,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             previewPlayer.direction = 1;
 
 
-            previewerArea = GetDimensions().ToRectangle();
+            //previewerArea = GetDimensions().ToRectangle();
             //CalculatedStyle parentDims = Parent.GetInnerDimensions();
             //collisionBottomRightCorner = parentDims.Position() + new Vector2(parentDims.Width, parentDims.Height);
 
@@ -563,20 +583,32 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                 uiAnimationTimer = 0;
                 cycles++;
             }
-            DrawPlayerSwinging(spriteBatch);           
+            DrawPlayerSwinging(spriteBatch);
             DrawProjectile(spriteBatch, deltaTime);
-                         
-         
-            
 
+
+
+
+            //PrintLog(spriteBatch, 40, $"TOP{previewerArea.Top}");
+            //PrintLog(spriteBatch, 60, $"LEFT{previewerArea.Left}");
+            //PrintLog(spriteBatch, 80, $"RIGHT{previewerArea.Right}");
+            //PrintLog(spriteBatch, 100, $"BOTTOM{previewerArea.Bottom}");
 
             //PrintLog(spriteBatch, 0, $"{cycles}");
             //PrintLog(spriteBatch, 30, $"{gravitySlider.Value}");
 
 
+            //base.DrawSelf(spriteBatch);
+            //Microsoft.Xna.Framework.Rectangle rect = GetDimensions().ToRectangle();
+
+            //spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, previewerArea, Microsoft.Xna.Framework.Color.Red);
+
+
+
+
         }
 
-        
+
         private void DrawPlayerSwinging(SpriteBatch spriteBatch)
         {
             var myModInstance = ModContent.GetInstance<ZensLiveWorkshop>();
@@ -660,7 +692,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             // If you want it to spawn at the top-left corner of the scaled player:
             absolutePlayerPosition = scaledPlayerPosition;
 
-            
+
             //PrintLog(spriteBatch, 20, $"Absolute Position: {absolutePlayerPosition}");
 
             //PrintLog(spriteBatch, 30, $"PreviwerPos: {WorkshopValues.PLAYER_MODEL_POSITION}");
@@ -668,7 +700,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
 
 
-            //PrintLog(spriteBatch, 50, WorkshopValues.TempLog);
+            //PrintLog(spriteBatch, 50, $"{WorkshopValues.LIFETIME}");
             //PrintLog(spriteBatch, 30, WorkshopValues.TempLog2);
 
             //int counter = 0;

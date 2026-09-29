@@ -9,11 +9,21 @@ namespace ZensLiveWorkshop.Content.UIComponents
 {
     public class CustomSlider : UIElement
     {
-
+        private float _value;
         private UIText labelText;
 
         private UIText valueText;
-        public float Value { get; private set; }
+        public float Value
+        {
+            get => _value;
+
+            set
+            {
+                valueText.SetText(Math.Round(value, 3).ToString());
+                _value = value;
+            }
+
+        }
 
         public float MinValue { get; set; }
         public float MaxValue { get; set; }
@@ -25,7 +35,8 @@ namespace ZensLiveWorkshop.Content.UIComponents
 
         public CustomSlider(float top, float left, float minValue, float maxValue, string label)
         {
-            
+            valueText = new("");
+
             Width.Set(200f, 0f);
             Height.Set(20, 0f);
             Top.Set(0, top);
@@ -39,7 +50,7 @@ namespace ZensLiveWorkshop.Content.UIComponents
             labelText.HAlign = 0.5f;
             Append(labelText);
 
-            valueText = new(Value.ToString());
+            
             valueText.Top.Set(10f, 0);
 
             Append(valueText);

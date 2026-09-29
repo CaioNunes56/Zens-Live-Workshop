@@ -38,6 +38,9 @@ namespace ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents
             _layoutChildren.Add(element);
         }
         // Call this to add an element that takes up all remaining vertical space
+
+
+        //FIX FOR BUG: reappend after Appending main element to ui tree
         public void InsertFillingChild(UIElement element)
         {
             // 1. Get the total outer container size
@@ -67,7 +70,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents
             // 4. Force the element to explicitly use the exact remaining pixel height
             element.Height.Set(remainingHeight, 0f);
 
-         
+            
             InsertChild(element);
         }
 
@@ -109,17 +112,17 @@ namespace ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents
 
 
 
-        //protected override void DrawSelf(SpriteBatch spriteBatch)
-        //{
-        //    Microsoft.Xna.Framework.Rectangle rect;
-        //    foreach (var child in _layoutChildren._items)
-        //    {
-        //        rect = child.GetInnerDimensions().ToRectangle();
-        //        spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, rect, Microsoft.Xna.Framework.Color.White);
-        //    }
+        protected override void DrawSelf(SpriteBatch spriteBatch)
+        {
+            //Microsoft.Xna.Framework.Rectangle rect;
+            //foreach (var child in _layoutChildren._items)
+            //{
+            //    rect = child.GetInnerDimensions().ToRectangle();
+            //    spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, rect, Microsoft.Xna.Framework.Color.White);
+            //}
 
 
-        //}
+        }
 
 
     }

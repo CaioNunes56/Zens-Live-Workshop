@@ -48,6 +48,7 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             ScreenHeader.TextColor = Color.Gold;
 
             lifeTimeSlider = new(0.2f, 0.05f, 0f, 10f, "Lifetime (seconds)");
+            lifeTimeSlider.Value = WorkshopValues.LIFETIME;
 
             timeline = new ProjectileTimeline();
 

@@ -27,7 +27,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
 
             BackgroundPanel.Width.Set(0, 1f);
-            BackgroundPanel.Height.Set(0f, 0.6f);
+            BackgroundPanel.Height.Set(0f, 1f);
             BackgroundPanel.HAlign = 0.5f;
             BackgroundPanel.VAlign = 1f;
 

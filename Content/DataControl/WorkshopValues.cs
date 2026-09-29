@@ -32,7 +32,7 @@ namespace ZensLiveWorkshop.Content.DataControl
         public static float GRAVITY;
         public static float SPEED_MULTIPLIER;
         public static float AIR_DRAG;
-        public static float LIFETIME;
+        public static float LIFETIME = 10;
         public static List<ActionBlock> SELECTED_ACTION_BLOCKS = new List<ActionBlock>();
         public static Item RUNTIME_ITEM = new();
         public static string RUNTIME_PROJECTILE_TEXTURE_PATH;
