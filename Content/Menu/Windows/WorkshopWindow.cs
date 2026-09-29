@@ -96,6 +96,10 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
             {
                 currentControlPanel = controlPanelManager.CreateMenu(type);
 
+                if (type == ControlPanelType.LifeTime)
+                {
+                    ChangeLayoutOrientation(true);
+                }
                 RefreshControlPanel();
             };
 
@@ -168,6 +172,11 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
 
 
             //Append(BackgroundPanel);
+        }
+
+        private void ChangeLayoutOrientation(bool isVertical)
+        {
+
         }
 
 
