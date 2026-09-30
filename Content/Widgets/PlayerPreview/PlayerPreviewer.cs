@@ -1,14 +1,9 @@
-﻿using log4net.Repository.Hierarchy;
-using Microsoft.VisualBasic;
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Drawing.Printing;
-using System.Text;
 using Terraria;
-using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.GameContent.UI.Elements;
 using Terraria.ID;
@@ -17,7 +12,6 @@ using Terraria.UI;
 using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.Items;
 using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
-using ZensLiveWorkshop.Content.UIComponents;
 using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
 using ZensLiveWorkshop.Content.Widgets.ControlPanels;
 
@@ -28,7 +22,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         private static Stopwatch _stopwatch = Stopwatch.StartNew();
         private static double _lastTime = 0;
 
-        
+
 
 
         public static float GetDeltaTime()
@@ -37,7 +31,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             float deltaTime = (float)(currentTime - _lastTime);
             _lastTime = currentTime;
 
-            
+
             if (deltaTime > 0.1f) deltaTime = 1f / 60f;
 
             return deltaTime;
@@ -96,7 +90,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                 _currentRotation = dynamicRotation ? MathF.Atan2(-CurrentVelocity.Y, CurrentVelocity.X) + MathHelper.PiOver2 : _currentRotation;
                 return _currentRotation;
             }
-            
+
         }
         public Vector2 CurrentVelocity
         {
@@ -150,7 +144,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             Id = projectileId;
             _texturePath = path;
             LoadVisuals(true); //TEMP SOLUTION
-            
+
         }
 
         public bool Active { get; private set; } = true;
@@ -158,10 +152,10 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         public void Kill()
         {
             Active = false;
-            
+
         }
 
-        
+
         public void ChangeProjectileType(int newProjectileId)
         {
             Id = newProjectileId;
@@ -190,7 +184,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                 Main.instance.LoadProjectile(Id);
                 Texture = TextureAssets.Projectile[Id].Value;
 
-            }   
+            }
         }
 
         private void CleanUpBlocks()
@@ -216,27 +210,27 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             TimeElapsed += deltaTime;
 
             FetchNextBlock();
-            
+
             if (_currentActionBlocks != null && _currentActionBlocks.Count > 0)
             {
 
-                
+
                 foreach (ActionBlock block in _currentActionBlocks)
                 {
-                
+
                     block.ExecuteBehavior(this);
 
                     if (block is InstantActionBlock)
                     {
                         _consumedBlocks.Add(block);
-                        
+
                     }
                     else if (block is TimedActionBlock timedBlock)
                     {
                         if (TimeElapsed >= timedBlock.StartTime + timedBlock.Duration)
                         {
                             _consumedBlocks.Add(timedBlock);
-                           
+
                         }
                     }
                 }
@@ -263,7 +257,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                 //    CurrentVelocity = Vector2.Zero;
                 //}
 
-                
+
             }
 
             _currentDrawPosition.X += CurrentVelocity.X * zoom;
@@ -275,11 +269,12 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
         }
 
-        private void FetchNextBlock() {
+        private void FetchNextBlock()
+        {
 
             if (WorkshopValues.SELECTED_ACTION_BLOCKS.Count == 0)
             {
-                
+
                 return;
             }
             foreach (ActionBlock block in WorkshopValues.SELECTED_ACTION_BLOCKS)
@@ -291,10 +286,10 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
                 }
             }
-            
+
             return;
 
-            
+
         }
 
     }
@@ -303,7 +298,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
     {
 
         private float _accumulatedTime = 0f;
-        private const float FixedTimeStep = 1f / 60f; 
+        private const float FixedTimeStep = 1f / 60f;
 
         private List<UiSparkleParticle> uiSparkles = new List<UiSparkleParticle>();
         private List<Dust> localDustClone = new List<Dust>();
@@ -313,9 +308,9 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         private Item _previewSword;
         private int cycles = 0;
         private ZensLiveWorkshop myModInstance = ModContent.GetInstance<ZensLiveWorkshop>();
-        
 
-        
+
+
 
 
 
@@ -329,7 +324,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
         private bool multiSprite = false;
 
-        
+
 
         private Vector2 absolutePlayerPosition;
         private Vector2 playerStartingPosition = new();
@@ -342,12 +337,12 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         private ActionBlockButton currentActionBlock = null;
         private int currentActionBlockIndex = -1;
 
-        
-        
 
+
+     
         public PlayerPreviewer()
         {
-            
+
             Width.Set(0, 1f);
             Height.Set(0, 1f);
             SetPadding(40f);
@@ -355,7 +350,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
             PreviewerControlPanel previewerController = UIManager.CreateNewWidget<PreviewerControlPanel>(1f, 0f, 0.15f, 1f);
 
-            
+
 
             Append(previewerController);
 
@@ -417,18 +412,18 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         public void DrawProjectile(SpriteBatch spriteBatch, float deltaTime)
         {
 
-            
+
             //Main.instance.LoadProjectile(usedProjectile);            
             //Texture2D arrowTexture = TextureAssets.Projectile[usedProjectile].Value;
 
 
             if (uiAnimationTimer == 0)
             {
-  
-                SimulatorProjectile currentProj = new(usedProjectile, WorkshopValues.PREVIEWER_SHOOTING_ANGLE, absolutePlayerPosition , WorkshopValues.LIFETIME, WorkshopValues.RUNTIME_PROJECTILE_TEXTURE_PATH);
+
+                SimulatorProjectile currentProj = new(usedProjectile, WorkshopValues.PREVIEWER_SHOOTING_ANGLE, absolutePlayerPosition, WorkshopValues.LIFETIME, WorkshopValues.RUNTIME_PROJECTILE_TEXTURE_PATH);
                 currentProj.CurrentVelocity *= WorkshopValues.SPEED_MULTIPLIER;
                 displayProjectiles.Add(currentProj);
-                
+
             }
 
 
@@ -438,7 +433,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             {
                 foreach (SimulatorProjectile proj in displayProjectiles)
                 {
-                    
+
                     proj.AI(FixedTimeStep, zoom);
                 }
                 _accumulatedTime -= FixedTimeStep;
@@ -454,7 +449,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
                 // 3. Pivot exactly in the middle of the texture
                 Vector2 origin = new Vector2(arrowTexture.Width / 2f, arrowTexture.Height / 2f);
-         
+
                 //float scale = 1f;
 
                 spriteBatch.Draw(
@@ -469,12 +464,12 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
                     0f
                 );
 
-               
+
 
 
             }
 
-            
+
 
             for (int i = displayProjectiles.Count - 1; i >= 0; i--)
             {
@@ -506,7 +501,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         {
 
 
-           
+
 
             previewPlayer = new Player();
             previewPlayer.isDisplayDollOrInanimate = true;
@@ -522,7 +517,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             //CalculatedStyle parentDims = Parent.GetInnerDimensions();
             //collisionBottomRightCorner = parentDims.Position() + new Vector2(parentDims.Width, parentDims.Height);
 
-        
+
         }
 
         //private void DrawDust(SpriteBatch spriteBatch)
@@ -626,12 +621,12 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             else if (WorkshopValues.PLAYER_MODEL_POSITION == PlayerModelPosition.Right)
             {
                 playerStartingPosition.X = panelRect.Right;
-                
+
             }
             else if (WorkshopValues.PLAYER_MODEL_POSITION == PlayerModelPosition.Left)
             {
                 playerStartingPosition.X = panelRect.Left;
-       
+
             }
 
             if (WorkshopValues.PREVIEWER_SHOOTING_ANGLE.X < 0)
@@ -651,8 +646,8 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             previewPlayer.inventory[previewPlayer.selectedItem] = _previewSword;
             previewPlayer.selectedItem = 0;
 
-            
-            
+
+
             previewPlayer.velocity = Vector2.Zero; // Prevent internal physics accumulation
 
             previewPlayer.ItemCheck();
@@ -662,7 +657,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             previewPlayer.position = playerStartingPosition - new Vector2(0, previewPlayer.height);
 
             previewPlayer.itemLocation = previewPlayer.MountedCenter + new Vector2(previewPlayer.direction * 6, 2);
-            
+
 
             //PrintLog(spriteBatch, 0, $"Player Position: {previewPlayer.position}");
 
@@ -714,7 +709,7 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
         }
 
-     
+
         public void PrintLog(SpriteBatch spriteBatch, int offset, string text)
         {
             CalculatedStyle dimensions = GetInnerDimensions();
@@ -737,8 +732,8 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
             );
         }
 
-        
-   
+
+
 
     }
 }

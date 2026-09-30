@@ -23,5 +23,7 @@ namespace ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents
 
             spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, separator, Color.DimGray);
         }
+
+        
     }
 }

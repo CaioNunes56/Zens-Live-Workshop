@@ -74,16 +74,6 @@ namespace ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents
             throw new InvalidOperationException("Do not use Append() on a Row. Use InsertChild() instead.");
         }
 
-        protected override void DrawSelf(SpriteBatch spriteBatch)
-        {
-            //base.DrawSelf(spriteBatch);
-            //Microsoft.Xna.Framework.Rectangle rect = GetInnerDimensions().ToRectangle();
-
-            //spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, rect, Microsoft.Xna.Framework.Color.Red);
-
-         
-
-
-        }
+        
     }
 }

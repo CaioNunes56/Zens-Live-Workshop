@@ -18,7 +18,7 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
         private StackPanel layout;
         private ControlPanelSelector controlPanelSelector;
         private ControlPanelManager controlPanelManager;
-        private PlayerPreviewerState playerPreviewer;
+        private PlayerPreviewerBox playerPreviewer;
         private UIElement currentControlPanel;
 
 
@@ -98,9 +98,13 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
 
                 if (type == ControlPanelType.LifeTime)
                 {
-                    ChangeLayoutOrientation(true);
+                    ChangeLayoutForTimeLinePanel();
                 }
-                RefreshControlPanel();
+                else
+                {
+                    ChangeLayoutToDefault();
+                }
+                    RefreshControlPanel();
             };
 
             Append(backgroundPanel);
@@ -174,9 +178,14 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
             //Append(BackgroundPanel);
         }
 
-        private void ChangeLayoutOrientation(bool isVertical)
+        private void ChangeLayoutForTimeLinePanel()
         {
+            playerPreviewer.isResizable = true;
+        }
 
+        private  void ChangeLayoutToDefault()
+        {
+            playerPreviewer.isResizable = false;
         }
 
 

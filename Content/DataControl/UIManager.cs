@@ -1,38 +1,42 @@
-﻿using ReLogic.Content;
-using System;
+﻿using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Terraria;
-using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
-using Microsoft.Xna.Framework.Graphics;
 
 namespace ZensLiveWorkshop.Content.DataControl
 {
     internal static class UIManager
     {
 
-        
-        public static T CreateNewWidget<T>(float alignHorizontal, float alignVertical, float widthPct, float heightPct) where T : UIElement, new()
-        {
-            
-            T widget = new T();
-            
-            widget.HAlign= alignHorizontal;
-            widget.VAlign = alignVertical;
-            widget.Width.Set(0, widthPct);
-            widget.Height.Set(0, heightPct);
 
-            
+        public static T CreateNewWidget<T>(float alignHorizontal, float alignVertical, float widthPct, float heightPct, bool usePct = true) where T : UIElement, new()
+        {
+
+            T widget = new T();
+
+
+            widget.HAlign = alignHorizontal;
+            widget.VAlign = alignVertical;
+
+            if (usePct)
+            {
+                widget.Width.Set(0, widthPct);
+                widget.Height.Set(0, heightPct);
+            }
+            else
+            {
+                widget.Width.Set(widthPct, 0);
+                widget.Height.Set(heightPct, 0);
+            }
+
+
             return widget;
         }
 
         public static UIImage CreateNewImageWidget(Asset<Texture2D> texture, float alignHorizontal, float alignVertical, float widthPct, float heightPct)
         {
-            
+
             UIImage widget = new UIImage(texture);
 
             widget.HAlign = alignHorizontal;
@@ -69,11 +73,11 @@ namespace ZensLiveWorkshop.Content.DataControl
             foreach (var element in children)
             {
                 element.Left.Set(currentLeft, 0f);
-                element.Top.Set(0f, 0f); 
+                element.Top.Set(0f, 0f);
 
                 row.Append(element);
 
-                
+
                 currentLeft += element.Width.Pixels + padding;
             }
             row.HAlign = alignHorizontal;
@@ -94,5 +98,5 @@ namespace ZensLiveWorkshop.Content.DataControl
         }
     }
 
-    
+
 }
