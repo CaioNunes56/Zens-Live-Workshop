@@ -13,6 +13,9 @@ namespace ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents
  
 
 
+    /// <summary>
+    /// My custom implementation of the WPFs stack panel. Is used to arrange UIElements in a vertical sequence
+    /// </summary>
     public class StackPanel : UIElement
     {
 

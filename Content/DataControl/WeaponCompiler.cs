@@ -21,6 +21,10 @@ namespace ZensLiveWorkshop.Content.DataControl
         Ranged,
         Magic
     }
+
+    /// <summary>
+    /// Class responsible for turning the workshop values into a readbable c# file for a given object
+    /// </summary>
     internal static class WeaponCompiler
     {
         public const string ELAPSED_TIME_VARIBALE = "elapsedTicks";
@@ -62,6 +66,10 @@ namespace ZensLiveWorkshop.Content.DataControl
 
         }
 
+        /// <summary>
+        /// Generates the c# code for a projectile type item
+        /// </summary>
+        /// <returns></returns>
         public static string GenerateProjectileCode ()
         {
 

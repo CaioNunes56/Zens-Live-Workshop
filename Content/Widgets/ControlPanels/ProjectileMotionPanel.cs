@@ -14,6 +14,9 @@ using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
 
 namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 {
+    /// <summary>
+    /// The control panel responsible for any physics. Holds the sliders for gravity, speed etc...
+    /// </summary>
     internal class ProjectileMotionPanel : UIElement
     {
         // KEEP your panel declaration here!

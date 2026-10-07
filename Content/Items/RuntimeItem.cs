@@ -10,6 +10,9 @@ using ZensLiveWorkshop.Content.DataControl;
 
 namespace ZensLiveWorkshop.Content.Items
 {
+    /// <summary>
+    /// CLass representing the weapon/item held by the player in the previewer. Allows to change the sprite and its properties at runtime
+    /// </summary>
     internal class RuntimeItem : ModItem
     {
         
@@ -52,12 +55,6 @@ namespace ZensLiveWorkshop.Content.Items
             }
         }
 
-        public override void AddRecipes()
-        {
-            Recipe recipe = CreateRecipe();
-            recipe.AddIngredient(ItemID.DirtBlock, 10);
-            recipe.AddTile(TileID.WorkBenches);
-            recipe.Register();
-        }
+  
     }
 }

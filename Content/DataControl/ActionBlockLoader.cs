@@ -7,6 +7,10 @@ using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 
 namespace ZensLiveWorkshop.Content.DataControl
 {
+
+    /// <summary>
+    /// API/Manager used to add new action blocks to the mod. Handles all the operations to add an action block implementation to the menu and make it work.
+    /// </summary>
     public static class ActionBlockLoader
     {
         private static readonly List<ActionBlock> _registeredBlocks = new();

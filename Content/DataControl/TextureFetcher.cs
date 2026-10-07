@@ -9,7 +9,9 @@ using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
 namespace ZensLiveWorkshop.Content.DataControl
 {
 
-    
+    /// <summary>
+    /// Class to fetch the sprite for any given object for the mod. A bit of a mess right now.
+    /// </summary>
     internal static class TextureFetcher
     {
 

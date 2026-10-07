@@ -6,6 +6,9 @@ using System.Threading.Tasks;
 
 namespace ZensLiveWorkshop.Content.UIComponents
 {
+    /// <summary>
+    /// Not used
+    /// </summary>
     internal class PanelButton
     {
     }

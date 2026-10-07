@@ -12,6 +12,9 @@ using ZensLiveWorkshop.Content.UIComponents.TimeLineAssets;
 
 namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 {
+    /// <summary>
+    /// The control panel that holds everything related to action blocks. Holds all the timelines and the block selectors.
+    /// </summary>
     internal class LifeTimeControlPanel : UIElement
     {
 

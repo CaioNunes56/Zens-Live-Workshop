@@ -24,6 +24,10 @@ namespace ZensLiveWorkshop.Content.DataControl
         Center,
         Right
     }
+
+    /// <summary>
+    /// CLass responsible for holding all the runtime values of the live previewer. Any slider changes will affect thh values here. This is the main source for the WeaponCompiler class which will use the values to generate the class with the appropriate behavior
+    /// </summary>
     internal static class WorkshopValues
     {
         public static Vector2 PREVIEWER_SHOOTING_ANGLE = new(7, 3);
