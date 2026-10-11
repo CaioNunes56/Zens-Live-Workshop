@@ -1,0 +1,36 @@
+---
+name: tmod-patterns
+description: Verified code patterns for Zen's Live Workshop and tModLoader (action blocks, UI elements, previewer simulation, code generation, textures/assets, mod lifecycle, hooks/detours). Use before writing or changing any tModLoader or mod code.
+---
+
+# Zen's Live Workshop pattern library
+
+This is the source of truth for how code is written in this mod. tModLoader's public docs are
+incomplete and this mod relies on undocumented APIs, so **patterns here beat your training data.**
+
+## Rules
+
+1. Before writing code, find the scenario below and read its pattern file.
+2. Only files marked `Status: VERIFIED` are proven in-game. Copy their structure, API calls and
+   ordering exactly. Change names and values, not the approach.
+3. `Status: DRAFT` means "probably right, not tested in-game". You may use it but must say so.
+4. `Status: EMPTY` or no matching scenario: **stop and tell the user** before inventing an approach.
+   Propose one, clearly labelled UNVERIFIED, and list every API you are not sure exists.
+5. Never invent tModLoader / Terraria members. If you can't point to a pattern file, existing code
+   in this repo, or tModLoader source that contains the member, treat it as unconfirmed.
+6. Each pattern's "Common mistakes" section lists things that compile but fail in-game. Check it.
+
+## Scenario index
+
+| Scenario | File | Status |
+|---|---|---|
+| Creating a new action block (instant / timed) | [patterns/action-blocks.md](patterns/action-blocks.md) | EMPTY |
+| Custom UI elements, layout, UIState, input | [patterns/ui-elements.md](patterns/ui-elements.md) | EMPTY |
+| Previewer simulation (SimulatorProjectile, timing, drawing) | [patterns/previewer-simulation.md](patterns/previewer-simulation.md) | EMPTY |
+| Generating mod source code (WeaponCompiler) | [patterns/code-generation.md](patterns/code-generation.md) | EMPTY |
+| Loading/injecting textures and assets at runtime | [patterns/assets-textures.md](patterns/assets-textures.md) | EMPTY |
+| Mod lifecycle: Load/Unload, ModSystem, custom loaders | [patterns/mod-lifecycle.md](patterns/mod-lifecycle.md) | EMPTY |
+| IL edits, detours, On_/IL_ hooks | [patterns/hooks-detours.md](patterns/hooks-detours.md) | EMPTY |
+
+To add a scenario: copy [patterns/_TEMPLATE.md](patterns/_TEMPLATE.md), fill it in, and add a row here.
+Keep the Status column in sync with the file.
