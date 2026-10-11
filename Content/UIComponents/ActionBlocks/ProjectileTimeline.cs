@@ -11,6 +11,10 @@ using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 
 namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
 {
+
+    /// <summary>
+    /// The component that holds all the lanes with the sliders 
+    /// </summary>
     internal class ProjectileTimeline : UIElement
     {
 

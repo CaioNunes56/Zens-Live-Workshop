@@ -11,6 +11,9 @@ namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock
         Timed
     }
 
+    /// <summary>
+    /// Base class for the action blocks. If a dev wants to add a new action block he needs to create a class that inherits for this and override the ExecuteBehavior method to define the effects of the block
+    /// </summary>
     public abstract class ActionBlock : ModTexturedType
     {
 

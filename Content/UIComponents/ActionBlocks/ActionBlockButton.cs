@@ -19,6 +19,10 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
         Reactive
 
     }
+
+    /// <summary>
+    /// The button found in the ActionBlockPicker class used to activate a block and add it to the timeline
+    /// </summary>
     internal class ActionBlockButton : UIImageButton
     {
         protected Asset<Texture2D> _iconAsset;

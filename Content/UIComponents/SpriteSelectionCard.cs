@@ -10,6 +10,10 @@ using Terraria.UI;
 
 namespace ZensLiveWorkshop.Content.UIComponents
 {
+
+    /// <summary>
+    /// UI wrapper used when importing sprites to select the sprite to be loaded in the previewer and to be used as the sprite for the item being created
+    /// </summary>
     public class SpriteSelectionCard : UIElement
     {
         private UIPanel _background;

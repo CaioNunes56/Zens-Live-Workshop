@@ -14,6 +14,10 @@ using Terraria.ModLoader;
 
 namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
 {
+
+    /// <summary>
+    /// A list of all the registered ActionBlocks in the form of buttons. This is essentially the selector used when adding blocks to the timeline
+    /// </summary>
     internal class ActionBlockPicker : UIElement
     {
 

@@ -8,6 +8,10 @@ using Terraria.UI;
 
 namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 {
+
+    /// <summary>
+    /// CLass that creates an instance of a given control panel. Used to cycle through the menus with the menu buttons
+    /// </summary>
     public class ControlPanelManager
     {
         public UIElement CreateMenu(ControlPanelType type)

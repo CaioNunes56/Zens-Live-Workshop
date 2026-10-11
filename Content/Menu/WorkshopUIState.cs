@@ -15,6 +15,10 @@ using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
 
 namespace ZensLiveWorkshop.Content.Menu
 {
+
+    /// <summary>
+    /// The main parent state of the entire UI tree used by the mod. Every UIelement is appended to this state.
+    /// </summary>
     internal class WorkshopUIState : UIState
     {
         private UIPanel _backgroundContainer;

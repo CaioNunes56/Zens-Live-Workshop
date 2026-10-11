@@ -20,6 +20,9 @@ using ZensLiveWorkshop.Content.UIComponents;
 
 namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 {
+    /// <summary>
+    /// A wrapper for the previewer UI element. Used to set the sizes of the window without mixing this logic to the rest of the previewer
+    /// </summary>
     internal class PlayerPreviewerBox : UIElement
     {
         

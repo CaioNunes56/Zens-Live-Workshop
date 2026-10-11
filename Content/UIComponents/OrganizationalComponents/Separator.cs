@@ -9,6 +9,10 @@ using Terraria.UI;
 
 namespace ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents
 {
+
+    /// <summary>
+    /// Just a seprator to space out items, currently has a gray line at the center
+    /// </summary>
     internal class Separator : UIElement
     {
         public override void OnInitialize()

@@ -8,6 +8,9 @@ using Terraria.UI;
 
 namespace ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents
 {
+    /// <summary>
+    /// My custom implementation of a row container to allign UIElements in a horizontal sequence
+    /// </summary>
     public class Row : UIElement
     {
         private readonly List<UIElement> _layoutChildren = new List<UIElement>();

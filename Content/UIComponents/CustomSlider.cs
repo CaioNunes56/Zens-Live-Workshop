@@ -7,6 +7,10 @@ using Terraria.UI;
 
 namespace ZensLiveWorkshop.Content.UIComponents
 {
+
+    /// <summary>
+    /// A flat slider such as most of the sliders seen in the previewer
+    /// </summary>
     public class CustomSlider : UIElement
     {
         private float _value;

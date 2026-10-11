@@ -6,6 +6,10 @@ using Terraria.UI;
 
 namespace ZensLiveWorkshop.Content.DataControl
 {
+
+    /// <summary>
+    /// Utility class to help create UI elements in a single line
+    /// </summary>
     internal static class UIManager
     {
 

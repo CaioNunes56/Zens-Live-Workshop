@@ -13,6 +13,11 @@ using ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents;
 
 namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 {
+
+
+    /// <summary>
+    /// The control panel found inside the previewer window. Used to control the character and its position.
+    /// </summary>
     internal class PreviewerControlPanel : UIElement
     {
 

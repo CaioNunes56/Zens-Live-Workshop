@@ -17,6 +17,9 @@ using ZensLiveWorkshop.Content.Widgets.ControlPanels;
 
 namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 {
+    /// <summary>
+    /// A timer-like class to get DT, since terraria always runs at 60 cycles per second
+    /// </summary>
     public static class MenuTimeTracker
     {
         private static Stopwatch _stopwatch = Stopwatch.StartNew();
@@ -38,6 +41,9 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         }
     }
 
+    /// <summary>
+    /// Used for particles, but i have not implemented particles yet
+    /// </summary>
     public struct UiSparkleParticle
     {
         public Vector2 Position;
@@ -48,6 +54,9 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
         public int MaxLifetime;
     }
 
+    /// <summary>
+    /// Not used yet but will be used to load the projectile in different ways depending on what type (ei. a laser behaves differently than an arrow)
+    /// </summary>
     public enum ProjectileType
     {
         Custom = 0,
@@ -60,7 +69,10 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
 
 
-
+    /// <summary>
+    /// The "fake" projectile spawned in the previewer. Simulates a real projectile in terraria. To add any fields to the projectile you must add it here 
+    /// the AI() method is essentially the update() method that we know from class. THis is where all the physics happen
+    /// </summary>
     public class SimulatorProjectile
     {
 
@@ -294,6 +306,10 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
     }
 
+
+    /// <summary>
+    /// The UI for the player previewer. All the rendering for the projectile, the weapon and the player happen here in the drawSelf() method.
+    /// </summary>
     internal class PlayerPreviewer : UIElement
     {
 
@@ -519,7 +535,6 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 
 
         }
-
         //private void DrawDust(SpriteBatch spriteBatch)
         //{
         //    for (int d = localDustClone.Count - 1; d >= 0; d--)

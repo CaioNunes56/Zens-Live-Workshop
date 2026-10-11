@@ -6,6 +6,10 @@ using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
 
 namespace ZensLiveWorkshop.Content.UIComponents
 {
+
+    /// <summary>
+    /// Knob found at the edge of windows that can be dragged to resize the window (IS CURRENTLY BROKEN (im having a hard time making this work :( ))
+    /// </summary>
     internal class ResizeKnob : UIElement
     {
 

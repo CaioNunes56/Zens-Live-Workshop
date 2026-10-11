@@ -8,6 +8,10 @@ using ZensLiveWorkshop.Content.DataControl;
 
 namespace ZensLiveWorkshop.Content.UIComponents
 {
+
+    /// <summary>
+    /// A 360 circular slider as used to determine the shooting angle in the live previewer
+    /// </summary>
     public class CircularSlider : UIElement
     {
         private UIText labelText;

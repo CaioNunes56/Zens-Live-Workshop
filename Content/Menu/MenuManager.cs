@@ -6,6 +6,10 @@ using ZensLiveWorkshop.Content.Menu;
 
 namespace YourModNamespace
 {
+
+    /// <summary>
+    /// Handles the creation of the mod's UI and how it fits in the main menu. You dont need to do anything here, the setup is done
+    /// </summary>
     public class MenuManager : ModSystem
     {
 
