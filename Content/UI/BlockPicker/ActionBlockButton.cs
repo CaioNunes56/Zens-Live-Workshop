@@ -16,6 +16,11 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
     /// </summary>
     internal class ActionBlockButton : UIImageButton
     {
+        /// <summary>Width and height of the button, in pixels.</summary>
+        public const float ButtonSize = 32f;
+        /// <summary>How far the border is drawn outside the button on each side, in pixels.</summary>
+        public const int BorderInflate = 8;
+
         private readonly Asset<Texture2D> _iconAsset;
         private Color _borderColor;
 
@@ -29,8 +34,8 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
 
             BlockType = type;
 
-            Width.Set(32, 0f);
-            Height.Set(32, 0f);
+            Width.Set(ButtonSize, 0f);
+            Height.Set(ButtonSize, 0f);
 
             LoadBorder(ActionBlockLoader.GetUseType(type));
         }
@@ -57,7 +62,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
 
             Rectangle border = GetDimensions().ToRectangle();
 
-            border.Inflate(8, 8);
+            border.Inflate(BorderInflate, BorderInflate);
             Utils.DrawInvBG(spriteBatch, border, borderColor);
 
             spriteBatch.Draw(_iconAsset.Value, GetDimensions().ToRectangle(), drawColor);
