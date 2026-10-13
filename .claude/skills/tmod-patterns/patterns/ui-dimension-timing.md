@@ -23,8 +23,12 @@ public override void Recalculate()
 
 ## Why it works / undocumented details
 - The constructor and `OnInitialize` run before the first layout pass, so dimensions there are 0 or stale.
-  Evidence in the repo: the old ResizeKnob cached its parent's dims in `OnInitialize`, and there is a
-  "FIX FOR BUG: reappend" note in `StackPanel.InsertFillingChild`.
+  Evidence in the repo: the old ResizeKnob cached its parent's dims in `OnInitialize`, and the old
+  `StackPanel.InsertFillingChild` snapshotted the remaining height at insert time ("FIX FOR BUG: reappend").
+- "Fill the remaining space" containers: remember the filling child, and in `Recalculate` (after
+  `base.Recalculate()`) sum the other children's `GetOuterDimensions()` plus padding, set the filler's pixel
+  size to what is left, then recalculate the children. Callers can insert at any time; if they insert after
+  the first layout pass, they call `Recalculate()` on the container once so it applies immediately.
 - UNVERIFIED: that a resolution or UI scale change makes `UIState` call `Recalculate` on every element,
   so the override re-runs.
 
@@ -34,4 +38,5 @@ public override void Recalculate()
 
 ## Real examples in this repo
 - Content/UI/Components/Layout/ResizeableSlidePanel.cs (Recalculate override, DRAFT)
-- Content/UI/Components/Layout/StackPanel.cs (InsertFillingChild, known timing bug)
+- Content/UI/Components/Layout/StackPanel.cs (InsertFillingChild, height computed in Recalculate, DRAFT)
+- Content/UI/Components/Layout/Row.cs (RowArrangement.Stack + InsertFillingChild, width computed in Recalculate, DRAFT)

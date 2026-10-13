@@ -32,3 +32,5 @@ public override bool ContainsPoint(Vector2 point)
 
 ## Real examples in this repo
 - Content/UI/Components/Layout/ResizeableSlidePanel.cs (DRAFT)
+- Content/Previewer/PlayerPreviewerBox.cs (wrapper delegating to its slide panel, so the previewer overlaid on the
+  timeline lanes lets clicks through above it; relies on the UNVERIFIED last-child-first `GetElementAt` order, DRAFT)

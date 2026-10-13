@@ -1,0 +1,63 @@
+# Pattern: Scrollable multi-column grid (tModLoader UIGrid + UIScrollbar)
+
+Status: DRAFT
+Verified on: not yet tested in-game (compiles on tModLoader TML_2026_08, 2026-10-13). UIGrid behaviour below
+was read from tModLoader source (`patches/tModLoader/Terraria/ModLoader/UI/Elements/UIGrid.cs`).
+
+## Use when
+Same-size items (icons, buttons) should wrap into rows in reading order inside a fixed area, scrolling vertically.
+
+## Don't use when
+- One item per row: use `UIList` + `UIScrollbar` (ClassSelectionWindow.cs, FileExplorerWindow.cs, TimelineControlPanel lanes).
+- A single row without scrolling: use `Row` (Content/UI/Components/Layout/Row.cs).
+
+## Code
+```csharp
+using Terraria.GameContent.UI.Elements;   // UIScrollbar
+using Terraria.ModLoader.UI.Elements;     // UIGrid
+
+private class ScrollRefreshingGrid : UIGrid
+{
+    protected override void DrawSelf(SpriteBatch spriteBatch)
+    {
+        base.DrawSelf(spriteBatch);   // moves the inner list to the scrollbar position
+        Recalculate();                // apply it (and the item positions) this frame
+    }
+}
+
+_grid = new ScrollRefreshingGrid();
+_grid.Width.Set(-(<SCROLLBAR_WIDTH> + <GAP>), 1f);
+_grid.Height.Set(0f, 1f);
+_grid.ListPadding = <SPACE_BETWEEN_CELLS>;   // also the gap between rows
+_grid.SetPadding(<OVERDRAW>);                // if items draw outside their own rect (borders)
+base.Append(_grid);
+
+_scrollbar = new UIScrollbar();
+_scrollbar.HAlign = 1f;
+_scrollbar.Width.Set(<SCROLLBAR_WIDTH>, 0f);
+_scrollbar.Height.Set(0f, 1f);
+base.Append(_scrollbar);
+_grid.SetScrollbar(_scrollbar);
+
+_grid.Clear();
+_grid.Add(item);   // items need a pixel Width/Height
+```
+
+## Why it works / undocumented details
+- From source: `RecalculateChildren` calls `base.RecalculateChildren()` first and only then sets each item's
+  `Left`/`Top` (wrapping when `left + width > inner width`), without recalculating the items. So new positions
+  only take effect on the next `Recalculate`.
+- From source: `DrawSelf` sets `_innerList.Top = -scrollbar value` but never recalculates, so scrolling also
+  only shows up on the next `Recalculate`. The subclass above recalculates after `base.DrawSelf`.
+  UNVERIFIED: that this matches what vanilla `UIList.DrawSelf` does (its source isn't in the repo).
+- From source: `Add`/`Remove` sort `_items` with `UIElement.CompareTo`. UNVERIFIED: that this keeps insertion
+  order (it should for small lists, where `List.Sort` uses a stable insertion sort).
+- From source: `UIGrid` sets `OverflowHidden = true` and its inner list's `ContainsPoint` always returns true;
+  `ScrollWheel` moves the scrollbar and `Update` locks vanilla mouse scrolling while hovered.
+
+## Common mistakes (compile but fail in-game)
+- Items overlapping at (0,0) or scrolling not moving them: no second `Recalculate` (see above).
+- Item borders drawn outside the item get cut by the grid's clip: add grid padding.
+
+## Real examples in this repo
+- Content/UI/BlockPicker/ActionBlockPicker.cs (DRAFT)
