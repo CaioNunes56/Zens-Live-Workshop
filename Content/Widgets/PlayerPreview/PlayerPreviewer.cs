@@ -14,6 +14,7 @@ using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.Items;
 using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
 using ZensLiveWorkshop.Content.Widgets.ControlPanels;
+using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 {

@@ -12,6 +12,7 @@ using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.Menu.Windows;
 using ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents;
 using ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents.ResizeKnobs;
+using ZensLiveWorkshop.Content.Workshop;
 using Color = Microsoft.Xna.Framework.Color;
 
 namespace ZensLiveWorkshop.Content.Menu

@@ -11,7 +11,7 @@ using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Items;
 
-namespace ZensLiveWorkshop.Content.DataControl
+namespace ZensLiveWorkshop.Content.Workshop
 {
     /// <summary>
     /// CLass responsible for holding all the runtime values of the live previewer. Any slider changes will affect thh values here. This is the main source for the WeaponCompiler class which will use the values to generate the class with the appropriate behavior

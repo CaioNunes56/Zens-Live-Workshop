@@ -9,7 +9,7 @@ using Terraria.UI;
 using System.IO;
 using Newtonsoft.Json.Serialization;
 using ZensLiveWorkshop.Content.ActionBlocks;
-using ZensLiveWorkshop.Content.DataControl;
+using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop
 {

@@ -10,7 +10,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework;
 using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.ActionBlocks;
-using ZensLiveWorkshop.Content.DataControl;
+using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
 {

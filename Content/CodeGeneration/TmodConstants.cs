@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace ZensLiveWorkshop.Content.DataControl
+namespace ZensLiveWorkshop.Content.CodeGeneration
 {
     /// <summary>
     /// Constants used by the normal terraria Item class to set the mod item's properties

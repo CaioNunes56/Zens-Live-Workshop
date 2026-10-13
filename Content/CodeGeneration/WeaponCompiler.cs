@@ -10,8 +10,9 @@ using System.Threading.Tasks;
 using Terraria;
 using Terraria.ModLoader.Default;
 using ZensLiveWorkshop.Content.ActionBlocks;
+using ZensLiveWorkshop.Content.Workshop;
 
-namespace ZensLiveWorkshop.Content.DataControl
+namespace ZensLiveWorkshop.Content.CodeGeneration
 {
     /// <summary>
     /// Class responsible for turning the workshop values into a readbable c# file for a given object

@@ -7,8 +7,8 @@ using Terraria.GameContent;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.ActionBlocks;
-using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.UIComponents.TimeLineAssets;
+using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 {

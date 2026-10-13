@@ -1,4 +1,4 @@
-﻿namespace ZensLiveWorkshop.Content.DataControl
+﻿namespace ZensLiveWorkshop.Content.Workshop
 {
     public enum WeaponClass
     {

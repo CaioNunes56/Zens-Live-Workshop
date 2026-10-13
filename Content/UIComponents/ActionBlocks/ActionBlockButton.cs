@@ -7,7 +7,7 @@ using Terraria.GameContent.UI.Elements;
 using Terraria.ModLoader;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.ActionBlocks;
-using ZensLiveWorkshop.Content.DataControl;
+using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
 {
