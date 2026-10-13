@@ -1,5 +1,5 @@
 ﻿using Terraria.ModLoader;
-using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
+using ZensLiveWorkshop.Content.Previewer;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks
 {

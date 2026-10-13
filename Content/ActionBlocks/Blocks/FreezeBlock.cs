@@ -6,7 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Terraria.ID;
 using ZensLiveWorkshop.Content.CodeGeneration;
-using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
+using ZensLiveWorkshop.Content.Previewer;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 {

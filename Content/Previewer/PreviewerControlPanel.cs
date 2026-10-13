@@ -12,7 +12,7 @@ using ZensLiveWorkshop.Content.UIComponents;
 using ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents;
 using ZensLiveWorkshop.Content.Workshop;
 
-namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
+namespace ZensLiveWorkshop.Content.Previewer
 {
     /// <summary>
     /// The control panel found inside the previewer window. Used to control the character and its position.

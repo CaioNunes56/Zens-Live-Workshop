@@ -3,12 +3,10 @@ using System;
 using System.ComponentModel;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
-using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.DataControl;
-using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
+using ZensLiveWorkshop.Content.Previewer;
 using ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents;
 using ZensLiveWorkshop.Content.Widgets.ControlPanels;
-using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
 
 namespace ZensLiveWorkshop.Content.Menu.Windows
 {

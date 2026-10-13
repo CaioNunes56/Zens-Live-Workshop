@@ -9,14 +9,12 @@ using Terraria.GameContent.UI.Elements;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.UI;
-using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.Items;
 using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
-using ZensLiveWorkshop.Content.Widgets.ControlPanels;
 using ZensLiveWorkshop.Content.Workshop;
 
-namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
+namespace ZensLiveWorkshop.Content.Previewer
 {
     /// <summary>
     /// The UI for the player previewer. All the rendering for the projectile, the weapon and the player happen here in the drawSelf() method.

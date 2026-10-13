@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
 
-namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
+namespace ZensLiveWorkshop.Content.Previewer
 {
     /// <summary>
     /// A timer-like class to get DT, since terraria always runs at 60 cycles per second

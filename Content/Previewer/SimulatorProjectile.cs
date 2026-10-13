@@ -12,7 +12,7 @@ using Terraria.UI;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Workshop;
 
-namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
+namespace ZensLiveWorkshop.Content.Previewer
 {
     /// <summary>
     /// The "fake" projectile spawned in the previewer. Simulates a real projectile in terraria. To add any fields to the projectile you must add it here

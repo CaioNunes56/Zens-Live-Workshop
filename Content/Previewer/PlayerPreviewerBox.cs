@@ -17,7 +17,7 @@ using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents;
 using ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents.ResizeKnobs;
 
-namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
+namespace ZensLiveWorkshop.Content.Previewer
 {
     /// <summary>
     /// A wrapper for the previewer UI element. Used to set the sizes of the window without mixing this logic to the rest of the previewer
