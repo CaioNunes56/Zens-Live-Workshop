@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.GameContent;
-using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
 
 namespace ZensLiveWorkshop.Content.DataControl
 {
@@ -13,8 +12,6 @@ namespace ZensLiveWorkshop.Content.DataControl
     /// </summary>
     internal static class TextureFetcher
     {
-        private static readonly Dictionary<int, Asset<Texture2D>> _actionBlockTextures = new Dictionary<int, Asset<Texture2D>>();
-
         public static Asset<Texture2D> TopMenuToggleButtonTexture
         {
             get
@@ -51,50 +48,6 @@ namespace ZensLiveWorkshop.Content.DataControl
             }
         }
 
-        private static Asset<Texture2D> TimedActionBlockTexture
-        {
-            get
-            {
-                Main.instance.LoadProjectile(Terraria.ID.ProjectileID.WoodenArrowFriendly);
-                return TextureAssets.Projectile[Terraria.ID.ProjectileID.WoodenArrowFriendly];
-            }
-        }
-
-        private static Asset<Texture2D> ReactiveActionBlockTexture
-        {
-            get
-            {
-                Main.instance.LoadProjectile(Terraria.ID.ProjectileID.FireArrow);
-                return TextureAssets.Projectile[Terraria.ID.ProjectileID.FireArrow];
-            }
-        }
-
-        private static Asset<Texture2D> ControlActionBlockTexture
-        {
-            get
-            {
-                Main.instance.LoadProjectile(Terraria.ID.ProjectileID.CursedArrow);
-                return TextureAssets.Projectile[Terraria.ID.ProjectileID.CursedArrow];
-            }
-        }
-
-        public static Asset<Texture2D> GetActionBlockTexture(int actionBlockId)
-        {
-            if (_actionBlockTextures.TryGetValue(actionBlockId, out var texture))
-            {
-                return texture;
-            }
-            throw new KeyNotFoundException($"No texture registered for ActionBlockId {actionBlockId}");
-        }
-
-        public static void RegisterActionBlockTexture(int actionBlockId, Asset<Texture2D> texture)
-        {
-            if (!_actionBlockTextures.ContainsKey(actionBlockId))
-            {
-                _actionBlockTextures[actionBlockId] = texture;
-            }
-        }
-
         public static Asset<Texture2D> GetMenuCreationCardTexture(SupportedWeaponClass requestedClass)
         {
             switch (requestedClass)
@@ -106,19 +59,5 @@ namespace ZensLiveWorkshop.Content.DataControl
                     return null;
             }
         }
-
-        // --- Commented-out / temporary code ---
-
-        //public static Asset<Texture2D> GetActionBlockButtonTexture(ActionBlockType type)
-        //{
-        //    Asset<Texture2D> texture = type switch
-        //    {
-        //        ActionBlockType.Timed => TimedActionBlockTexture,
-        //        ActionBlockType.Reactive => ReactiveActionBlockTexture,
-        //        ActionBlockType.Control => ControlActionBlockTexture,
-        //        _ => throw new ArgumentOutOfRangeException(nameof(type), $"No texture defined for ActionBlockType {type}")
-        //    };
-        //    return texture;
-        //}
     }
 }

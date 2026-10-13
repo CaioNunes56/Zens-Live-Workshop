@@ -38,31 +38,6 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
     }
 
     /// <summary>
-    /// Used for particles, but i have not implemented particles yet
-    /// </summary>
-    public struct UISparkleParticle
-    {
-        public Vector2 Position;
-        public Vector2 Velocity;
-        public Color Color;
-        public float Scale;
-        public int Lifetime;
-        public int MaxLifetime;
-    }
-
-    /// <summary>
-    /// Not used yet but will be used to load the projectile in different ways depending on what type (ei. a laser behaves differently than an arrow)
-    /// </summary>
-    public enum ProjectileType
-    {
-        Custom = 0,
-        HeadDive = 1,
-        Beam = 2,
-        Spinning = 3,
-        Laser = 4,
-    }
-
-    /// <summary>
     /// The "fake" projectile spawned in the previewer. Simulates a real projectile in terraria. To add any fields to the projectile you must add it here
     /// the AI() method is essentially the update() method that we know from class. THis is where all the physics happen
     /// </summary>
@@ -279,7 +254,6 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
     {
         private const float FixedTimeStep = 1f / 60f;
 
-        private readonly List<UISparkleParticle> _uiSparkles = new List<UISparkleParticle>();
         private readonly List<Dust> _localDustClone = new List<Dust>();
         private readonly ZensLiveWorkshop _myModInstance = ModContent.GetInstance<ZensLiveWorkshop>();
         private readonly int _usedProjectile = ProjectileID.ChlorophyteArrow;

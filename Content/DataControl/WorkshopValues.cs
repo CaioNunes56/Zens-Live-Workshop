@@ -13,11 +13,6 @@ using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 
 namespace ZensLiveWorkshop.Content.DataControl
 {
-    public enum ActionBlockId
-    {
-        FreezeBlock,
-    }
-
     public enum PlayerModelPosition
     {
         Left,
@@ -42,13 +37,7 @@ namespace ZensLiveWorkshop.Content.DataControl
         public static string RuntimeProjectileTexturePath;
         public static WeaponState CurrentWeapon = new();
         public static string OutputPath;
-        public static List<ActionBlock> AvailableBlocks = new List<ActionBlock>()
-        {
-        };
-
         public static string RuntimeProjectileName => Path.GetFileNameWithoutExtension(RuntimeProjectileTexturePath);
-
-        public static string TempLog => ActionBlockLoader.Count.ToString();
 
         public static string TempLog2
         {

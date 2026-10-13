@@ -11,13 +11,6 @@ using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 
 namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
 {
-    public enum ActionBlockType
-    {
-        Instant,
-        Progressive,
-        Reactive
-    }
-
     /// <summary>
     /// The button found in the ActionBlockPicker class used to activate a block and add it to the timeline
     /// </summary>
