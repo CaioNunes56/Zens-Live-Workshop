@@ -8,8 +8,7 @@ using Terraria;
 using Terraria.GameContent.UI.Elements;
 using Terraria.ModLoader.UI;
 using Terraria.UI;
-using ZensLiveWorkshop.Content.DataControl;
-using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
+using ZensLiveWorkshop.Content.ActionBlocks;
 
 namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
 {

@@ -8,8 +8,8 @@ using System.Text;
 using System.Threading.Tasks;
 using Terraria;
 using Terraria.ModLoader;
+using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Items;
-using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 
 namespace ZensLiveWorkshop.Content.DataControl
 {

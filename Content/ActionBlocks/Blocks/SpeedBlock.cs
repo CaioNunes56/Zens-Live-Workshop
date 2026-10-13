@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
 
-namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock.MyActionBlocks
+namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 {
     internal class SpeedBlock : InstantActionBlock
     {

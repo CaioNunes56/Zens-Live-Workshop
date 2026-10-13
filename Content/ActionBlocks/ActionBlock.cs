@@ -1,8 +1,7 @@
 ﻿using Terraria.ModLoader;
-using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
 
-namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock
+namespace ZensLiveWorkshop.Content.ActionBlocks
 {
     public enum BlockUseType
     {

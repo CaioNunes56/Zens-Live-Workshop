@@ -3,9 +3,8 @@ using ReLogic.Content;
 using System.Collections.Generic;
 using System.Linq;
 using Terraria.ModLoader;
-using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 
-namespace ZensLiveWorkshop.Content.DataControl
+namespace ZensLiveWorkshop.Content.ActionBlocks
 {
     /// <summary>
     /// API/Manager used to add new action blocks to the mod. Handles all the operations to add an action block implementation to the menu and make it work.

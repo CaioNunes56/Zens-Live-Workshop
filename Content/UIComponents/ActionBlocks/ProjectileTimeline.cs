@@ -6,8 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
-using ZensLiveWorkshop.Content.DataControl;
-using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
+using ZensLiveWorkshop.Content.ActionBlocks;
 
 namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
 {

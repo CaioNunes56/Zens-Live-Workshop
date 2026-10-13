@@ -9,13 +9,13 @@
 	</PropertyGroup>
 	<ItemGroup>
 	  <AdditionalFiles Remove="Content\Assets\Textures\DefaultIcon.png" />
-	  <AdditionalFiles Remove="Content\LogicElements\ActionBlock\MyActionBlocks\FreezeBlock.png" />
-	  <AdditionalFiles Remove="Content\LogicElements\ActionBlock\MyActionBlocks\SpeedBlock.png" />
+	  <AdditionalFiles Remove="Content\ActionBlocks\Blocks\FreezeBlock.png" />
+	  <AdditionalFiles Remove="Content\ActionBlocks\Blocks\SpeedBlock.png" />
 	</ItemGroup>
 	<ItemGroup>
 	  <Content Include="Content\Assets\Textures\DefaultIcon.png" />
-	  <Content Include="Content\LogicElements\ActionBlock\MyActionBlocks\SpeedBlock.png" />
-	  <Content Include="Content\LogicElements\ActionBlock\MyActionBlocks\FreezeBlock.png" />
+	  <Content Include="Content\ActionBlocks\Blocks\SpeedBlock.png" />
+	  <Content Include="Content\ActionBlocks\Blocks\FreezeBlock.png" />
 	</ItemGroup>
 	<ItemGroup>
 	  <Folder Include="Content\Items\Test\" />

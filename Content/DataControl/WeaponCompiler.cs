@@ -9,7 +9,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Terraria;
 using Terraria.ModLoader.Default;
-using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
+using ZensLiveWorkshop.Content.ActionBlocks;
 
 namespace ZensLiveWorkshop.Content.DataControl
 {

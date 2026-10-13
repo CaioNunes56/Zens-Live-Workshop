@@ -9,9 +9,9 @@ using Terraria.GameContent.UI.Elements;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.UI;
+using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.Items;
-using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
 using ZensLiveWorkshop.Content.Widgets.ControlPanels;
 

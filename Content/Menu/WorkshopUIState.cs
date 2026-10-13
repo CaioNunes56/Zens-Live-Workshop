@@ -10,11 +10,8 @@ using Terraria.GameContent.UI.ResourceSets;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.Menu.Windows;
-using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
 using ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents;
 using ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents.ResizeKnobs;
-using ZensLiveWorkshop.Content.Widgets.ControlPanels;
-using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
 using Color = Microsoft.Xna.Framework.Color;
 
 namespace ZensLiveWorkshop.Content.Menu

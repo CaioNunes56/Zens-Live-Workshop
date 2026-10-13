@@ -6,11 +6,10 @@ using System.Linq;
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.UI;
-using ZensLiveWorkshop.Content.DataControl;
-using ZensLiveWorkshop.Content.Menu;
-using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 using System.IO;
 using Newtonsoft.Json.Serialization;
+using ZensLiveWorkshop.Content.ActionBlocks;
+using ZensLiveWorkshop.Content.DataControl;
 
 namespace ZensLiveWorkshop
 {
