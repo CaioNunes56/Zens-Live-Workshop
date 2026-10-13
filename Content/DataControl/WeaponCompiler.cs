@@ -13,13 +13,6 @@ using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 
 namespace ZensLiveWorkshop.Content.DataControl
 {
-    public enum SupportedWeaponClass
-    {
-        Melee,
-        Ranged,
-        Magic
-    }
-
     /// <summary>
     /// Class responsible for turning the workshop values into a readbable c# file for a given object
     /// </summary>

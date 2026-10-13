@@ -13,17 +13,6 @@ using ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents;
 namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 {
     /// <summary>
-    /// The types for the control panels, used by the manager to instantiate the correct one
-    /// </summary>
-    public enum ControlPanelType
-    {
-        None,
-        ProjectileMotion,
-        Temp,
-        LifeTime,
-    }
-
-    /// <summary>
     /// Holds all the buttons to switch between the menus. Essentially a menu slector
     /// </summary>
     internal class ControlPanelSelector : UIElement
