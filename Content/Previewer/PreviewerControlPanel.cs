@@ -28,7 +28,7 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         public override void OnInitialize()
         {
-            _playerModelPositions = new Row(10);
+            _playerModelPositions = new Row(10, RowArrangement.SpreadEvenly);
             UIImageButton leftSide = new UIImageButton(TextureFetcher.RemoveLaneButton);
             leftSide.OnLeftClick += (evt, element) =>
             {
@@ -59,7 +59,7 @@ namespace ZensLiveWorkshop.Content.Previewer
 
             _shootingAngleSlider = new CircularSlider(0, 0, 20, "Shooting Angle");
 
-            Row angleSliderWrapper = new Row(10);
+            Row angleSliderWrapper = new Row(10, RowArrangement.SpreadEvenly);
             angleSliderWrapper.InsertChild(_shootingAngleSlider);
 
             _swingIntervalSlider = new LinearSlider(0.8f, 0, 2, 40f, "Swing Interval");

@@ -58,7 +58,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
         private Row SetupControlPanelSelector()
         {
-            Row selectors = new(10);
+            Row selectors = new(10, RowArrangement.SpreadEvenly);
 
             UIImageButton projectileMotionMenuButton = new UIImageButton(TextureFetcher.CreateWeaponButton);
             projectileMotionMenuButton.OnLeftClick += (evt, element) =>

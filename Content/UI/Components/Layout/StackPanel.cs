@@ -16,6 +16,7 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
     public class StackPanel : UIElement
     {
         private readonly UIList _layoutChildren = new UIList();
+        private UIElement _fillingChild;
 
         public float Padding { get; set; }
 
@@ -50,42 +51,44 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
             //_layoutChildren.Add(wrapper);
         }
 
-        // Call this to add an element that takes up all remaining vertical space
-
-        //FIX FOR BUG: reappend after Appending main element to ui tree
+        /// <summary>
+        /// Adds an element that takes up all the vertical space left by the other children.
+        /// Its pixel height is recomputed in <see cref="Recalculate"/>, so this can be called at any time
+        /// (before or after the panel is in the UI tree). Only one filling child is allowed; <see cref="Clear"/> resets it.
+        /// </summary>
         public void InsertFillingChild(UIElement element)
         {
-            // 1. Get the total outer container size
-            // Note: If this is 0 early in the game load, fallback to a safe default
-            float totalPanelHeight = GetInnerDimensions().Height;
+            if (_fillingChild != null)
+                throw new InvalidOperationException("A StackPanel can only have one filling child. Call Clear() first.");
 
-            // 2. Sum up the heights of everything already in the list
+            _fillingChild = element;
+            InsertChild(element);
+        }
+
+        /// <summary>
+        /// Own dimensions are only valid after base.Recalculate, so the filling child's height is computed here
+        /// and the list is re-laid out with it.
+        /// </summary>
+        public override void Recalculate()
+        {
+            base.Recalculate();
+
+            if (_fillingChild == null)
+                return;
+
+            float totalPanelHeight = _layoutChildren.GetInnerDimensions().Height;
+
             float usedHeight = 0f;
-            foreach (var child in _layoutChildren._items)
+            foreach (UIElement child in _layoutChildren._items)
             {
-                // Include the element's height plus any list padding
-                usedHeight += child.Height.Pixels + _layoutChildren.ListPadding;
+                if (child != _fillingChild)
+                    usedHeight += child.GetOuterDimensions().Height + _layoutChildren.ListPadding;
             }
 
-            // 3. Calculate remaining space
-            float remainingHeight = totalPanelHeight - usedHeight;
+            float remainingHeight = Math.Max(0f, totalPanelHeight - usedHeight);
+            _fillingChild.Height.Set(remainingHeight, 0f);
 
-            // Guard against negative heights if the list is already overflowing
-            if (remainingHeight < 0) remainingHeight = 0;
-
-            // 4. Force the element to explicitly use the exact remaining pixel height
-            element.Height.Set(remainingHeight, 0f);
-
-            InsertChild(element);
-
-            // --- Commented-out / temporary code ---
-            // (was right after "float totalPanelHeight = ...")
-            //if (totalPanelHeight <= 0)
-            //{
-            //    // If the UI hasn't rendered yet, we might need to defer layout
-            //    // or look at its assigned Height property.
-            //    totalPanelHeight = Height.Pixels;
-            //}
+            _layoutChildren.Recalculate();
         }
 
         public void InsertSpace(float heightPct, bool withSeparator = false)
@@ -108,6 +111,7 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
         public void Clear()
         {
             _layoutChildren.Clear();
+            _fillingChild = null;
         }
 
         [Obsolete("Use InsertChild instead of Append on StackPanel.", true)]

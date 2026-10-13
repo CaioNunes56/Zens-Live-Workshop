@@ -172,6 +172,9 @@ namespace ZensLiveWorkshop.Content.UI.Windows
             }
             _playerPreviewer.Activate();
             _layout.InsertFillingChild(_playerPreviewer);
+
+            // StackPanel sizes its filling child in Recalculate (no-op before the first layout pass).
+            _layout.Recalculate();
         }
 
         private void ChangeLayoutForTimeLinePanel()
