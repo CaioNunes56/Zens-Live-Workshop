@@ -21,9 +21,9 @@ namespace ZensLiveWorkshop.Content.UI
     internal class WorkshopUIState : UIState
     {
         private UIPanel _backgroundContainer;
-        private ClassSelectionMenu _classMenu;
+        private ClassSelectionWindow _classMenu;
         private WorkshopWindow _workshopWindow;
-        private CustomFileExplorer _outputPathFileExplorer;
+        private FileExplorerWindow _outputPathFileExplorer;
         private ResizeableSlidePanel _slidePanel;
         private ResizeKnob _knob;
 
@@ -31,9 +31,9 @@ namespace ZensLiveWorkshop.Content.UI
         {
             Width.Set(0, 1f);
             Height.Set(0, 1f);
-            _backgroundContainer = UIManager.CreateNewWidget<UIPanel>(0.5f, 0.5f, 1f, 1f);
+            _backgroundContainer = UIFactory.CreateNewWidget<UIPanel>(0.5f, 0.5f, 1f, 1f);
 
-            _classMenu = UIManager.CreateNewWidget<ClassSelectionMenu>(0.5f, 0.5f, 0.9f, 0.8f);
+            _classMenu = UIFactory.CreateNewWidget<ClassSelectionWindow>(0.5f, 0.5f, 0.9f, 0.8f);
 
             _classMenu.CardSelected += (path) => GetOutputDestination(path);
             _backgroundContainer.Append(_classMenu);
@@ -60,7 +60,7 @@ namespace ZensLiveWorkshop.Content.UI
 
             _backgroundContainer.RemoveAllChildren();
 
-            _workshopWindow = UIManager.CreateNewWidget<WorkshopWindow>(0.5f, 0.5f, 0.9f, 0.8f);
+            _workshopWindow = UIFactory.CreateNewWidget<WorkshopWindow>(0.5f, 0.5f, 0.9f, 0.8f);
             _backgroundContainer.Append(_workshopWindow);
 
             _workshopWindow.Activate();
@@ -75,7 +75,7 @@ namespace ZensLiveWorkshop.Content.UI
 
         //    Width.Set(0, 1f);
         //    Height.Set(0, 1f);
-        //    _slidePanel = UIManager.CreateNewWidget<ResizeableSlidePanel>(0.5f, 0.5f, 0.8f, 0.8f);
+        //    _slidePanel = UIFactory.CreateNewWidget<ResizeableSlidePanel>(0.5f, 0.5f, 0.8f, 0.8f);
 
         //    _knob = ResizeKnob.TopEdge();
         //    _knob.IdleColor = Color.Aqua;

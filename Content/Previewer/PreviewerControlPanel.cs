@@ -24,7 +24,7 @@ namespace ZensLiveWorkshop.Content.Previewer
         private StackPanel _stackPanel;
         private Row _playerModelPositions;
         private CircularSlider _shootingAngleSlider;
-        private CustomSlider _swingIntervalSlider;
+        private LinearSlider _swingIntervalSlider;
 
         public override void OnInitialize()
         {
@@ -62,7 +62,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             Row angleSliderWrapper = new Row(10);
             angleSliderWrapper.InsertChild(_shootingAngleSlider);
 
-            _swingIntervalSlider = new CustomSlider(0.8f, 0, 2, 40f, "Swing Interval");
+            _swingIntervalSlider = new LinearSlider(0.8f, 0, 2, 40f, "Swing Interval");
 
             _screenHeader = new UIText("Previewer Controls", 0.8f, large: false);
             _screenHeader.HAlign = 0.5f;

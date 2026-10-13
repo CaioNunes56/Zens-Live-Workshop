@@ -54,7 +54,7 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
         /// <summary>Raised once when the drag ends (mouse released anywhere).</summary>
         public event Action<ResizeKnob> DragEnded;
 
-        /// <summary>Parameterless constructor so UIManager.CreateNewWidget&lt;ResizeKnob&gt; keeps working. Defaults to a top knob.</summary>
+        /// <summary>Parameterless constructor so UIFactory.CreateNewWidget&lt;ResizeKnob&gt; keeps working. Defaults to a top knob.</summary>
         public ResizeKnob() : this(ResizeEdge.Top) { }
 
         public ResizeKnob(ResizeEdge edge)

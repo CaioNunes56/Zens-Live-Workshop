@@ -12,11 +12,11 @@ using ZensLiveWorkshop.Content.ActionBlocks;
 
 namespace ZensLiveWorkshop.Content.UI.Timeline
 {
-    internal class TimeLineBlockIndicator : UIElement
+    internal class TimelineBlockIndicator : UIElement
     {
         private const int KnobWidth = 10;
 
-        private readonly TimeLineBlockSlider _parentSlider;
+        private readonly TimelineBlockSlider _parentSlider;
         private readonly ActionBlock _connectedBlock;
         private readonly Action<ActionBlock> _deleteHandler;
         private readonly bool _controlStartTime;
@@ -33,7 +33,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
 
         public string Label { get; private set; }
 
-        public TimeLineBlockIndicator(ActionBlock connectedBlock, TimeLineBlockSlider parentSlider, Action<ActionBlock> deleteHandler, bool controlStartTime = true)
+        public TimelineBlockIndicator(ActionBlock connectedBlock, TimelineBlockSlider parentSlider, Action<ActionBlock> deleteHandler, bool controlStartTime = true)
         {
             _deleteHandler = deleteHandler;
             _connectedBlock = connectedBlock;
@@ -127,7 +127,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
 
                     _valueText.SetText($"{Math.Round(Value, 2)}s");
 
-                    if (Parent is TimeLineBlockCompoundIndicator compoundBox)
+                    if (Parent is TimedBlockIndicator compoundBox)
                     {
                         float totalRange = _parentSlider.MaxValue - _parentSlider.MinValue;
                         if (totalRange > 0)
@@ -165,7 +165,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
 
                 _valueText.SetText($"{Math.Round(Value, 2)}s");
 
-                if (Parent is TimeLineBlockCompoundIndicator)
+                if (Parent is TimedBlockIndicator)
                 {
                     if (_controlStartTime) Left.Set(0f, 0f);
                     else Left.Set(-KnobWidth, 1f);

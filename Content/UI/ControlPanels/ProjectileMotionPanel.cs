@@ -22,9 +22,9 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         private UIText _screenHeader;
         private UIList _verticalSliderContainer;
 
-        private CustomSlider _gravitySlider;
-        private CustomSlider _velocitySlider;
-        private CustomSlider _airDragSlider;
+        private LinearSlider _gravitySlider;
+        private LinearSlider _velocitySlider;
+        private LinearSlider _airDragSlider;
 
         private UIImageButton _changeWeaponButton;
 
@@ -52,9 +52,9 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             _backgroundPanel.Width.Set(0, 1f);
             _backgroundPanel.Height.Set(0, 1f);
 
-            _gravitySlider = new CustomSlider(0.2f, 0, 0, 0.25f, "Gravity");
-            _velocitySlider = new CustomSlider(0.4f, 0, 0, 30f, "Speed");
-            _airDragSlider = new CustomSlider(0.6f, 0, 0.8f, 1f, "Air Drag");
+            _gravitySlider = new LinearSlider(0.2f, 0, 0, 0.25f, "Gravity");
+            _velocitySlider = new LinearSlider(0.4f, 0, 0, 30f, "Speed");
+            _airDragSlider = new LinearSlider(0.6f, 0, 0.8f, 1f, "Air Drag");
 
             SetSliderDefaults();
 

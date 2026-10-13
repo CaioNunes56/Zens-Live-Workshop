@@ -12,16 +12,16 @@ using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.UI.Timeline
 {
-    internal class TimeLineBlockLane : UIElement
+    internal class TimelineLane : UIElement
     {
         private readonly ActionBlock _selectedActionBlock;
         private readonly List<ActionBlock> _activeBlocksList = new();
         private readonly UIPanel _blockDisplayBackground;
         private readonly UIPanel _timeLineDisplayPanelBackground;
-        private readonly Action<TimeLineBlockLane> _deleteHandler;
+        private readonly Action<TimelineLane> _deleteHandler;
         private UIImageButton _removeLaneButton;
         private UIText _blockAmount;
-        private TimeLine _timeLine;
+        private TimelineTrack _timeLine;
 
         public ActionBlock SelectedActionBlock => _selectedActionBlock;
 
@@ -31,7 +31,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
 
         public event EventHandler DeleteRequested;
 
-        public TimeLineBlockLane(ActionBlock selectedActionBlock, Action<TimeLineBlockLane> deleteHandler)
+        public TimelineLane(ActionBlock selectedActionBlock, Action<TimelineLane> deleteHandler)
         {
             LaneType = selectedActionBlock.Type;
             _selectedActionBlock = selectedActionBlock;
@@ -101,13 +101,13 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
 
         private void DrawTimeDivisions()
         {
-            TimeLineDivision division;
+            TimelineDivision division;
 
             for (float j = 0; j < 5; j++)
             {
                 for (float i = 0; i < 5; i++)
                 {
-                    TimeLineDivision divisionNext = new();
+                    TimelineDivision divisionNext = new();
                     divisionNext.Left.Set(0f, (0.04f * i) + (0.2f * j));
                     divisionNext.VAlign = 0.5f;
                     _timeLineDisplayPanelBackground.Append(divisionNext);

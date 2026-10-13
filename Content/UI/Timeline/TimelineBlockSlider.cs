@@ -13,17 +13,17 @@ using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.UI.Timeline
 {
-    internal class TimeLineBlockSlider : UIElement
+    internal class TimelineBlockSlider : UIElement
     {
         private readonly List<ActionBlock> _activeActionBlocks;
-        private readonly Action<TimeLineBlockLane> _laneDeleteHandler;
-        private readonly TimeLineBlockLane _parentLane;
+        private readonly Action<TimelineLane> _laneDeleteHandler;
+        private readonly TimelineLane _parentLane;
 
         public float MinValue { get; set; }
 
         public float MaxValue { get; set; }
 
-        public TimeLineBlockSlider(float minValue, float maxValue, List<ActionBlock> activeBlocks, TimeLineBlockLane parentLane, Action<TimeLineBlockLane> deleteHandler)
+        public TimelineBlockSlider(float minValue, float maxValue, List<ActionBlock> activeBlocks, TimelineLane parentLane, Action<TimelineLane> deleteHandler)
         {
             _parentLane = parentLane;
             _laneDeleteHandler = deleteHandler;
@@ -48,16 +48,16 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
             {
                 if (block.UseType == BlockUseType.Timed && block is TimedActionBlock timedBlock)
                 {
-                    Append(new TimeLineBlockCompoundIndicator(timedBlock, this, KnobDeleteHandler));
+                    Append(new TimedBlockIndicator(timedBlock, this, KnobDeleteHandler));
 
                     // --- Commented-out / temporary code ---
                     //TEMP WORKING SOLUTION
-                    //Append(new TimeLineBlockIndicator(timedBlock, this, KnobDeleteHandler, controlStartTime: true));
-                    //Append(new TimeLineBlockIndicator(timedBlock, this, KnobDeleteHandler, controlStartTime: false));
+                    //Append(new TimelineBlockIndicator(timedBlock, this, KnobDeleteHandler, controlStartTime: true));
+                    //Append(new TimelineBlockIndicator(timedBlock, this, KnobDeleteHandler, controlStartTime: false));
                 }
                 else if (block.UseType == BlockUseType.Instant)
                 {
-                    Append(new TimeLineBlockIndicator(block, this, KnobDeleteHandler, controlStartTime: true));
+                    Append(new TimelineBlockIndicator(block, this, KnobDeleteHandler, controlStartTime: true));
                 }
             }
         }

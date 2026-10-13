@@ -16,7 +16,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         // KEEP your panel declaration here!
         private UIPanel _backgroundPanel;
         private UIText _screenHeader;
-        private CustomSlider _lifeTimeSlider;
+        private LinearSlider _lifeTimeSlider;
         private ProjectileTimeline _timeline;
         private ActionBlockPicker _actionBlockPicker;
         private UIImageButton _createWeaponButton;

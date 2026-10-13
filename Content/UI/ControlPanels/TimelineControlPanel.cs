@@ -15,12 +15,12 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
     /// <summary>
     /// The control panel that holds everything related to action blocks. Holds all the timelines and the block selectors.
     /// </summary>
-    internal class LifeTimeControlPanel : UIElement
+    internal class TimelineControlPanel : UIElement
     {
         private readonly UIPanel _backgroundPanel;
-        private readonly List<TimeLineBlockLane> _timeLineBlockLanes = new List<TimeLineBlockLane>();
+        private readonly List<TimelineLane> _timeLineBlockLanes = new List<TimelineLane>();
 
-        public LifeTimeControlPanel()
+        public TimelineControlPanel()
         {
             _backgroundPanel = new UIPanel();
             _backgroundPanel.Width.Set(0, 1f);
@@ -37,7 +37,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
             for (int i = 0; i < _timeLineBlockLanes.Count; i++)
             {
-                TimeLineBlockLane lane = _timeLineBlockLanes[i];
+                TimelineLane lane = _timeLineBlockLanes[i];
 
                 float percentHeight = 1f / _timeLineBlockLanes.Count;
 
@@ -55,7 +55,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
         public void AddActionBlock(ActionBlock actionBlock)
         {
-            TimeLineBlockLane existingLane = _timeLineBlockLanes.FirstOrDefault(lane => lane.LaneType == actionBlock.Type);
+            TimelineLane existingLane = _timeLineBlockLanes.FirstOrDefault(lane => lane.LaneType == actionBlock.Type);
 
             if (existingLane != null)
             {
@@ -64,11 +64,11 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             }
             else
             {
-                existingLane = new TimeLineBlockLane(actionBlock, RemoveLane);
+                existingLane = new TimelineLane(actionBlock, RemoveLane);
 
                 existingLane.DeleteRequested += (sender, e) =>
                 {
-                    RemoveLane((TimeLineBlockLane)sender);
+                    RemoveLane((TimelineLane)sender);
                 };
                 _timeLineBlockLanes.Add(existingLane);
             }
@@ -76,7 +76,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             RebuildLanes();
         }
 
-        private void RemoveLane(TimeLineBlockLane laneToRemove)
+        private void RemoveLane(TimelineLane laneToRemove)
         {
             WorkshopValues.SelectedActionBlocks.RemoveAll(block => block.Type == laneToRemove.LaneType);
             _timeLineBlockLanes.Remove(laneToRemove);

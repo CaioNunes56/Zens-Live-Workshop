@@ -37,7 +37,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
             // --- Commented-out / temporary code ---
 
-            //background = UIManager.CreateNewWidget<UIPanel>(0f, 0f, 1f, 1f);
+            //background = UIFactory.CreateNewWidget<UIPanel>(0f, 0f, 1f, 1f);
 
             //stack = new();
             //stack.Width.Set(0, 1f);
@@ -121,7 +121,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         //private ProjectileMotionPanel motionPanel;
         //private TempControlPanel tempPanel;
 
-        //public ControlPanelManager()
+        //public ControlPanelFactory()
         //{
         //    motionPanel = new();
         //    motionPanel.Width.Set(0, 1f);

@@ -8,7 +8,7 @@ using Terraria.UI;
 
 namespace ZensLiveWorkshop.Content.UI.Windows
 {
-    public class CustomFileExplorer : UIState
+    public class FileExplorerWindow : UIState
     {
         private UIPanel _explorerContainer;
         private UIList _fileList;

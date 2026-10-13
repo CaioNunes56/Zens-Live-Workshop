@@ -12,7 +12,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
     /// <summary>
     /// CLass that creates an instance of a given control panel. Used to cycle through the menus with the menu buttons
     /// </summary>
-    public class ControlPanelManager
+    public class ControlPanelFactory
     {
         public UIElement CreateMenu(ControlPanelType type)
         {
@@ -20,7 +20,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             {
                 ControlPanelType.Temp => new TempControlPanel(),
                 ControlPanelType.ProjectileMotion => new ProjectileMotionPanel(),
-                ControlPanelType.LifeTime => new LifeTimeControlPanel(),
+                ControlPanelType.LifeTime => new TimelineControlPanel(),
                 ControlPanelType.None => null,
                 _ => throw new ArgumentException()
             };

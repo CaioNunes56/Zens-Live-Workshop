@@ -9,7 +9,7 @@ namespace ZensLiveWorkshop.Content.UI
     /// <summary>
     /// Utility class to help create UI elements in a single line
     /// </summary>
-    internal static class UIManager
+    internal static class UIFactory
     {
         public static T CreateNewWidget<T>(float alignHorizontal, float alignVertical, float widthPct, float heightPct, bool usePct = true) where T : UIElement, new()
         {

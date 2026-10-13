@@ -36,7 +36,7 @@ namespace ZensLiveWorkshop.Content.Previewer
         {
             Width.Set(0, 1f);
             Height.Set(0, 1f);
-            _backgroundPanel = UIManager.CreateNewWidget<ResizeableSlidePanel>(0.5f, 1f, 1f, 1f);
+            _backgroundPanel = UIFactory.CreateNewWidget<ResizeableSlidePanel>(0.5f, 1f, 1f, 1f);
 
             _resizeKnob = ResizeKnob.TopEdge();
             _resizeKnob.IdleColor = Color.Aqua;

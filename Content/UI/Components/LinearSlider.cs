@@ -10,7 +10,7 @@ namespace ZensLiveWorkshop.Content.UI.Components
     /// <summary>
     /// A flat slider such as most of the sliders seen in the previewer
     /// </summary>
-    public class CustomSlider : UIElement
+    public class LinearSlider : UIElement
     {
         private readonly UIText _labelText;
         private readonly UIText _valueText;
@@ -34,7 +34,7 @@ namespace ZensLiveWorkshop.Content.UI.Components
 
         public string Label { get; private set; }
 
-        public CustomSlider(float top, float left, float minValue, float maxValue, string label)
+        public LinearSlider(float top, float left, float minValue, float maxValue, string label)
         {
             _valueText = new("");
 

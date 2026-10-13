@@ -13,7 +13,7 @@ using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.UI.Windows
 {
-    internal class ClassSelectionMenu : UIElement
+    internal class ClassSelectionWindow : UIElement
     {
         private readonly List<UIPanel> _weaponClassPanels = new();
         private UIPanel _backgroundPanel;
@@ -25,7 +25,7 @@ namespace ZensLiveWorkshop.Content.UI.Windows
         {
             base.OnInitialize();
 
-            _backgroundPanel = UIManager.CreateNewWidget<UIPanel>(0.5f, 0.5f, 1f, 1f);
+            _backgroundPanel = UIFactory.CreateNewWidget<UIPanel>(0.5f, 0.5f, 1f, 1f);
             SetupMenu();
             ShowPanels();
             Append(_backgroundPanel);
@@ -78,7 +78,7 @@ namespace ZensLiveWorkshop.Content.UI.Windows
             {
                 return null;
             }
-            UIImage weaponIcon = UIManager.CreateNewImageWidget(TextureFetcher.GetMenuCreationCardTexture(weaponClass), 0.5f, 0f, 0f, 0f);
+            UIImage weaponIcon = UIFactory.CreateNewImageWidget(TextureFetcher.GetMenuCreationCardTexture(weaponClass), 0.5f, 0f, 0f, 0f);
 
             string label = weaponClass.ToString();
 

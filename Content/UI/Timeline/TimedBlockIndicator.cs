@@ -12,18 +12,18 @@ using ZensLiveWorkshop.Content.ActionBlocks;
 
 namespace ZensLiveWorkshop.Content.UI.Timeline
 {
-    internal class TimeLineBlockCompoundIndicator : UIElement
+    internal class TimedBlockIndicator : UIElement
     {
         private readonly TimedActionBlock _connectedBlock;
-        private readonly TimeLineBlockIndicator _startTimeIndicator;
-        private readonly TimeLineBlockIndicator _endTimeIndicator;
+        private readonly TimelineBlockIndicator _startTimeIndicator;
+        private readonly TimelineBlockIndicator _endTimeIndicator;
         private readonly Action<ActionBlock> _deleteHandler;
 
         public float StartTimeValue { get; private set; }
 
         public float DurationValue { get; private set; }
 
-        public TimeLineBlockCompoundIndicator(TimedActionBlock connectedBlock, TimeLineBlockSlider parentSlider, Action<ActionBlock> deleteHandler)
+        public TimedBlockIndicator(TimedActionBlock connectedBlock, TimelineBlockSlider parentSlider, Action<ActionBlock> deleteHandler)
         {
             _connectedBlock = connectedBlock;
             _deleteHandler = deleteHandler;
@@ -49,7 +49,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
         public override void Update(GameTime gameTime)
         {
             base.Update(gameTime);
-            if (Parent is TimeLineBlockSlider slider)
+            if (Parent is TimelineBlockSlider slider)
             {
                 float totalRange = slider.MaxValue - slider.MinValue;
                 if (totalRange > 0)

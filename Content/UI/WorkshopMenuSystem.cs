@@ -8,7 +8,7 @@ namespace ZensLiveWorkshop.Content.UI
     /// <summary>
     /// Handles the creation of the mod's UI and how it fits in the main menu. You dont need to do anything here, the setup is done
     /// </summary>
-    public class MenuManager : ModSystem
+    public class WorkshopMenuSystem : ModSystem
     {
         private static int _subMenuMode = 1;
 

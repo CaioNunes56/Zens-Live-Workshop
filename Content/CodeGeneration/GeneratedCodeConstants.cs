@@ -10,7 +10,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
     /// Constants used by the normal terraria Item class to set the mod item's properties
     /// Exists to maintain the weaponcompiler scalable by centralizing all the values here. If for any reason an update changes the name of a property, we only need to update the values here
     /// </summary>
-    public static class TmodConstants
+    public static class GeneratedCodeConstants
     {
         public const string ModItemDamage = "Item.damage";
         public const string ModItemKnockback = "Item.knockBack";

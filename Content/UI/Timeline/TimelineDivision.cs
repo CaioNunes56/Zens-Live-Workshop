@@ -11,18 +11,18 @@ using Terraria.GameContent.UI.Elements;
 
 namespace ZensLiveWorkshop.Content.UI.Timeline
 {
-    internal class TimeLineDivision : UIElement
+    internal class TimelineDivision : UIElement
     {
         private readonly bool _isMajor;
         private readonly UIText _value = null;
 
-        public TimeLineDivision()
+        public TimelineDivision()
         {
             Width.Set(10f, 0);
             Height.Set(20f, 0);
         }
 
-        public TimeLineDivision(bool isMajor, float value) : this()
+        public TimelineDivision(bool isMajor, float value) : this()
         {
             if (isMajor)
             {

@@ -13,13 +13,13 @@ using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.UI.Timeline
 {
-    internal class TimeLine : UIElement
+    internal class TimelineTrack : UIElement
     {
         private readonly UIElement _timeLineContainer = new UIElement();
-        private readonly TimeLineBlockSlider _blockSlider;
-        private readonly Action<TimeLineBlockLane> _deleteHandler;
+        private readonly TimelineBlockSlider _blockSlider;
+        private readonly Action<TimelineLane> _deleteHandler;
 
-        public TimeLine(List<ActionBlock> activeBlocks, TimeLineBlockLane parentLane, Action<TimeLineBlockLane> deleteHandler)
+        public TimelineTrack(List<ActionBlock> activeBlocks, TimelineLane parentLane, Action<TimelineLane> deleteHandler)
         {
             _deleteHandler = deleteHandler;
             _blockSlider = new(0, WorkshopValues.Lifetime, activeBlocks, parentLane, _deleteHandler);
@@ -45,13 +45,13 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
 
         private void DrawTimeDivisions()
         {
-            TimeLineDivision division;
+            TimelineDivision division;
 
             for (float j = 0; j < 5; j++)
             {
                 for (float i = 0; i < 5; i++)
                 {
-                    TimeLineDivision divisionNext = new();
+                    TimelineDivision divisionNext = new();
                     divisionNext.Left.Set(0f, (0.04f * i) + (0.2f * j));
                     divisionNext.VAlign = 0.5f;
                     _timeLineContainer.Append(divisionNext);
