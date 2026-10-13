@@ -15,7 +15,7 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
     internal class ResizeableSlidePanel : UIElement, IResizeable
     {
         /// <summary>Extra pixels below the knob that always stay visible, so the knob can always be grabbed.</summary>
-        private const float MinVisiblePadding = 6f;
+        public const float MinVisiblePadding = 6f;
 
         private readonly UIPanel _slidingPanel;
         private ResizeKnob _topKnob;

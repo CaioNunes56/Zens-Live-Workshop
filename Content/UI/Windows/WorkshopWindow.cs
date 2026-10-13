@@ -9,14 +9,26 @@ using ZensLiveWorkshop.Content.UI.ControlPanels;
 
 namespace ZensLiveWorkshop.Content.UI.Windows
 {
+    /// <summary>
+    /// The main workshop screen: the control panel selector on top, then either
+    /// - a regular control panel (fixed height) with the previewer filling the rest, or
+    /// - a panel that implements <see cref="IPreviewerHost"/> (the timeline), which fills everything below the
+    ///   selector and shows the previewer inside itself.
+    /// There is exactly one <see cref="PlayerPreviewerBox"/>; it is moved between layouts, never recreated.
+    /// </summary>
     internal class WorkshopWindow : UIElement
     {
+        private const float SelectorHeight = 50f;
+        private const float ControlPanelHeight = 200f;
+
         private UIPanel _backgroundPanel;
         private StackPanel _layout;
         private ControlPanelSelector _controlPanelSelector;
         private ControlPanelFactory _controlPanelManager;
         private PlayerPreviewerBox _playerPreviewer;
         private UIElement _currentControlPanel;
+        /// <summary>The panel currently holding the previewer, or null when the previewer is in the stack.</summary>
+        private IPreviewerHost _previewerHost;
 
         public override void OnInitialize()
         {
@@ -32,29 +44,20 @@ namespace ZensLiveWorkshop.Content.UI.Windows
             _currentControlPanel = _controlPanelManager.CreateMenu(ControlPanelType.ProjectileMotion);
 
             _controlPanelSelector.Width.Set(0, 1);
-            _controlPanelSelector.Height.Set(50, 0);
+            _controlPanelSelector.Height.Set(SelectorHeight, 0);
 
             _currentControlPanel.Width.Set(0, 1);
-            _currentControlPanel.Height.Set(200, 0);
+            _currentControlPanel.Height.Set(ControlPanelHeight, 0);
 
             _playerPreviewer.Width.Set(0, 1);
             _playerPreviewer.Height.Set(0, 1);
 
+            // The previewer is only ever parented by the stack (via Refresh) or by an IPreviewerHost panel.
             _backgroundPanel.Append(_layout);
-            _backgroundPanel.Append(_playerPreviewer);
 
             _controlPanelSelector.MenuSelected += (type) =>
             {
                 _currentControlPanel = _controlPanelManager.CreateMenu(type);
-
-                if (type == ControlPanelType.LifeTime)
-                {
-                    ChangeLayoutForTimeLinePanel();
-                }
-                else
-                {
-                    ChangeLayoutToDefault();
-                }
                 RefreshControlPanel();
             };
 
@@ -155,7 +158,7 @@ namespace ZensLiveWorkshop.Content.UI.Windows
             {
                 _currentControlPanel.Activate();
                 _currentControlPanel.Width.Set(0, 1);
-                _currentControlPanel.Height.Set(200, 0);
+                _currentControlPanel.Height.Set(ControlPanelHeight, 0);
             }
 
             Refresh();
@@ -163,27 +166,36 @@ namespace ZensLiveWorkshop.Content.UI.Windows
 
         private void Refresh()
         {
+            // Take the single previewer instance out of wherever it is now (the old host panel or the stack).
+            // Its simulation state and slide position live on the instance, so it is moved, not recreated.
+            _previewerHost?.DetachPreviewer(_playerPreviewer);
+            _previewerHost = null;
             _layout.Clear();
-            _layout.InsertChild(_controlPanelSelector);
 
-            if (_currentControlPanel != null)
-            {
-                _layout.InsertChild(_currentControlPanel);
-            }
+            _layout.InsertChild(_controlPanelSelector);
             _playerPreviewer.Activate();
-            _layout.InsertFillingChild(_playerPreviewer);
+
+            if (_currentControlPanel is IPreviewerHost host)
+            {
+                _layout.InsertFillingChild(_currentControlPanel);
+                host.AttachPreviewer(_playerPreviewer);
+                _previewerHost = host;
+            }
+            else
+            {
+                if (_currentControlPanel != null)
+                {
+                    _layout.InsertChild(_currentControlPanel);
+                }
+
+                _playerPreviewer.Width.Set(0, 1);
+                _layout.InsertFillingChild(_playerPreviewer);
+            }
 
             // StackPanel sizes its filling child in Recalculate (no-op before the first layout pass).
             _layout.Recalculate();
         }
 
-        private void ChangeLayoutForTimeLinePanel()
-        {
-        }
-
-        private void ChangeLayoutToDefault()
-        {
-        }
 
         // --- Commented-out / temporary code ---
 

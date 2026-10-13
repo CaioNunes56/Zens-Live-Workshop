@@ -1,23 +1,37 @@
-﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Terraria.GameContent;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.ActionBlocks;
+using ZensLiveWorkshop.Content.Previewer;
+using ZensLiveWorkshop.Content.UI.BlockPicker;
+using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.UI.Timeline;
 using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.UI.ControlPanels
 {
     /// <summary>
-    /// The control panel that holds everything related to action blocks. Holds all the timelines and the block selectors.
+    /// The control panel that holds everything related to action blocks.
+    /// Layout: a Row with the block picker as a fixed-width sidebar on the left, and an overlay area filling the rest.
+    /// The overlay area holds the scrollable list of timeline lanes and, appended last (on top), the previewer,
+    /// which the user slides down over the lanes with its knob.
     /// </summary>
-    internal class TimelineControlPanel : UIElement
+    internal class TimelineControlPanel : UIElement, IPreviewerHost
     {
+        /// <summary>Horizontal gap between the picker sidebar and the lanes area.</summary>
+        private const float SidebarGap = 8f;
+        /// <summary>Same scrollbar width as the other scrollable lists (ClassSelectionWindow).</summary>
+        private const float ScrollbarWidth = 15f;
+        private const float ScrollbarGap = 5f;
+        private const float LaneSpacing = 2f;
+
         private readonly UIPanel _backgroundPanel;
+        private readonly Row _content;
+        private readonly ActionBlockPicker _actionBlockPicker;
+        private readonly UIElement _overlayHost;
+        private readonly UIList _lanesList;
+        private readonly UIScrollbar _lanesScrollbar;
         private readonly List<TimelineLane> _timeLineBlockLanes = new List<TimelineLane>();
 
         public TimelineControlPanel()
@@ -26,31 +40,71 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             _backgroundPanel.Width.Set(0, 1f);
             _backgroundPanel.Height.Set(0, 1f);
 
+            _content = new Row(SidebarGap);
+            _content.AutoHeight = false;
+            _content.Height.Set(0, 1f);
+
+            _actionBlockPicker = new ActionBlockPicker();
+            _actionBlockPicker.Width.Set(ActionBlockPicker.TwoColumnWidth, 0f);
+            _actionBlockPicker.Height.Set(0, 1f);
+            _actionBlockPicker.PopulateButtons();
+            _actionBlockPicker.BlockPicked += AddActionBlock;
+
+            _overlayHost = new UIElement();
+            _overlayHost.Height.Set(0, 1f);
+
+            // The bottom strip of the overlay area is left free: the previewer's knob strip always stays visible there,
+            // even when the previewer is slid fully down, so it must never cover the last lane.
+            _lanesList = new UIList();
+            _lanesList.Width.Set(-(ScrollbarWidth + ScrollbarGap), 1f);
+            _lanesList.Height.Set(-PlayerPreviewerBox.MinVisibleStripHeight, 1f);
+            _lanesList.ListPadding = LaneSpacing;
+
+            _lanesScrollbar = new UIScrollbar();
+            _lanesScrollbar.HAlign = 1f;
+            _lanesScrollbar.Width.Set(ScrollbarWidth, 0f);
+            _lanesScrollbar.Height.Set(-PlayerPreviewerBox.MinVisibleStripHeight, 1f);
+
+            _lanesList.SetScrollbar(_lanesScrollbar);
+
+            _overlayHost.Append(_lanesList);
+            _overlayHost.Append(_lanesScrollbar);
+
+            _content.InsertChild(_actionBlockPicker);
+            _content.InsertFillingChild(_overlayHost);
+
+            _backgroundPanel.Append(_content);
             Append(_backgroundPanel);
         }
 
+        public void AttachPreviewer(PlayerPreviewerBox previewer)
+        {
+            previewer.Left.Set(0, 0f);
+            previewer.Top.Set(0, 0f);
+            previewer.Width.Set(0, 1f);
+            previewer.Height.Set(0, 1f);
+
+            // Appended last so it is drawn on top of the lanes and checked first for the mouse.
+            _overlayHost.Append(previewer);
+            _overlayHost.Recalculate();
+        }
+
+        public void DetachPreviewer(PlayerPreviewerBox previewer)
+        {
+            _overlayHost.RemoveChild(previewer);
+        }
+
+        /// <summary>Rebuilds only the lanes list; the picker and the previewer are untouched.</summary>
         public void RebuildLanes()
         {
-            _backgroundPanel.RemoveAllChildren();
+            _lanesList.Clear();
 
-            if (_timeLineBlockLanes.Count == 0) return;
-
-            for (int i = 0; i < _timeLineBlockLanes.Count; i++)
+            foreach (TimelineLane lane in _timeLineBlockLanes)
             {
-                TimelineLane lane = _timeLineBlockLanes[i];
-
-                float percentHeight = 1f / _timeLineBlockLanes.Count;
-
-                lane.Width.Set(0, 1f);
-                lane.Height.Set(0, 0.2f);
-                lane.HAlign = 0.5f;
-
-                lane.Top.Set(0, percentHeight * i);
-
-                _backgroundPanel.Append(lane);
+                _lanesList.Add(lane);
             }
 
-            Recalculate();
+            _lanesList.Recalculate();
         }
 
         public void AddActionBlock(ActionBlock actionBlock)

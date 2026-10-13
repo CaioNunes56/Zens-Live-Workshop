@@ -26,6 +26,13 @@ namespace ZensLiveWorkshop.Content.Previewer
         private const float MinBoxWidth = 150f;
         private const float MinBoxHeight = 150f;
 
+        /// <summary>
+        /// Height of the strip that always stays visible when the previewer is slid fully down: the top knob
+        /// (a <see cref="ResizeKnob.TopEdge"/> knob is <see cref="ResizeKnob.KnobThickness"/> tall) plus the slide panel's padding.
+        /// Content shown under the previewer should leave this much space at its bottom.
+        /// </summary>
+        public const float MinVisibleStripHeight = ResizeKnob.KnobThickness + ResizeableSlidePanel.MinVisiblePadding;
+
         private ResizeKnob _resizeKnob;
         private ResizeableSlidePanel _backgroundPanel;
         private UIText _screenHeader;
@@ -60,6 +67,19 @@ namespace ZensLiveWorkshop.Content.Previewer
             _backgroundPanel.InsertChild(_previewer);
 
             Append(_backgroundPanel);
+        }
+
+        /// <summary>
+        /// Only the visible part of the slide panel counts as this element for mouse hit tests. Without this, the box
+        /// (full size, transparent) would swallow clicks meant for what is behind it, e.g. the timeline lanes it overlays.
+        /// See the ui-hit-testing pattern (DRAFT).
+        /// </summary>
+        public override bool ContainsPoint(Vector2 point)
+        {
+            if (_backgroundPanel == null)
+                return base.ContainsPoint(point);
+
+            return base.ContainsPoint(point) && _backgroundPanel.ContainsPoint(point);
         }
 
         public override void Update(GameTime gameTime)
