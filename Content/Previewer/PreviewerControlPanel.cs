@@ -7,9 +7,9 @@ using System.Threading.Tasks;
 using Terraria.GameContent.UI.Elements;
 using Terraria.ModLoader.UI;
 using Terraria.UI;
-using ZensLiveWorkshop.Content.DataControl;
-using ZensLiveWorkshop.Content.UIComponents;
-using ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents;
+using ZensLiveWorkshop.Content.UI;
+using ZensLiveWorkshop.Content.UI.Components;
+using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.Previewer

@@ -13,9 +13,8 @@ using Terraria.GameContent;
 using Terraria.GameContent.UI.Elements;
 using Terraria.GameContent.UI.States;
 using Terraria.UI;
-using ZensLiveWorkshop.Content.DataControl;
-using ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents;
-using ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents.ResizeKnobs;
+using ZensLiveWorkshop.Content.UI;
+using ZensLiveWorkshop.Content.UI.Components.Layout;
 
 namespace ZensLiveWorkshop.Content.Previewer
 {

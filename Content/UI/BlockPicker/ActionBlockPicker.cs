@@ -1,0 +1,72 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using Terraria;
+using Terraria.UI;
+using Terraria.GameContent.UI.Elements;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework;
+using Terraria.ModLoader;
+using ZensLiveWorkshop.Content.ActionBlocks;
+using ZensLiveWorkshop.Content.Workshop;
+
+namespace ZensLiveWorkshop.Content.UI.BlockPicker
+{
+    /// <summary>
+    /// A list of all the registered ActionBlocks in the form of buttons. This is essentially the selector used when adding blocks to the timeline
+    /// </summary>
+    internal class ActionBlockPicker : UIElement
+    {
+        private readonly List<ActionBlockButton> _availableActionBlocks = new List<ActionBlockButton>();
+
+        public event Action<ActionBlock> BlockPicked;
+
+        public override void OnInitialize()
+        {
+            // --- Commented-out / temporary code ---
+            //Width.Set(0, 0.5f);
+            //Height.Set(0, 0.5f);
+            //HAlign = 0f;
+            //VAlign = 1f;
+        }
+
+        public void PopulateButtons()
+        {
+            _availableActionBlocks.Clear();
+            RemoveAllChildren();
+
+            StringBuilder logBuilder = new StringBuilder();
+            var templates = ActionBlockLoader.GetTemplates().ToList();
+
+            logBuilder.AppendLine($"[Picker Log] Found {templates.Count} templates in Loader.");
+
+            foreach (var block in templates)
+            {
+                ActionBlockButton actionBlockButton = new ActionBlockButton(block.Type);
+                _availableActionBlocks.Add(actionBlockButton);
+
+                logBuilder.AppendLine($"-> Built Button for: {block.BlockName} (Type ID: {block.Type})");
+            }
+
+            for (int i = 0; i < _availableActionBlocks.Count; i++)
+            {
+                ActionBlockButton actionBlockButton = _availableActionBlocks[i];
+
+                actionBlockButton.Left.Set(i * 50, 0f);
+                actionBlockButton.Top.Set(0, 0.5f);
+
+                actionBlockButton.BlockSelected += (clonedBlock) => {
+                    BlockPicked?.Invoke(clonedBlock);
+                };
+
+                Append(actionBlockButton);
+            }
+
+            WorkshopValues.TempLog2 = logBuilder.ToString();
+
+            Recalculate();
+        }
+    }
+}
