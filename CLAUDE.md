@@ -26,5 +26,5 @@ Goal: remove the edit, rebuild, reload, test loop.
 - For design or coding work on this mod, prefer the `tmod-expert` subagent.
 - Previewer behaviour and generated code must stay in sync: any change to a block's `ExecuteBehavior` needs the matching change in its `ToString()` output.
 - No new magic numbers: put constants in a central place (see TODOS.txt "before 1st release").
-- Build: `dotnet build ZensLiveWorkshop.csproj` (a hook runs this after every .cs edit). There are two .csproj files; `ZensLiveWorkshop.csproj` is the one in the .sln.
+- Build: `dotnet build ZensLiveWorkshop.csproj` (a hook runs this after every .cs edit). `ZensLiveWorkshop.csproj` is the only project file (the one in the .sln).
 - Roadmap: TODOS.md, TODOS.txt.
