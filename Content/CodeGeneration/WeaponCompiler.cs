@@ -48,10 +48,10 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemValue} = Item.sellPrice(0, 1, 0, 0);\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemRarity} = ItemRarityID.Green;\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseSound} = SoundID.Item1;\n");
-            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseShoot} = SoundID.Item1;\n");
-            codeBuilder.Append($"\t\t}}\n");
-            codeBuilder.Append($"\t\t}}\n");
-            codeBuilder.Append($"\t\t}}\n");
+            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseShoot} = ModContent.ProjectileType<{WorkshopValues.RuntimeProjectileName}>();\n");
+            codeBuilder.Append($"\t\t}}\n"); // end SetDefaults
+            codeBuilder.Append($"\t}}\n"); // end class
+            codeBuilder.Append($"}}\n"); // end namespace
 
             return codeBuilder.ToString();
         }
