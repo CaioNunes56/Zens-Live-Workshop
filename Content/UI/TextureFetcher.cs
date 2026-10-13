@@ -17,8 +17,8 @@ namespace ZensLiveWorkshop.Content.UI
         {
             get
             {
-                Main.instance.LoadItem(Terraria.ID.ItemID.Skull);
-                return TextureAssets.Item[Terraria.ID.ItemID.Skull];
+                Main.instance.LoadItem(Terraria.ID.ItemID.Acorn);
+                return TextureAssets.Item[Terraria.ID.ItemID.Acorn];
             }
         }
 
