@@ -4,22 +4,34 @@ using System.Linq;
 using System.Net.NetworkInformation;
 using System.Text;
 using System.Threading.Tasks;
+using Microsoft.Xna.Framework;
 using Terraria.GameContent.UI.Elements;
 using Terraria.ModLoader.UI;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.ActionBlocks;
+using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.UI.Timeline
 {
     internal class TimelineLane : UIElement
     {
+        /// <summary>Fixed height of every lane, in pixels.</summary>
+        public const float LaneHeight = 20f;
+
+        /// <summary>Padding inside the two lane panels. UIPanel's default padding is larger than a 20px lane.</summary>
+        private const float LanePanelPadding = 2f;
+        /// <summary>Size of the block icon and the remove button: the lane's inner height.</summary>
+        private const float LaneIconSize = LaneHeight - (2f * LanePanelPadding);
+        private const float BlockCountTextScale = 0.6f;
+        private const float BlockDisplayWidthFraction = 0.2f;
+
         private readonly ActionBlock _selectedActionBlock;
         private readonly List<ActionBlock> _activeBlocksList = new();
         private readonly UIPanel _blockDisplayBackground;
         private readonly UIPanel _timeLineDisplayPanelBackground;
         private readonly Action<TimelineLane> _deleteHandler;
-        private UIImageButton _removeLaneButton;
+        private ScaledIcon _removeLaneButton;
         private UIText _blockAmount;
         private TimelineTrack _timeLine;
 
@@ -39,15 +51,20 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
             _deleteHandler = deleteHandler;
             _selectedActionBlock = selectedActionBlock;
             _activeBlocksList.Add(_selectedActionBlock);
-            _blockDisplayBackground = new UIPanel();
 
+            Width.Set(0, 1f);
+            Height.Set(LaneHeight, 0f);
+
+            _blockDisplayBackground = new UIPanel();
+            _blockDisplayBackground.SetPadding(LanePanelPadding);
             _blockDisplayBackground.Height.Set(0, 1f);
-            _blockDisplayBackground.Width.Set(0, 0.2f);
+            _blockDisplayBackground.Width.Set(0, BlockDisplayWidthFraction);
 
             _blockDisplayBackground.HAlign = 0f;
 
             _timeLineDisplayPanelBackground = new UIPanel();
-            _timeLineDisplayPanelBackground.Width.Set(0, 0.8f);
+            _timeLineDisplayPanelBackground.SetPadding(LanePanelPadding);
+            _timeLineDisplayPanelBackground.Width.Set(0, 1f - BlockDisplayWidthFraction);
             _timeLineDisplayPanelBackground.Height.Set(0, 1f);
             _timeLineDisplayPanelBackground.HAlign = 1f;
 
@@ -66,8 +83,10 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
 
         private void SetupLane()
         {
-            UIImage actionBlockImage = new UIImage(ActionBlockLoader.GetTexture(_selectedActionBlock.Type));
-            _blockAmount = new(_activeBlocksList.Count.ToString());
+            ScaledIcon actionBlockImage = new ScaledIcon(ActionBlockLoader.GetTexture(_selectedActionBlock.Type), LaneIconSize);
+            _blockAmount = new(_activeBlocksList.Count.ToString(), BlockCountTextScale);
+            _blockAmount.HAlign = 0.5f;
+            _blockAmount.VAlign = 0.5f;
 
             _timeLine = new(_activeBlocksList, this, _deleteHandler);
             _timeLine.Height.Set(0, 1f);
@@ -77,8 +96,9 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
 
             _timeLineDisplayPanelBackground.Append(_timeLine);
 
-            _removeLaneButton = new(TextureFetcher.RemoveLaneButton);
-            _removeLaneButton.HAlign = 0.8f;
+            _removeLaneButton = new(TextureFetcher.RemoveLaneButton, LaneIconSize);
+            _removeLaneButton.IdleColor = Color.LightGray;
+            _removeLaneButton.HAlign = 1f;
             _removeLaneButton.VAlign = 0.5f;
             _removeLaneButton.OnLeftClick += (sender, e) =>
             {
@@ -91,8 +111,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
             _blockDisplayBackground.Append(_blockAmount);
 
             actionBlockImage.VAlign = 0.5f;
-            actionBlockImage.HAlign = 0.2f;
-            actionBlockImage.ImageScale = 3f;
+            actionBlockImage.HAlign = 0f;
             _blockDisplayBackground.Append(actionBlockImage);
 
             // --- Commented-out / temporary code ---

@@ -15,13 +15,15 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
     internal class TimelineBlockIndicator : UIElement
     {
         private const int KnobWidth = 10;
+        /// <summary>The value text sits to the right of the knob, inside the lane (lanes are only <see cref="TimelineLane.LaneHeight"/> px tall).</summary>
+        private const float ValueTextScale = 0.6f;
+        private const float ValueTextGap = 2f;
 
         private readonly TimelineBlockSlider _parentSlider;
         private readonly ActionBlock _connectedBlock;
         private readonly Action<ActionBlock> _deleteHandler;
         private readonly bool _controlStartTime;
         private readonly UIText _valueText;
-        private readonly UIText _labelText;
         private float _endTimeValue;
         private bool _dragging;
 
@@ -55,13 +57,10 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
             Height.Set(4f, 1f);
             Left.Set(0, Value / MaxValue);
 
-            _labelText = new UIText(Label);
-            _labelText.HAlign = 0.5f;
-            Append(_labelText);
-
-            _valueText = new UIText($"{Value}s");
-            _valueText.Top.Set(15f, 0);
-            _valueText.HAlign = 0.5f;
+            // The START/STOP label no longer fits in a 20px lane; it is shown as hover text in DrawSelf instead.
+            _valueText = new UIText($"{Value}s", ValueTextScale);
+            _valueText.Left.Set(KnobWidth + ValueTextGap, 0f);
+            _valueText.VAlign = 0.5f;
             Append(_valueText);
 
             // --- Commented-out / temporary code ---
@@ -182,6 +181,11 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
             base.DrawSelf(spriteBatch);
 
             spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, this.GetDimensions().ToRectangle(), Color.Red);
+
+            if (IsMouseHovering)
+            {
+                Main.instance.MouseText($"{Label}: {Math.Round(Value, 2)}s");
+            }
         }
     }
 }
