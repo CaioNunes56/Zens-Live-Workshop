@@ -13,14 +13,8 @@ namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock.MyActionBlocks
     public class FreezeBlock : TimedActionBlock
     {
         public override string InfoTag => "ice ice baby";
+
         public override string BlockName => "Freeze Block";
-        public override void ExecuteBehavior(SimulatorProjectile projectile)
-        {
-            projectile.dynamicRotation = false;
-
-            projectile.CurrentVelocity *= 0f;
-        }
-
 
         public override void SetStaticDefaults()
         {
@@ -29,12 +23,19 @@ namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock.MyActionBlocks
             Duration = 1f;
         }
 
+        public override void ExecuteBehavior(SimulatorProjectile projectile)
+        {
+            projectile.DynamicRotation = false;
+
+            projectile.CurrentVelocity *= 0f;
+        }
+
         public override string ToString()
         {
             StringBuilder builder = new StringBuilder();
-            
-            builder.Append($"\t\t\tif ({WeaponCompiler.ELAPSED_TIME_VARIBALE} >= {(int)(StartTime * WeaponCompiler.TICKS_PER_SECOND)} && {WeaponCompiler.ELAPSED_TIME_VARIBALE} <= {(int)((StartTime + Duration) * WeaponCompiler.TICKS_PER_SECOND)})\n\t\t\t{{\n");
-            builder.Append($"\t\t\t\t{WeaponCompiler.PROJECTILE_VELOCITY_VARIABLE} = Vector2.Zero;\n"); 
+
+            builder.Append($"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} >= {(int)(StartTime * WeaponCompiler.TicksPerSecond)} && {WeaponCompiler.ElapsedTimeVariable} <= {(int)((StartTime + Duration) * WeaponCompiler.TicksPerSecond)})\n\t\t\t{{\n");
+            builder.Append($"\t\t\t\t{WeaponCompiler.ProjectileVelocityVariable} = Vector2.Zero;\n");
             builder.Append($"\t\t\t}}\n");
 
             return builder.ToString();

@@ -9,7 +9,6 @@ using Terraria.UI;
 using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 
-
 namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
 {
     public enum ActionBlockType
@@ -17,7 +16,6 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
         Instant,
         Progressive,
         Reactive
-
     }
 
     /// <summary>
@@ -25,68 +23,37 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
     /// </summary>
     internal class ActionBlockButton : UIImageButton
     {
-        protected Asset<Texture2D> _iconAsset;
+        private readonly Asset<Texture2D> _iconAsset;
+        private Color _borderColor;
+
         public int BlockType { get; private set; }
 
-        
-        public event Action<ActionBlock> OnBlockSelected;
-
-        private Color _borderColor;
+        public event Action<ActionBlock> BlockSelected;
 
         public ActionBlockButton(int type) : base(ActionBlockLoader.GetTexture(type))
         {
             _iconAsset = ActionBlockLoader.GetTexture(type);
-            
+
             BlockType = type;
 
             Width.Set(32, 0f);
             Height.Set(32, 0f);
 
             LoadBorder(ActionBlockLoader.GetUseType(type));
-            
         }
-
-        private void LoadBorder(BlockUseType useType)
-        {
-
-            
-            switch (useType)
-            {
-                case BlockUseType.Instant:
-                    _borderColor = Color.Green; break;
-                case BlockUseType.Timed:
-                    _borderColor = Color.BlueViolet; break;
-
-            }
-        }
-
 
         public override void LeftClick(UIMouseEvent evt)
         {
             base.LeftClick(evt);
 
-           
             ActionBlock configuredBlock = AddActionBlockToActiveSequence();
-            OnBlockSelected?.Invoke(configuredBlock);
+            BlockSelected?.Invoke(configuredBlock);
 
             Terraria.Audio.SoundEngine.PlaySound(Terraria.ID.SoundID.MenuTick);
         }
 
-        
-        public virtual ActionBlock AddActionBlockToActiveSequence()
-        {
-            ActionBlock runtimeBlock = ActionBlockLoader.CreateFreshInstance(BlockType);
-
-            // MOCK CONFIGURATION
-            //runtimeBlock.StartTime = 1; 
-            WorkshopValues.SELECTED_ACTION_BLOCKS.Add(runtimeBlock);
-
-            return runtimeBlock;
-        }
-
         protected override void DrawSelf(SpriteBatch spriteBatch)
         {
-            
             Color drawColor = IsMouseHovering ? Color.White : Color.Gray;
             Color borderColor = _borderColor;
             if (IsMouseHovering)
@@ -99,13 +66,32 @@ namespace ZensLiveWorkshop.Content.UIComponents.ActionBlocks
 
             border.Inflate(8, 8);
             Utils.DrawInvBG(spriteBatch, border, borderColor);
-            
+
             spriteBatch.Draw(_iconAsset.Value, GetDimensions().ToRectangle(), drawColor);
         }
+
+        private void LoadBorder(BlockUseType useType)
+        {
+            switch (useType)
+            {
+                case BlockUseType.Instant:
+                    _borderColor = Color.Green; break;
+                case BlockUseType.Timed:
+                    _borderColor = Color.BlueViolet; break;
+            }
+        }
+
+        private ActionBlock AddActionBlockToActiveSequence()
+        {
+            ActionBlock runtimeBlock = ActionBlockLoader.CreateFreshInstance(BlockType);
+
+            WorkshopValues.SelectedActionBlocks.Add(runtimeBlock);
+
+            return runtimeBlock;
+
+            // --- Commented-out / temporary code ---
+            // MOCK CONFIGURATION (was right after CreateFreshInstance)
+            //runtimeBlock.StartTime = 1;
+        }
     }
-
-
-
-
-
 }

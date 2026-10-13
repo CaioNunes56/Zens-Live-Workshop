@@ -11,7 +11,6 @@ using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.UIComponents;
 using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
 
-
 namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 {
     /// <summary>
@@ -20,18 +19,18 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
     internal class ProjectileMotionPanel : UIElement
     {
         // KEEP your panel declaration here!
-        public UIPanel BackgroundPanel;
-        public UIText ScreenHeader;
-        private UIList verticalSliderContainer;
+        private UIPanel _backgroundPanel;
+        private UIText _screenHeader;
+        private UIList _verticalSliderContainer;
 
-        private CustomSlider gravitySlider;
-        private CustomSlider velocitySlider;
-        private CustomSlider airDragSlider;
+        private CustomSlider _gravitySlider;
+        private CustomSlider _velocitySlider;
+        private CustomSlider _airDragSlider;
 
         private UIImageButton _changeWeaponButton;
 
         //TEMP
-        bool weaponSwitched = true;
+        private bool _weaponSwitched = true;
 
         public override void OnInitialize()
         {
@@ -39,75 +38,71 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 
             _changeWeaponButton.OnLeftClick += (evt, element) =>
             {
+                _weaponSwitched = !_weaponSwitched;
 
-                weaponSwitched = !weaponSwitched;
-
-                if (weaponSwitched) 
-                WorkshopValues.RUNTIME_ITEM.SetDefaults(ItemID.ChlorophyteClaymore);
-                else WorkshopValues.RUNTIME_ITEM.SetDefaults(ItemID.TrueExcalibur);
-
+                if (_weaponSwitched)
+                WorkshopValues.RuntimeItem.SetDefaults(ItemID.ChlorophyteClaymore);
+                else WorkshopValues.RuntimeItem.SetDefaults(ItemID.TrueExcalibur);
             };
             _changeWeaponButton.Width.Set(0, 0.05f);
             _changeWeaponButton.Height.Set(0, 0.05f);
             _changeWeaponButton.Left.Set(0, 0.95f);
             _changeWeaponButton.Top.Set(0, 0.05f);
-            //HAlign = 0f;
-            //VAlign = 0f;
 
+            _backgroundPanel = new UIPanel();
+            _backgroundPanel.Width.Set(0, 1f);
+            _backgroundPanel.Height.Set(0, 1f);
 
-            BackgroundPanel = new UIPanel();
-            BackgroundPanel.Width.Set(0, 1f);  
-            BackgroundPanel.Height.Set(0, 1f); 
-
-            gravitySlider = new CustomSlider(0.2f, 0, 0, 0.25f, "Gravity");
-            velocitySlider = new CustomSlider(0.4f, 0, 0, 30f, "Speed");
-            airDragSlider = new CustomSlider(0.6f, 0, 0.8f, 1f, "Air Drag");
+            _gravitySlider = new CustomSlider(0.2f, 0, 0, 0.25f, "Gravity");
+            _velocitySlider = new CustomSlider(0.4f, 0, 0, 30f, "Speed");
+            _airDragSlider = new CustomSlider(0.6f, 0, 0.8f, 1f, "Air Drag");
 
             SetSliderDefaults();
 
-            ScreenHeader = new UIText("Motion Panel", 0.8f, large: false);
-            ScreenHeader.HAlign = 0.5f;
-            ScreenHeader.Top.Set(20f, 0f);
-            ScreenHeader.TextColor = Color.Gold;
+            _screenHeader = new UIText("Motion Panel", 0.8f, large: false);
+            _screenHeader.HAlign = 0.5f;
+            _screenHeader.Top.Set(20f, 0f);
+            _screenHeader.TextColor = Color.Gold;
 
-            verticalSliderContainer = new();
+            _verticalSliderContainer = new();
 
-            
-            
-            BackgroundPanel.Append(ScreenHeader);
-            BackgroundPanel.Append(gravitySlider);
-            BackgroundPanel.Append(velocitySlider);
-            BackgroundPanel.Append(airDragSlider);
-            BackgroundPanel.Append(_changeWeaponButton);
+            _backgroundPanel.Append(_screenHeader);
+            _backgroundPanel.Append(_gravitySlider);
+            _backgroundPanel.Append(_velocitySlider);
+            _backgroundPanel.Append(_airDragSlider);
+            _backgroundPanel.Append(_changeWeaponButton);
 
-            Append(BackgroundPanel);
-        }
+            Append(_backgroundPanel);
 
-        private void SetSliderDefaults()
-        {
-            gravitySlider.Value = WorkshopValues.GRAVITY;
-            velocitySlider.Value = WorkshopValues.SPEED_MULTIPLIER;
-            airDragSlider.Value = WorkshopValues.AIR_DRAG;
+            // --- Commented-out / temporary code ---
+            // (was right after the _changeWeaponButton layout)
+            //HAlign = 0f;
+            //VAlign = 0f;
         }
 
         public override void Update(GameTime gameTime)
         {
             base.Update(gameTime);
 
-            if (gravitySlider != null)
+            if (_gravitySlider != null)
             {
-                WorkshopValues.GRAVITY = gravitySlider.Value;
+                WorkshopValues.Gravity = _gravitySlider.Value;
             }
-            if (velocitySlider != null)
+            if (_velocitySlider != null)
             {
-                WorkshopValues.SPEED_MULTIPLIER = velocitySlider.Value;
+                WorkshopValues.SpeedMultiplier = _velocitySlider.Value;
             }
-            if (airDragSlider != null)
+            if (_airDragSlider != null)
             {
-                WorkshopValues.AIR_DRAG = airDragSlider.Value;
+                WorkshopValues.AirDrag = _airDragSlider.Value;
             }
         }
+
+        private void SetSliderDefaults()
+        {
+            _gravitySlider.Value = WorkshopValues.Gravity;
+            _velocitySlider.Value = WorkshopValues.SpeedMultiplier;
+            _airDragSlider.Value = WorkshopValues.AirDrag;
+        }
     }
-
-
 }

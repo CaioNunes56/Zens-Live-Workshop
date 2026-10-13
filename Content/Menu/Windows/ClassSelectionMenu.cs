@@ -10,16 +10,16 @@ using Terraria.UI;
 using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.UIComponents;
 
-
 namespace ZensLiveWorkshop.Content.Menu.Windows
 {
     internal class ClassSelectionMenu : UIElement
     {
+        private readonly List<UIPanel> _weaponClassPanels = new();
+        private UIPanel _backgroundPanel;
 
-        UIPanel _backgroundPanel;
-        List<UIPanel> _weaponClassPanels = new();
         public event Action<string> CardSelected;
-        public event Action _resetStateCall;    
+        private event Action ResetStateCall;
+
         public override void OnInitialize()
         {
             base.OnInitialize();
@@ -28,15 +28,14 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
             SetupMenu();
             ShowPanels();
             Append(_backgroundPanel);
-
         }
 
-        private void ShowPanels()
+        public override void Update(GameTime gameTime)
         {
-            foreach (var panel in _weaponClassPanels)
-            {
-                _backgroundPanel.Append(panel);
-            }
+            base.Update(gameTime);
+
+            // --- Commented-out / temporary code ---
+            //LogCollector.LogHierarchy(_backgroundPanel, 1);
         }
 
         private void SetupMenu()
@@ -57,12 +56,16 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
                 panel.Width.Set(0f, cardWidthPct);
                 panel.Left.Set(0f, cardWidthPct * count);
 
-
                 _weaponClassPanels.Add(panel);
-
-
             }
+        }
 
+        private void ShowPanels()
+        {
+            foreach (var panel in _weaponClassPanels)
+            {
+                _backgroundPanel.Append(panel);
+            }
         }
 
         private UIPanel CreateWeaponClassCard(SupportedWeaponClass weaponClass)
@@ -75,18 +78,12 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
                 return null;
             }
             UIImage weaponIcon = UIManager.CreateNewImageWidget(TextureFetcher.GetMenuCreationCardTexture(weaponClass), 0.5f, 0f, 0f, 0f);
-            //weaponIcon.SetPadding(10f);
 
             string label = weaponClass.ToString();
 
             UIText panelLabel = new(label, 2, true);
             panelLabel.HAlign = 0.5f;
             panelLabel.VAlign = 1f;
-
-
-
-            //weaponIcon.ImageScale = 3;
-
 
             weaponPanel.Append(panelLabel);
             weaponPanel.Append(weaponIcon);
@@ -99,73 +96,57 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
 
             return weaponPanel;
 
+            // --- Commented-out / temporary code ---
+            //weaponIcon.SetPadding(10f);
+            //weaponIcon.ImageScale = 3;
         }
 
         private void ShowWeaponSpriteSelectionMenu(SupportedWeaponClass selectedClass)
         {
-            
+            UIList cardList = new UIList();
+            cardList.Left.Set(10f, 0f);
+            cardList.Top.Set(10f, 0f);
+            cardList.Width.Set(-30f, 1f);
+            cardList.Height.Set(-20f, 1f);
+            cardList.ListPadding = 5f;
 
-            UIList _cardList = new UIList();
-            _cardList.Left.Set(10f, 0f);
-            _cardList.Top.Set(10f, 0f);
-            _cardList.Width.Set(-30f, 1f);
-            _cardList.Height.Set(-20f, 1f);
-            _cardList.ListPadding = 5f;
+            UIScrollbar scrollbar = new UIScrollbar();
+            scrollbar.Left.Set(-20f, 1f);
+            scrollbar.Top.Set(10f, 0f);
+            scrollbar.Width.Set(15f, 0f);
+            scrollbar.Height.Set(-20f, 1f);
 
-            UIScrollbar _scrollbar = new UIScrollbar();
-            _scrollbar.Left.Set(-20f, 1f);
-            _scrollbar.Top.Set(10f, 0f);
-            _scrollbar.Width.Set(15f, 0f);
-            _scrollbar.Height.Set(-20f, 1f);
+            cardList.SetScrollbar(scrollbar);
 
-
-            _cardList.SetScrollbar(_scrollbar);
-
-            
             string[] pngFiles = WeaponCompiler.FetchUploadedWeaponSprites(selectedClass);
             foreach (string filePath in pngFiles)
             {
                 SpriteSelectionCard card = new SpriteSelectionCard(filePath);
 
-
-                card.OnCardSelected += (path) =>
+                card.CardSelected += (path) =>
                 {
                     CardSelected?.Invoke(path);
                 };
 
                 card.Activate();
 
-                _cardList.Add(card);
-
+                cardList.Add(card);
             }
 
-            
-
-            
             _backgroundPanel.Recalculate();
 
-            _backgroundPanel.Append(_cardList);
-            _backgroundPanel.Append(_scrollbar);
+            _backgroundPanel.Append(cardList);
+            _backgroundPanel.Append(scrollbar);
 
             LogCollector.LogHierarchy(_backgroundPanel, 1);
 
             _backgroundPanel.RecalculateChildren();
             _backgroundPanel.Recalculate();
 
+            cardList.Recalculate();
 
-
-            _cardList.Recalculate();
-
-
-            _scrollbar.Recalculate();
+            scrollbar.Recalculate();
             _backgroundPanel.Recalculate();
         }
-
-        public override void Update(GameTime gameTime)
-        {
-            base.Update(gameTime);
-            //LogCollector.LogHierarchy(_backgroundPanel, 1);
-        }
-
     }
 }

@@ -6,20 +6,20 @@ using System.Threading.Tasks;
 using Terraria.ModLoader;
 using Terraria.UI;
 
-
 namespace ZensLiveWorkshop.Content
 {
     public static class LogCollector
     {
-        public static List<string> Logs = new List<string>();
+        private static readonly List<string> _logs = new List<string>();
+
         public static void AddLog(string log)
         {
-            Logs.Add(log);
+            _logs.Add(log);
         }
 
         public static string GetAllLogs()
         {
-            return string.Join(Environment.NewLine, Logs);
+            return string.Join(Environment.NewLine, _logs);
         }
 
         public static void LogHierarchy(UIElement element, int depth = 0)
@@ -46,5 +46,3 @@ namespace ZensLiveWorkshop.Content
         }
     }
 }
-
-

@@ -9,7 +9,6 @@ using Terraria.UI;
 
 namespace ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents
 {
-
     /// <summary>
     /// Just a seprator to space out items, currently has a gray line at the center
     /// </summary>
@@ -19,15 +18,13 @@ namespace ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents
         {
             Width.Set(0, 1f);
             Height.Set(4, 0f);
-
         }
+
         protected override void DrawSelf(SpriteBatch spriteBatch)
         {
             Rectangle separator = GetDimensions().ToRectangle();
 
             spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, separator, Color.DimGray);
         }
-
-        
     }
 }

@@ -15,7 +15,6 @@ namespace ZensLiveWorkshop.Content.Items
     /// </summary>
     internal class RuntimeItem : ModItem
     {
-        
         public Texture2D CustomRuntimeTexture { get; set; }
 
         public override void SetDefaults()
@@ -25,36 +24,24 @@ namespace ZensLiveWorkshop.Content.Items
             Item.knockBack = 6;
             Item.value = 0;
             Item.rare = ItemRarityID.White;
- 
-
-            
         }
-
-       
-        
-    
 
         public void InjectUserTextureSafely(string localPngFilePath, int chameleonItemType)
         {
             if (!File.Exists(localPngFilePath)) return;
 
-
             using (FileStream stream = new FileStream(localPngFilePath, FileMode.Open))
             {
                 Asset<Texture2D> customAsset = Main.Assets.CreateUntracked<Texture2D>(stream, ".png");
 
-
                 Terraria.GameContent.TextureAssets.Item[chameleonItemType] = customAsset;
             }
 
-            if (WorkshopValues.RUNTIME_ITEM != null)
+            if (WorkshopValues.RuntimeItem != null)
             {
-
-                WorkshopValues.RUNTIME_ITEM.width = Terraria.GameContent.TextureAssets.Item[chameleonItemType].Value.Width;
-                WorkshopValues.RUNTIME_ITEM.height = Terraria.GameContent.TextureAssets.Item[chameleonItemType].Value.Height;
+                WorkshopValues.RuntimeItem.width = Terraria.GameContent.TextureAssets.Item[chameleonItemType].Value.Width;
+                WorkshopValues.RuntimeItem.height = Terraria.GameContent.TextureAssets.Item[chameleonItemType].Value.Height;
             }
         }
-
-  
     }
 }

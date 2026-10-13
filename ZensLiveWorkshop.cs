@@ -16,17 +16,14 @@ namespace ZensLiveWorkshop
 {
     public class ZensLiveWorkshop : Mod
     {
-        
         public override void Load()
         {
             base.Load();
             SetupProductionDataFolders();
-
-          
         }
+
         public override void Unload()
         {
-            
             ActionBlockLoader.Unload();
             base.Unload();
         }
@@ -36,14 +33,11 @@ namespace ZensLiveWorkshop
             string[] classFolders = Enum.GetNames<SupportedWeaponClass>();
             string parentFolder = Path.Combine(Main.SavePath, "ZensWeaponWorkshop");
 
-
             string generatedWeaponsRoot = Path.Combine(parentFolder, "GeneratedWeapons");
             string inputFolderRoot = Path.Combine(parentFolder, "InputFolder");
 
-  
             foreach (string className in classFolders)
             {
-               
                 Directory.CreateDirectory(Path.Combine(generatedWeaponsRoot, className));
                 Directory.CreateDirectory(Path.Combine(inputFolderRoot, className));
             }

@@ -8,25 +8,20 @@ using ZensLiveWorkshop.Content.DataControl;
 using ZensLiveWorkshop.Content.UIComponents;
 using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
 
-
-
-
 namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 {
     internal class TempControlPanel : UIElement
     {
         // KEEP your panel declaration here!
-        public UIPanel BackgroundPanel;
-        public UIText ScreenHeader;
-        private CustomSlider lifeTimeSlider;
-        private ProjectileTimeline timeline;
-        private ActionBlockPicker actionBlockPicker;
+        private UIPanel _backgroundPanel;
+        private UIText _screenHeader;
+        private CustomSlider _lifeTimeSlider;
+        private ProjectileTimeline _timeline;
+        private ActionBlockPicker _actionBlockPicker;
         private UIImageButton _createWeaponButton;
 
         public override void OnInitialize()
         {
-
-
             _createWeaponButton = new UIImageButton(TextureFetcher.CreateWeaponButton);
 
             _createWeaponButton.OnLeftClick += (evt, element) =>
@@ -38,58 +33,53 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
             _createWeaponButton.Left.Set(0, 0.05f);
             _createWeaponButton.Top.Set(0, 0.8f);
 
-            BackgroundPanel = new UIPanel();
-            BackgroundPanel.Width.Set(0, 1f);  // Fill the 0.68f width limit
-            BackgroundPanel.Height.Set(0, 1f);
+            _backgroundPanel = new UIPanel();
+            _backgroundPanel.Width.Set(0, 1f);  // Fill the 0.68f width limit
+            _backgroundPanel.Height.Set(0, 1f);
 
-            ScreenHeader = new UIText("LifeTime Panel", 0.8f, large: false);
-            ScreenHeader.HAlign = 0.5f;
-            ScreenHeader.Top.Set(20f, 0f);
-            ScreenHeader.TextColor = Color.Gold;
+            _screenHeader = new UIText("LifeTime Panel", 0.8f, large: false);
+            _screenHeader.HAlign = 0.5f;
+            _screenHeader.Top.Set(20f, 0f);
+            _screenHeader.TextColor = Color.Gold;
 
-            lifeTimeSlider = new(0.2f, 0.05f, 0f, 10f, "Lifetime (seconds)");
-            lifeTimeSlider.Value = WorkshopValues.LIFETIME;
+            _lifeTimeSlider = new(0.2f, 0.05f, 0f, 10f, "Lifetime (seconds)");
+            _lifeTimeSlider.Value = WorkshopValues.Lifetime;
 
-            timeline = new ProjectileTimeline();
+            _timeline = new ProjectileTimeline();
 
-            timeline.VAlign = 1f;
-            timeline.HAlign = 1f;
-            actionBlockPicker = new ActionBlockPicker();
+            _timeline.VAlign = 1f;
+            _timeline.HAlign = 1f;
+            _actionBlockPicker = new ActionBlockPicker();
 
-
-
-            actionBlockPicker.OnBlockPicked += (newBlockInstance) =>
+            _actionBlockPicker.BlockPicked += (newBlockInstance) =>
             {
-
-                timeline.AddActionBlock(newBlockInstance);
+                _timeline.AddActionBlock(newBlockInstance);
             };
 
-            BackgroundPanel.Append(lifeTimeSlider);
-            BackgroundPanel.Append(ScreenHeader);
-            BackgroundPanel.Append(timeline);
+            _backgroundPanel.Append(_lifeTimeSlider);
+            _backgroundPanel.Append(_screenHeader);
+            _backgroundPanel.Append(_timeline);
 
-            actionBlockPicker.HAlign = 0.3f;
-            BackgroundPanel.Append(actionBlockPicker);
-            BackgroundPanel.Append(_createWeaponButton);
+            _actionBlockPicker.HAlign = 0.3f;
+            _backgroundPanel.Append(_actionBlockPicker);
+            _backgroundPanel.Append(_createWeaponButton);
 
-            Append(BackgroundPanel);
+            Append(_backgroundPanel);
         }
 
         public override void Update(GameTime gameTime)
         {
             base.Update(gameTime);
 
-            if (lifeTimeSlider != null)
+            if (_lifeTimeSlider != null)
             {
-                WorkshopValues.LIFETIME = lifeTimeSlider.Value;
+                WorkshopValues.Lifetime = _lifeTimeSlider.Value;
             }
         }
 
         private void CreateWeapon()
         {
-            WeaponCompiler.SaveGeneratedWeaponCode(WorkshopValues.RUNTIME_PROJECTILE_NAME, WeaponCompiler.GenerateProjectileCode());
-        }  
-
+            WeaponCompiler.SaveGeneratedWeaponCode(WorkshopValues.RuntimeProjectileName, WeaponCompiler.GenerateProjectileCode());
+        }
     }
-
 }

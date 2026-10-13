@@ -14,9 +14,8 @@ using Terraria.GameContent.UI.Elements;
 using Terraria.GameContent.UI.States;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.DataControl;
-using ZensLiveWorkshop.Content.UIComponents;
-
-
+using ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents.ResizeKnobs;
+using ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents;
 
 namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
 {
@@ -25,100 +24,48 @@ namespace ZensLiveWorkshop.Content.Widgets.PlayerPreview
     /// </summary>
     internal class PlayerPreviewerBox : UIElement
     {
-        
-        public ResizeKnob resizeKnob;
+        private const float MinBoxWidth = 150f;
+        private const float MinBoxHeight = 150f;
 
-        public UIPanel BackgroundPanel;
-        public UIText ScreenHeader;
-        private PlayerPreviewer previewer;
-
+        private ResizeKnob _resizeKnob;
+        private ResizeableSlidePanel _backgroundPanel;
+        private UIText _screenHeader;
+        private PlayerPreviewer _previewer;
         private bool _isResizeable = false;
-        public bool isResizable
-        {
-            get => _isResizeable;
-
-            set
-            {
-                
-                if (resizeKnob != null)
-                {
-                    if (value)
-                    {
-                        resizeKnob.Width.Set(30, 0);
-                        resizeKnob.Height.Set(15, 0);
-                    }
-                    else resizeKnob.Width.Set(0, 0);
-                }
-                
-
-                _isResizeable = value;
-            }
-        }
 
         public override void OnInitialize()
         {
-            isResizable = false;
-            resizeKnob = UIManager.CreateNewWidget<ResizeKnob>(0.5f, 0, 0, 0, false);
+            Width.Set(0, 1f);
+            Height.Set(0, 1f);
+            _backgroundPanel = UIManager.CreateNewWidget<ResizeableSlidePanel>(0.5f, 1f, 1f, 1f);
 
+            _resizeKnob = ResizeKnob.TopEdge();
+            _resizeKnob.IdleColor = Color.Aqua;
+            _backgroundPanel.AttachKnob(_resizeKnob);
 
-            previewer = new PlayerPreviewer();
+            // Markers to see the "car window" behaviour: both should keep their size and slide down,
+            // and the bottom one should disappear under the frame's bottom edge.
+            UIText topMarker = new UIText("Previewer", 1.2f, large: false);
+            topMarker.HAlign = 0.5f;
+            topMarker.Top.Set(ResizeKnob.KnobThickness, 0f);
+            _backgroundPanel.InsertChild(topMarker);
 
+            UIText bottomMarker = new UIText("Bottom of panel (clipped first)");
+            bottomMarker.HAlign = 0.5f;
+            bottomMarker.VAlign = 1f;
+            _backgroundPanel.InsertChild(bottomMarker);
 
-            BackgroundPanel = new UIPanel();
+            _previewer = new PlayerPreviewer();
 
+            _backgroundPanel.InsertChild(_resizeKnob);
+            _backgroundPanel.InsertChild(_previewer);
 
-            BackgroundPanel.Width.Set(0, 1f);
-            BackgroundPanel.Height.Set(0f, 1f);
-            BackgroundPanel.HAlign = 0.5f;
-            BackgroundPanel.VAlign = 1f;
-
-            ScreenHeader = new UIText("Previewer", 1.2f, large: false);
-            ScreenHeader.HAlign = 0.5f;
-            ScreenHeader.Top.Set(20f, 0f);
-            ScreenHeader.TextColor = Color.Gold;
-
-
-            Append(BackgroundPanel);
-
-            BackgroundPanel.Append(resizeKnob);
-            //BackgroundPanel.Append(ScreenHeader);
-            BackgroundPanel.Append(previewer);
-
-            
+            Append(_backgroundPanel);
         }
 
         public override void Update(GameTime gameTime)
         {
-            
             base.Update(gameTime);
-            
         }
-
-        // Add these fields to the top of your PlayerPreviewerBox class
-        private const float MIN_WIDTH = 150f;
-        private const float MIN_HEIGHT = 150f;
-
-        public void TargetResize(float newWidth, float newHeight)
-        {
-            if (!isResizable) return;
-
-            // 1. Prevent resizing past screen boundaries or minimum constraints
-            //float maxSafeWidth = Main.screenWidth - 40f;
-            //float maxSafeHeight = Main.screenHeight - 40f;
-
-            //float clampedWidth = MathHelper.Clamp(newWidth, MIN_WIDTH, maxSafeWidth);
-            //float clampedHeight = MathHelper.Clamp(newHeight, MIN_HEIGHT, maxSafeHeight);
-
-            // 2. Change the dimensions to absolute pixels instead of 100% parent scale
-            Width.Set(30, 0f);
-            Height.Set(40, 0f);
-
-            // 3. Crucial: Tell tModLoader to instantly re-align child elements
-            Recalculate();
-        }
-
-
-
-
     }
 }

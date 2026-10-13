@@ -9,92 +9,46 @@ using ZensLiveWorkshop.Content.UIComponents.ActionBlocks;
 using ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents;
 using ZensLiveWorkshop.Content.Widgets.ControlPanels;
 using ZensLiveWorkshop.Content.Widgets.PlayerPreview;
+
 namespace ZensLiveWorkshop.Content.Menu.Windows
 {
     internal class WorkshopWindow : UIElement
     {
+        private UIPanel _backgroundPanel;
+        private StackPanel _layout;
+        private ControlPanelSelector _controlPanelSelector;
+        private ControlPanelManager _controlPanelManager;
+        private PlayerPreviewerBox _playerPreviewer;
+        private UIElement _currentControlPanel;
 
-        private UIPanel backgroundPanel;
-        private StackPanel layout;
-        private ControlPanelSelector controlPanelSelector;
-        private ControlPanelManager controlPanelManager;
-        private PlayerPreviewerBox playerPreviewer;
-        private UIElement currentControlPanel;
-
-
-
-
-        //public UIPanel BackgroundPanel;
-        //public UIText ScreenHeader;
-        //private PlayerPreviewerState previewer;
-        ////private ProjectileMotionPanel motionPanel;
-        ////private TempControlPanel tempPanel;
-        //private ControlPanelManager topMenu;
-        ////private UIImageButton topMenuToggleButton;
-        //private LifeTimeControlPanel lifeTimeControlPanel;
-        //public ActionBlockPicker actionBlockPicker;
-
-        //private bool menuVisible = true;
-
-        //private bool weaponClassSelection;
-        private void RefreshControlPanel()
-        {
-            if (currentControlPanel != null)
-            {
-                currentControlPanel.Activate();
-                currentControlPanel.Width.Set(0, 1);
-                currentControlPanel.Height.Set(200, 0);
-                
-            }
-
-            Refresh();
-        }
-        private void Refresh()
-        {
-            layout.Clear();
-            layout.InsertChild(controlPanelSelector);
-
-            if (currentControlPanel != null)
-            {
-                layout.InsertChild(currentControlPanel);
-            }
-     
-            layout.InsertFillingChild(playerPreviewer);
-
-        }
         public override void OnInitialize()
         {
+            _controlPanelSelector = new();
+            _backgroundPanel = UIManager.CreateNewWidget<UIPanel>(0.5f, 0.5f, 1f, 1f);
 
-            controlPanelSelector = new();
-            backgroundPanel = UIManager.CreateNewWidget<UIPanel>(0.5f, 0.5f, 1f, 1f);
-            //controlPanelSelector = UIManager.CreateNewWidget<ControlPanelSelector>(0, 0, 1, 1);
+            _layout = new();
+            _layout.Width.Set(0, 1);
+            _layout.Height.Set(0, 1);
+            _controlPanelManager = new();
+            _playerPreviewer = new();
 
+            _currentControlPanel = _controlPanelManager.CreateMenu(ControlPanelType.ProjectileMotion);
 
-            layout = new();
-            layout.Width.Set(0, 1);
-            layout.Height.Set(0, 1);
-            controlPanelManager = new();
-            playerPreviewer = new();
+            _controlPanelSelector.Width.Set(0, 1);
+            _controlPanelSelector.Height.Set(50, 0);
 
-            currentControlPanel = controlPanelManager.CreateMenu(ControlPanelType.ProjectileMotion);
-            
+            _currentControlPanel.Width.Set(0, 1);
+            _currentControlPanel.Height.Set(200, 0);
 
-            controlPanelSelector.Width.Set(0, 1);
-            controlPanelSelector.Height.Set(50, 0);
+            _playerPreviewer.Width.Set(0, 1);
+            _playerPreviewer.Height.Set(0, 1);
 
-            currentControlPanel.Width.Set(0, 1);
-            currentControlPanel.Height.Set(200, 0);
+            _backgroundPanel.Append(_layout);
+            _backgroundPanel.Append(_playerPreviewer);
 
-            playerPreviewer.Width.Set(0, 1);
-            playerPreviewer.Height.Set(0, 0);
-
-  
-
-            backgroundPanel.Append(layout);
-
-            controlPanelSelector.OnMenuSelected += (type) =>
+            _controlPanelSelector.MenuSelected += (type) =>
             {
-                currentControlPanel = controlPanelManager.CreateMenu(type);
+                _currentControlPanel = _controlPanelManager.CreateMenu(type);
 
                 if (type == ControlPanelType.LifeTime)
                 {
@@ -104,12 +58,16 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
                 {
                     ChangeLayoutToDefault();
                 }
-                    RefreshControlPanel();
+                RefreshControlPanel();
             };
 
-            Append(backgroundPanel);
+            Append(_backgroundPanel);
 
             Refresh();
+
+            // --- Commented-out / temporary code ---
+
+            //controlPanelSelector = UIManager.CreateNewWidget<ControlPanelSelector>(0, 0, 1, 1);
 
             //topMenu = new();
 
@@ -178,20 +136,11 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
             //Append(BackgroundPanel);
         }
 
-        private void ChangeLayoutForTimeLinePanel()
-        {
-            playerPreviewer.isResizable = true;
-        }
-
-        private  void ChangeLayoutToDefault()
-        {
-            playerPreviewer.isResizable = false;
-        }
-
-
         public override void Update(GameTime gameTime)
         {
             base.Update(gameTime);
+
+            // --- Commented-out / temporary code ---
 
             //if (menuVisible)
             //{
@@ -201,10 +150,55 @@ namespace ZensLiveWorkshop.Content.Menu.Windows
             //{
             //    topMenu.Top.Set(-topMenu.Height.Pixels, 0.05f);
             //}
-
         }
 
+        private void RefreshControlPanel()
+        {
+            if (_currentControlPanel != null)
+            {
+                _currentControlPanel.Activate();
+                _currentControlPanel.Width.Set(0, 1);
+                _currentControlPanel.Height.Set(200, 0);
+            }
 
+            Refresh();
+        }
 
+        private void Refresh()
+        {
+            _layout.Clear();
+            _layout.InsertChild(_controlPanelSelector);
+
+            if (_currentControlPanel != null)
+            {
+                _layout.InsertChild(_currentControlPanel);
+            }
+            _playerPreviewer.Activate();
+            _layout.InsertFillingChild(_playerPreviewer);
+        }
+
+        private void ChangeLayoutForTimeLinePanel()
+        {
+        }
+
+        private void ChangeLayoutToDefault()
+        {
+        }
+
+        // --- Commented-out / temporary code ---
+
+        //public UIPanel BackgroundPanel;
+        //public UIText ScreenHeader;
+        //private PlayerPreviewerState previewer;
+        ////private ProjectileMotionPanel motionPanel;
+        ////private TempControlPanel tempPanel;
+        //private ControlPanelManager topMenu;
+        ////private UIImageButton topMenuToggleButton;
+        //private LifeTimeControlPanel lifeTimeControlPanel;
+        //public ActionBlockPicker actionBlockPicker;
+
+        //private bool menuVisible = true;
+
+        //private bool weaponClassSelection;
     }
 }

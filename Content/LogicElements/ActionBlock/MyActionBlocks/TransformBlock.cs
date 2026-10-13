@@ -10,23 +10,20 @@ namespace ZensLiveWorkshop.Content.LogicElements.ActionBlock.MyActionBlocks
 {
     internal class TransformBlock : InstantActionBlock
     {
-
         public override string InfoTag => "Chlorophyte Arrow";
-        public override string BlockName => "Transform Block";
-        public override void ExecuteBehavior(SimulatorProjectile projectile)
-        {
-            projectile.ChangeProjectileType(ProjectileID.RocketII);
-        }
 
+        public override string BlockName => "Transform Block";
 
         public override void SetStaticDefaults()
         {
             base.SetStaticDefaults();
 
-            
             StartTime = 3f;
-
         }
 
+        public override void ExecuteBehavior(SimulatorProjectile projectile)
+        {
+            projectile.ChangeProjectileType(ProjectileID.RocketII);
+        }
     }
 }

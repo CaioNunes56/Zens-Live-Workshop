@@ -6,19 +6,14 @@ using Terraria.UI;
 
 namespace ZensLiveWorkshop.Content.DataControl
 {
-
     /// <summary>
     /// Utility class to help create UI elements in a single line
     /// </summary>
     internal static class UIManager
     {
-
-
         public static T CreateNewWidget<T>(float alignHorizontal, float alignVertical, float widthPct, float heightPct, bool usePct = true) where T : UIElement, new()
         {
-
             T widget = new T();
-
 
             widget.HAlign = alignHorizontal;
             widget.VAlign = alignVertical;
@@ -34,13 +29,11 @@ namespace ZensLiveWorkshop.Content.DataControl
                 widget.Height.Set(heightPct, 0);
             }
 
-
             return widget;
         }
 
         public static UIImage CreateNewImageWidget(Asset<Texture2D> texture, float alignHorizontal, float alignVertical, float widthPct, float heightPct)
         {
-
             UIImage widget = new UIImage(texture);
 
             widget.HAlign = alignHorizontal;
@@ -63,8 +56,6 @@ namespace ZensLiveWorkshop.Content.DataControl
             list.ListPadding = spacingBetweenItems;
 
             return list;
-
-
         }
 
         public static UIElement CreateRow(float alignHorizontal, float alignVertical, float widthPct, float heightPct, List<UIElement> children)
@@ -81,7 +72,6 @@ namespace ZensLiveWorkshop.Content.DataControl
 
                 row.Append(element);
 
-
                 currentLeft += element.Width.Pixels + padding;
             }
             row.HAlign = alignHorizontal;
@@ -91,8 +81,6 @@ namespace ZensLiveWorkshop.Content.DataControl
             return row;
         }
 
-
-
         public static void AppendChildren(UIElement parent, List<UIElement> children)
         {
             foreach (var child in children)
@@ -101,6 +89,4 @@ namespace ZensLiveWorkshop.Content.DataControl
             }
         }
     }
-
-
 }

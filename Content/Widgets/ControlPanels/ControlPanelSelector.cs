@@ -21,27 +21,105 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
         ProjectileMotion,
         Temp,
         LifeTime,
-       
     }
-
 
     /// <summary>
     /// Holds all the buttons to switch between the menus. Essentially a menu slector
     /// </summary>
     internal class ControlPanelSelector : UIElement
     {
+        private StackPanel _layout;
+        private Row _controlPanelSelector;
 
-        
-        
+        public ControlPanelType CurrentMenu { get; private set; } = ControlPanelType.ProjectileMotion;
 
-        public ControlPanelType CurrentMenu {  get; private set; } = ControlPanelType.ProjectileMotion;
+        public event Action<ControlPanelType> MenuSelected;
 
-        private StackPanel layout;
-        private Row controlPanelSelector;
+        public override void OnInitialize()
+        {
+            _layout = new();
+            _layout.Width.Set(0, 1f);
+            _layout.Height.Set(0, 1f);
 
-        public event Action<ControlPanelType> OnMenuSelected;
+            _controlPanelSelector = SetupControlPanelSelector();
 
-  
+            _layout.InsertChild(_controlPanelSelector);
+            _layout.InsertSpace(20, true);
+            Append(_layout);
+
+            // --- Commented-out / temporary code ---
+
+            //background = UIManager.CreateNewWidget<UIPanel>(0f, 0f, 1f, 1f);
+
+            //stack = new();
+            //stack.Width.Set(0, 1f);
+            //stack.Height.Set(0, 1f);
+
+
+
+
+            //SwitchMenu(MenuSelected.ProjectileMotion);
+
+            //background.Append(stack);
+            //Append(background);
+
+
+
+            //BuildMenu();
+        }
+
+        private Row SetupControlPanelSelector()
+        {
+            Row selectors = new(10);
+
+            UIImageButton projectileMotionMenuButton = new UIImageButton(TextureFetcher.CreateWeaponButton);
+            projectileMotionMenuButton.OnLeftClick += (evt, element) =>
+            {
+                MenuSelected?.Invoke(ControlPanelType.ProjectileMotion);
+            };
+            UIImageButton tempMenuButton = new UIImageButton(TextureFetcher.RemoveLaneButton);
+            tempMenuButton.OnLeftClick += (evt, element) =>
+            {
+                MenuSelected?.Invoke(ControlPanelType.Temp);
+            };
+            UIImageButton hideMenuButton = new UIImageButton(TextureFetcher.ConfirmChoiceButton);
+            hideMenuButton.OnLeftClick += (evt, element) =>
+            {
+                MenuSelected?.Invoke(ControlPanelType.None);
+            };
+            UIImageButton timeLineButton = new UIImageButton(TextureFetcher.TopMenuToggleButtonTexture);
+            timeLineButton.OnLeftClick += (evt, element) =>
+            {
+                MenuSelected?.Invoke(ControlPanelType.LifeTime);
+            };
+
+            selectors.InsertChild(projectileMotionMenuButton);
+            selectors.InsertChild(tempMenuButton);
+            selectors.InsertChild(hideMenuButton);
+            selectors.InsertChild(timeLineButton);
+
+            return selectors;
+        }
+
+        private void SwitchMenu(ControlPanelType menu)
+        {
+            // --- Commented-out / temporary code ---
+            //switch (menu)
+            //{
+            //    case MenuSelected.ProjectileMotion:
+            //        currentControlPanel = motionPanel;
+            //        break;
+            //    case MenuSelected.LifeTime:
+            //        currentControlPanel = tempPanel;
+            //        break;
+
+            //}
+            //currentControlPanel.Activate();
+            //BuildMenu();
+        }
+
+        // --- Commented-out / temporary code ---
+
         //private UIPanel background;
         //private StackPanel stack;
         //private Row controlPanelSelector;
@@ -65,103 +143,15 @@ namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
         //    tempPanel.Width.Set(0, 1f);
         //    tempPanel.Height.Set(0, 1f);
         //}
-        public override void OnInitialize()
-        {
-
-
-            layout = new();
-            layout.Width.Set(0, 1f);
-            layout.Height.Set(0, 1f);
-
-            controlPanelSelector = SetupControlPanelSelector();
-
-            layout.InsertChild(controlPanelSelector);
-            layout.insertSpace(20, true);
-            Append(layout);
-            //background = UIManager.CreateNewWidget<UIPanel>(0f, 0f, 1f, 1f);
-
-            //stack = new();
-            //stack.Width.Set(0, 1f);
-            //stack.Height.Set(0, 1f);
-
-
-
-
-            //SwitchMenu(MenuSelected.ProjectileMotion);
-
-            //background.Append(stack);
-            //Append(background);
-
-
-
-            //BuildMenu();
-
-        }
 
         //private void BuildMenu()
         //{
         //    stack.Clear();
         //    stack.InsertChild(controlPanelSelector);
-        //    stack.insertSpace(20, true);      
+        //    stack.insertSpace(20, true);
         //    stack.InsertFillingChild(currentControlPanel);
 
 
         //}
-
-        private void SwitchMenu(ControlPanelType menu)
-        {
-            //switch (menu)
-            //{
-            //    case MenuSelected.ProjectileMotion:
-            //        currentControlPanel = motionPanel;
-            //        break;
-            //    case MenuSelected.LifeTime:
-            //        currentControlPanel = tempPanel;
-            //        break;
-
-            //}
-            //currentControlPanel.Activate();
-            //BuildMenu();
-
-
-        }
-        private Row SetupControlPanelSelector()
-        {
-            Row selectors = new(10);
-
-
-            UIImageButton projectileMotionMenuButton = new UIImageButton(TextureFetcher.CreateWeaponButton);
-            projectileMotionMenuButton.OnLeftClick += (evt, element) =>
-            {
-               OnMenuSelected?.Invoke(ControlPanelType.ProjectileMotion);
-            };
-            UIImageButton tempMenuButton = new UIImageButton(TextureFetcher.RemoveLaneButton);
-            tempMenuButton.OnLeftClick += (evt, element) =>
-            {
-                OnMenuSelected?.Invoke(ControlPanelType.Temp);
-            };
-            UIImageButton hideMenuButton = new UIImageButton(TextureFetcher.ConfirmChoiceButton);
-            hideMenuButton.OnLeftClick += (evt, element) =>
-            {
-                OnMenuSelected?.Invoke(ControlPanelType.None);
-            };
-            UIImageButton timeLineButton = new UIImageButton(TextureFetcher.TopMenuToggleButtonTexture);
-            timeLineButton.OnLeftClick += (evt, element) =>
-            {
-                OnMenuSelected?.Invoke(ControlPanelType.LifeTime);
-            };
-
-
-            selectors.InsertChild(projectileMotionMenuButton);
-            selectors.InsertChild(tempMenuButton);
-            selectors.InsertChild(hideMenuButton);
-            selectors.InsertChild(timeLineButton);
-
-            return selectors;
-
-
-
-
-        }
     }
 }

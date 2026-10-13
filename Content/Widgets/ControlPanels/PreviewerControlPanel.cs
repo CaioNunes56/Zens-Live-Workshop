@@ -13,115 +13,89 @@ using ZensLiveWorkshop.Content.UIComponents.OrganizationalComponents;
 
 namespace ZensLiveWorkshop.Content.Widgets.ControlPanels
 {
-
-
     /// <summary>
     /// The control panel found inside the previewer window. Used to control the character and its position.
     /// </summary>
     internal class PreviewerControlPanel : UIElement
     {
-
-        
-        private UIPanel BackgroundPanel;
-        private UIText ScreenHeader;
-        private StackPanel StackPanel;
-        private Row PlayerModelPositions;
-        private CircularSlider shootingAngleSlider;
-  
-
-        private CustomSlider swingIntervalSlider;
-
+        private UIPanel _backgroundPanel;
+        private UIText _screenHeader;
+        private StackPanel _stackPanel;
+        private Row _playerModelPositions;
+        private CircularSlider _shootingAngleSlider;
+        private CustomSlider _swingIntervalSlider;
 
         public override void OnInitialize()
         {
-
-            PlayerModelPositions = new Row(10);
+            _playerModelPositions = new Row(10);
             UIImageButton leftSide = new UIImageButton(TextureFetcher.RemoveLaneButton);
             leftSide.OnLeftClick += (evt, element) =>
             {
-                WorkshopValues.PLAYER_MODEL_POSITION = PlayerModelPosition.Left;
+                WorkshopValues.PlayerModelPosition = PlayerModelPosition.Left;
             };
             UIImageButton center = new UIImageButton(TextureFetcher.RemoveLaneButton);
             center.OnLeftClick += (evt, element) =>
             {
-                WorkshopValues.PLAYER_MODEL_POSITION = PlayerModelPosition.Center;
+                WorkshopValues.PlayerModelPosition = PlayerModelPosition.Center;
             };
             UIImageButton rightSide = new UIImageButton(TextureFetcher.RemoveLaneButton);
             rightSide.OnLeftClick += (evt, element) =>
             {
-                WorkshopValues.PLAYER_MODEL_POSITION = PlayerModelPosition.Right;
+                WorkshopValues.PlayerModelPosition = PlayerModelPosition.Right;
             };
 
-            PlayerModelPositions.InsertChild(leftSide);
-            PlayerModelPositions.InsertChild(center);
-            PlayerModelPositions.InsertChild(rightSide);
+            _playerModelPositions.InsertChild(leftSide);
+            _playerModelPositions.InsertChild(center);
+            _playerModelPositions.InsertChild(rightSide);
 
-            
+            _stackPanel = new StackPanel(10);
+            _stackPanel.Width.Set(0, 1f);
+            _stackPanel.Height.Set(0, 1f);
 
+            _backgroundPanel = new UIPanel();
+            _backgroundPanel.Width.Set(0, 1f);
+            _backgroundPanel.Height.Set(0, 1f);
 
-
-
-            StackPanel = new StackPanel(10);
-            StackPanel.Width.Set(0, 1f);
-            StackPanel.Height.Set(0, 1f);
-
-
-            BackgroundPanel = new UIPanel();
-            BackgroundPanel.Width.Set(0, 1f);
-            BackgroundPanel.Height.Set(0, 1f);
-
-            shootingAngleSlider = new CircularSlider(0, 0, 20, "Shooting Angle");
+            _shootingAngleSlider = new CircularSlider(0, 0, 20, "Shooting Angle");
 
             Row angleSliderWrapper = new Row(10);
-            angleSliderWrapper.InsertChild(shootingAngleSlider);
+            angleSliderWrapper.InsertChild(_shootingAngleSlider);
 
+            _swingIntervalSlider = new CustomSlider(0.8f, 0, 2, 40f, "Swing Interval");
 
-            swingIntervalSlider = new CustomSlider(0.8f, 0, 2, 40f, "Swing Interval");
-            
-
-            ScreenHeader = new UIText("Previewer Controls", 0.8f, large: false);
-            ScreenHeader.HAlign = 0.5f;
-            ScreenHeader.Top.Set(20f, 0f);
-            ScreenHeader.TextColor = Color.Azure;
-
+            _screenHeader = new UIText("Previewer Controls", 0.8f, large: false);
+            _screenHeader.HAlign = 0.5f;
+            _screenHeader.Top.Set(20f, 0f);
+            _screenHeader.TextColor = Color.Azure;
 
             UIText playerPositionsLabel = new UIText("Preview player position", 0.8f, large: false);
             playerPositionsLabel.TextColor = Color.Azure;
 
+            _stackPanel.InsertChild(_screenHeader);
+            _stackPanel.InsertSpace(20f);
+            _stackPanel.InsertChild(_swingIntervalSlider);
+            _stackPanel.InsertSpace(50f, true);
+            _stackPanel.InsertChild(_shootingAngleSlider);
+            _stackPanel.InsertSpace(30f);
+            _stackPanel.InsertChild(playerPositionsLabel);
+            _stackPanel.InsertChild(_playerModelPositions);
 
-            StackPanel.InsertChild(ScreenHeader);
-            StackPanel.insertSpace(20f);
-            StackPanel.InsertChild(swingIntervalSlider);
-            StackPanel.insertSpace(50f, true);
-            StackPanel.InsertChild(shootingAngleSlider);
-            StackPanel.insertSpace(30f);
-            StackPanel.InsertChild(playerPositionsLabel);
-            StackPanel.InsertChild(PlayerModelPositions);
-
-
-
-
-
-
-
-
-            BackgroundPanel.Append(StackPanel);
-            Append(BackgroundPanel);
+            _backgroundPanel.Append(_stackPanel);
+            Append(_backgroundPanel);
         }
 
         public override void Update(GameTime gameTime)
         {
             base.Update(gameTime);
 
-            if (swingIntervalSlider != null)
+            if (_swingIntervalSlider != null)
             {
-                WorkshopValues.SWING_INTERVAL = (int)Math.Round(swingIntervalSlider.Value);
+                WorkshopValues.SwingInterval = (int)Math.Round(_swingIntervalSlider.Value);
             }
-            if (shootingAngleSlider != null)
+            if (_shootingAngleSlider != null)
             {
-                WorkshopValues.PREVIEWER_SHOOTING_ANGLE =  new Vector2(MathF.Cos(shootingAngleSlider.CurrentAngle), MathF.Sin(shootingAngleSlider.CurrentAngle));
+                WorkshopValues.PreviewerShootingAngle = new Vector2(MathF.Cos(_shootingAngleSlider.CurrentAngle), MathF.Sin(_shootingAngleSlider.CurrentAngle));
             }
-
         }
     }
 }

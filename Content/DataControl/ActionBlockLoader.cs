@@ -7,7 +7,6 @@ using ZensLiveWorkshop.Content.LogicElements.ActionBlock;
 
 namespace ZensLiveWorkshop.Content.DataControl
 {
-
     /// <summary>
     /// API/Manager used to add new action blocks to the mod. Handles all the operations to add an action block implementation to the menu and make it work.
     /// </summary>
@@ -17,6 +16,36 @@ namespace ZensLiveWorkshop.Content.DataControl
         private static readonly Dictionary<int, Asset<Texture2D>> _textures = new();
 
         public static int Count => _registeredBlocks.Count;
+
+        // Call this inside your main Mod.Unload() to prevent memory leaks
+        public static void Unload()
+        {
+            _registeredBlocks.Clear();
+            _textures.Clear();
+        }
+
+        public static Asset<Texture2D> GetTexture(int type) => _textures[type];
+
+        public static BlockUseType GetUseType(int type) => _registeredBlocks[type].UseType;
+
+        public static string GetDescription(int type)
+        {
+            return _registeredBlocks[type].BlockName;
+        }
+
+        // FACTORY PATTERN
+        public static ActionBlock CreateFreshInstance(int type)
+        {
+            return _registeredBlocks[type].Clone();
+        }
+
+        public static IEnumerable<ActionBlock> GetTemplates()
+        {
+            ModContent.GetInstance<ZensLiveWorkshop>().Logger.Info($"Picker scanned total blocks: {_registeredBlocks.Count}");
+            return _registeredBlocks
+            .GroupBy(b => b.Type)
+            .Select(group => group.First());
+        }
 
         internal static int Register(ActionBlock block)
         {
@@ -47,43 +76,5 @@ namespace ZensLiveWorkshop.Content.DataControl
 
             return assignedId;
         }
-
-
-
-        // Call this inside your main Mod.Unload() to prevent memory leaks
-        public static void Unload()
-        {
-            _registeredBlocks.Clear();
-            _textures.Clear();
-        }
-
-        public static Asset<Texture2D> GetTexture(int type) => _textures[type];
-
-        public static BlockUseType GetUseType(int type) => _registeredBlocks[type].UseType;
-
-        public static string GetDescription(int type)
-        {
-            return _registeredBlocks[type].BlockName;
-        }
-
-        // FACTORY PATTERN
-        public static ActionBlock CreateFreshInstance(int type)
-        {
-            return _registeredBlocks[type].Clone();
-        }
-
-        public static IEnumerable<ActionBlock> GetTemplates()
-        {
-           
-            ModContent.GetInstance<ZensLiveWorkshop>().Logger.Info($"Picker scanned total blocks: {_registeredBlocks.Count}");
-            return _registeredBlocks
-            .GroupBy(b => b.Type)
-            .Select(group => group.First());
-        }
     }
-
-    
-
-
-
 }

@@ -1,5 +1,4 @@
-﻿
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Newtonsoft.Json.Linq;
 using System;
@@ -16,15 +15,13 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
 {
     internal class TimeLineBlockSlider : UIElement
     {
-        private List<ActionBlock> _activeActionBlocks;
+        private readonly List<ActionBlock> _activeActionBlocks;
+        private readonly Action<TimeLineBlockLane> _laneDeleteHandler;
+        private readonly TimeLineBlockLane _parentLane;
 
-        private Action<TimeLineBlockLane> _laneDeleteHandler;
-
-        private TimeLineBlockLane _parentLane;
         public float MinValue { get; set; }
-        public float MaxValue { get; set; }
-       
 
+        public float MaxValue { get; set; }
 
         public TimeLineBlockSlider(float minValue, float maxValue, List<ActionBlock> activeBlocks, TimeLineBlockLane parentLane, Action<TimeLineBlockLane> deleteHandler)
         {
@@ -33,34 +30,27 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
             _activeActionBlocks = activeBlocks;
             MinValue = minValue;
             MaxValue = maxValue;
-            
 
-            
-            
             RefreshKnobs();
         }
 
         public void RefreshKnobs()
         {
-
-            
             RemoveAllChildren();
 
-            if (_activeActionBlocks.Count == 0 )
+            if (_activeActionBlocks.Count == 0)
             {
                 _laneDeleteHandler?.Invoke(_parentLane);
                 return;
             }
 
-
-
             foreach (ActionBlock block in _activeActionBlocks)
             {
                 if (block.UseType == BlockUseType.Timed && block is TimedActionBlock timedBlock)
                 {
-
                     Append(new TimeLineBlockCompoundIndicator(timedBlock, this, KnobDeleteHandler));
-                    
+
+                    // --- Commented-out / temporary code ---
                     //TEMP WORKING SOLUTION
                     //Append(new TimeLineBlockIndicator(timedBlock, this, KnobDeleteHandler, controlStartTime: true));
                     //Append(new TimeLineBlockIndicator(timedBlock, this, KnobDeleteHandler, controlStartTime: false));
@@ -70,35 +60,28 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
                     Append(new TimeLineBlockIndicator(block, this, KnobDeleteHandler, controlStartTime: true));
                 }
             }
-
-
         }
 
         private void KnobDeleteHandler(ActionBlock blockToDelete)
         {
             _activeActionBlocks.Remove(blockToDelete);
-            WorkshopValues.SELECTED_ACTION_BLOCKS.Remove(blockToDelete);
+            WorkshopValues.SelectedActionBlocks.Remove(blockToDelete);
             _parentLane?.UpdateLane();
 
             RefreshKnobs();
         }
-
-      
     }
 
     internal class TimeLineBlockCompoundIndicator : UIElement
     {
-        private TimedActionBlock _connectedBlock;
+        private readonly TimedActionBlock _connectedBlock;
+        private readonly TimeLineBlockIndicator _startTimeIndicator;
+        private readonly TimeLineBlockIndicator _endTimeIndicator;
+        private readonly Action<ActionBlock> _deleteHandler;
 
         public float StartTimeValue { get; private set; }
 
         public float DurationValue { get; private set; }
-
-        private TimeLineBlockIndicator _startTimeIndicator;
-
-        private TimeLineBlockIndicator _endTimeIndicator;
-
-        public Action<ActionBlock> _deleteHandler;
 
         public TimeLineBlockCompoundIndicator(TimedActionBlock connectedBlock, TimeLineBlockSlider parentSlider, Action<ActionBlock> deleteHandler)
         {
@@ -106,38 +89,23 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
             _deleteHandler = deleteHandler;
 
             Height.Set(4f, 1f);
-           
-     
 
-         
             Left.Set(0f, _connectedBlock.StartTime / parentSlider.MaxValue);
             Width.Set(0f, _connectedBlock.Duration / parentSlider.MaxValue);
-
 
             _startTimeIndicator = new(connectedBlock, parentSlider, deleteHandler);
             _endTimeIndicator = new(connectedBlock, parentSlider, deleteHandler, false);
 
-            //Label = $"{_connectedBlock.BlockName}-({_connectedBlock.Duration}s)";
-
             StartTimeValue = _connectedBlock.StartTime;
-
-
-
-
 
             Append(_startTimeIndicator);
             Append(_endTimeIndicator);
 
-            
-
+            // --- Commented-out / temporary code ---
+            // (was right after the indicators were created)
+            //Label = $"{_connectedBlock.BlockName}-({_connectedBlock.Duration}s)";
         }
 
-
-
-        //private float GetDistanceBetweenKnobs()
-        //{
-        //    //return _endTimeIndicator.
-        //}
         public override void Update(GameTime gameTime)
         {
             base.Update(gameTime);
@@ -149,46 +117,47 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
                     float startPercent = _connectedBlock.StartTime / totalRange;
                     float widthPercent = (_connectedBlock is TimedActionBlock t ? t.Duration : 0f) / totalRange;
 
-
                     Left.Set(0f, startPercent);
                     Width.Set(10f, widthPercent);
                     Recalculate();
                 }
             }
         }
+
         protected override void DrawSelf(SpriteBatch spriteBatch)
         {
-
             Color barColor = Color.Aqua * 0.4f;
             spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, GetInnerDimensions().ToRectangle(), barColor);
-            
         }
-    }
 
-   
+        // --- Commented-out / temporary code ---
+
+        //private float GetDistanceBetweenKnobs()
+        //{
+        //    //return _endTimeIndicator.
+        //}
+    }
 
     internal class TimeLineBlockIndicator : UIElement
     {
-        private float _endTimeValue;
-        private TimeLineBlockSlider _parentSlider;
-        private ActionBlock _connectedBlock;
-        public bool _dragging;
-
-        public float Value { get; private set; }
-        public float MinValue { get; set; }
-        public float MaxValue { get; set; }
-        public string Label { get; private set; }
-
-        private UIText valueText;
-        private UIText labelText;
-
-        
         private const int KnobWidth = 10;
 
-        public Action<ActionBlock> _deleteHandler;
+        private readonly TimeLineBlockSlider _parentSlider;
+        private readonly ActionBlock _connectedBlock;
+        private readonly Action<ActionBlock> _deleteHandler;
+        private readonly bool _controlStartTime;
+        private readonly UIText _valueText;
+        private readonly UIText _labelText;
+        private float _endTimeValue;
+        private bool _dragging;
 
-        private bool _controlStartTime;
+        public float Value { get; private set; }
 
+        public float MinValue { get; set; }
+
+        public float MaxValue { get; set; }
+
+        public string Label { get; private set; }
 
         public TimeLineBlockIndicator(ActionBlock connectedBlock, TimeLineBlockSlider parentSlider, Action<ActionBlock> deleteHandler, bool controlStartTime = true)
         {
@@ -197,8 +166,6 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
             _parentSlider = parentSlider;
             MinValue = parentSlider.MinValue;
             MaxValue = parentSlider.MaxValue;
-            //Label = $"{_connectedBlock.BlockName}-({_connectedBlock.Duration}s)";
-            //Label = _connectedBlock.InfoTag;
 
             Label = controlStartTime ? "START" : "STOP";
             _controlStartTime = controlStartTime;
@@ -210,22 +177,23 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
                 _endTimeValue = Value;
             }
 
-
-
-
             Width.Set(KnobWidth, 0);
             Height.Set(4f, 1f);
             Left.Set(0, Value / MaxValue);
 
+            _labelText = new UIText(Label);
+            _labelText.HAlign = 0.5f;
+            Append(_labelText);
 
-            labelText = new UIText(Label);
-            labelText.HAlign = 0.5f;
-            Append(labelText);
+            _valueText = new UIText($"{Value}s");
+            _valueText.Top.Set(15f, 0);
+            _valueText.HAlign = 0.5f;
+            Append(_valueText);
 
-            valueText = new UIText($"{Value}s");
-            valueText.Top.Set(15f, 0);
-            valueText.HAlign = 0.5f;
-            Append(valueText);
+            // --- Commented-out / temporary code ---
+            // (was right after MaxValue was assigned)
+            //Label = $"{_connectedBlock.BlockName}-({_connectedBlock.Duration}s)";
+            //Label = _connectedBlock.InfoTag;
         }
 
         public override void LeftMouseDown(UIMouseEvent evt)
@@ -250,7 +218,6 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
         {
             base.Update(gameTime);
 
-            
             TimedActionBlock timedBlock = _connectedBlock as TimedActionBlock;
 
             if (_dragging)
@@ -275,19 +242,17 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
                         }
                         _connectedBlock.StartTime = Value;
                     }
-                    else 
+                    else
                     {
                         if (timedBlock != null)
                         {
-                            
                             Value = MathHelper.Max(Value, timedBlock.StartTime);
                             timedBlock.Duration = Value - timedBlock.StartTime;
                         }
                     }
 
-                    valueText.SetText($"{Math.Round(Value, 2)}s");
+                    _valueText.SetText($"{Math.Round(Value, 2)}s");
 
-                    
                     if (Parent is TimeLineBlockCompoundIndicator compoundBox)
                     {
                         float totalRange = _parentSlider.MaxValue - _parentSlider.MinValue;
@@ -295,7 +260,6 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
                         {
                             float startPercent = _connectedBlock.StartTime / totalRange;
 
-                            
                             float currentDuration = timedBlock != null ? timedBlock.Duration : 0f;
                             float widthPercent = currentDuration / totalRange;
 
@@ -316,7 +280,6 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
             }
             else
             {
-                
                 if (_controlStartTime)
                 {
                     Value = _connectedBlock.StartTime;
@@ -326,12 +289,12 @@ namespace ZensLiveWorkshop.Content.UIComponents.TimeLineAssets
                     Value = timedBlock.StartTime + timedBlock.Duration;
                 }
 
-                valueText.SetText($"{Math.Round(Value, 2)}s");
+                _valueText.SetText($"{Math.Round(Value, 2)}s");
 
                 if (Parent is TimeLineBlockCompoundIndicator)
                 {
-                    if (_controlStartTime) Left.Set(0f, 0f); 
-                    else Left.Set(-KnobWidth, 1f);                  
+                    if (_controlStartTime) Left.Set(0f, 0f);
+                    else Left.Set(-KnobWidth, 1f);
                 }
                 else
                 {

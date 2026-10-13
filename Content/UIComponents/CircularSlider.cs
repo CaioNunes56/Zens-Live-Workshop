@@ -8,42 +8,41 @@ using ZensLiveWorkshop.Content.DataControl;
 
 namespace ZensLiveWorkshop.Content.UIComponents
 {
-
     /// <summary>
     /// A 360 circular slider as used to determine the shooting angle in the live previewer
     /// </summary>
     public class CircularSlider : UIElement
     {
-        private UIText labelText;
-        private UIText valueText;
+        private readonly UIText _labelText;
+        private readonly UIText _valueText;
+        private bool _dragging;
 
         // Angle in Radians (0 to MathHelper.TwoPi)
         public float CurrentAngle { get; private set; }
 
         public string Label { get; private set; }
-        private bool _dragging;
 
         public CircularSlider(float horizontalPct, float verticalPct, float radius, string label)
         {
             // Give it a square size matching its diameter
-            float diameter = radius * 2;   
+            float diameter = radius * 2;
             Width.Set(diameter, 0f);
             Height.Set(diameter, 0f);
             Left.Set(0, horizontalPct);
             HAlign = horizontalPct;
 
             Label = label;
-            labelText = new UIText(Label);
-            labelText.HAlign = 0.5f;
-            labelText.Top.Set(-20f, 0f); 
-            Append(labelText);
+            _labelText = new UIText(Label);
+            _labelText.HAlign = 0.5f;
+            _labelText.Top.Set(-20f, 0f);
+            Append(_labelText);
 
-            valueText = new UIText("0°");
-            valueText.HAlign = 0.5f;
-            valueText.VAlign = 0.5f; 
-            Append(valueText);
+            _valueText = new UIText("0°");
+            _valueText.HAlign = 0.5f;
+            _valueText.VAlign = 0.5f;
+            Append(_valueText);
 
-            CurrentAngle = MathF.Atan2(WorkshopValues.PREVIEWER_SHOOTING_ANGLE.Y, WorkshopValues.PREVIEWER_SHOOTING_ANGLE.X);
+            CurrentAngle = MathF.Atan2(WorkshopValues.PreviewerShootingAngle.Y, WorkshopValues.PreviewerShootingAngle.X);
         }
 
         public override void LeftMouseDown(UIMouseEvent evt)
@@ -76,7 +75,7 @@ namespace ZensLiveWorkshop.Content.UIComponents
                 Vector2 mousePos = new Vector2(Main.mouseX, Main.mouseY);
                 Vector2 direction = mousePos - center;
 
-                // 3. Atan2 returns angles from -PI to +PI. 
+                // 3. Atan2 returns angles from -PI to +PI.
                 // We normalize it to a strictly positive 0 to 2*PI circle loop.
                 float angle = MathF.Atan2(-direction.Y, direction.X);
                 if (angle < 0f)
@@ -88,7 +87,7 @@ namespace ZensLiveWorkshop.Content.UIComponents
 
                 // Convert to degrees for human-readable display text
                 float degrees = MathHelper.ToDegrees(CurrentAngle);
-                valueText.SetText($"{Math.Round(degrees, 0)}°");
+                _valueText.SetText($"{Math.Round(degrees, 0)}°");
             }
         }
 
@@ -127,6 +126,8 @@ namespace ZensLiveWorkshop.Content.UIComponents
             Rectangle knobRect = new Rectangle((int)knobPos.X - 6, (int)knobPos.Y - 6, 12, 12);
             spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, knobRect, Color.White);
         }
+
+        // --- Commented-out / temporary code ---
 
         //protected override void DrawSelf(SpriteBatch spriteBatch)
         //{
