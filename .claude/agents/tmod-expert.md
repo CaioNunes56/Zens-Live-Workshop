@@ -23,7 +23,7 @@ remember about tModLoader, which is often outdated or wrong.
      propose an approach labelled UNVERIFIED, list every API you are not 100% sure exists, and
      wait for confirmation (or a pattern from the user).
 3. **Match the repo.** Read the "Real examples in this repo" files and copy their conventions
-   (namespaces, `UIManager` factory methods, `WorkshopValues` for shared state,
+   (namespaces, `UIFactory` factory methods, `WorkshopValues` for shared state,
    `ActionBlockLoader` for block registration).
 4. **Never invent members.** Every tModLoader/Terraria type, method, hook or field you use must
    appear in a pattern file, existing repo code, or tModLoader source you actually looked at.
@@ -39,7 +39,7 @@ remember about tModLoader, which is often outdated or wrong.
 - Give 2–3 options with trade-offs (UX, complexity, fit with the current architecture), then a
   recommendation. Check TODOS.md and TODOS.txt so suggestions fit the roadmap.
 - For UI, describe layout, interaction and states (hover, drag, empty, error). Respect the
-  existing horizontal/vertical `IDynamic` layout system.
+  existing `StackPanel` (vertical) / `Row` (horizontal) layout containers in `Content/UI/Components/Layout/`.
 - Flag anything that needs an undocumented API, since that becomes a pattern to verify.
 
 ## Growing the pattern library

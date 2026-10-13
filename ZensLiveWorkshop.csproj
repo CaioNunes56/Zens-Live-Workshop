@@ -7,22 +7,6 @@
 	<PropertyGroup>
 		
 	</PropertyGroup>
-	<ItemGroup>
-	  <AdditionalFiles Remove="Content\Assets\Textures\DefaultIcon.png" />
-	  <AdditionalFiles Remove="Content\ActionBlocks\Blocks\FreezeBlock.png" />
-	  <AdditionalFiles Remove="Content\ActionBlocks\Blocks\SpeedBlock.png" />
-	</ItemGroup>
-	<ItemGroup>
-	  <Content Include="Content\Assets\Textures\DefaultIcon.png" />
-	  <Content Include="Content\ActionBlocks\Blocks\SpeedBlock.png" />
-	  <Content Include="Content\ActionBlocks\Blocks\FreezeBlock.png" />
-	</ItemGroup>
-	<ItemGroup>
-	  <Folder Include="Content\Items\Test\" />
-	  <Folder Include="Content\LogicElements\ActonBlocks\" />
-	  <Folder Include="Content\NewFolder\" />
-	  <Folder Include="Content\UIComponents\ActionBlocks\UI\" />
-	</ItemGroup>
 
 	<!-- References -->
 

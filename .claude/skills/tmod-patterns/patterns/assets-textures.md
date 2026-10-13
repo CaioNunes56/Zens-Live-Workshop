@@ -18,5 +18,5 @@ Verified on:
 
 ## Real examples in this repo
 - Content/Items/RuntimeItem.cs (InjectUserTextureSafely)
-- Content/DataControl/TextureFetcher.cs
-- Content/DataControl/ActionBlockLoader.cs
+- Content/UI/TextureFetcher.cs
+- Content/ActionBlocks/ActionBlockLoader.cs

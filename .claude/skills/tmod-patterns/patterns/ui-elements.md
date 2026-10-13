@@ -17,9 +17,9 @@ Verified on:
 - 
 
 ## Real examples in this repo
-- Content/DataControl/UIManager.cs (widget factory)
-- Content/Menu/MenuManager.cs, Content/Menu/WorkshopUIState.cs
-- Content/UIComponents/OrganizationalComponents/ (StackPanel, Row, IDynamic)
-- Content/UIComponents/CustomSlider.cs, CircularSlider.cs
-- Content/UIComponents/OrganizationalComponents/ResizeKnobs/ResizeKnob.cs, ResizeableSlidePanel.cs
+- Content/UI/UIFactory.cs (widget factory)
+- Content/UI/WorkshopMenuSystem.cs, Content/UI/WorkshopUIState.cs
+- Content/UI/Components/Layout/ (StackPanel, Row, Separator)
+- Content/UI/Components/LinearSlider.cs, CircularSlider.cs
+- Content/UI/Components/Layout/ResizeKnob.cs, ResizeableSlidePanel.cs
   (see the DRAFT ui-* patterns in the index for drag, clipping, events, timing, hit-testing, InsertChild)

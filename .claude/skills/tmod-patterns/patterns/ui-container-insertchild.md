@@ -33,5 +33,5 @@ public new void Append(UIElement element)
 - Storing the container in a `UIElement`/`UIPanel` field and appending through that field.
 
 ## Real examples in this repo
-- Content/UIComponents/OrganizationalComponents/StackPanel.cs, Row.cs
-- Content/UIComponents/OrganizationalComponents/ResizeableSlidePanel.cs (DRAFT)
+- Content/UI/Components/Layout/StackPanel.cs, Row.cs
+- Content/UI/Components/Layout/ResizeableSlidePanel.cs (DRAFT)

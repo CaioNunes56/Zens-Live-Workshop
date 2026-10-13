@@ -7,11 +7,18 @@ Goal: remove the edit, rebuild, reload, test loop.
 ## Architecture
 
 - `ZensLiveWorkshop.cs`: Mod entry. Creates `Main.SavePath/ZensWeaponWorkshop/{GeneratedWeapons,InputFolder}/<class>` folders.
-- `Content/Menu/`: `MenuManager` (ModSystem that hosts the UI), `WorkshopUIState`, windows (class selection, file explorer, workshop window).
-- `Content/LogicElements/ActionBlock/`: `ActionBlock` (custom `ModTexturedType`), `InstantActionBlock` / `TimedActionBlock`. Concrete blocks live in `MyActionBlocks/`. Each block implements `ExecuteBehavior(SimulatorProjectile)` for the previewer **and** `ToString()` to emit the equivalent generated code.
-- `Content/DataControl/`: `ActionBlockLoader` (block registry, textures, factory `CreateFreshInstance`), `WeaponCompiler` (code generation), `WorkshopValues` (shared static state), `UIManager` (widget factory), `TmodConstants`.
-- `Content/Widgets/PlayerPreview/`: `PlayerPreviewer` (simulation and drawing, `SimulatorProjectile`, fixed 1/60 timestep).
-- `Content/UIComponents/`: reusable UI (sliders, timeline, StackPanel/Row with `IDynamic` horizontal/vertical layout).
+- `Content/ActionBlocks/`: `ActionBlock` (custom `ModTexturedType`), `InstantActionBlock` / `TimedActionBlock`, and `ActionBlockLoader` (block registry, textures, factory `CreateFreshInstance`). Concrete blocks live in `ActionBlocks/Blocks/`, each `.png` next to its `.cs` (the texture path comes from the namespace, so the namespace must match the folder). Each block implements `ExecuteBehavior(SimulatorProjectile)` for the previewer **and** `ToString()` to emit the equivalent generated code.
+- `Content/CodeGeneration/`: `WeaponCompiler` (code generation + saving output), `GeneratedCodeConstants` (tModLoader member names written into generated code).
+- `Content/Workshop/`: `WorkshopValues` (shared static state) and the domain types `WeaponState`, `WeaponClass`, `SupportedWeaponClass` (its member names are the user's input/output folder names), `PlayerModelPosition`.
+- `Content/Previewer/`: `PlayerPreviewer` (simulation and drawing, fixed 1/60 timestep), `SimulatorProjectile`, `MenuTimeTracker`, `PlayerPreviewerBox` (resizeable wrapper), `PreviewerControlPanel` (controls inside the previewer).
+- `Content/UI/`: `WorkshopMenuSystem` (ModSystem that hooks the main menu and hosts the UI), `WorkshopUIState`, `UIFactory` (widget factory), `TextureFetcher` (vanilla textures used as UI icons).
+  - `Windows/`: class selection, file explorer, workshop window, sprite selection cards.
+  - `ControlPanels/`: switchable panels (`ControlPanelSelector`, `ControlPanelFactory`, `ControlPanelType`, motion/timeline/temp panels).
+  - `BlockPicker/`: action block buttons and picker. `Timeline/`: timeline lanes, block slider and indicators.
+  - `Components/`: reusable widgets (`LinearSlider`, `CircularSlider`); `Components/Layout/`: `StackPanel` (vertical) and `Row` (horizontal) containers, `Separator`, `ResizeableSlidePanel`, `ResizeKnob` / `IResizeable`.
+- `Content/Items/RuntimeItem`: ModItem held in the previewer (keep its name and path: texture, localization key and save identity depend on them).
+- `Content/Utilities/`: `LogCollector` (debug logging of UI hierarchies).
+- Namespaces always match folders, and no namespace segment may share a name with a class inside it.
 
 ## Rules
 

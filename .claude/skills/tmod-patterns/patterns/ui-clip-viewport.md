@@ -8,7 +8,7 @@ Part of a panel (background, border and content) should be hidden by sliding it 
 without resizing or squashing anything.
 
 ## Don't use when
-- You need a scrollable list: use `UIList` + `UIScrollbar` (ClassSelectionMenu.cs, CustomFileExplorer.cs).
+- You need a scrollable list: use `UIList` + `UIScrollbar` (ClassSelectionWindow.cs, FileExplorerWindow.cs).
 - You want the content to shrink/reflow: no pattern yet. Stop and ask.
 
 ## Code
@@ -38,7 +38,7 @@ internal class <PLACEHOLDER>Frame : UIElement
 
 ## Why it works / undocumented details
 - The frame never changes size, so its `GetInnerDimensions()` gives a stable full height (from
-  `UIManager.CreateNewWidget`). Only the inner panel's `Top` offset changes.
+  `UIFactory.CreateNewWidget`). Only the inner panel's `Top` offset changes.
 - Store the slide as a fraction and re-apply it in `Recalculate`, so a resolution change keeps the proportion.
 - UNVERIFIED (from memory of vanilla `UIElement.Draw`, not tested here): `OverflowHidden = true`
   scissor-clips the element's children (including their `DrawSelf`) to its inner rectangle, but not its own
@@ -51,4 +51,4 @@ internal class <PLACEHOLDER>Frame : UIElement
 - Giving the content a percent height relative to something that shrinks: it squashes.
 
 ## Real examples in this repo
-- Content/UIComponents/OrganizationalComponents/ResizeableSlidePanel.cs (DRAFT)
+- Content/UI/Components/Layout/ResizeableSlidePanel.cs (DRAFT)

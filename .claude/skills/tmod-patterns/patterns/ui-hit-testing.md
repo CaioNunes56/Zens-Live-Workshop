@@ -31,4 +31,4 @@ public override bool ContainsPoint(Vector2 point)
 - Leaving a full-size transparent frame: it silently swallows clicks meant for the elements behind it.
 
 ## Real examples in this repo
-- Content/UIComponents/OrganizationalComponents/ResizeableSlidePanel.cs (DRAFT)
+- Content/UI/Components/Layout/ResizeableSlidePanel.cs (DRAFT)

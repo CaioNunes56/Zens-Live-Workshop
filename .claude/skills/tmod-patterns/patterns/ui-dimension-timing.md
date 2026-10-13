@@ -33,5 +33,5 @@ public override void Recalculate()
 - Reading `Parent` in the constructor: it is null until `Append`.
 
 ## Real examples in this repo
-- Content/UIComponents/OrganizationalComponents/ResizeableSlidePanel.cs (Recalculate override, DRAFT)
-- Content/UIComponents/OrganizationalComponents/StackPanel.cs (InsertFillingChild, known timing bug)
+- Content/UI/Components/Layout/ResizeableSlidePanel.cs (Recalculate override, DRAFT)
+- Content/UI/Components/Layout/StackPanel.cs (InsertFillingChild, known timing bug)

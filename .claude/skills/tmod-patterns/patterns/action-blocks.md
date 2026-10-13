@@ -17,7 +17,7 @@ Verified on:
 - 
 
 ## Real examples in this repo
-- Content/LogicElements/ActionBlock/ActionBlock.cs (base classes)
-- Content/LogicElements/ActionBlock/MyActionBlocks/SpeedBlock.cs (instant)
-- Content/LogicElements/ActionBlock/MyActionBlocks/FreezeBlock.cs
-- Content/DataControl/ActionBlockLoader.cs (registration + textures)
+- Content/ActionBlocks/ActionBlock.cs (base classes)
+- Content/ActionBlocks/Blocks/SpeedBlock.cs (instant)
+- Content/ActionBlocks/Blocks/FreezeBlock.cs
+- Content/ActionBlocks/ActionBlockLoader.cs (registration + textures)

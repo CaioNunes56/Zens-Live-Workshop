@@ -17,5 +17,6 @@ Verified on:
 - 
 
 ## Real examples in this repo
-- Content/Widgets/PlayerPreview/PlayerPreviewer.cs (SimulatorProjectile, MenuTimeTracker, DrawSelf)
-- Content/Widgets/PlayerPreview/PlayerPreviewerBox.cs
+- Content/Previewer/PlayerPreviewer.cs (DrawSelf, fixed timestep)
+- Content/Previewer/SimulatorProjectile.cs, Content/Previewer/MenuTimeTracker.cs
+- Content/Previewer/PlayerPreviewerBox.cs

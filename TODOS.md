@@ -15,6 +15,7 @@
 # Bugs
 
 - Fix bug where custom UI doesn't work unless you unfocus the the game and refocus it
+- Fix double registration of action blocks: ActionBlock calls ActionBlockLoader.Register from both Register() and SetupContent(), so every block is registered twice (IDs doubled)
 
 # Design 
 

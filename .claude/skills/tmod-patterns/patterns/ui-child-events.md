@@ -33,5 +33,5 @@ knob.Dragged += OnKnobDragged;
 - Forgetting to unsubscribe when replacing a child: the old one keeps driving the owner.
 
 ## Real examples in this repo
-- Content/UIComponents/OrganizationalComponents/ResizeKnobs/ResizeKnob.cs + ResizeableSlidePanel.cs (DRAFT)
-- Content/Menu/Windows/ClassSelectionMenu.cs (CardSelected), Content/UIComponents/ActionBlocks/ActionBlockPicker.cs
+- Content/UI/Components/Layout/ResizeKnob.cs + ResizeableSlidePanel.cs (DRAFT)
+- Content/UI/Windows/ClassSelectionWindow.cs (CardSelected), Content/UI/BlockPicker/ActionBlockPicker.cs

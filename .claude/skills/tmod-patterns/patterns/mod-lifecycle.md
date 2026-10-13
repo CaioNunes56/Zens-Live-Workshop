@@ -18,5 +18,5 @@ Verified on:
 
 ## Real examples in this repo
 - ZensLiveWorkshop.cs (Load/Unload, data folders)
-- Content/Menu/MenuManager.cs (ModSystem)
-- Content/DataControl/ActionBlockLoader.cs (custom ModType registry)
+- Content/UI/WorkshopMenuSystem.cs (ModSystem)
+- Content/ActionBlocks/ActionBlockLoader.cs (custom ModType registry)

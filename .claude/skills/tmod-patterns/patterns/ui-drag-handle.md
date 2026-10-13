@@ -50,13 +50,13 @@ private void EndDrag()
 ```
 
 ## Why it works / undocumented details
-- Repo sliders already use the flag + Update loop and work in-game (CustomSlider, TimeLineBlockSlider).
+- Repo sliders already use the flag + Update loop and work in-game (LinearSlider, TimelineBlockIndicator).
 - Measure the delta from the mouse-down position and apply it to a value saved at drag start.
   Per-frame deltas accumulate drift.
 - UNVERIFIED: I believe vanilla `UserInterface` sends `LeftMouseUp` to the element that got the
   mouse-down even after the mouse has left it. The `!Main.mouseLeft` check covers it if that's wrong.
 - UNVERIFIED: whether `Main.MouseScreen` and `GetDimensions()` share the same space when the UI scale
-  isn't 100%. The repo uses both `Main.mouseX` (CustomSlider) and `Main.MouseScreen` (TimeLineBlockSlider).
+  isn't 100%. The repo uses both `Main.mouseX` (LinearSlider) and `Main.MouseScreen` (TimelineBlockIndicator).
 
 ## Common mistakes (compile but fail in-game)
 - Putting screen-space mouse coordinates into `Top`/`Left`. Those are offsets relative to the parent,
@@ -65,5 +65,5 @@ private void EndDrag()
 - Deciding visual state (e.g. colour) in several places. Decide it once, in `DrawSelf`.
 
 ## Real examples in this repo
-- Content/UIComponents/OrganizationalComponents/ResizeKnobs/ResizeKnob.cs (DRAFT)
-- Content/UIComponents/CustomSlider.cs, Content/UIComponents/TimeLineAssets/TimeLineBlockSlider.cs
+- Content/UI/Components/Layout/ResizeKnob.cs (DRAFT)
+- Content/UI/Components/LinearSlider.cs, Content/UI/Timeline/TimelineBlockIndicator.cs

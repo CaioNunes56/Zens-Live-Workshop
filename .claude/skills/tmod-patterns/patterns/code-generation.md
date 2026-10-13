@@ -17,6 +17,6 @@ Verified on:
 - 
 
 ## Real examples in this repo
-- Content/DataControl/WeaponCompiler.cs
-- Content/DataControl/TmodConstants.cs
+- Content/CodeGeneration/WeaponCompiler.cs
+- Content/CodeGeneration/GeneratedCodeConstants.cs
 - ActionBlock.ToString() overrides in MyActionBlocks/
