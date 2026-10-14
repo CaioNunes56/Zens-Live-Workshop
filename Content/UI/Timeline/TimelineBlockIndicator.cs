@@ -64,7 +64,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
             Height.Set(4f, 1f);
             Left.Set(0, Value / MaxValue);
 
-            // The START/STOP label no longer fits in a 20px lane; it is shown as hover text in DrawSelf instead.
+            // The START/STOP label does not fit in a lane (TimelineLane.LaneHeight); it is shown as hover text in DrawSelf instead.
             _valueText = new UIText($"{Value}s", ValueTextScale);
             _valueText.Left.Set(KnobWidth + ValueTextGap, 0f);
             _valueText.VAlign = 0.5f;

@@ -23,6 +23,8 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
     {
         /// <summary>Horizontal gap between the picker sidebar and the lanes area.</summary>
         private const float SidebarGap = 8f;
+        /// <summary>Number of block buttons per row in the picker sidebar.</summary>
+        private const int PickerColumns = 3;
         /// <summary>Same scrollbar width as the other scrollable lists (ClassSelectionWindow).</summary>
         private const float ScrollbarWidth = 15f;
         private const float ScrollbarGap = 5f;
@@ -45,7 +47,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             _content = new Row(SidebarGap).WithHeight(Dim.Fill());
             _content.AutoHeight = false;
 
-            _actionBlockPicker = UIFactory.Create<ActionBlockPicker>(Dim.Px(ActionBlockPicker.TwoColumnWidth), Dim.Fill());
+            _actionBlockPicker = UIFactory.Create<ActionBlockPicker>(Dim.Px(ActionBlockPicker.WidthForColumns(PickerColumns)), Dim.Fill());
             _actionBlockPicker.PopulateButtons();
             _actionBlockPicker.BlockPicked += OnBlockPicked;
 

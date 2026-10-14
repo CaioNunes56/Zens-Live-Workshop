@@ -17,9 +17,9 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
     internal class ActionBlockButton : UIImageButton
     {
         /// <summary>Width and height of the button, in pixels.</summary>
-        public const float ButtonSize = 32f;
+        public const float ButtonSize = 24f;
         /// <summary>How far the border is drawn outside the button on each side, in pixels.</summary>
-        public const int BorderInflate = 8;
+        public const int BorderInflate = 4;
 
         private readonly Asset<Texture2D> _iconAsset;
         private Color _borderColor;

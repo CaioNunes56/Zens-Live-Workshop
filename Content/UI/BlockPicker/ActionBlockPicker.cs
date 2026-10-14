@@ -30,8 +30,18 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
 
         public event Action<ActionBlock> BlockPicked;
 
-        /// <summary>Smallest picker width that fits two button columns plus the scrollbar.</summary>
-        public static float TwoColumnWidth => (2f * ActionBlockButton.ButtonSize) + GridSpacing + (2f * ActionBlockButton.BorderInflate) + ScrollbarGap + ScrollbarWidth;
+        /// <summary>Extra width so float rounding never makes the grid wrap one column early.</summary>
+        private const float ColumnFitSlack = 1f;
+
+        /// <summary>Smallest picker width that fits <paramref name="columns"/> button columns plus the scrollbar.</summary>
+        public static float WidthForColumns(int columns)
+        {
+            return (columns * ActionBlockButton.ButtonSize)
+                + ((columns - 1) * GridSpacing)
+                + (2f * ActionBlockButton.BorderInflate)
+                + ScrollbarGap + ScrollbarWidth
+                + ColumnFitSlack;
+        }
 
         public ActionBlockPicker()
         {

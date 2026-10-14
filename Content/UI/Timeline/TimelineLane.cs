@@ -17,9 +17,9 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
     internal class TimelineLane : UIElement
     {
         /// <summary>Fixed height of every lane, in pixels.</summary>
-        public const float LaneHeight = 20f;
+        public const float LaneHeight = 28f;
 
-        /// <summary>Padding inside the two lane panels. UIPanel's default padding is larger than a 20px lane.</summary>
+        /// <summary>Padding inside the two lane panels. UIPanel's default padding is too large for a lane this short.</summary>
         private const float LanePanelPadding = 2f;
         /// <summary>Size of the block icon and the remove button: the lane's inner height.</summary>
         private const float LaneIconSize = LaneHeight - (2f * LanePanelPadding);
