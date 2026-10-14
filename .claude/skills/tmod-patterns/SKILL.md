@@ -27,6 +27,8 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 | Creating a new action block (instant / timed) | [patterns/action-blocks.md](patterns/action-blocks.md) | EMPTY |
 | Custom UI elements, layout, UIState, input | [patterns/ui-elements.md](patterns/ui-elements.md) | EMPTY |
 | UI: creating and laying out elements (UIFactory + Dim: size, offsets, alignment, padding) | [patterns/ui-factory-layout.md](patterns/ui-factory-layout.md) | DRAFT |
+| UI: draw a texture scaled to fit with an overlay (grid, tints, nearest-neighbour) | [patterns/ui-texture-fit-overlay.md](patterns/ui-texture-fit-overlay.md) | DRAFT |
+| UI: integer input with - / + buttons (IntStepper) | [patterns/ui-int-stepper.md](patterns/ui-int-stepper.md) | DRAFT |
 | UI: dragging a handle/knob with the mouse | [patterns/ui-drag-handle.md](patterns/ui-drag-handle.md) | DRAFT |
 | UI: fixed clipping frame + sliding inner panel ("car window") | [patterns/ui-clip-viewport.md](patterns/ui-clip-viewport.md) | DRAFT |
 | UI: child element notifying its owner (events, not Parent casts) | [patterns/ui-child-events.md](patterns/ui-child-events.md) | DRAFT |
@@ -39,6 +41,7 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 | Previewer simulation (SimulatorProjectile, timing, drawing) | [patterns/previewer-simulation.md](patterns/previewer-simulation.md) | EMPTY |
 | Generating mod source code (WeaponCompiler) | [patterns/code-generation.md](patterns/code-generation.md) | EMPTY |
 | Loading/injecting textures and assets at runtime | [patterns/assets-textures.md](patterns/assets-textures.md) | EMPTY |
+| Image files on disk: load a Texture2D, read RGBA pixels, save a PNG | [patterns/texture-file-io.md](patterns/texture-file-io.md) | DRAFT |
 | Mod lifecycle: Load/Unload, ModSystem, custom loaders | [patterns/mod-lifecycle.md](patterns/mod-lifecycle.md) | EMPTY |
 | IL edits, detours, On_/IL_ hooks | [patterns/hooks-detours.md](patterns/hooks-detours.md) | EMPTY |
 
