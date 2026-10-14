@@ -14,6 +14,9 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
 {
     internal class TimedBlockIndicator : UIElement
     {
+        /// <summary>The duration bar uses the block's DisplayColor at this opacity, so the knobs stand out.</summary>
+        private const float BarOpacity = 0.4f;
+
         private readonly TimedActionBlock _connectedBlock;
         private readonly TimelineBlockIndicator _startTimeIndicator;
         private readonly TimelineBlockIndicator _endTimeIndicator;
@@ -66,7 +69,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
 
         protected override void DrawSelf(SpriteBatch spriteBatch)
         {
-            Color barColor = Color.Aqua * 0.4f;
+            Color barColor = _connectedBlock.DisplayColor * BarOpacity;
             spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, GetInnerDimensions().ToRectangle(), barColor);
         }
 

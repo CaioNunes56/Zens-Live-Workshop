@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Terraria.ID;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Previewer;
+using ZensLiveWorkshop.Content.UI.Components.Layout;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 {
@@ -28,6 +29,11 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             projectile.DynamicRotation = false;
 
             projectile.CurrentVelocity *= 0f;
+        }
+
+        public override void BuildConfigSection(StackPanel section)
+        {
+            AddNoOptionsText(section);
         }
 
         public override string ToString()

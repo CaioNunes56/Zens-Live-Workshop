@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Terraria.ID;
 using ZensLiveWorkshop.Content.Previewer;
+using ZensLiveWorkshop.Content.UI.Components.Layout;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 {
@@ -24,6 +25,11 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         public override void ExecuteBehavior(SimulatorProjectile projectile)
         {
             projectile.ChangeProjectileType(ProjectileID.RocketII);
+        }
+
+        public override void BuildConfigSection(StackPanel section)
+        {
+            AddNoOptionsText(section);
         }
     }
 }

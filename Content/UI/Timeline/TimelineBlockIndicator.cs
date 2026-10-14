@@ -180,7 +180,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
         {
             base.DrawSelf(spriteBatch);
 
-            spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, this.GetDimensions().ToRectangle(), Color.Red);
+            spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, this.GetDimensions().ToRectangle(), _connectedBlock.DisplayColor);
 
             if (IsMouseHovering)
             {

@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Previewer;
+using ZensLiveWorkshop.Content.UI.Components.Layout;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 {
@@ -24,6 +25,11 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         public override void ExecuteBehavior(SimulatorProjectile projectile)
         {
             projectile.CurrentVelocity = new Vector2(8, 0);
+        }
+
+        public override void BuildConfigSection(StackPanel section)
+        {
+            AddNoOptionsText(section);
         }
 
         public override string ToString()
