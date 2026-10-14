@@ -8,6 +8,8 @@ using System.IO;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.CodeGeneration;
+using ZensLiveWorkshop.Content.UI.Components;
+using ZensLiveWorkshop.Content.UI.SpriteCutter;
 using ZensLiveWorkshop.Content.Utilities;
 using ZensLiveWorkshop.Content.Workshop;
 
@@ -17,6 +19,8 @@ namespace ZensLiveWorkshop.Content.UI.Windows
     {
         private readonly List<UIPanel> _weaponClassPanels = new();
         private UIPanel _backgroundPanel;
+        /// <summary>The open sprite cutter popup, or null. At most one at a time.</summary>
+        private ModalPopup _spriteCutterPopup;
 
         public event Action<string> CardSelected;
         private event Action ResetStateCall;
@@ -102,6 +106,42 @@ namespace ZensLiveWorkshop.Content.UI.Windows
             //weaponIcon.ImageScale = 3;
         }
 
+        /// <summary>
+        /// Shows the sprite cutter as a modal popup over this window. Confirm stores the cut in
+        /// WorkshopValues.ProjectileSpriteCut and continues with the selected sprite (CardSelected); Cancel goes back
+        /// to the list. It starts at 1 x 1, which is the same as selecting the sprite directly.
+        /// </summary>
+        private void OpenSpriteCutter(string spritePath)
+        {
+            if (_spriteCutterPopup != null)
+                return;
+
+            Texture2D texture = TextureFileLoader.Load(spritePath);
+            SpriteCutterWindow cutter = new SpriteCutterWindow(texture, Path.GetFileName(spritePath), SpriteSheetCut.Whole(texture.Width, texture.Height));
+
+            cutter.Confirmed += cut =>
+            {
+                CloseSpriteCutter(texture);
+                WorkshopValues.ProjectileSpriteCut = cut;
+                CardSelected?.Invoke(spritePath);
+            };
+            cutter.Cancelled += () => CloseSpriteCutter(texture);
+
+            // Appended last: drawn on top of the window and hit first by the mouse (ui-modal-popup).
+            _spriteCutterPopup = new ModalPopup(cutter);
+            Append(_spriteCutterPopup);
+            _spriteCutterPopup.Activate();
+            _spriteCutterPopup.Recalculate();
+        }
+
+        private void CloseSpriteCutter(Texture2D texture)
+        {
+            _spriteCutterPopup?.Close();
+            _spriteCutterPopup = null;
+            // The cutter's own copy of the sprite; the previewer loads its own.
+            texture.Dispose();
+        }
+
         private void ShowWeaponSpriteSelectionMenu(SupportedWeaponClass selectedClass)
         {
             UIList cardList = UIFactory.Create<UIList>(Dim.Fill(-30f), Dim.Fill(-20f))
@@ -118,10 +158,8 @@ namespace ZensLiveWorkshop.Content.UI.Windows
             {
                 SpriteSelectionCard card = new SpriteSelectionCard(filePath);
 
-                card.CardSelected += (path) =>
-                {
-                    CardSelected?.Invoke(path);
-                };
+                // Choosing a sprite first opens the sprite cutter; the selection only continues on Confirm.
+                card.CardSelected += OpenSpriteCutter;
 
                 card.Activate();
 
