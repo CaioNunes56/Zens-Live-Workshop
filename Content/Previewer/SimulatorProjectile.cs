@@ -25,7 +25,7 @@ namespace ZensLiveWorkshop.Content.Previewer
         private readonly List<ActionBlock> _consumedBlocks = new();
         private readonly List<ActionBlock> _currentActionBlocks;
         private readonly string _texturePath;
-        private Vector2 _currentDrawPosition;
+        private Vector2 _offsetFromSpawn;
         private Vector2 _currentVelocity;
         private float _lifeTime;
         private float _timeElapsed = 0;
@@ -53,14 +53,12 @@ namespace ZensLiveWorkshop.Content.Previewer
             }
         }
 
-        public Vector2 CurrentDrawPosition
-        {
-            get => _currentDrawPosition;
-            set
-            {
-                _currentDrawPosition = value;
-            }
-        }
+        /// <summary>
+        /// Distance travelled from the spawn point, in unzoomed simulation units with Y pointing up
+        /// (same convention as <see cref="CurrentVelocity"/>). Not a screen position: the previewer converts it
+        /// every frame, so already-spawned projectiles follow the previewer when it moves, resizes or zooms.
+        /// </summary>
+        public Vector2 OffsetFromSpawn => _offsetFromSpawn;
 
         public float LifeTime
         {
@@ -95,18 +93,17 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         public bool Active { get; private set; } = true;
 
-        public SimulatorProjectile(int projectileId, Vector2 initialVelocity, Vector2 initPosition, float lifeTime, string path)
+        public SimulatorProjectile(int projectileId, Vector2 initialVelocity, float lifeTime, string path)
         {
             _currentActionBlocks = new();
             CurrentVelocity = initialVelocity;
-            CurrentDrawPosition = initPosition;
             LifeTime = lifeTime;
             Id = projectileId;
             _texturePath = path;
             LoadVisuals(true); //TEMP SOLUTION
         }
 
-        public void AI(float deltaTime, float zoom)
+        public void AI(float deltaTime)
         {
             if (_isMorphing)
             {
@@ -153,9 +150,7 @@ namespace ZensLiveWorkshop.Content.Previewer
                 _currentVelocity.Y = currentFallingSpeed - WorkshopValues.Gravity;
             }
 
-            _currentDrawPosition.X += CurrentVelocity.X * zoom;
-
-            _currentDrawPosition.Y -= CurrentVelocity.Y * zoom;
+            _offsetFromSpawn += CurrentVelocity;
 
             // --- Commented-out / temporary code ---
             // (was at the end of the "no active blocks" else-branch)

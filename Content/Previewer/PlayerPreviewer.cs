@@ -36,7 +36,7 @@ namespace ZensLiveWorkshop.Content.Previewer
         private int _cycles = 0;
         private Vector2 _collisionBottomRightCorner = new Vector2();
         private bool _multiSprite = false;
-        private Vector2 _absolutePlayerPosition;
+        private Vector2 _projectileSpawnPoint;
         private Vector2 _playerStartingPosition = new();
         private Rectangle _previewerArea;
         private ActionBlockButton _currentActionBlock = null;
@@ -143,7 +143,7 @@ namespace ZensLiveWorkshop.Content.Previewer
         {
             if (_uiAnimationTimer == 0)
             {
-                SimulatorProjectile currentProj = new(_usedProjectile, WorkshopValues.PreviewerShootingAngle, _absolutePlayerPosition, WorkshopValues.Lifetime, WorkshopValues.RuntimeProjectileTexturePath);
+                SimulatorProjectile currentProj = new(_usedProjectile, WorkshopValues.PreviewerShootingAngle, WorkshopValues.Lifetime, WorkshopValues.RuntimeProjectileTexturePath);
                 currentProj.CurrentVelocity *= WorkshopValues.SpeedMultiplier;
                 _displayProjectiles.Add(currentProj);
             }
@@ -154,7 +154,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             {
                 foreach (SimulatorProjectile proj in _displayProjectiles)
                 {
-                    proj.AI(FixedTimeStep, _zoom);
+                    proj.AI(FixedTimeStep);
                 }
                 _accumulatedTime -= FixedTimeStep;
             }
@@ -171,7 +171,7 @@ namespace ZensLiveWorkshop.Content.Previewer
 
                 spriteBatch.Draw(
                     arrowTexture,
-                    proj.CurrentDrawPosition,
+                    ToScreenPosition(proj.OffsetFromSpawn),
                     sourceRectangle,
                     Color.Azure,
                     proj.CurrentAdjustedRotation,
@@ -185,7 +185,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             for (int i = _displayProjectiles.Count - 1; i >= 0; i--)
             {
                 SimulatorProjectile currentProj = _displayProjectiles[i];
-                Vector2 projPos = currentProj.CurrentDrawPosition;
+                Vector2 projPos = ToScreenPosition(currentProj.OffsetFromSpawn);
 
                 if (projPos.X < _previewerArea.Left ||
                     projPos.X > _previewerArea.Right ||
@@ -207,6 +207,15 @@ namespace ZensLiveWorkshop.Content.Previewer
             //Texture2D arrowTexture = TextureAssets.Projectile[usedProjectile].Value;
             //float scale = 1f;
             //PrintLog(spriteBatch, 120, currentProj.CurrentDrawPosition.ToString());
+        }
+
+        /// <summary>
+        /// Converts a projectile's offset from its spawn point (unzoomed, Y up) to a screen position.
+        /// Uses the spawn point of the current frame, so projectiles follow the previewer when it moves.
+        /// </summary>
+        private Vector2 ToScreenPosition(Vector2 offsetFromSpawn)
+        {
+            return _projectileSpawnPoint + new Vector2(offsetFromSpawn.X, -offsetFromSpawn.Y) * _zoom;
         }
 
         private void DrawPlayerSwinging(SpriteBatch spriteBatch)
@@ -277,7 +286,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             Vector2 scaledCenter = scaledPlayerPosition + (scaledSize * 0.5f);
 
             // If you want it to spawn at the top-left corner of the scaled player:
-            _absolutePlayerPosition = scaledPlayerPosition;
+            _projectileSpawnPoint = scaledPlayerPosition;
 
             // --- Commented-out / temporary code ---
             // (first line was right before DrawPlayer)
