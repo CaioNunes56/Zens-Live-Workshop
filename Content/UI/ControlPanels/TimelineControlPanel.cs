@@ -32,7 +32,6 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         private readonly UIElement _overlayHost;
         private readonly UIList _lanesList;
         private readonly UIScrollbar _lanesScrollbar;
-        private readonly List<TimelineLane> _timeLineBlockLanes = new List<TimelineLane>();
 
         public TimelineControlPanel()
         {
@@ -75,6 +74,9 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
             _backgroundPanel.Append(_content);
             Append(_backgroundPanel);
+
+            // A new panel is created every time the timeline is opened: show the blocks picked earlier.
+            RebuildLanes();
         }
 
         public void AttachPreviewer(PlayerPreviewerBox previewer)
@@ -94,46 +96,52 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             _overlayHost.RemoveChild(previewer);
         }
 
-        /// <summary>Rebuilds only the lanes list; the picker and the previewer are untouched.</summary>
+        /// <summary>
+        /// Rebuilds the lanes from WorkshopValues.SelectedActionBlocks (the single source of truth): one lane per block
+        /// type, in order of the type's first appearance in the list. Only the lanes list is touched; the picker and
+        /// the previewer are not. Lanes are views, so every change to SelectedActionBlocks is followed by this.
+        /// </summary>
         public void RebuildLanes()
         {
             _lanesList.Clear();
 
-            foreach (TimelineLane lane in _timeLineBlockLanes)
+            List<int> laneTypes = new List<int>();
+            foreach (ActionBlock block in WorkshopValues.SelectedActionBlocks)
             {
+                if (!laneTypes.Contains(block.Type))
+                    laneTypes.Add(block.Type);
+            }
+
+            foreach (int laneType in laneTypes)
+            {
+                List<ActionBlock> laneBlocks = WorkshopValues.SelectedActionBlocks.Where(block => block.Type == laneType).ToList();
+
+                TimelineLane lane = new TimelineLane(laneType, laneBlocks);
+                lane.RemoveRequested += RemoveLane;
+                lane.BlockDeleteRequested += RemoveActionBlock;
+
                 _lanesList.Add(lane);
             }
 
             _lanesList.Recalculate();
         }
 
+        /// <summary>The only place a picked block is added to SelectedActionBlocks.</summary>
         public void AddActionBlock(ActionBlock actionBlock)
         {
-            TimelineLane existingLane = _timeLineBlockLanes.FirstOrDefault(lane => lane.LaneType == actionBlock.Type);
+            WorkshopValues.SelectedActionBlocks.Add(actionBlock);
+            RebuildLanes();
+        }
 
-            if (existingLane != null)
-            {
-                existingLane.ActiveBlocksList.Add(actionBlock);
-                existingLane.UpdateLane();
-            }
-            else
-            {
-                existingLane = new TimelineLane(actionBlock, RemoveLane);
-
-                existingLane.DeleteRequested += (sender, e) =>
-                {
-                    RemoveLane((TimelineLane)sender);
-                };
-                _timeLineBlockLanes.Add(existingLane);
-            }
-
+        private void RemoveActionBlock(ActionBlock actionBlock)
+        {
+            WorkshopValues.SelectedActionBlocks.Remove(actionBlock);
             RebuildLanes();
         }
 
         private void RemoveLane(TimelineLane laneToRemove)
         {
             WorkshopValues.SelectedActionBlocks.RemoveAll(block => block.Type == laneToRemove.LaneType);
-            _timeLineBlockLanes.Remove(laneToRemove);
             RebuildLanes();
         }
     }

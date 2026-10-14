@@ -13,21 +13,25 @@ using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.UI.Timeline
 {
+    /// <summary>
+    /// Shows one marker per block of a lane. The blocks are a read-only view of WorkshopValues.SelectedActionBlocks
+    /// (the single source of truth); deleting a marker is only requested through <see cref="BlockDeleteRequested"/>,
+    /// the owner removes the block and rebuilds the lanes.
+    /// </summary>
     internal class TimelineBlockSlider : UIElement
     {
-        private readonly List<ActionBlock> _activeActionBlocks;
-        private readonly Action<TimelineLane> _laneDeleteHandler;
-        private readonly TimelineLane _parentLane;
+        private readonly IReadOnlyList<ActionBlock> _blocks;
 
         public float MinValue { get; set; }
 
         public float MaxValue { get; set; }
 
-        public TimelineBlockSlider(float minValue, float maxValue, List<ActionBlock> activeBlocks, TimelineLane parentLane, Action<TimelineLane> deleteHandler)
+        /// <summary>Raised when the user deletes a marker (right click). The block has not been removed yet.</summary>
+        public event Action<ActionBlock> BlockDeleteRequested;
+
+        public TimelineBlockSlider(float minValue, float maxValue, IReadOnlyList<ActionBlock> blocks)
         {
-            _parentLane = parentLane;
-            _laneDeleteHandler = deleteHandler;
-            _activeActionBlocks = activeBlocks;
+            _blocks = blocks;
             MinValue = minValue;
             MaxValue = maxValue;
 
@@ -38,13 +42,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
         {
             RemoveAllChildren();
 
-            if (_activeActionBlocks.Count == 0)
-            {
-                _laneDeleteHandler?.Invoke(_parentLane);
-                return;
-            }
-
-            foreach (ActionBlock block in _activeActionBlocks)
+            foreach (ActionBlock block in _blocks)
             {
                 if (block.UseType == BlockUseType.Timed && block is TimedActionBlock timedBlock)
                 {
@@ -64,11 +62,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
 
         private void KnobDeleteHandler(ActionBlock blockToDelete)
         {
-            _activeActionBlocks.Remove(blockToDelete);
-            WorkshopValues.SelectedActionBlocks.Remove(blockToDelete);
-            _parentLane?.UpdateLane();
-
-            RefreshKnobs();
+            BlockDeleteRequested?.Invoke(blockToDelete);
         }
     }
 }

@@ -44,7 +44,9 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
         {
             base.LeftClick(evt);
 
-            ActionBlock configuredBlock = AddActionBlockToActiveSequence();
+            // The button only creates the instance; the owner (TimelineControlPanel) adds it to
+            // WorkshopValues.SelectedActionBlocks, so a pick is added exactly once.
+            ActionBlock configuredBlock = ActionBlockLoader.CreateFreshInstance(BlockType);
             BlockSelected?.Invoke(configuredBlock);
 
             Terraria.Audio.SoundEngine.PlaySound(Terraria.ID.SoundID.MenuTick);
@@ -77,19 +79,6 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
                 case BlockUseType.Timed:
                     _borderColor = Color.BlueViolet; break;
             }
-        }
-
-        private ActionBlock AddActionBlockToActiveSequence()
-        {
-            ActionBlock runtimeBlock = ActionBlockLoader.CreateFreshInstance(BlockType);
-
-            WorkshopValues.SelectedActionBlocks.Add(runtimeBlock);
-
-            return runtimeBlock;
-
-            // --- Commented-out / temporary code ---
-            // MOCK CONFIGURATION (was right after CreateFreshInstance)
-            //runtimeBlock.StartTime = 1;
         }
     }
 }

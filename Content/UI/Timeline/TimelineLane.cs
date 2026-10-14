@@ -26,31 +26,28 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
         private const float BlockCountTextScale = 0.6f;
         private const float BlockDisplayWidthFraction = 0.2f;
 
-        private readonly ActionBlock _selectedActionBlock;
-        private readonly List<ActionBlock> _activeBlocksList = new();
+        /// <summary>This lane's blocks: a snapshot of WorkshopValues.SelectedActionBlocks filtered by <see cref="LaneType"/>.
+        /// The lane never changes it; the owner rebuilds the lanes after every change to SelectedActionBlocks.</summary>
+        private readonly IReadOnlyList<ActionBlock> _blocks;
         private readonly UIPanel _blockDisplayBackground;
         private readonly UIPanel _timeLineDisplayPanelBackground;
-        private readonly Action<TimelineLane> _deleteHandler;
         private ScaledIcon _removeLaneButton;
         private UIText _blockAmount;
         private TimelineTrack _timeLine;
 
-        public ActionBlock SelectedActionBlock => _selectedActionBlock;
+        /// <summary>The ActionBlock type (ActionBlockLoader id) shown in this lane.</summary>
+        public int LaneType { get; }
 
-        public List<ActionBlock> ActiveBlocksList => _activeBlocksList;
+        /// <summary>The user clicked the remove-lane button. Nothing has been removed yet.</summary>
+        public event Action<TimelineLane> RemoveRequested;
 
-        public int LaneType { get; private set; }
+        /// <summary>The user deleted one block's marker. Nothing has been removed yet.</summary>
+        public event Action<ActionBlock> BlockDeleteRequested;
 
-        public event EventHandler DeleteRequested;
-
-        public TimelineLane(ActionBlock selectedActionBlock, Action<TimelineLane> deleteHandler)
+        public TimelineLane(int laneType, IReadOnlyList<ActionBlock> blocks)
         {
-            LaneType = selectedActionBlock.Type;
-            _selectedActionBlock = selectedActionBlock;
-
-            _deleteHandler = deleteHandler;
-            _selectedActionBlock = selectedActionBlock;
-            _activeBlocksList.Add(_selectedActionBlock);
+            LaneType = laneType;
+            _blocks = blocks;
 
             Width.Set(0, 1f);
             Height.Set(LaneHeight, 0f);
@@ -74,21 +71,15 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
             Append(_timeLineDisplayPanelBackground);
         }
 
-        public void UpdateLane()
-        {
-            _blockAmount.SetText(_activeBlocksList.Count.ToString());
-
-            _timeLine.UpdateTimeLine();
-        }
-
         private void SetupLane()
         {
-            ScaledIcon actionBlockImage = new ScaledIcon(ActionBlockLoader.GetTexture(_selectedActionBlock.Type), LaneIconSize);
-            _blockAmount = new(_activeBlocksList.Count.ToString(), BlockCountTextScale);
+            ScaledIcon actionBlockImage = new ScaledIcon(ActionBlockLoader.GetTexture(LaneType), LaneIconSize);
+            _blockAmount = new(_blocks.Count.ToString(), BlockCountTextScale);
             _blockAmount.HAlign = 0.5f;
             _blockAmount.VAlign = 0.5f;
 
-            _timeLine = new(_activeBlocksList, this, _deleteHandler);
+            _timeLine = new(_blocks);
+            _timeLine.BlockDeleteRequested += block => BlockDeleteRequested?.Invoke(block);
             _timeLine.Height.Set(0, 1f);
             _timeLine.Width.Set(0, 1f);
             _timeLine.HAlign = 0.5f;
@@ -102,10 +93,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
             _removeLaneButton.VAlign = 0.5f;
             _removeLaneButton.OnLeftClick += (sender, e) =>
             {
-                DeleteRequested?.Invoke(this, EventArgs.Empty);
-
-                // --- Commented-out / temporary code ---
-                //WorkshopValues.SELECTED_ACTION_BLOCKS.RemoveAll(block => block.Type == _selectedActionBlock.Type);
+                RemoveRequested?.Invoke(this);
             };
             _blockDisplayBackground.Append(_removeLaneButton);
             _blockDisplayBackground.Append(_blockAmount);

@@ -17,12 +17,14 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
     {
         private readonly UIElement _timeLineContainer = new UIElement();
         private readonly TimelineBlockSlider _blockSlider;
-        private readonly Action<TimelineLane> _deleteHandler;
 
-        public TimelineTrack(List<ActionBlock> activeBlocks, TimelineLane parentLane, Action<TimelineLane> deleteHandler)
+        /// <summary>Forwarded from the block slider: the user deleted this block's marker.</summary>
+        public event Action<ActionBlock> BlockDeleteRequested;
+
+        public TimelineTrack(IReadOnlyList<ActionBlock> blocks)
         {
-            _deleteHandler = deleteHandler;
-            _blockSlider = new(0, WorkshopValues.Lifetime, activeBlocks, parentLane, _deleteHandler);
+            _blockSlider = new(0, WorkshopValues.Lifetime, blocks);
+            _blockSlider.BlockDeleteRequested += block => BlockDeleteRequested?.Invoke(block);
             _blockSlider.VAlign = 0.5f;
             _blockSlider.Height.Set(0f, 1f);
             _blockSlider.Width.Set(0, 1f);
@@ -33,14 +35,6 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
             _timeLineContainer.Append(_blockSlider);
 
             Append(_timeLineContainer);
-        }
-
-        public void UpdateTimeLine()
-        {
-            _timeLineContainer.RemoveAllChildren();
-            DrawTimeDivisions();
-            _blockSlider.RefreshKnobs();
-            _timeLineContainer.Append(_blockSlider);
         }
 
         private void DrawTimeDivisions()
