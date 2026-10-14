@@ -49,13 +49,9 @@ namespace ZensLiveWorkshop.Content.Previewer
             _playerModelPositions.InsertChild(center);
             _playerModelPositions.InsertChild(rightSide);
 
-            _stackPanel = new StackPanel(10);
-            _stackPanel.Width.Set(0, 1f);
-            _stackPanel.Height.Set(0, 1f);
+            _stackPanel = new StackPanel(10).WithSize(Dim.Fill(), Dim.Fill());
 
-            _backgroundPanel = new UIPanel();
-            _backgroundPanel.Width.Set(0, 1f);
-            _backgroundPanel.Height.Set(0, 1f);
+            _backgroundPanel = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill());
 
             _shootingAngleSlider = new CircularSlider(0, 0, 20, "Shooting Angle");
 
@@ -64,9 +60,9 @@ namespace ZensLiveWorkshop.Content.Previewer
 
             _swingIntervalSlider = new LinearSlider(0.8f, 0, 2, 40f, "Swing Interval");
 
-            _screenHeader = new UIText("Previewer Controls", 0.8f, large: false);
-            _screenHeader.HAlign = 0.5f;
-            _screenHeader.Top.Set(20f, 0f);
+            _screenHeader = new UIText("Previewer Controls", 0.8f, large: false)
+                .WithTop(Dim.Px(20f))
+                .WithHAlign(0.5f);
             _screenHeader.TextColor = Color.Azure;
 
             UIText playerPositionsLabel = new UIText("Preview player position", 0.8f, large: false);

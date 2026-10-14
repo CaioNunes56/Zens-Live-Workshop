@@ -65,16 +65,11 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             _draft = draft;
             _timedDraft = draft as TimedActionBlock;
 
-            Width.Set(MenuWidth, 0f);
-            Height.Set(MenuHeight, 0f);
+            this.WithSize(Dim.Px(MenuWidth), Dim.Px(MenuHeight));
 
-            UIPanel background = new UIPanel();
-            background.Width.Set(0f, 1f);
-            background.Height.Set(0f, 1f);
+            UIPanel background = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill());
 
-            StackPanel layout = new StackPanel();
-            layout.Width.Set(0f, 1f);
-            layout.Height.Set(0f, 1f);
+            StackPanel layout = new StackPanel().WithSize(Dim.Fill(), Dim.Fill());
 
             layout.InsertChild(new UIText(draft.BlockName, TitleTextScale, large: true));
             layout.InsertChild(new UIText(draft.InfoTag, DescriptionTextScale));
@@ -84,8 +79,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
 
             layout.InsertSpace(SectionGap, true);
             layout.InsertChild(new UIText("Options", HeaderTextScale));
-            StackPanel blockSection = new StackPanel();
-            blockSection.Width.Set(0f, 1f);
+            StackPanel blockSection = new StackPanel().WithWidth(Dim.Fill());
             layout.InsertFillingChild(blockSection);
             draft.BuildConfigSection(blockSection);
 
