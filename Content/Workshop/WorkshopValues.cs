@@ -40,6 +40,29 @@ namespace ZensLiveWorkshop.Content.Workshop
 
         /// <summary>Ticks each animation frame is shown, in the previewer and the generated code alike.</summary>
         public static int ProjectileFrameTicks = DefaultProjectileFrameTicks;
+        /// <summary>Default <see cref="SpriteFacing"/>: the sprite points up, like vanilla arrows.</summary>
+        public const float DefaultSpriteFacing = -MathHelper.PiOver2;
+
+        public static ProjectilePhysicsMode PhysicsMode = ProjectilePhysicsMode.Simple;
+
+        /// <summary>
+        /// Center of mass in the sprite frame, as a fraction of the frame size (0..1, Y down), so it survives a re-cut.
+        /// It's the point the projectile rotates around and is drawn from, in both physics modes.
+        /// </summary>
+        public static Vector2 CenterOfMass = new Vector2(0.5f, 0.5f);
+
+        /// <summary>Direction the art points in the frame (radians, 0 = right, Y down). The projectile flies with this side first.</summary>
+        public static float SpriteFacing = DefaultSpriteFacing;
+
+        /// <summary>Rigid body: mass per opaque pixel. Heavier projectiles lose less speed to drag.</summary>
+        public static float BodyWeight = 1f;
+
+        /// <summary>Rigid body: 0..1, how quickly wobbling and spinning die down.</summary>
+        public static float BodyStability = 0.3f;
+
+        /// <summary>Rigid body: spin at launch, in radians per tick (negative = counter-clockwise).</summary>
+        public static float LaunchSpin;
+
         public static WeaponState CurrentWeapon = new();
         public static string OutputPath;
 

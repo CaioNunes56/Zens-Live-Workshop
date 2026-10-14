@@ -24,8 +24,8 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
         private const float DescriptionTextScale = 0.9f;
         private const float HeaderTextScale = 0.9f;
         private const float SectionGap = 12f;
-        /// <summary>Space above each LinearSlider, which draws its label above its bar.</summary>
-        private const float SliderLabelSpace = 22f;
+        /// <summary>Extra space between two stacked LinearSliders (added to the list padding).</summary>
+        private const float SliderGap = 6f;
 
         /// <summary>Shortest duration a timed block can be given here, in seconds, so the end always stays after the start.</summary>
         private const float MinTimedDuration = 0.1f;
@@ -101,7 +101,6 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             float end = _timedDraft != null ? _timedDraft.StartTime + _timedDraft.Duration : start;
             float maxTime = Math.Max(WorkshopValues.Lifetime, Math.Max(start, end));
 
-            layout.InsertSpace(SliderLabelSpace);
             _startSlider = new LinearSlider(0f, 0f, 0f, maxTime, "Start (s)");
             _startSlider.Value = start;
             _startSlider.ValueChanged += OnStartChanged;
@@ -109,7 +108,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
 
             if (_timedDraft != null)
             {
-                layout.InsertSpace(SliderLabelSpace);
+                layout.InsertSpace(SliderGap);
                 _endSlider = new LinearSlider(0f, 0f, 0f, maxTime, "End (s)");
                 _endSlider.Value = end;
                 _endSlider.ValueChanged += OnEndChanged;

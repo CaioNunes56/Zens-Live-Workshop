@@ -22,8 +22,8 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// <summary>Range of the projectile "Frame time" slider, in ticks (1/60 s) per animation frame.</summary>
         private const float MinFrameTicks = 1f;
         private const float MaxFrameTicks = 30f;
-        /// <summary>Space above the frame time slider, which draws its label above its bar.</summary>
-        private const float FrameTimeSliderSpace = 30f;
+        /// <summary>Extra space between two stacked LinearSliders (added to the list padding).</summary>
+        private const float SliderGap = 6f;
 
         private UIPanel _backgroundPanel;
         private UIText _screenHeader;
@@ -63,9 +63,12 @@ namespace ZensLiveWorkshop.Content.Previewer
             _shootingAngleSlider = new CircularSlider(0, 0, 20, "Shooting Angle")
                 .WithHAlign(0.5f);
 
-            _swingIntervalSlider = new LinearSlider(0.8f, 0, 2, 40f, "Swing Interval");
+            // Both drive whole numbers, and fill the (slim) panel instead of the default 200px.
+            _swingIntervalSlider = new LinearSlider(0f, 0f, 2, 40f, "Swing Interval").WithWidth(Dim.Fill());
+            _swingIntervalSlider.Decimals = 0;
 
-            _frameTimeSlider = new LinearSlider(0f, 0f, MinFrameTicks, MaxFrameTicks, "Frame time (ticks)");
+            _frameTimeSlider = new LinearSlider(0f, 0f, MinFrameTicks, MaxFrameTicks, "Frame time (ticks)").WithWidth(Dim.Fill());
+            _frameTimeSlider.Decimals = 0;
             _frameTimeSlider.Value = WorkshopValues.ProjectileFrameTicks;
 
             _screenHeader = new UIText("Previewer Controls", 0.8f, large: false)
@@ -79,7 +82,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             _stackPanel.InsertChild(_screenHeader);
             _stackPanel.InsertSpace(20f);
             _stackPanel.InsertChild(_swingIntervalSlider);
-            _stackPanel.InsertSpace(FrameTimeSliderSpace);
+            _stackPanel.InsertSpace(SliderGap);
             _stackPanel.InsertChild(_frameTimeSlider);
             _stackPanel.InsertSpace(50f, true);
             _stackPanel.InsertChild(_shootingAngleSlider);

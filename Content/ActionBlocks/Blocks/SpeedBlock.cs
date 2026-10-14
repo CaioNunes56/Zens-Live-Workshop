@@ -39,8 +39,6 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         private const float ModeToggleHeight = 30f;
         /// <summary>Fixed height of the mode-dependent controls area, so switching modes doesn't move the rest of the menu.</summary>
         private const float ModeAreaHeight = 150f;
-        /// <summary>Space above each LinearSlider, which draws its label above its bar.</summary>
-        private const float SliderLabelSpace = 22f;
         /// <summary>Space above the CircularSlider, which draws its label above itself.</summary>
         private const float DirectionLabelSpace = 24f;
         private const float DirectionSliderRadius = 30f;
@@ -139,7 +137,6 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             switch (Mode)
             {
                 case SpeedMode.SetVelocity:
-                    modeArea.InsertSpace(SliderLabelSpace);
                     LinearSlider speedSlider = new LinearSlider(0f, 0f, MinSpeed, MaxSpeed, "Speed");
                     speedSlider.Value = Speed;
                     speedSlider.ValueChanged += value => Speed = Round(value);
@@ -152,7 +149,6 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
                     break;
 
                 case SpeedMode.ScaleCurrent:
-                    modeArea.InsertSpace(SliderLabelSpace);
                     LinearSlider multiplierSlider = new LinearSlider(0f, 0f, MinSpeedMultiplier, MaxSpeedMultiplier, "Multiplier");
                     multiplierSlider.Value = SpeedMultiplier;
                     multiplierSlider.ValueChanged += value => SpeedMultiplier = Round(value);

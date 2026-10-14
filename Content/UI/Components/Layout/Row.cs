@@ -79,6 +79,26 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
             InsertChild(element);
         }
 
+        /// <summary>
+        /// Horizontal counterpart of <see cref="StackPanel.InsertSpace"/>: adds an empty gap <paramref name="widthPx"/> pixels wide
+        /// and as tall as the row, optionally with a vertical <see cref="Separator"/> centered in it.
+        /// The gap has no pixel height, so it never grows an <see cref="AutoHeight"/> row; give the row a height
+        /// (or other children) for the separator line to be visible. In Stack mode the row's <see cref="Padding"/>
+        /// is still added on both sides of the gap.
+        /// </summary>
+        public void InsertSpace(float widthPx, bool withSeparator = false)
+        {
+            UIElement space = UIFactory.Create<UIElement>(Dim.Px(widthPx), Dim.Fill());
+
+            if (withSeparator)
+            {
+                Separator sep = new Separator(SeparatorOrientation.Vertical).WithHAlign(0.5f);
+                space.Append(sep);
+            }
+
+            InsertChild(space);
+        }
+
         [Obsolete("Use InsertChild instead of Append on Row.", true)]
         public new void Append(UIElement element)
         {

@@ -38,17 +38,47 @@ namespace ZensLiveWorkshop.Content.Previewer
         private bool _usesCustomTexture;
         private int _frameIndex;
         private int _frameTickCounter;
+        /// <summary>Shape of the user's sprite at spawn (null = no readable sprite, rigid-body physics falls back to Simple).</summary>
+        private readonly SpriteSilhouette _silhouette;
+        /// <summary>Rigid body: angular velocity in radians per tick (screen space, positive = clockwise).</summary>
+        private float _spin;
 
         public float DisplayScale { get; private set; } = 1f;
 
+        /// <summary>
+        /// Draw rotation, in screen space. In Simple mode it follows the velocity (facing side first); with rigid-body
+        /// physics it is the body's own angle, set in <see cref="AI"/>.
+        /// </summary>
         public float CurrentAdjustedRotation
         {
             get
             {
-                _currentRotation = DynamicRotation ? MathF.Atan2(-CurrentVelocity.Y, CurrentVelocity.X) + MathHelper.PiOver2 : _currentRotation;
+                if (DynamicRotation && !UsesRigidBody)
+                {
+                    _currentRotation = VelocityScreenAngle - Facing;
+                }
                 return _currentRotation;
             }
         }
+
+        /// <summary>The point of the current frame the projectile is drawn and rotated around: the center of mass for the user's sprite.</summary>
+        public Vector2 DrawOrigin
+        {
+            get
+            {
+                Rectangle source = SourceRectangle;
+                Vector2 fraction = _usesCustomTexture ? WorkshopValues.CenterOfMass : new Vector2(0.5f, 0.5f);
+                return new Vector2(fraction.X * source.Width, fraction.Y * source.Height);
+            }
+        }
+
+        private bool UsesRigidBody => WorkshopValues.PhysicsMode == ProjectilePhysicsMode.RigidBody && _silhouette != null;
+
+        /// <summary>Vanilla textures (after a transform block) point up; the user's sprite uses its chosen facing.</summary>
+        private float Facing => _usesCustomTexture ? WorkshopValues.SpriteFacing : WorkshopValues.DefaultSpriteFacing;
+
+        /// <summary>Direction of travel in screen space (the simulation's Y points up, the screen's down).</summary>
+        private float VelocityScreenAngle => MathF.Atan2(-CurrentVelocity.Y, CurrentVelocity.X);
 
         public Vector2 CurrentVelocity
         {
@@ -108,6 +138,11 @@ namespace ZensLiveWorkshop.Content.Previewer
             _texturePath = path;
             _spriteCut = WorkshopValues.ProjectileSpriteCut;
             LoadVisuals(true); //TEMP SOLUTION
+
+            _silhouette = SpriteSilhouette.Get(path, _spriteCut);
+            // Launched facing side first, with the chosen spin.
+            _currentRotation = VelocityScreenAngle - Facing;
+            _spin = WorkshopValues.LaunchSpin;
         }
 
         public void AI(float deltaTime)
@@ -147,16 +182,29 @@ namespace ZensLiveWorkshop.Content.Previewer
                 }
 
                 CleanUpBlocks();
+
+                // A block owns the velocity, but the body keeps turning in the airflow (unless frozen).
+                if (UsesRigidBody && DynamicRotation)
+                {
+                    StepRigidBody(applyLinear: false);
+                }
             }
             else
             {
                 DynamicRotation = true;
 
-                float currentFallingSpeed = CurrentVelocity.Y;
+                if (UsesRigidBody)
+                {
+                    StepRigidBody(applyLinear: true);
+                }
+                else
+                {
+                    float currentFallingSpeed = CurrentVelocity.Y;
 
-                CurrentVelocity *= WorkshopValues.AirDrag;
+                    CurrentVelocity *= WorkshopValues.AirDrag;
 
-                _currentVelocity.Y = currentFallingSpeed - WorkshopValues.Gravity;
+                    _currentVelocity.Y = currentFallingSpeed - WorkshopValues.Gravity;
+                }
             }
 
             _offsetFromSpawn += CurrentVelocity;
@@ -167,6 +215,21 @@ namespace ZensLiveWorkshop.Content.Previewer
             //{
             //    CurrentVelocity = Vector2.Zero;
             //}
+        }
+
+        /// <summary>Runs one <see cref="RigidBodyPhysics"/> tick, converting the simulation's Y-up velocity to screen space and back.</summary>
+        private void StepRigidBody(bool applyLinear)
+        {
+            Vector2 screenVelocity = new Vector2(_currentVelocity.X, -_currentVelocity.Y);
+            Vector2 centerOfMass = WorkshopValues.CenterOfMass * new Vector2(_silhouette.FrameWidth, _silhouette.FrameHeight);
+
+            RigidBodyPhysics.Step(
+                ref screenVelocity, ref _currentRotation, ref _spin,
+                _silhouette, centerOfMass,
+                WorkshopValues.Gravity, WorkshopValues.AirDrag, WorkshopValues.BodyWeight, WorkshopValues.BodyStability,
+                applyLinear);
+
+            _currentVelocity = new Vector2(screenVelocity.X, -screenVelocity.Y);
         }
 
         public void Kill()
