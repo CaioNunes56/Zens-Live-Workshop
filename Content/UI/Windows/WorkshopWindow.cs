@@ -38,25 +38,15 @@ namespace ZensLiveWorkshop.Content.UI.Windows
 
         public override void OnInitialize()
         {
-            _controlPanelSelector = new();
+            _controlPanelSelector = UIFactory.Create<ControlPanelSelector>(Dim.Fill(), Dim.Px(SelectorHeight));
             _backgroundPanel = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill()).WithAlign(0.5f, 0.5f);
 
-            _layout = new();
-            _layout.Width.Set(0, 1);
-            _layout.Height.Set(0, 1);
+            _layout = new StackPanel().WithSize(Dim.Fill(), Dim.Fill());
             _controlPanelManager = new();
-            _playerPreviewer = new();
+            _playerPreviewer = UIFactory.Create<PlayerPreviewerBox>(Dim.Fill(), Dim.Fill());
 
-            _currentControlPanel = _controlPanelManager.CreateMenu(ControlPanelType.ProjectileMotion);
-
-            _controlPanelSelector.Width.Set(0, 1);
-            _controlPanelSelector.Height.Set(SelectorHeight, 0);
-
-            _currentControlPanel.Width.Set(0, 1);
-            _currentControlPanel.Height.Set(ControlPanelHeight, 0);
-
-            _playerPreviewer.Width.Set(0, 1);
-            _playerPreviewer.Height.Set(0, 1);
+            _currentControlPanel = _controlPanelManager.CreateMenu(ControlPanelType.ProjectileMotion)
+                .WithSize(Dim.Fill(), Dim.Px(ControlPanelHeight));
 
             // The previewer is only ever parented by the stack (via Refresh) or by an IPreviewerHost panel.
             _backgroundPanel.Append(_layout);
@@ -163,8 +153,7 @@ namespace ZensLiveWorkshop.Content.UI.Windows
             if (_currentControlPanel != null)
             {
                 _currentControlPanel.Activate();
-                _currentControlPanel.Width.Set(0, 1);
-                _currentControlPanel.Height.Set(ControlPanelHeight, 0);
+                _currentControlPanel.WithSize(Dim.Fill(), Dim.Px(ControlPanelHeight));
             }
 
             Refresh();
@@ -194,7 +183,7 @@ namespace ZensLiveWorkshop.Content.UI.Windows
                     _layout.InsertChild(_currentControlPanel);
                 }
 
-                _playerPreviewer.Width.Set(0, 1);
+                _playerPreviewer.WithWidth(Dim.Fill());
                 _layout.InsertFillingChild(_playerPreviewer);
             }
 

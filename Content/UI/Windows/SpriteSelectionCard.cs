@@ -27,8 +27,7 @@ namespace ZensLiveWorkshop.Content.UI.Windows
         public SpriteSelectionCard(string filePath)
         {
             _weaponPath = filePath;
-            Width.Set(0f, 1f);
-            Height.Set(60f, 0f);
+            this.WithSize(Dim.Fill(), Dim.Px(60f));
         }
 
         public override void OnInitialize()
@@ -40,24 +39,21 @@ namespace ZensLiveWorkshop.Content.UI.Windows
                 _weaponIcon = new(_weaponAsset);
             }
 
-            _background = new UIPanel();
-            _background.Width.Set(0f, 1f);
-            _background.Height.Set(0f, 1f);
-            _background.SetPadding(6f);
+            _background = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill())
+                .WithPadding(6f);
 
-            _weaponIcon.Left.Set(0f, 0f);
-            _weaponIcon.VAlign = 0.5f;
-            _weaponIcon.Width.Set(48f, 0f);
-            _weaponIcon.Height.Set(48f, 0f);
+            _weaponIcon
+                .WithSize(Dim.Px(48f), Dim.Px(48f))
+                .WithLeft(Dim.Px(0f))
+                .WithVAlign(0.5f);
 
             _weaponIcon.OnLeftClick += (evt, element) => CardSelected?.Invoke(_weaponPath);
 
             string cleanName = Path.GetFileNameWithoutExtension(_weaponPath);
-            _weaponName = new UIText(cleanName, 0.45f, false);
-            _weaponName.Left.Set(60f, 0f);
-            _weaponName.VAlign = 0.5f;
-            _weaponName.Height.Set(0f, 1f);
-            _weaponName.Width.Set(-65f, 1f);
+            _weaponName = new UIText(cleanName, 0.45f, false)
+                .WithSize(Dim.Fill(-65f), Dim.Fill())
+                .WithLeft(Dim.Px(60f))
+                .WithVAlign(0.5f);
 
             _background.OnLeftClick += (evt, element) => CardSelected?.Invoke(_weaponPath);
             _background.Append(_weaponIcon);

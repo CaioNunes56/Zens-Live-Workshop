@@ -24,29 +24,23 @@ namespace ZensLiveWorkshop.Content.UI.Windows
         {
             CurrentDirectoryPath = Main.SavePath;
 
-            _explorerContainer = new UIPanel();
-            _explorerContainer.Width.Set(500f, 0f);
-            _explorerContainer.Height.Set(400f, 0f);
-            _explorerContainer.HAlign = 0.5f;
-            _explorerContainer.VAlign = 0.5f;
+            _explorerContainer = UIFactory.Create<UIPanel>(Dim.Px(500f), Dim.Px(400f))
+                .WithAlign(0.5f, 0.5f);
             Append(_explorerContainer);
 
-            _currentPathText = new UIText(CurrentDirectoryPath, 0.8f);
-            _currentPathText.Top.Set(10f, 0f);
-            _currentPathText.Left.Set(10f, 0f);
+            _currentPathText = new UIText(CurrentDirectoryPath, 0.8f)
+                .WithPosition(Dim.Px(10f), Dim.Px(10f));
             _explorerContainer.Append(_currentPathText);
 
-            _fileList = new UIList();
-            _fileList.Width.Set(-20f, 1f);
-            _fileList.Height.Set(-60f, 1f);
-            _fileList.Top.Set(40f, 0f);
+            _fileList = UIFactory.Create<UIList>(Dim.Fill(-20f), Dim.Fill(-60f))
+                .WithTop(Dim.Px(40f));
             _explorerContainer.Append(_fileList);
 
-            UIScrollbar scrollbar = new UIScrollbar();
+            UIScrollbar scrollbar = new UIScrollbar()
+                .WithHeight(Dim.Fill(-60f))
+                .WithTop(Dim.Px(40f))
+                .WithHAlign(1f);
             scrollbar.SetView(100f, 1000f);
-            scrollbar.Height.Set(-60f, 1f);
-            scrollbar.Top.Set(40f, 0f);
-            scrollbar.HAlign = 1f;
             _explorerContainer.Append(scrollbar);
             _fileList.SetScrollbar(scrollbar);
 
@@ -110,25 +104,19 @@ namespace ZensLiveWorkshop.Content.UI.Windows
 
         private void AddExplorerItem(string text, Action onClickAction, Action onSelectAction, Color textColor)
         {
-            UIPanel rowElement = new UIPanel();
-            rowElement.Width.Set(0f, 1f);
-            rowElement.Height.Set(35f, 0f);
+            UIPanel rowElement = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Px(35f));
             rowElement.BackgroundColor = new Color(63, 82, 151) * 0.4f;
 
-            UIText label = new UIText(text);
+            UIText label = new UIText(text)
+                .WithLeft(Dim.Px(5f))
+                .WithVAlign(0.5f);
             label.TextColor = textColor;
-            label.VAlign = 0.5f;
-            label.Left.Set(5f, 0f);
             rowElement.Append(label);
 
-            UIImageButton selectButton = new(TextureFetcher.ConfirmChoiceButton);
-            selectButton.VAlign = 0.5f;
-            selectButton.HAlign = 1f;
-
-            selectButton.Width.Set(30f, 0f);
-            selectButton.Height.Set(30f, 0f);
-
-            selectButton.Left.Set(-5f, 0f);
+            UIImageButton selectButton = new UIImageButton(TextureFetcher.ConfirmChoiceButton)
+                .WithSize(Dim.Px(30f), Dim.Px(30f))
+                .WithLeft(Dim.Px(-5f))
+                .WithAlign(1f, 0.5f);
 
             selectButton.OnLeftClick += (s, e) =>
             {

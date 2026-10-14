@@ -52,10 +52,10 @@ namespace ZensLiveWorkshop.Content.UI.Windows
                 {
                     continue;
                 }
-                panel.Height.Set(0f, 1f);
                 count++;
-                panel.Width.Set(0f, cardWidthPct);
-                panel.Left.Set(0f, cardWidthPct * count);
+                panel
+                    .WithSize(Dim.Pct(cardWidthPct), Dim.Fill())
+                    .WithLeft(Dim.Pct(cardWidthPct * count));
 
                 _weaponClassPanels.Add(panel);
             }
@@ -78,13 +78,13 @@ namespace ZensLiveWorkshop.Content.UI.Windows
             {
                 return null;
             }
-            UIImage weaponIcon = new UIImage(TextureFetcher.GetMenuCreationCardTexture(weaponClass)).WithSize(Dim.Px(0f), Dim.Px(0f)).WithAlign(0.5f, 0f);
+            UIImage weaponIcon = new UIImage(TextureFetcher.GetMenuCreationCardTexture(weaponClass))
+                .WithSize(Dim.Px(0f), Dim.Px(0f))
+                .WithAlign(0.5f, 0f);
 
             string label = weaponClass.ToString();
 
-            UIText panelLabel = new(label, 2, true);
-            panelLabel.HAlign = 0.5f;
-            panelLabel.VAlign = 1f;
+            UIText panelLabel = new UIText(label, 2, true).WithAlign(0.5f, 1f);
 
             weaponPanel.Append(panelLabel);
             weaponPanel.Append(weaponIcon);
@@ -104,18 +104,12 @@ namespace ZensLiveWorkshop.Content.UI.Windows
 
         private void ShowWeaponSpriteSelectionMenu(SupportedWeaponClass selectedClass)
         {
-            UIList cardList = new UIList();
-            cardList.Left.Set(10f, 0f);
-            cardList.Top.Set(10f, 0f);
-            cardList.Width.Set(-30f, 1f);
-            cardList.Height.Set(-20f, 1f);
+            UIList cardList = UIFactory.Create<UIList>(Dim.Fill(-30f), Dim.Fill(-20f))
+                .WithPosition(Dim.Px(10f), Dim.Px(10f));
             cardList.ListPadding = 5f;
 
-            UIScrollbar scrollbar = new UIScrollbar();
-            scrollbar.Left.Set(-20f, 1f);
-            scrollbar.Top.Set(10f, 0f);
-            scrollbar.Width.Set(15f, 0f);
-            scrollbar.Height.Set(-20f, 1f);
+            UIScrollbar scrollbar = UIFactory.Create<UIScrollbar>(Dim.Px(15f), Dim.Fill(-20f))
+                .WithPosition(Dim.Fill(-20f), Dim.Px(10f));
 
             cardList.SetScrollbar(scrollbar);
 
