@@ -11,7 +11,7 @@ Goal: remove the edit, rebuild, reload, test loop.
 - `Content/CodeGeneration/`: `WeaponCompiler` (code generation + saving output), `GeneratedCodeConstants` (tModLoader member names written into generated code).
 - `Content/Workshop/`: `WorkshopValues` (shared static state) and the domain types `WeaponState`, `WeaponClass`, `SupportedWeaponClass` (its member names are the user's input/output folder names), `PlayerModelPosition`.
 - `Content/Previewer/`: `PlayerPreviewer` (simulation and drawing, fixed 1/60 timestep), `SimulatorProjectile`, `MenuTimeTracker`, `PlayerPreviewerBox` (resizeable wrapper), `PreviewerControlPanel` (controls inside the previewer).
-- `Content/UI/`: `WorkshopMenuSystem` (ModSystem that hooks the main menu and hosts the UI), `WorkshopUIState`, `UIFactory` (widget factory), `TextureFetcher` (vanilla textures used as UI icons).
+- `Content/UI/`: `WorkshopMenuSystem` (ModSystem that hooks the main menu and hosts the UI), `WorkshopUIState`, `UIFactory` + `Dim` (create and lay out elements in one call: `UIFactory.Create<T>(w, h)`, `.WithSize/.WithPosition/.WithAlign/.WithPadding`; no raw Width.Set chains for setup), `TextureFetcher` (vanilla textures used as UI icons).
   - `Windows/`: class selection, file explorer, workshop window, sprite selection cards.
   - `ControlPanels/`: switchable panels (`ControlPanelSelector`, `ControlPanelFactory`, `ControlPanelType`, motion/timeline/temp panels).
   - `BlockPicker/`: action block buttons and picker. `Timeline/`: timeline lanes, block slider and indicators.

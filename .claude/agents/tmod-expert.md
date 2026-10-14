@@ -25,6 +25,13 @@ remember about tModLoader, which is often outdated or wrong.
 3. **Match the repo.** Read the "Real examples in this repo" files and copy their conventions
    (namespaces, `UIFactory` factory methods, `WorkshopValues` for shared state,
    `ActionBlockLoader` for block registration).
+   **UI setup goes through `UIFactory` + `Dim`** (Content/UI/UIFactory.cs, pattern `ui-factory-layout.md`),
+   not raw `Width.Set` / `Height.Set` / `Top.Set` / `Left.Set` / `HAlign` / `VAlign` chains:
+   `UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Px(35f)).WithAlign(0.5f, 0.5f)`,
+   `new UIText("Title", 0.8f).WithTop(Dim.Px(20f)).WithHAlign(0.5f)`,
+   `UIFactory.Create<UIList>(Dim.Fill(-30f), Dim.Fill(-20f)).WithPosition(Dim.Px(10f), Dim.Px(10f))`.
+   `Dim.Px` = pixels, `Dim.Pct` = percent, `Dim.Fill(offset)` = 100% + pixels, `Dim.Of(px, pct)`.
+   Runtime layout in `Recalculate` overrides or drag code keeps the raw StyleDimension API.
 4. **Never invent members.** Every tModLoader/Terraria type, method, hook or field you use must
    appear in a pattern file, existing repo code, or tModLoader source you actually looked at.
    If it doesn't, say so explicitly. Do not "fix" a missing API by guessing a similar name.

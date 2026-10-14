@@ -38,7 +38,7 @@ internal class <PLACEHOLDER>Frame : UIElement
 
 ## Why it works / undocumented details
 - The frame never changes size, so its `GetInnerDimensions()` gives a stable full height (from
-  `UIFactory.CreateNewWidget`). Only the inner panel's `Top` offset changes.
+  `UIFactory.Create`). Only the inner panel's `Top` offset changes.
 - Store the slide as a fraction and re-apply it in `Recalculate`, so a resolution change keeps the proportion.
 - UNVERIFIED (from memory of vanilla `UIElement.Draw`, not tested here): `OverflowHidden = true`
   scissor-clips the element's children (including their `DrawSelf`) to its inner rectangle, but not its own
