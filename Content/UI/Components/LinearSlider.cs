@@ -34,6 +34,9 @@ namespace ZensLiveWorkshop.Content.UI.Components
 
         public string Label { get; private set; }
 
+        /// <summary>Raised while the user drags the slider, with the new value. Not raised when Value is set from code.</summary>
+        public event Action<float> ValueChanged;
+
         public LinearSlider(float top, float left, float minValue, float maxValue, string label)
         {
             _valueText = new("");
@@ -81,8 +84,14 @@ namespace ZensLiveWorkshop.Content.UI.Components
                 float percentage = mouseX / rect.Width;
                 percentage = MathHelper.Clamp(percentage, 0f, 1f);
 
+                float previousValue = Value;
                 Value = MinValue + percentage * (MaxValue - MinValue);
                 _valueText.SetText(Math.Round(Value, 3).ToString());
+
+                if (Value != previousValue)
+                {
+                    ValueChanged?.Invoke(Value);
+                }
             }
         }
 

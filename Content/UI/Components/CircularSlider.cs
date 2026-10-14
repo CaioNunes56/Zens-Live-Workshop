@@ -22,7 +22,22 @@ namespace ZensLiveWorkshop.Content.UI.Components
 
         public string Label { get; private set; }
 
+        /// <summary>Raised while the user drags the knob, with the new angle in radians (0 = right, counter-clockwise, Y up).</summary>
+        public event Action<float> AngleChanged;
+
+        /// <summary>Starts at the previewer's shooting angle (WorkshopValues.PreviewerShootingAngle).</summary>
         public CircularSlider(float horizontalPct, float verticalPct, float radius, string label)
+            : this(horizontalPct, verticalPct, radius, label, MathF.Atan2(WorkshopValues.PreviewerShootingAngle.Y, WorkshopValues.PreviewerShootingAngle.X), showInitialAngle: false)
+        {
+        }
+
+        /// <summary>Starts at <paramref name="initialAngle"/> (radians, 0 = right, Y up) and shows it.</summary>
+        public CircularSlider(float horizontalPct, float verticalPct, float radius, string label, float initialAngle)
+            : this(horizontalPct, verticalPct, radius, label, initialAngle, showInitialAngle: true)
+        {
+        }
+
+        private CircularSlider(float horizontalPct, float verticalPct, float radius, string label, float initialAngle, bool showInitialAngle)
         {
             // Give it a square size matching its diameter
             float diameter = radius * 2;
@@ -42,7 +57,13 @@ namespace ZensLiveWorkshop.Content.UI.Components
             _valueText.VAlign = 0.5f;
             Append(_valueText);
 
-            CurrentAngle = MathF.Atan2(WorkshopValues.PreviewerShootingAngle.Y, WorkshopValues.PreviewerShootingAngle.X);
+            CurrentAngle = initialAngle;
+
+            // The original constructor always showed "0°" at first; kept as is for its callers.
+            if (showInitialAngle)
+            {
+                _valueText.SetText($"{Math.Round(MathHelper.ToDegrees(CurrentAngle), 0)}°");
+            }
         }
 
         public override void LeftMouseDown(UIMouseEvent evt)
@@ -83,7 +104,13 @@ namespace ZensLiveWorkshop.Content.UI.Components
                     angle += MathHelper.TwoPi;
                 }
 
+                bool changed = angle != CurrentAngle;
                 CurrentAngle = angle;
+
+                if (changed)
+                {
+                    AngleChanged?.Invoke(CurrentAngle);
+                }
 
                 // Convert to degrees for human-readable display text
                 float degrees = MathHelper.ToDegrees(CurrentAngle);
