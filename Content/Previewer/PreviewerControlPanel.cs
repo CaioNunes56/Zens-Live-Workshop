@@ -53,10 +53,8 @@ namespace ZensLiveWorkshop.Content.Previewer
 
             _backgroundPanel = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill());
 
-            _shootingAngleSlider = new CircularSlider(0, 0, 20, "Shooting Angle");
-
-            Row angleSliderWrapper = new Row(10, RowArrangement.SpreadEvenly);
-            angleSliderWrapper.InsertChild(_shootingAngleSlider);
+            _shootingAngleSlider = new CircularSlider(0, 0, 20, "Shooting Angle")
+                .WithHAlign(0.5f);
 
             _swingIntervalSlider = new LinearSlider(0.8f, 0, 2, 40f, "Swing Interval");
 
