@@ -124,6 +124,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
                 TimelineLane lane = new TimelineLane(laneType, laneBlocks);
                 lane.RemoveRequested += RemoveLane;
                 lane.BlockDeleteRequested += RemoveActionBlock;
+                lane.BlockEditRequested += OnBlockEditRequested;
 
                 _lanesList.Add(lane);
             }
@@ -150,6 +151,23 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         public void AddActionBlock(ActionBlock actionBlock)
         {
             WorkshopValues.SelectedActionBlocks.Add(actionBlock);
+            RebuildLanes();
+        }
+
+        /// <summary>Opens the config menu on a clone of a placed block; the original is only replaced on Confirm.</summary>
+        private void OnBlockEditRequested(ActionBlock original)
+        {
+            BlockConfigRequested?.Invoke(new BlockConfigRequest(original.Clone(), edited => ReplaceActionBlock(original, edited)));
+        }
+
+        /// <summary>Puts the edited copy in the original's place (same index, so the list order is kept).</summary>
+        private void ReplaceActionBlock(ActionBlock original, ActionBlock edited)
+        {
+            int index = WorkshopValues.SelectedActionBlocks.IndexOf(original);
+            if (index < 0)
+                return;
+
+            WorkshopValues.SelectedActionBlocks[index] = edited;
             RebuildLanes();
         }
 

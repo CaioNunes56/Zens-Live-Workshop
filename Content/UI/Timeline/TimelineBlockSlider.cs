@@ -29,6 +29,9 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
         /// <summary>Raised when the user deletes a marker (right click). The block has not been removed yet.</summary>
         public event Action<ActionBlock> BlockDeleteRequested;
 
+        /// <summary>Raised when the user double-clicks a marker to edit its block. Nothing has been changed yet.</summary>
+        public event Action<ActionBlock> BlockEditRequested;
+
         public TimelineBlockSlider(float minValue, float maxValue, IReadOnlyList<ActionBlock> blocks)
         {
             _blocks = blocks;
@@ -46,7 +49,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
             {
                 if (block.UseType == BlockUseType.Timed && block is TimedActionBlock timedBlock)
                 {
-                    Append(new TimedBlockIndicator(timedBlock, this, KnobDeleteHandler));
+                    Append(new TimedBlockIndicator(timedBlock, this, KnobDeleteHandler, KnobEditHandler));
 
                     // --- Commented-out / temporary code ---
                     //TEMP WORKING SOLUTION
@@ -55,7 +58,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
                 }
                 else if (block.UseType == BlockUseType.Instant)
                 {
-                    Append(new TimelineBlockIndicator(block, this, KnobDeleteHandler, controlStartTime: true));
+                    Append(new TimelineBlockIndicator(block, this, KnobDeleteHandler, KnobEditHandler, controlStartTime: true));
                 }
             }
         }
@@ -63,6 +66,11 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
         private void KnobDeleteHandler(ActionBlock blockToDelete)
         {
             BlockDeleteRequested?.Invoke(blockToDelete);
+        }
+
+        private void KnobEditHandler(ActionBlock blockToEdit)
+        {
+            BlockEditRequested?.Invoke(blockToEdit);
         }
     }
 }

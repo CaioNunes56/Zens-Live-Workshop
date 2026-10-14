@@ -21,10 +21,14 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
         /// <summary>Forwarded from the block slider: the user deleted this block's marker.</summary>
         public event Action<ActionBlock> BlockDeleteRequested;
 
+        /// <summary>Forwarded from the block slider: the user double-clicked this block's marker.</summary>
+        public event Action<ActionBlock> BlockEditRequested;
+
         public TimelineTrack(IReadOnlyList<ActionBlock> blocks)
         {
             _blockSlider = new(0, WorkshopValues.Lifetime, blocks);
             _blockSlider.BlockDeleteRequested += block => BlockDeleteRequested?.Invoke(block);
+            _blockSlider.BlockEditRequested += block => BlockEditRequested?.Invoke(block);
             _blockSlider.VAlign = 0.5f;
             _blockSlider.Height.Set(0f, 1f);
             _blockSlider.Width.Set(0, 1f);

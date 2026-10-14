@@ -44,6 +44,9 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
         /// <summary>The user deleted one block's marker. Nothing has been removed yet.</summary>
         public event Action<ActionBlock> BlockDeleteRequested;
 
+        /// <summary>The user double-clicked one block's marker to edit it. Nothing has been changed yet.</summary>
+        public event Action<ActionBlock> BlockEditRequested;
+
         public TimelineLane(int laneType, IReadOnlyList<ActionBlock> blocks)
         {
             LaneType = laneType;
@@ -80,6 +83,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
 
             _timeLine = new(_blocks);
             _timeLine.BlockDeleteRequested += block => BlockDeleteRequested?.Invoke(block);
+            _timeLine.BlockEditRequested += block => BlockEditRequested?.Invoke(block);
             _timeLine.Height.Set(0, 1f);
             _timeLine.Width.Set(0, 1f);
             _timeLine.HAlign = 0.5f;

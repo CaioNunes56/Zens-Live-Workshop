@@ -21,23 +21,25 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
         private readonly TimelineBlockIndicator _startTimeIndicator;
         private readonly TimelineBlockIndicator _endTimeIndicator;
         private readonly Action<ActionBlock> _deleteHandler;
+        private readonly Action<ActionBlock> _editHandler;
 
         public float StartTimeValue { get; private set; }
 
         public float DurationValue { get; private set; }
 
-        public TimedBlockIndicator(TimedActionBlock connectedBlock, TimelineBlockSlider parentSlider, Action<ActionBlock> deleteHandler)
+        public TimedBlockIndicator(TimedActionBlock connectedBlock, TimelineBlockSlider parentSlider, Action<ActionBlock> deleteHandler, Action<ActionBlock> editHandler)
         {
             _connectedBlock = connectedBlock;
             _deleteHandler = deleteHandler;
+            _editHandler = editHandler;
 
             Height.Set(4f, 1f);
 
             Left.Set(0f, _connectedBlock.StartTime / parentSlider.MaxValue);
             Width.Set(0f, _connectedBlock.Duration / parentSlider.MaxValue);
 
-            _startTimeIndicator = new(connectedBlock, parentSlider, deleteHandler);
-            _endTimeIndicator = new(connectedBlock, parentSlider, deleteHandler, false);
+            _startTimeIndicator = new(connectedBlock, parentSlider, deleteHandler, editHandler);
+            _endTimeIndicator = new(connectedBlock, parentSlider, deleteHandler, editHandler, false);
 
             StartTimeValue = _connectedBlock.StartTime;
 
@@ -64,6 +66,17 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
                     Width.Set(10f, widthPercent);
                     Recalculate();
                 }
+            }
+        }
+
+        /// <summary>Double-clicking the bar (between the knobs) opens the config menu. Knob double-clicks are handled by the knobs.</summary>
+        public override void LeftDoubleClick(UIMouseEvent evt)
+        {
+            base.LeftDoubleClick(evt);
+
+            if (evt.Target == this)
+            {
+                _editHandler?.Invoke(_connectedBlock);
             }
         }
 
