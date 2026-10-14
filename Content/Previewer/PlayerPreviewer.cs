@@ -163,11 +163,11 @@ namespace ZensLiveWorkshop.Content.Previewer
             {
                 Texture2D arrowTexture = proj.Texture;
 
-                // 2. Crop the exact size of the arrow texture
-                Rectangle sourceRectangle = new Rectangle(0, 0, arrowTexture.Width, arrowTexture.Height);
+                // 2. Current animation frame (the whole texture when the sprite isn't cut into frames)
+                Rectangle sourceRectangle = proj.SourceRectangle;
 
-                // 3. Pivot exactly in the middle of the texture
-                Vector2 origin = new Vector2(arrowTexture.Width / 2f, arrowTexture.Height / 2f);
+                // 3. Pivot exactly in the middle of the frame
+                Vector2 origin = new Vector2(sourceRectangle.Width / 2f, sourceRectangle.Height / 2f);
 
                 spriteBatch.Draw(
                     arrowTexture,

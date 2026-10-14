@@ -19,12 +19,19 @@ namespace ZensLiveWorkshop.Content.Previewer
     /// </summary>
     internal class PreviewerControlPanel : UIElement
     {
+        /// <summary>Range of the projectile "Frame time" slider, in ticks (1/60 s) per animation frame.</summary>
+        private const float MinFrameTicks = 1f;
+        private const float MaxFrameTicks = 30f;
+        /// <summary>Space above the frame time slider, which draws its label above its bar.</summary>
+        private const float FrameTimeSliderSpace = 30f;
+
         private UIPanel _backgroundPanel;
         private UIText _screenHeader;
         private StackPanel _stackPanel;
         private Row _playerModelPositions;
         private CircularSlider _shootingAngleSlider;
         private LinearSlider _swingIntervalSlider;
+        private LinearSlider _frameTimeSlider;
 
         public override void OnInitialize()
         {
@@ -58,6 +65,9 @@ namespace ZensLiveWorkshop.Content.Previewer
 
             _swingIntervalSlider = new LinearSlider(0.8f, 0, 2, 40f, "Swing Interval");
 
+            _frameTimeSlider = new LinearSlider(0f, 0f, MinFrameTicks, MaxFrameTicks, "Frame time (ticks)");
+            _frameTimeSlider.Value = WorkshopValues.ProjectileFrameTicks;
+
             _screenHeader = new UIText("Previewer Controls", 0.8f, large: false)
                 .WithTop(Dim.Px(20f))
                 .WithHAlign(0.5f);
@@ -69,6 +79,8 @@ namespace ZensLiveWorkshop.Content.Previewer
             _stackPanel.InsertChild(_screenHeader);
             _stackPanel.InsertSpace(20f);
             _stackPanel.InsertChild(_swingIntervalSlider);
+            _stackPanel.InsertSpace(FrameTimeSliderSpace);
+            _stackPanel.InsertChild(_frameTimeSlider);
             _stackPanel.InsertSpace(50f, true);
             _stackPanel.InsertChild(_shootingAngleSlider);
             _stackPanel.InsertSpace(30f);
@@ -86,6 +98,10 @@ namespace ZensLiveWorkshop.Content.Previewer
             if (_swingIntervalSlider != null)
             {
                 WorkshopValues.SwingInterval = (int)Math.Round(_swingIntervalSlider.Value);
+            }
+            if (_frameTimeSlider != null)
+            {
+                WorkshopValues.ProjectileFrameTicks = Math.Max((int)MinFrameTicks, (int)Math.Round(_frameTimeSlider.Value));
             }
             if (_shootingAngleSlider != null)
             {

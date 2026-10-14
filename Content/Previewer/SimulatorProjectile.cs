@@ -32,6 +32,12 @@ namespace ZensLiveWorkshop.Content.Previewer
         private float _spriteLayerNum = 0;
         private float _currentRotation;
         private bool _isMorphing = false;
+        /// <summary>The sprite cut when this projectile spawned (null = whole texture). Snapshot, so a new cut can't break a projectile in flight.</summary>
+        private readonly SpriteSheetCut _spriteCut;
+        /// <summary>True while drawing the user's sprite (frames apply); false after a block switched to a vanilla projectile texture.</summary>
+        private bool _usesCustomTexture;
+        private int _frameIndex;
+        private int _frameTickCounter;
 
         public float DisplayScale { get; private set; } = 1f;
 
@@ -100,6 +106,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             LifeTime = lifeTime;
             Id = projectileId;
             _texturePath = path;
+            _spriteCut = WorkshopValues.ProjectileSpriteCut;
             LoadVisuals(true); //TEMP SOLUTION
         }
 
@@ -115,6 +122,8 @@ namespace ZensLiveWorkshop.Content.Previewer
                 }
             }
             TimeElapsed += deltaTime;
+
+            AdvanceAnimation();
 
             FetchNextBlock();
 
@@ -165,6 +174,43 @@ namespace ZensLiveWorkshop.Content.Previewer
             Active = false;
         }
 
+        /// <summary>
+        /// The part of <see cref="Texture"/> to draw this tick: the current animation frame of the user's sprite,
+        /// or the whole texture (single frame, or a vanilla projectile texture after a transform).
+        /// </summary>
+        public Rectangle SourceRectangle
+        {
+            get
+            {
+                SpriteSheetCut cut = ActiveCut;
+                return cut != null ? cut.Frames[_frameIndex % cut.FrameCount] : new Rectangle(0, 0, Texture.Width, Texture.Height);
+            }
+        }
+
+        /// <summary>The cut to animate with, or null when frames don't apply (no cut, single frame, vanilla texture, or a cut made for a different image size).</summary>
+        private SpriteSheetCut ActiveCut =>
+            _usesCustomTexture && _spriteCut != null && _spriteCut.IsAnimated
+            && _spriteCut.SheetWidth == Texture.Width && _spriteCut.SheetHeight == Texture.Height
+                ? _spriteCut
+                : null;
+
+        /// <summary>
+        /// Called once per AI tick (the previewer's fixed 1/60 s step). Same rule as the generated code:
+        /// if (++frameCounter &gt;= ticksPerFrame) { frameCounter = 0; frame = (frame + 1) % frameCount; }
+        /// </summary>
+        private void AdvanceAnimation()
+        {
+            SpriteSheetCut cut = ActiveCut;
+            if (cut == null)
+                return;
+
+            if (++_frameTickCounter >= WorkshopValues.ProjectileFrameTicks)
+            {
+                _frameTickCounter = 0;
+                _frameIndex = (_frameIndex + 1) % cut.FrameCount;
+            }
+        }
+
         public void ChangeProjectileType(int newProjectileId)
         {
             Id = newProjectileId;
@@ -184,12 +230,14 @@ namespace ZensLiveWorkshop.Content.Previewer
                     {
                         Texture = Texture2D.FromStream(Terraria.Main.graphics.GraphicsDevice, stream);
                     }
+                    _usesCustomTexture = true;
                 }
             }
             else
             {
                 Main.instance.LoadProjectile(Id);
                 Texture = TextureAssets.Projectile[Id].Value;
+                _usesCustomTexture = false;
             }
         }
 
