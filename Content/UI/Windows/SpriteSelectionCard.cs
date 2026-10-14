@@ -7,6 +7,7 @@ using Terraria;
 using Terraria.GameContent.UI.Elements;
 using Terraria.IO;
 using Terraria.UI;
+using ZensLiveWorkshop.Content.Utilities;
 
 namespace ZensLiveWorkshop.Content.UI.Windows
 {
@@ -32,12 +33,8 @@ namespace ZensLiveWorkshop.Content.UI.Windows
 
         public override void OnInitialize()
         {
-            using (FileStream stream = new FileStream(_weaponPath, FileMode.Open, FileAccess.Read))
-            {
-                _weaponAsset = Texture2D.FromStream(Main.instance.GraphicsDevice, stream);
-
-                _weaponIcon = new(_weaponAsset);
-            }
+            _weaponAsset = TextureFileLoader.Load(_weaponPath);
+            _weaponIcon = new(_weaponAsset);
 
             _background = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill())
                 .WithPadding(6f);

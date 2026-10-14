@@ -28,6 +28,18 @@ namespace ZensLiveWorkshop.Content.Workshop
         public static List<ActionBlock> SelectedActionBlocks = new List<ActionBlock>();
         public static Item RuntimeItem = new();
         public static string RuntimeProjectileTexturePath;
+
+        /// <summary>Default number of ticks (1/60 s) each projectile animation frame is shown. Terraria projectiles commonly use about 5.</summary>
+        public const int DefaultProjectileFrameTicks = 5;
+
+        /// <summary>
+        /// How the projectile sprite (RuntimeProjectileTexturePath) is cut into animation frames, set by the sprite cutter.
+        /// Null means a single frame covering the whole texture (the behaviour before sprite cutting).
+        /// </summary>
+        public static SpriteSheetCut ProjectileSpriteCut;
+
+        /// <summary>Ticks each animation frame is shown, in the previewer and the generated code alike.</summary>
+        public static int ProjectileFrameTicks = DefaultProjectileFrameTicks;
         public static WeaponState CurrentWeapon = new();
         public static string OutputPath;
 
