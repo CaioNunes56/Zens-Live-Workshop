@@ -39,7 +39,7 @@ namespace ZensLiveWorkshop.Content.UI.Windows
         public override void OnInitialize()
         {
             _controlPanelSelector = new();
-            _backgroundPanel = UIFactory.CreateNewWidget<UIPanel>(0.5f, 0.5f, 1f, 1f);
+            _backgroundPanel = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill()).WithAlign(0.5f, 0.5f);
 
             _layout = new();
             _layout.Width.Set(0, 1);

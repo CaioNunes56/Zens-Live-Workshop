@@ -25,7 +25,7 @@ namespace ZensLiveWorkshop.Content.UI.Windows
         {
             base.OnInitialize();
 
-            _backgroundPanel = UIFactory.CreateNewWidget<UIPanel>(0.5f, 0.5f, 1f, 1f);
+            _backgroundPanel = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill()).WithAlign(0.5f, 0.5f);
             SetupMenu();
             ShowPanels();
             Append(_backgroundPanel);
@@ -78,7 +78,7 @@ namespace ZensLiveWorkshop.Content.UI.Windows
             {
                 return null;
             }
-            UIImage weaponIcon = UIFactory.CreateNewImageWidget(TextureFetcher.GetMenuCreationCardTexture(weaponClass), 0.5f, 0f, 0f, 0f);
+            UIImage weaponIcon = new UIImage(TextureFetcher.GetMenuCreationCardTexture(weaponClass)).WithSize(Dim.Px(0f), Dim.Px(0f)).WithAlign(0.5f, 0f);
 
             string label = weaponClass.ToString();
 

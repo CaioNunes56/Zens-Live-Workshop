@@ -31,9 +31,9 @@ namespace ZensLiveWorkshop.Content.UI
         {
             Width.Set(0, 1f);
             Height.Set(0, 1f);
-            _backgroundContainer = UIFactory.CreateNewWidget<UIPanel>(0.5f, 0.5f, 1f, 1f);
+            _backgroundContainer = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill()).WithAlign(0.5f, 0.5f);
 
-            _classMenu = UIFactory.CreateNewWidget<ClassSelectionWindow>(0.5f, 0.5f, 0.9f, 0.8f);
+            _classMenu = UIFactory.Create<ClassSelectionWindow>(Dim.Pct(0.9f), Dim.Pct(0.8f)).WithAlign(0.5f, 0.5f);
 
             _classMenu.CardSelected += (path) => GetOutputDestination(path);
             _backgroundContainer.Append(_classMenu);
@@ -60,7 +60,7 @@ namespace ZensLiveWorkshop.Content.UI
 
             _backgroundContainer.RemoveAllChildren();
 
-            _workshopWindow = UIFactory.CreateNewWidget<WorkshopWindow>(0.5f, 0.5f, 0.9f, 0.8f);
+            _workshopWindow = UIFactory.Create<WorkshopWindow>(Dim.Pct(0.9f), Dim.Pct(0.8f)).WithAlign(0.5f, 0.5f);
             _backgroundContainer.Append(_workshopWindow);
 
             _workshopWindow.Activate();

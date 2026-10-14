@@ -49,7 +49,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             SetPadding(40f);
             UseImmediateMode = true;
 
-            PreviewerControlPanel previewerController = UIFactory.CreateNewWidget<PreviewerControlPanel>(1f, 0f, 0.15f, 1f);
+            PreviewerControlPanel previewerController = UIFactory.Create<PreviewerControlPanel>(Dim.Pct(0.15f), Dim.Fill()).WithAlign(1f, 0f);
 
             Append(previewerController);
 

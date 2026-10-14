@@ -7,7 +7,7 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
 {
     /// <summary>
     /// A "car window" panel. The element itself is a fixed clipping frame (it keeps the size it was given,
-    /// e.g. by UIFactory.CreateNewWidget). Inside it, a UIPanel holds the background, border and content.
+    /// e.g. by UIFactory.Create). Inside it, a UIPanel holds the background, border and content.
     /// Dragging the top knob down slides that inner panel down; nothing is resized, the frame simply cuts off
     /// whatever slides past its bottom edge.
     /// Add content with <see cref="InsertChild"/>, attach the knob with <see cref="AttachKnob"/>.
