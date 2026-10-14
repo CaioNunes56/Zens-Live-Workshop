@@ -25,9 +25,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
         public override void OnInitialize()
         {
-            _layout = new();
-            _layout.Width.Set(0, 1f);
-            _layout.Height.Set(0, 1f);
+            _layout = new StackPanel().WithSize(Dim.Fill(), Dim.Fill());
 
             _controlPanelSelector = SetupControlPanelSelector();
 

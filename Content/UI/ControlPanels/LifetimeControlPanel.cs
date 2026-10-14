@@ -28,18 +28,15 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             {
                 CreateWeapon();
             };
-            _createWeaponButton.Width.Set(0, 0.05f);
-            _createWeaponButton.Height.Set(0, 0.05f);
-            _createWeaponButton.Left.Set(0, 0.05f);
-            _createWeaponButton.Top.Set(0, 0.8f);
+            _createWeaponButton
+                .WithSize(Dim.Pct(0.05f), Dim.Pct(0.05f))
+                .WithPosition(Dim.Pct(0.05f), Dim.Pct(0.8f));
 
-            _backgroundPanel = new UIPanel();
-            _backgroundPanel.Width.Set(0, 1f);  // Fill the 0.68f width limit
-            _backgroundPanel.Height.Set(0, 1f);
+            _backgroundPanel = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill());
 
-            _screenHeader = new UIText("LifeTime Panel", 0.8f, large: false);
-            _screenHeader.HAlign = 0.5f;
-            _screenHeader.Top.Set(20f, 0f);
+            _screenHeader = new UIText("LifeTime Panel", 0.8f, large: false)
+                .WithTop(Dim.Px(20f))
+                .WithHAlign(0.5f);
             _screenHeader.TextColor = Color.Gold;
 
             _lifeTimeSlider = new(0.2f, 0.05f, 0f, 10f, "Lifetime (seconds)");
@@ -51,7 +48,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             _backgroundPanel.Append(_screenHeader);
         
 
-            _actionBlockPicker.HAlign = 0.3f;
+            _actionBlockPicker.WithHAlign(0.3f);
             _backgroundPanel.Append(_actionBlockPicker);
             _backgroundPanel.Append(_createWeaponButton);
 

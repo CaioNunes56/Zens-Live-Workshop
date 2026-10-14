@@ -43,14 +43,11 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
                 WorkshopValues.RuntimeItem.SetDefaults(ItemID.ChlorophyteClaymore);
                 else WorkshopValues.RuntimeItem.SetDefaults(ItemID.TrueExcalibur);
             };
-            _changeWeaponButton.Width.Set(0, 0.05f);
-            _changeWeaponButton.Height.Set(0, 0.05f);
-            _changeWeaponButton.Left.Set(0, 0.95f);
-            _changeWeaponButton.Top.Set(0, 0.05f);
+            _changeWeaponButton
+                .WithSize(Dim.Pct(0.05f), Dim.Pct(0.05f))
+                .WithPosition(Dim.Pct(0.95f), Dim.Pct(0.05f));
 
-            _backgroundPanel = new UIPanel();
-            _backgroundPanel.Width.Set(0, 1f);
-            _backgroundPanel.Height.Set(0, 1f);
+            _backgroundPanel = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill());
 
             _gravitySlider = new LinearSlider(0.2f, 0, 0, 0.25f, "Gravity");
             _velocitySlider = new LinearSlider(0.4f, 0, 0, 30f, "Speed");
@@ -58,9 +55,9 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
             SetSliderDefaults();
 
-            _screenHeader = new UIText("Motion Panel", 0.8f, large: false);
-            _screenHeader.HAlign = 0.5f;
-            _screenHeader.Top.Set(20f, 0f);
+            _screenHeader = new UIText("Motion Panel", 0.8f, large: false)
+                .WithTop(Dim.Px(20f))
+                .WithHAlign(0.5f);
             _screenHeader.TextColor = Color.Gold;
 
             _verticalSliderContainer = new();

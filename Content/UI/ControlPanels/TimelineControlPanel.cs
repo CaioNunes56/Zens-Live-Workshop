@@ -40,34 +40,24 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
         public TimelineControlPanel()
         {
-            _backgroundPanel = new UIPanel();
-            _backgroundPanel.Width.Set(0, 1f);
-            _backgroundPanel.Height.Set(0, 1f);
+            _backgroundPanel = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill());
 
-            _content = new Row(SidebarGap);
+            _content = new Row(SidebarGap).WithHeight(Dim.Fill());
             _content.AutoHeight = false;
-            _content.Height.Set(0, 1f);
 
-            _actionBlockPicker = new ActionBlockPicker();
-            _actionBlockPicker.Width.Set(ActionBlockPicker.TwoColumnWidth, 0f);
-            _actionBlockPicker.Height.Set(0, 1f);
+            _actionBlockPicker = UIFactory.Create<ActionBlockPicker>(Dim.Px(ActionBlockPicker.TwoColumnWidth), Dim.Fill());
             _actionBlockPicker.PopulateButtons();
             _actionBlockPicker.BlockPicked += OnBlockPicked;
 
-            _overlayHost = new UIElement();
-            _overlayHost.Height.Set(0, 1f);
+            _overlayHost = new UIElement().WithHeight(Dim.Fill());
 
             // The bottom strip of the overlay area is left free: the previewer's knob strip always stays visible there,
             // even when the previewer is slid fully down, so it must never cover the last lane.
-            _lanesList = new UIList();
-            _lanesList.Width.Set(-(ScrollbarWidth + ScrollbarGap), 1f);
-            _lanesList.Height.Set(-PlayerPreviewerBox.MinVisibleStripHeight, 1f);
+            _lanesList = UIFactory.Create<UIList>(Dim.Fill(-(ScrollbarWidth + ScrollbarGap)), Dim.Fill(-PlayerPreviewerBox.MinVisibleStripHeight));
             _lanesList.ListPadding = LaneSpacing;
 
-            _lanesScrollbar = new UIScrollbar();
-            _lanesScrollbar.HAlign = 1f;
-            _lanesScrollbar.Width.Set(ScrollbarWidth, 0f);
-            _lanesScrollbar.Height.Set(-PlayerPreviewerBox.MinVisibleStripHeight, 1f);
+            _lanesScrollbar = UIFactory.Create<UIScrollbar>(Dim.Px(ScrollbarWidth), Dim.Fill(-PlayerPreviewerBox.MinVisibleStripHeight))
+                .WithHAlign(1f);
 
             _lanesList.SetScrollbar(_lanesScrollbar);
 
@@ -86,10 +76,9 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
         public void AttachPreviewer(PlayerPreviewerBox previewer)
         {
-            previewer.Left.Set(0, 0f);
-            previewer.Top.Set(0, 0f);
-            previewer.Width.Set(0, 1f);
-            previewer.Height.Set(0, 1f);
+            previewer
+                .WithPosition(Dim.Px(0f), Dim.Px(0f))
+                .WithSize(Dim.Fill(), Dim.Fill());
 
             // Appended last so it is drawn on top of the lanes and checked first for the mouse.
             _overlayHost.Append(previewer);
