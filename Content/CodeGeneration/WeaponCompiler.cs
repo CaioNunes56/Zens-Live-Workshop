@@ -3,6 +3,7 @@ using Newtonsoft.Json.Bson;
 using Steamworks;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -79,6 +80,18 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             codeBuilder.AppendLine("\t{");
             codeBuilder.AppendLine($"\t\tprivate int LifeTime;");
 
+            // Animated sprite: Terraria reads projectile sheets as vertical strips of Main.projFrames frames
+            // (the texture is re-packed that way in SaveGeneratedWeaponCode). One frame: output unchanged.
+            SpriteSheetCut animatedCut = AnimatedSpriteCut;
+            if (animatedCut != null)
+            {
+                codeBuilder.AppendLine("\t\tpublic override void SetStaticDefaults()");
+                codeBuilder.AppendLine("\t\t{");
+                codeBuilder.AppendLine($"\t\t\tMain.projFrames[Type] = {animatedCut.FrameCount.ToString(CultureInfo.InvariantCulture)};");
+                codeBuilder.AppendLine("\t\t}");
+                codeBuilder.AppendLine();
+            }
+
             // Inject standard defaults so it registers properly in-game
             codeBuilder.AppendLine("\t\tpublic override void SetDefaults()");
             codeBuilder.AppendLine("\t\t{");
@@ -96,6 +109,17 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             // 4. Master AI Frame Solver Execution Branch Loop
             codeBuilder.AppendLine("\t\tpublic override void AI()");
             codeBuilder.AppendLine("\t\t{");
+
+            // Same frame-advance rule as the previewer (SimulatorProjectile.AdvanceAnimation), once per tick.
+            if (animatedCut != null)
+            {
+                codeBuilder.AppendLine($"\t\t\tif (++Projectile.frameCounter >= {WorkshopValues.ProjectileFrameTicks.ToString(CultureInfo.InvariantCulture)})");
+                codeBuilder.AppendLine("\t\t\t{");
+                codeBuilder.AppendLine("\t\t\t\tProjectile.frameCounter = 0;");
+                codeBuilder.AppendLine("\t\t\t\tProjectile.frame = (Projectile.frame + 1) % Main.projFrames[Type];");
+                codeBuilder.AppendLine("\t\t\t}");
+                codeBuilder.AppendLine();
+            }
 
             // Tracks whether ANY action block active states are intercepting default updates this frame
             codeBuilder.AppendLine("\t\t\tint elapsedTicks = LifeTime - Projectile.timeLeft;");
@@ -158,7 +182,16 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
             if (File.Exists(WorkshopValues.RuntimeProjectileTexturePath))
             {
-                File.Copy(WorkshopValues.RuntimeProjectileTexturePath, textureDestinationPath, true);
+                SpriteSheetCut animatedCut = AnimatedSpriteCut;
+                if (animatedCut != null)
+                {
+                    // Re-pack the cut frames into the vertical strip the generated Main.projFrames code expects.
+                    SpriteSheetExporter.WriteVerticalStrip(WorkshopValues.RuntimeProjectileTexturePath, textureDestinationPath, animatedCut);
+                }
+                else
+                {
+                    File.Copy(WorkshopValues.RuntimeProjectileTexturePath, textureDestinationPath, true);
+                }
             }
 
             string fullFilePath = Path.Combine(targetFolder, fileName);
@@ -169,6 +202,10 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             // --- Commented-out / temporary code ---
             //string targetFolder = Path.Combine(Main.SavePath, "ZensWeaponWorkshop", "GeneratedWeapons", "Melee"); //TEMP SOLUTION
         }
+
+        /// <summary>The projectile sprite cut when it has more than one frame, else null (single frame: export unchanged).</summary>
+        private static SpriteSheetCut AnimatedSpriteCut =>
+            WorkshopValues.ProjectileSpriteCut is { IsAnimated: true } cut ? cut : null;
 
         public static string[] FetchUploadedWeaponSprites(SupportedWeaponClass selectedClass)
         {
