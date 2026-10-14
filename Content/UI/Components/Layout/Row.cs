@@ -11,8 +11,8 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
         /// One child may be a filling child that takes the remaining width.</summary>
         Stack,
 
-        /// <summary>Legacy mode: children are spread evenly across the full width (child i gets HAlign = (i + 1) / (n + 1)).
-        /// Padding is ignored and filling children are not supported.</summary>
+        /// <summary>Children are spread across the full width with equal gaps before, between and after them
+        /// (like CSS "space-evenly"). Padding is ignored and filling children are not supported.</summary>
         SpreadEvenly,
     }
 
@@ -62,11 +62,6 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
 
             _layoutChildren.Add(element);
             _arrangementContainer.Append(element);
-
-            if (Arrangement == RowArrangement.SpreadEvenly)
-            {
-                ApplyEvenSpread();
-            }
         }
 
         /// <summary>
@@ -98,19 +93,43 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
         {
             base.Recalculate();
 
-            if (Arrangement == RowArrangement.Stack && _layoutChildren.Count > 0)
+            if (_layoutChildren.Count == 0)
+                return;
+
+            if (Arrangement == RowArrangement.Stack)
             {
                 ApplyStack();
             }
+            else
+            {
+                ApplyEvenSpread();
+            }
         }
 
+        /// <summary>
+        /// Splits the free width into equal gaps around the children. The old HAlign = (i + 1) / (n + 1) approach
+        /// ignored the children's widths, so wide children (e.g. text buttons) overlapped.
+        /// </summary>
         private void ApplyEvenSpread()
         {
-            int totalItems = _layoutChildren.Count;
+            float availableWidth = _arrangementContainer.GetInnerDimensions().Width;
 
-            for (int i = 0; i < totalItems; i++)
+            float childrenWidth = 0f;
+            foreach (UIElement child in _layoutChildren)
             {
-                _layoutChildren[i].HAlign = (float)(i + 1) / (totalItems + 1);
+                childrenWidth += child.GetOuterDimensions().Width;
+            }
+
+            float gap = Math.Max(0f, availableWidth - childrenWidth) / (_layoutChildren.Count + 1);
+
+            float left = gap;
+            foreach (UIElement child in _layoutChildren)
+            {
+                child.HAlign = 0f;
+                child.Left.Set(left, 0f);
+                child.Recalculate();
+
+                left += child.GetOuterDimensions().Width + gap;
             }
         }
 
