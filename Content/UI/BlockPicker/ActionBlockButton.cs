@@ -16,10 +16,15 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
     /// </summary>
     internal class ActionBlockButton : UIImageButton
     {
-        /// <summary>Width and height of the button, in pixels.</summary>
-        public const float ButtonSize = 24f;
-        /// <summary>How far the border is drawn outside the button on each side, in pixels.</summary>
+        /// <summary>Width and height of the block icon, in pixels.</summary>
+        public const int IconSize = 24;
+        /// <summary>Thickness of the block-type border around the icon on each side, in pixels.</summary>
         public const int BorderInflate = 4;
+        /// <summary>
+        /// Width and height of the whole button. The border is drawn inside the button's own rectangle, not outside it,
+        /// so clipping containers (UIGrid, UIList) never cut it off.
+        /// </summary>
+        public const float ButtonSize = IconSize + (2 * BorderInflate);
 
         private readonly Asset<Texture2D> _iconAsset;
         private Color _borderColor;
@@ -63,11 +68,11 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
             }
 
             Rectangle border = GetDimensions().ToRectangle();
-
-            border.Inflate(BorderInflate, BorderInflate);
             Utils.DrawInvBG(spriteBatch, border, borderColor);
 
-            spriteBatch.Draw(_iconAsset.Value, GetDimensions().ToRectangle(), drawColor);
+            Rectangle icon = border;
+            icon.Inflate(-BorderInflate, -BorderInflate);
+            spriteBatch.Draw(_iconAsset.Value, icon, drawColor);
         }
 
         private void LoadBorder(BlockUseType useType)

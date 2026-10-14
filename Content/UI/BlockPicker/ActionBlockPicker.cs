@@ -19,11 +19,8 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
         /// <summary>Same scrollbar width as the other scrollable lists (ClassSelectionWindow).</summary>
         private const float ScrollbarWidth = 15f;
         private const float ScrollbarGap = 5f;
-        /// <summary>Extra space between two buttons' borders.</summary>
+        /// <summary>Space between two buttons (their borders are inside the button), also used between rows.</summary>
         private const float ButtonGap = 4f;
-
-        /// <summary>Space between grid cells. Each button draws its border <see cref="ActionBlockButton.BorderInflate"/> px outside itself.</summary>
-        private const float GridSpacing = (2f * ActionBlockButton.BorderInflate) + ButtonGap;
 
         private readonly UIGrid _grid;
         private readonly UIScrollbar _scrollbar;
@@ -37,8 +34,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
         public static float WidthForColumns(int columns)
         {
             return (columns * ActionBlockButton.ButtonSize)
-                + ((columns - 1) * GridSpacing)
-                + (2f * ActionBlockButton.BorderInflate)
+                + ((columns - 1) * ButtonGap)
                 + ScrollbarGap + ScrollbarWidth
                 + ColumnFitSlack;
         }
@@ -48,9 +44,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
             _grid = new ScrollRefreshingGrid();
             _grid.Width.Set(-(ScrollbarWidth + ScrollbarGap), 1f);
             _grid.Height.Set(0f, 1f);
-            _grid.ListPadding = GridSpacing;
-            // Keeps the button borders (drawn outside each button) inside the grid's clipping area.
-            _grid.SetPadding(ActionBlockButton.BorderInflate);
+            _grid.ListPadding = ButtonGap;
             base.Append(_grid);
 
             _scrollbar = new UIScrollbar();

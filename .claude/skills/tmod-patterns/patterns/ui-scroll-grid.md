@@ -29,7 +29,6 @@ _grid = new ScrollRefreshingGrid();
 _grid.Width.Set(-(<SCROLLBAR_WIDTH> + <GAP>), 1f);
 _grid.Height.Set(0f, 1f);
 _grid.ListPadding = <SPACE_BETWEEN_CELLS>;   // also the gap between rows
-_grid.SetPadding(<OVERDRAW>);                // if items draw outside their own rect (borders)
 base.Append(_grid);
 
 _scrollbar = new UIScrollbar();
@@ -57,7 +56,10 @@ _grid.Add(item);   // items need a pixel Width/Height
 
 ## Common mistakes (compile but fail in-game)
 - Items overlapping at (0,0) or scrolling not moving them: no second `Recalculate` (see above).
-- Item borders drawn outside the item get cut by the grid's clip: add grid padding.
+- Item borders drawn outside the item (e.g. `rect.Inflate(...)` in DrawSelf) get cut off. Grid padding does NOT
+  fix it: `OverflowHidden` clips to the grid's inner rectangle (padding excluded) and items start at that inner
+  edge. Draw borders inside the item's own rectangle instead and size the item to include them
+  (ActionBlockButton: `ButtonSize = IconSize + 2 * BorderInflate`).
 
 ## Real examples in this repo
 - Content/UI/BlockPicker/ActionBlockPicker.cs (DRAFT)
