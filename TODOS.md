@@ -20,9 +20,11 @@
 # Design 
 
 - Add timer based code as seen in game dev class
-- Add zoom in/out to previewer DONE
-- Add character position options in the previewer DONE
-- Make previewer on the side and square, make buttons to switch between menus
 - Make power block button also a filter to display it on top of the playlist
 - Add pin in playlist to pin lanes to top of playlist (lanes that user are using often)
-- 
+
+# NEW
+
+- Add sounds
+- Add checkmark UI box
+- Use UI checkbox to create new configurations in 

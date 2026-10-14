@@ -17,7 +17,6 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         private UIPanel _backgroundPanel;
         private UIText _screenHeader;
         private LinearSlider _lifeTimeSlider;
-        private ActionBlockPicker _actionBlockPicker;
         private UIImageButton _createWeaponButton;
 
         public override void OnInitialize()
@@ -42,14 +41,9 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             _lifeTimeSlider = new(0.2f, 0.05f, 0f, 10f, "Lifetime (seconds)");
             _lifeTimeSlider.Value = WorkshopValues.Lifetime;
 
-            _actionBlockPicker = new ActionBlockPicker();
 
             _backgroundPanel.Append(_lifeTimeSlider);
             _backgroundPanel.Append(_screenHeader);
-        
-
-            _actionBlockPicker.WithHAlign(0.3f);
-            _backgroundPanel.Append(_actionBlockPicker);
             _backgroundPanel.Append(_createWeaponButton);
 
             Append(_backgroundPanel);
