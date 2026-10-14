@@ -11,13 +11,12 @@ using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.UI.ControlPanels
 {
-    internal class TempControlPanel : UIElement
+    internal class LifetimeControlPanel : UIElement
     {
         // KEEP your panel declaration here!
         private UIPanel _backgroundPanel;
         private UIText _screenHeader;
         private LinearSlider _lifeTimeSlider;
-        private ProjectileTimeline _timeline;
         private ActionBlockPicker _actionBlockPicker;
         private UIImageButton _createWeaponButton;
 
@@ -46,20 +45,11 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             _lifeTimeSlider = new(0.2f, 0.05f, 0f, 10f, "Lifetime (seconds)");
             _lifeTimeSlider.Value = WorkshopValues.Lifetime;
 
-            _timeline = new ProjectileTimeline();
-
-            _timeline.VAlign = 1f;
-            _timeline.HAlign = 1f;
             _actionBlockPicker = new ActionBlockPicker();
-
-            _actionBlockPicker.BlockPicked += (newBlockInstance) =>
-            {
-                _timeline.AddActionBlock(newBlockInstance);
-            };
 
             _backgroundPanel.Append(_lifeTimeSlider);
             _backgroundPanel.Append(_screenHeader);
-            _backgroundPanel.Append(_timeline);
+        
 
             _actionBlockPicker.HAlign = 0.3f;
             _backgroundPanel.Append(_actionBlockPicker);

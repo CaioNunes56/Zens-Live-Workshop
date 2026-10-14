@@ -18,7 +18,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         {
             return type switch
             {
-                ControlPanelType.Temp => new TempControlPanel(),
+                ControlPanelType.Temp => new LifetimeControlPanel(),
                 ControlPanelType.ProjectileMotion => new ProjectileMotionPanel(),
                 ControlPanelType.LifeTime => new TimelineControlPanel(),
                 ControlPanelType.None => null,
