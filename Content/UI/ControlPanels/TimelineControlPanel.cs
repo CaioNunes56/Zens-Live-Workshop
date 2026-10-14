@@ -1,9 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Previewer;
+using ZensLiveWorkshop.Content.UI.BlockConfig;
 using ZensLiveWorkshop.Content.UI.BlockPicker;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.UI.Timeline;
@@ -17,7 +19,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
     /// The overlay area holds the scrollable list of timeline lanes and, appended last (on top), the previewer,
     /// which the user slides down over the lanes with its knob.
     /// </summary>
-    internal class TimelineControlPanel : UIElement, IPreviewerHost
+    internal class TimelineControlPanel : UIElement, IPreviewerHost, IBlockConfigRequester
     {
         /// <summary>Horizontal gap between the picker sidebar and the lanes area.</summary>
         private const float SidebarGap = 8f;
@@ -33,6 +35,9 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         private readonly UIList _lanesList;
         private readonly UIScrollbar _lanesScrollbar;
 
+        /// <summary>Raised to open the block configuration menu (picking a block, editing a placed one).</summary>
+        public event Action<BlockConfigRequest> BlockConfigRequested;
+
         public TimelineControlPanel()
         {
             _backgroundPanel = new UIPanel();
@@ -47,7 +52,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             _actionBlockPicker.Width.Set(ActionBlockPicker.TwoColumnWidth, 0f);
             _actionBlockPicker.Height.Set(0, 1f);
             _actionBlockPicker.PopulateButtons();
-            _actionBlockPicker.BlockPicked += AddActionBlock;
+            _actionBlockPicker.BlockPicked += OnBlockPicked;
 
             _overlayHost = new UIElement();
             _overlayHost.Height.Set(0, 1f);
@@ -124,6 +129,21 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             }
 
             _lanesList.Recalculate();
+        }
+
+        /// <summary>
+        /// A fresh block was picked: open the config menu on it and add it only if the user confirms.
+        /// Without a listener (no window to show the menu), the block is added directly as before.
+        /// </summary>
+        private void OnBlockPicked(ActionBlock freshBlock)
+        {
+            if (BlockConfigRequested == null)
+            {
+                AddActionBlock(freshBlock);
+                return;
+            }
+
+            BlockConfigRequested.Invoke(new BlockConfigRequest(freshBlock, AddActionBlock));
         }
 
         /// <summary>The only place a picked block is added to SelectedActionBlocks.</summary>

@@ -4,6 +4,8 @@ using System.ComponentModel;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.Previewer;
+using ZensLiveWorkshop.Content.UI.BlockConfig;
+using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.UI.ControlPanels;
 
@@ -29,6 +31,10 @@ namespace ZensLiveWorkshop.Content.UI.Windows
         private UIElement _currentControlPanel;
         /// <summary>The panel currently holding the previewer, or null when the previewer is in the stack.</summary>
         private IPreviewerHost _previewerHost;
+        /// <summary>The current panel if it can request the block config menu, else null.</summary>
+        private IBlockConfigRequester _configRequester;
+        /// <summary>The open block config popup, or null. At most one at a time.</summary>
+        private ModalPopup _activeModal;
 
         public override void OnInitialize()
         {
@@ -192,8 +198,49 @@ namespace ZensLiveWorkshop.Content.UI.Windows
                 _layout.InsertFillingChild(_playerPreviewer);
             }
 
+            // Only the current panel may open the block config menu.
+            if (_configRequester != null)
+            {
+                _configRequester.BlockConfigRequested -= OpenBlockConfigMenu;
+            }
+            _configRequester = _currentControlPanel as IBlockConfigRequester;
+            if (_configRequester != null)
+            {
+                _configRequester.BlockConfigRequested += OpenBlockConfigMenu;
+            }
+
             // StackPanel sizes its filling child in Recalculate (no-op before the first layout pass).
             _layout.Recalculate();
+        }
+
+        /// <summary>
+        /// Shows the block config menu as a modal popup over the whole window. Only one menu at a time: further
+        /// requests are ignored while one is open (the backdrop blocks the window anyway).
+        /// </summary>
+        private void OpenBlockConfigMenu(BlockConfigRequest request)
+        {
+            if (_activeModal != null)
+                return;
+
+            ActionBlockConfigMenu menu = new ActionBlockConfigMenu(request.Draft);
+            menu.Confirmed += () =>
+            {
+                CloseModal();
+                request.OnConfirm(request.Draft);
+            };
+            menu.Cancelled += CloseModal;
+
+            // Appended last: drawn on top of the window and hit first by the mouse.
+            _activeModal = new ModalPopup(menu);
+            Append(_activeModal);
+            _activeModal.Activate();
+            _activeModal.Recalculate();
+        }
+
+        private void CloseModal()
+        {
+            _activeModal?.Close();
+            _activeModal = null;
         }
 
 
