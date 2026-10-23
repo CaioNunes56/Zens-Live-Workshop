@@ -40,9 +40,11 @@ internal class <PLACEHOLDER>Frame : UIElement
 - The frame never changes size, so its `GetInnerDimensions()` gives a stable full height (from
   `UIFactory.Create`). Only the inner panel's `Top` offset changes.
 - Store the slide as a fraction and re-apply it in `Recalculate`, so a resolution change keeps the proportion.
-- UNVERIFIED (from memory of vanilla `UIElement.Draw`, not tested here): `OverflowHidden = true`
-  scissor-clips the element's children (including their `DrawSelf`) to its inner rectangle, but not its own
-  `DrawSelf`, and nested clips intersect. That is why the background is a child `UIPanel` and not the frame itself.
+- Checked in source (`TmodRepo/tModLoader/patches/tModLoader/Terraria/UI/UIElement.cs.patch`, `Draw`):
+  `DrawSelf` runs first, then with `OverflowHidden = true` the SpriteBatch restarts with a scissor rectangle
+  (`GetClippingRectangle`, intersected with the current scissor) for `DrawChildren`. So the children (including their
+  `DrawSelf`) are clipped, the element's own `DrawSelf` is not, and nested clips intersect. That is why the background
+  is a child `UIPanel` and not the frame itself. Still not tested in-game.
 - `OverflowHidden`, the `Recalculate()` override, `PaddingTop` and `RemoveChild` are only confirmed to compile.
 
 ## Common mistakes (compile but fail in-game)

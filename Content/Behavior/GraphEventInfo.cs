@@ -13,6 +13,16 @@
             _ => eventType.ToString(),
         };
 
+        /// <summary>The tModLoader hook the event's actions are generated into (shown to modders in the graph view).</summary>
+        public static string HookName(GraphEventType eventType) => eventType switch
+        {
+            GraphEventType.Spawn => "AI()",
+            GraphEventType.TileImpact => "OnTileCollide()",
+            GraphEventType.HitNPC => "OnHitNPC()",
+            GraphEventType.Death => "OnKill()",
+            _ => string.Empty,
+        };
+
         /// <summary>One sentence saying when the event's actions run.</summary>
         public static string Description(GraphEventType eventType) => eventType switch
         {

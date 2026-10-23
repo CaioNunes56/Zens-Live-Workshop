@@ -39,6 +39,7 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 | UI: containers with internal trees (InsertChild + obsolete Append) | [patterns/ui-container-insertchild.md](patterns/ui-container-insertchild.md) | DRAFT |
 | UI: scrollable multi-column grid (UIGrid + UIScrollbar) | [patterns/ui-scroll-grid.md](patterns/ui-scroll-grid.md) | DRAFT |
 | UI: modal popup over a window (backdrop blocks input) | [patterns/ui-modal-popup.md](patterns/ui-modal-popup.md) | DRAFT |
+| UI: pan/zoom canvas drawing boxes, wires and text with SpriteBatch (graph view) | [patterns/ui-graph-canvas.md](patterns/ui-graph-canvas.md) | DRAFT |
 | UI: double-click on a draggable element | [patterns/ui-double-click.md](patterns/ui-double-click.md) | DRAFT |
 | UI: icon button with left click = settings, right click = delete | [patterns/ui-item-button-clicks.md](patterns/ui-item-button-clicks.md) | DRAFT |
 | Previewer simulation (SimulatorProjectile, timing, drawing) | [patterns/previewer-simulation.md](patterns/previewer-simulation.md) | EMPTY |

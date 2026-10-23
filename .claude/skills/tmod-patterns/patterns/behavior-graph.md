@@ -54,6 +54,9 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
 - Trigger limits are per link and per projectile. Previewer: `SimulatorProjectile._triggerCounts` keyed by
   `GraphLink`. Generated code: one `impactTriggers<i>` field per limited link (i = index among the event's links).
   Rule in `TriggerLimit.TryTrigger`.
+- Graph view (Content/UI/GraphView): `GraphLayout.Build` lays out every event (empty ones too) with its actions in
+  run order, and `BehaviorGraphView` draws it (ui-graph-canvas.md). The previewer reports what runs to
+  `BehaviorActivity` (spawn, each timeline tick of an active action, impact, death), and the view lights those nodes.
 - Views never change the graph themselves; they raise requests and the owner (TimelineControlPanel) changes the graph
   and rebuilds every view (`RebuildLanes`).
 

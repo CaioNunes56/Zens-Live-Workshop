@@ -147,6 +147,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             CurrentVelocity = initialVelocity;
             LifeTime = lifeTime;
             ApplySprite(WorkshopValues.RuntimeProjectileTexturePath, WorkshopValues.ProjectileSpriteCut);
+            BehaviorActivity.Report(WorkshopValues.Behavior.Event(GraphEventType.Spawn));
 
             // Launched facing side first, with the chosen spin.
             _currentRotation = VelocityScreenAngle - Facing;
@@ -170,6 +171,7 @@ namespace ZensLiveWorkshop.Content.Previewer
                 foreach (ActionBlock block in _currentActionBlocks)
                 {
                     block.ExecuteBehavior(this);
+                    BehaviorActivity.Report(WorkshopValues.Behavior.LinkInto(block)?.To);
 
                     if (block is InstantActionBlock)
                     {
@@ -263,6 +265,7 @@ namespace ZensLiveWorkshop.Content.Previewer
                 return;
 
             ImpactOldVelocity = oldVelocity;
+            BehaviorActivity.Report(WorkshopValues.Behavior.Event(GraphEventType.TileImpact));
 
             // Same rule as the generated OnTileCollide: only impact blocks (Bounce) can keep the projectile alive.
             // It dies if an action that ran voted to kill, or if no impact block ran (none placed, all used up their
@@ -282,6 +285,7 @@ namespace ZensLiveWorkshop.Content.Previewer
 
                 ActionBlock action = link.Action;
                 action.ExecuteBehavior(this);
+                BehaviorActivity.Report(link.To);
                 if (action is ImpactActionBlock impactAction)
                 {
                     anyBlockRan = true;
@@ -334,9 +338,11 @@ namespace ZensLiveWorkshop.Content.Previewer
                 return;
 
             Active = false;
-            foreach (ActionBlock action in WorkshopValues.Behavior.Actions(GraphEventType.Death).ToList())
+            BehaviorActivity.Report(WorkshopValues.Behavior.Event(GraphEventType.Death));
+            foreach (GraphLink link in WorkshopValues.Behavior.ActionLinks(GraphEventType.Death).ToList())
             {
-                action.ExecuteBehavior(this);
+                link.Action.ExecuteBehavior(this);
+                BehaviorActivity.Report(link.To);
             }
         }
 

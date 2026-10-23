@@ -8,7 +8,9 @@ using ZensLiveWorkshop.Content.Previewer;
 using ZensLiveWorkshop.Content.UI.BlockConfig;
 using ZensLiveWorkshop.Content.UI.BlockPicker;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
+using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.EventStrips;
+using ZensLiveWorkshop.Content.UI.GraphView;
 using ZensLiveWorkshop.Content.UI.Timeline;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Behavior;
@@ -18,9 +20,12 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
     /// <summary>
     /// The control panel that holds everything related to action blocks.
     /// Layout: a Row with the block picker as a fixed-width sidebar on the left, and an overlay area filling the rest.
-    /// The overlay area holds, at the top, one strip per non-timeline event (On impact, On hit NPC, On death) side
-    /// by side, then the scrollable list of timeline lanes and, appended last (on top), the previewer, which the user
-    /// slides down over the lanes with its knob. All of them are views of WorkshopValues.Behavior.
+    /// The sidebar holds the block picker and, under it, the "Graph view" toggle.
+    /// The overlay area shows one of two views of WorkshopValues.Behavior:
+    /// - timeline view: one strip per non-timeline event (On impact, On hit NPC, On death) side by side at the top,
+    ///   then the scrollable list of timeline lanes;
+    /// - graph view: the same data as nodes and wires (BehaviorGraphView), lit up while the previewer runs them.
+    /// The previewer is appended last (on top) and the user slides it down over the view with its knob.
     /// </summary>
     internal class TimelineControlPanel : UIElement, IPreviewerHost, IBlockConfigRequester
     {
@@ -37,6 +42,10 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         /// <summary>Distance from the top of the overlay area to the lanes: the event strips and their gap.</summary>
         private const float LanesTop = EventActionStrip.StripHeight + EventStripGap;
 
+        private const float ViewToggleHeight = 30f;
+        private const float ViewToggleTextScale = 0.8f;
+        private const string ViewToggleText = "Graph view";
+
         /// <summary>The events shown as strips above the lanes (the timeline is the lanes themselves).</summary>
         private static readonly GraphEventType[] StripEvents = { GraphEventType.TileImpact, GraphEventType.HitNPC, GraphEventType.Death };
 
@@ -47,6 +56,13 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         private readonly UIList _lanesList;
         private readonly UIScrollbar _lanesScrollbar;
         private readonly Dictionary<GraphEventType, EventActionStrip> _eventStrips = new();
+        /// <summary>The strips and lanes, swapped with <see cref="_graphView"/> by the toggle.</summary>
+        private readonly UIElement _timelineView;
+        private readonly BehaviorGraphView _graphView;
+        private readonly LabeledButton _viewToggle;
+        /// <summary>The previewer while attached here; kept on top when the views are swapped.</summary>
+        private PlayerPreviewerBox _previewer;
+        private bool _showingGraph;
 
         /// <summary>Raised to open the block configuration menu (picking a block, editing a placed one).</summary>
         public event Action<BlockConfigRequest> BlockConfigRequested;
@@ -58,9 +74,18 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             _content = new Row(SidebarGap).WithHeight(Dim.Fill());
             _content.AutoHeight = false;
 
-            _actionBlockPicker = UIFactory.Create<ActionBlockPicker>(Dim.Px(ActionBlockPicker.WidthForColumns(PickerColumns)), Dim.Fill());
+            float sidebarWidth = ActionBlockPicker.WidthForColumns(PickerColumns);
+            UIElement sidebar = UIFactory.Create<UIElement>(Dim.Px(sidebarWidth), Dim.Fill());
+
+            _actionBlockPicker = UIFactory.Create<ActionBlockPicker>(Dim.Fill(), Dim.Fill(-(ViewToggleHeight + SidebarGap)));
             _actionBlockPicker.PopulateButtons();
             _actionBlockPicker.BlockPicked += OnBlockPicked;
+
+            _viewToggle = new LabeledButton(ViewToggleText, sidebarWidth, ViewToggleHeight, ViewToggleTextScale).WithVAlign(1f);
+            _viewToggle.OnLeftClick += (evt, element) => ToggleView();
+
+            sidebar.Append(_actionBlockPicker);
+            sidebar.Append(_viewToggle);
 
             _overlayHost = new UIElement().WithHeight(Dim.Fill());
 
@@ -89,11 +114,16 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
             _lanesList.SetScrollbar(_lanesScrollbar);
 
-            _overlayHost.Append(eventStripRow);
-            _overlayHost.Append(_lanesList);
-            _overlayHost.Append(_lanesScrollbar);
+            _timelineView = UIFactory.Create<UIElement>(Dim.Fill(), Dim.Fill());
+            _timelineView.Append(eventStripRow);
+            _timelineView.Append(_lanesList);
+            _timelineView.Append(_lanesScrollbar);
+            _overlayHost.Append(_timelineView);
 
-            _content.InsertChild(_actionBlockPicker);
+            // Leaves the previewer's knob strip free at the bottom, like the lanes.
+            _graphView = UIFactory.Create<BehaviorGraphView>(Dim.Fill(), Dim.Fill(-PlayerPreviewerBox.MinVisibleStripHeight));
+
+            _content.InsertChild(sidebar);
             _content.InsertFillingChild(_overlayHost);
 
             _backgroundPanel.Append(_content);
@@ -110,6 +140,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
                 .WithSize(Dim.Fill(), Dim.Fill());
 
             // Appended last so it is drawn on top of the lanes and checked first for the mouse.
+            _previewer = previewer;
             _overlayHost.Append(previewer);
             _overlayHost.Recalculate();
         }
@@ -117,6 +148,25 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         public void DetachPreviewer(PlayerPreviewerBox previewer)
         {
             _overlayHost.RemoveChild(previewer);
+            _previewer = null;
+        }
+
+        /// <summary>Swaps the timeline view and the graph view, keeping the previewer on top.</summary>
+        private void ToggleView()
+        {
+            _showingGraph = !_showingGraph;
+            _overlayHost.RemoveChild(_showingGraph ? _timelineView : _graphView);
+            _overlayHost.Append(_showingGraph ? _graphView : _timelineView);
+
+            if (_previewer != null)
+            {
+                _overlayHost.RemoveChild(_previewer);
+                _overlayHost.Append(_previewer);
+            }
+
+            _viewToggle.Selected = _showingGraph;
+            _overlayHost.Activate();
+            _overlayHost.Recalculate();
         }
 
         /// <summary>

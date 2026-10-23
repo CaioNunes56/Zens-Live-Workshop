@@ -14,6 +14,7 @@ Goal: remove the edit, rebuild, reload, test loop.
 - `Content/Previewer/`: `PlayerPreviewer` (simulation and drawing, fixed 1/60 timestep), `SimulatorProjectile`, `MenuTimeTracker`, `PlayerPreviewerBox` (resizeable wrapper), `PreviewerControlPanel` (controls inside the previewer).
 - `Content/UI/`: `WorkshopMenuSystem` (ModSystem that hooks the main menu and hosts the UI), `WorkshopUIState`, `UIFactory` + `Dim` (create and lay out elements in one call: `UIFactory.Create<T>(w, h)`, `.WithSize/.WithPosition/.WithAlign/.WithPadding`; no raw Width.Set chains for setup), `TextureFetcher` (vanilla textures used as UI icons).
   - `Windows/`: class selection, file explorer, workshop window (also the `IPopupHost`), sprite selection cards, `SpritePickerWindow` (sprite list + cutter, reusable).
+  - `GraphView/`: `BehaviorGraphView` (pan/zoom canvas: event nodes wired to their actions, lit while the previewer runs them via `Previewer/BehaviorActivity`) and `GraphLayout`; opened with the "Graph view" toggle under the block picker, it replaces the strips and lanes.
   - `EventStrips/`: one strip per non-timeline event above the timeline lanes (`EventActionStrip`: On impact, On hit NPC, On death; `PlacedBlockButton`). `BlockConfig/`: the block config menu and its request. `SpriteCutter/`: the sprite cutter window.
   - `ControlPanels/`: switchable panels (`ControlPanelSelector`, `ControlPanelFactory`, `ControlPanelType`, motion/timeline/temp panels).
   - `BlockPicker/`: action block buttons and picker. `Timeline/`: timeline lanes, block slider and indicators.
