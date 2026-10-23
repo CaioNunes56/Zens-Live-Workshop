@@ -264,23 +264,26 @@ namespace ZensLiveWorkshop.Content.UI.GraphView
                 }
             }
 
+            // Runs from Update, inside the parents' loops over their children: the owner's callbacks open
+            // menus and rebuild views, so they go through DeferredUIActions instead of being invoked here.
             private void FinishGesture()
             {
                 Gesture finished = _gesture;
                 _gesture = Gesture.None;
+                BehaviorGraphView owner = _owner;
 
                 switch (finished)
                 {
                     case Gesture.PressingNode:
                         // A click: edit the node.
                         if (_pressedNode is ActionNode actionNode)
-                            _owner.ActionEditRequested?.Invoke(actionNode.Action);
+                            DeferredUIActions.Enqueue(() => owner.ActionEditRequested?.Invoke(actionNode.Action));
                         else if (_pressedNode is FlowNode flowNode)
-                            _owner.FlowNodeEditRequested?.Invoke(flowNode);
+                            DeferredUIActions.Enqueue(() => owner.FlowNodeEditRequested?.Invoke(flowNode));
                         break;
 
                     case Gesture.DraggingNode:
-                        _owner.GraphChanged?.Invoke();
+                        DeferredUIActions.Enqueue(() => owner.GraphChanged?.Invoke());
                         break;
 
                     case Gesture.Wiring:
@@ -288,7 +291,7 @@ namespace ZensLiveWorkshop.Content.UI.GraphView
                         if (target != null && target != _wireFrom)
                         {
                             if (Graph.Connect(_wireFrom, _wirePin, target, out string reason))
-                                _owner.GraphChanged?.Invoke();
+                                DeferredUIActions.Enqueue(() => owner.GraphChanged?.Invoke());
                             else
                                 ShowMessage(reason);
                         }

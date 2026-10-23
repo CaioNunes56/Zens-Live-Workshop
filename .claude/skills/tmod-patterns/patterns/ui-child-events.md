@@ -31,6 +31,15 @@ knob.Dragged += OnKnobDragged;
 ## Common mistakes (compile but fail in-game)
 - `if (Parent is IFoo f)` / `Parent?.Parent is X`: silently does nothing as soon as the tree changes.
 - Forgetting to unsubscribe when replacing a child: the old one keeps driving the owner.
+- **Raising an event from the child's `Update()` when the owner then appends/removes elements**
+  (opens a menu, rebuilds a view): crashes with `InvalidOperationException: Collection was modified`
+  at `UIElement.Update`. VERIFIED in `TmodRepo/.../UI/UserInterface.cs.patch`: mouse events
+  (`HandleClick`) fire first, then `_currentState.Update` walks `foreach (UIElement e in Elements)`
+  down the tree, so tree changes from inside `Update` break a parent's loop. Fire such events from
+  mouse-event overrides (`LeftClick`, `RightClick`, `LeftMouseUp`...), or wrap the call in
+  `DeferredUIActions.Enqueue(() => ...)` (Content/UI/DeferredUIActions.cs, drained by
+  `WorkshopMenuSystem` right after `UserInterface.Update`). Hit in-game by BehaviorGraphView's
+  click-to-edit (gesture finished in Update), fixed this way.
 
 ## Real examples in this repo
 - Content/UI/Components/Layout/ResizeKnob.cs + ResizeableSlidePanel.cs (DRAFT)

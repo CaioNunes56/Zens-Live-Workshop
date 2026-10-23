@@ -99,6 +99,7 @@ namespace ZensLiveWorkshop.Content.UI
                     _subMenuMode = 0;
                     _testSwitch = false;
                     _myCustomInterface.SetState(null);
+                    DeferredUIActions.Clear();
 
                     orig(self, gameTime);
                     return;
@@ -112,6 +113,7 @@ namespace ZensLiveWorkshop.Content.UI
                             _myCustomInterface.SetState(_myUIState);
                         }
                         _myCustomInterface.Update(gameTime);
+                        DeferredUIActions.RunPending();
                         _myCustomInterface.Draw(Main.spriteBatch, gameTime);
                         break;
                 }
