@@ -26,6 +26,14 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const string ModItemUseSound = "Item.UseSound";
         public const string ModItemUseShoot = "Item.shoot";
 
+        public const string ProjectileCenter = "Projectile.Center";
+        public const string ProjectilePosition = "Projectile.position";
+        /// <summary>Center of the player who shot the projectile (Projectile.owner is that player's index in Main.player).</summary>
+        public const string ProjectileOwnerCenter = "Main.player[Projectile.owner].Center";
+        public const string ProjectileKillCall = "Projectile.Kill()";
+        /// <summary>Set to true after changing a projectile's position outside its normal motion, so multiplayer clients resync it.</summary>
+        public const string ProjectileNetUpdate = "Projectile.netUpdate";
+
         /// <summary>
         /// Name of the parameter of <see cref="ModProjectileOnTileCollideSignature"/>: the velocity from before the
         /// tile collision changed it. Impact blocks read it in their generated code.
