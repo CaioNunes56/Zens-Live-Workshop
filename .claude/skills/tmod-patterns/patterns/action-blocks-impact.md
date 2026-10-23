@@ -74,27 +74,21 @@ Example: Bounce Block with max 3 triggers and despawn on. A counter field is emi
 An unlimited block is emitted without the `if` (just `impactBlockRan = true;` + its code), and a block with
 `KillsProjectile` adds `killProjectile = true;`.
 
-### Trigger limits (every impact block, in the ImpactActionBlock base)
-- `MaxTriggers` (0 = `UnlimitedTriggers`, the default; config slider 0..`MaxTriggerLimit` = 20) and
-  `DespawnAfterMaxTriggers` (checkbox next to the slider in ActionBlockConfigMenu.BuildTriggerLimitRow). They are
-  copied by `Clone()` like any block option.
-- Counts are **per projectile, per block**. In the previewer they live in `SimulatorProjectile._impactTriggerCounts`
-  (keyed by block instance; editing a block replaces the instance, so projectiles already in flight restart at 0).
-  The generated code uses ModProjectile instance fields.
-- Rule (`ImpactActionBlock.TryTrigger`, mirrored by the generated code), per impact:
-  - Limit used up: the block does nothing and has no vote.
-  - Otherwise: the effect runs, the count goes up, and it votes kill if `KillsProjectile`, or if this was the
-    last trigger and despawn is on. So the Nth impact still bounces, then the projectile dies.
-  - The projectile dies if any block that ran voted kill, **or if no block ran** (all used up): that is tModLoader's
-    default. So "max 3, despawn off" means it bounces 3 times and breaks on the 4th hit; "despawn on" means it
-    breaks on the 3rd.
-  - With unlimited triggers the checkbox has no effect.
+### Trigger limits (on the event -> action link, see behavior-graph.md)
+- `TriggerLimit` on the `GraphLink` from the TileImpact event: `MaxTriggers` (0 = `TriggerLimit.Unlimited`, the
+  default; slider 0..`TriggerLimit.MaxLimit` = 20) and `DespawnAfterMaxTriggers`. These are the slider and checkbox
+  of ActionBlockConfigMenu.BuildTriggerLimitRow, which edits a clone passed in `BlockConfigRequest.LimitDraft`.
+- Counts are **per projectile, per link**: `SimulatorProjectile._triggerCounts` (keyed by `GraphLink`) in the
+  previewer, and ModProjectile instance fields in the generated code.
+- Rule (`TriggerLimit.TryTrigger`, mirrored by the generated code), per impact:
+  - Limit used up: the action does nothing and has no vote.
+  - Otherwise: the action runs, the count goes up, and it votes kill if `KillsProjectile`, or if this was the last
+    trigger and despawn is on. So the Nth impact still bounces, then the projectile dies.
+  - The projectile dies if any action that ran voted kill, **or if no action ran** (all used up): tModLoader's
+    default. So "max 3, despawn off" bounces 3 times and breaks on the 4th hit; "despawn on" breaks on the 3rd.
 - Per-projectile fields (verified in source): `ModType<TEntity, TModType>.NewInstance` in
   `TmodRepo/tModLoader/patches/tModLoader/Terraria/ModLoader/ModType.cs` creates a new instance with the default
-  constructor (`CloneNewInstances` defaults to false), and `ProjectileLoader.SetDefaults` calls
-  `GetProjectile(type).NewInstance(projectile)` for every projectile. So a field initializer of 0 applies to each
-  projectile. UNVERIFIED: multiplayer. The counter is not synced (no SendExtraAI/ReceiveExtraAI). OnTileCollide runs
-  on every client, so the counts should agree, but this is untested.
+  constructor, and `ProjectileLoader.SetDefaults` calls it for every projectile. UNVERIFIED: multiplayer sync.
 
 ## Why it works / undocumented details
 - **Signature (checked in source):** `public virtual bool OnTileCollide(Vector2 oldVelocity)` returning `true` by
@@ -142,7 +136,8 @@ An unlimited block is emitted without the `if` (just `impactBlockRan = true;` + 
   The projectile is then culled. In-game, very fast projectiles can tunnel through thin tiles (see `extraUpdates`).
 
 ## Real examples in this repo
-- Content/ActionBlocks/ActionBlock.cs (ImpactActionBlock, BlockUseType.Impact)
+- Content/ActionBlocks/ActionBlock.cs (ImpactActionBlock, BlockUseType.Impact, SupportedEvents)
+- Content/Behavior/TriggerLimit.cs, GraphLink.cs, BehaviorGraph.cs
 - Content/ActionBlocks/Blocks/BounceBlock.cs
 - Content/Previewer/SimulatorProjectile.cs (HandleImpact, ClipToWalls, SetCollisionBounds, ImpactOldVelocity)
 - Content/Previewer/PlayerPreviewer.cs (DrawProjectile, ToSimulationBounds)

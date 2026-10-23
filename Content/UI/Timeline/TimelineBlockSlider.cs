@@ -14,7 +14,7 @@ using ZensLiveWorkshop.Content.Workshop;
 namespace ZensLiveWorkshop.Content.UI.Timeline
 {
     /// <summary>
-    /// Shows one marker per block of a lane. The blocks are a read-only view of WorkshopValues.SelectedActionBlocks
+    /// Shows one marker per block of a lane. The blocks are a read-only view of WorkshopValues.Behavior
     /// (the single source of truth); deleting a marker is only requested through <see cref="BlockDeleteRequested"/>,
     /// the owner removes the block and rebuilds the lanes.
     /// </summary>

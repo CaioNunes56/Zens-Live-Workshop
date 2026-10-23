@@ -1,8 +1,9 @@
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 using System.Collections.Generic;
 using System.IO;
 using ZensLiveWorkshop.Content.ActionBlocks.Blocks;
 using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.Behavior;
 
 namespace ZensLiveWorkshop.Content.CodeGeneration
 {
@@ -82,7 +83,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             List<ExportSprite> sprites = new List<ExportSprite> { new ExportSprite(ProjectileSprite.FromWorkshop(), string.Empty) };
             bool ownSpriteReadable = sprites[0].IsReadable;
 
-            foreach (var block in WorkshopValues.SelectedActionBlocks)
+            foreach (var block in WorkshopValues.Behavior.Actions(GraphEventType.Spawn))
             {
                 if (block is not TransformBlock transform)
                     continue;

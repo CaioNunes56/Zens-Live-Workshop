@@ -7,6 +7,7 @@ using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.Behavior;
 
 namespace ZensLiveWorkshop.Content.UI.BlockConfig
 {
@@ -58,6 +59,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
 
         private readonly ActionBlock _draft;
         private readonly TimedActionBlock _timedDraft;
+        private readonly TriggerLimit _limitDraft;
         private readonly List<ColorSwatch> _swatches = new List<ColorSwatch>();
         private LinearSlider _startSlider;
         private LinearSlider _endSlider;
@@ -66,9 +68,11 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
 
         public event Action Cancelled;
 
+        /// <param name="limitDraft">Trigger limit of the link that runs the block (edited in place); null = none.</param>
         /// <param name="popupHost">Lets the block's options open popups larger than this menu (e.g. the sprite picker).</param>
-        public ActionBlockConfigMenu(ActionBlock draft, IPopupHost popupHost)
+        public ActionBlockConfigMenu(ActionBlock draft, TriggerLimit limitDraft, IPopupHost popupHost)
         {
+            _limitDraft = limitDraft;
             _draft = draft;
             _timedDraft = draft as TimedActionBlock;
 
@@ -105,11 +109,14 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             layout.InsertChild(new UIText("Timing", HeaderTextScale));
 
             // Impact blocks have no start or end: they run whenever the projectile hits a tile.
-            if (_draft is ImpactActionBlock impactDraft)
+            if (_draft is ImpactActionBlock)
             {
                 layout.InsertChild(new UIText(ImpactTimingText, DescriptionTextScale));
-                layout.InsertSpace(SliderGap);
-                layout.InsertChild(BuildTriggerLimitRow(impactDraft));
+                if (_limitDraft != null)
+                {
+                    layout.InsertSpace(SliderGap);
+                    layout.InsertChild(BuildTriggerLimitRow(_limitDraft));
+                }
                 return;
             }
 
@@ -133,24 +140,25 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
         }
 
         /// <summary>
-        /// Every impact block: how many impacts it reacts to (0 = unlimited) and, next to it, whether the projectile
-        /// despawns on the last one. Both write straight into the draft, like the block's own options.
+        /// The link's trigger limit (event-run actions such as impact blocks): how many times the event runs the block
+        /// (0 = unlimited) and, next to it, whether the projectile despawns on the last one. Both write straight into
+        /// the limit draft, like the block's own options.
         /// </summary>
-        private static Row BuildTriggerLimitRow(ImpactActionBlock impactDraft)
+        private static Row BuildTriggerLimitRow(TriggerLimit limitDraft)
         {
             Row row = new Row(TriggerRowGap);
 
-            LinearSlider triggersSlider = new LinearSlider(0f, 0f, ImpactActionBlock.UnlimitedTriggers, ImpactActionBlock.MaxTriggerLimit, MaxTriggersLabel);
+            LinearSlider triggersSlider = new LinearSlider(0f, 0f, TriggerLimit.Unlimited, TriggerLimit.MaxLimit, MaxTriggersLabel);
             triggersSlider.Decimals = 0;
-            triggersSlider.Value = impactDraft.MaxTriggers;
-            triggersSlider.ValueChanged += value => impactDraft.MaxTriggers = (int)MathF.Round(value);
+            triggersSlider.Value = limitDraft.MaxTriggers;
+            triggersSlider.ValueChanged += value => limitDraft.MaxTriggers = (int)MathF.Round(value);
             row.InsertChild(triggersSlider);
 
             // Centered on the slider's bar (the slider's label line sits above the bar). Row only sets Left/Width.
             float barCenter = LinearSlider.LabelLineHeight + LinearSlider.KnobOverhang + (LinearSlider.BarHeight / 2f);
-            Checkbox despawnCheckbox = new Checkbox(DespawnLabel, impactDraft.DespawnAfterMaxTriggers)
+            Checkbox despawnCheckbox = new Checkbox(DespawnLabel, limitDraft.DespawnAfterMaxTriggers)
                 .WithTop(Dim.Px(barCenter - (Checkbox.DefaultHeight / 2f)));
-            despawnCheckbox.CheckedChanged += isChecked => impactDraft.DespawnAfterMaxTriggers = isChecked;
+            despawnCheckbox.CheckedChanged += isChecked => limitDraft.DespawnAfterMaxTriggers = isChecked;
             row.InsertFillingChild(despawnCheckbox);
 
             return row;

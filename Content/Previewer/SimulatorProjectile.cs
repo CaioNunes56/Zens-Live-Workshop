@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.Behavior;
 
 namespace ZensLiveWorkshop.Content.Previewer
 {
@@ -16,8 +17,8 @@ namespace ZensLiveWorkshop.Content.Previewer
         public bool DynamicRotation = true;
 
         private readonly List<ActionBlock> _consumedBlocks = new();
-        /// <summary>How many times each impact block has triggered for THIS projectile (the generated code keeps one counter field per block).</summary>
-        private readonly Dictionary<ImpactActionBlock, int> _impactTriggerCounts = new();
+        /// <summary>How many times each limited event-to-action link has run for THIS projectile (the generated code keeps one counter field per link).</summary>
+        private readonly Dictionary<GraphLink, int> _triggerCounts = new();
         private readonly List<ActionBlock> _currentActionBlocks;
         private Vector2 _offsetFromSpawn;
         private Vector2 _currentVelocity;
@@ -256,18 +257,21 @@ namespace ZensLiveWorkshop.Content.Previewer
             // no block ran at all (none placed, or all used up their triggers): then tModLoader's default applies.
             bool anyBlockRan = false;
             bool killsProjectile = false;
-            foreach (ActionBlock block in WorkshopValues.SelectedActionBlocks)
+            foreach (GraphLink link in WorkshopValues.Behavior.ActionLinks(GraphEventType.TileImpact))
             {
-                if (block is ImpactActionBlock impactBlock)
+                bool despawnNow = false;
+                if (link.Limit != null)
                 {
-                    _impactTriggerCounts.TryGetValue(impactBlock, out int triggerCount);
-                    if (impactBlock.TryTrigger(this, ref triggerCount, out bool votesKill))
-                    {
-                        anyBlockRan = true;
-                        killsProjectile |= votesKill;
-                        _impactTriggerCounts[impactBlock] = triggerCount;
-                    }
+                    _triggerCounts.TryGetValue(link, out int triggerCount);
+                    if (!link.Limit.TryTrigger(ref triggerCount, out despawnNow))
+                        continue;
+                    _triggerCounts[link] = triggerCount;
                 }
+
+                ActionBlock action = link.Action;
+                action.ExecuteBehavior(this);
+                anyBlockRan = true;
+                killsProjectile |= despawnNow || (action is ImpactActionBlock impactAction && impactAction.KillsProjectile);
             }
 
             if (killsProjectile || !anyBlockRan)
@@ -403,16 +407,9 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         private void FetchNextBlock()
         {
-            if (WorkshopValues.SelectedActionBlocks.Count == 0)
+            // The timeline (Spawn event) actions; actions on other events only run from their event (HandleImpact).
+            foreach (ActionBlock block in WorkshopValues.Behavior.Actions(GraphEventType.Spawn))
             {
-                return;
-            }
-            foreach (ActionBlock block in WorkshopValues.SelectedActionBlocks)
-            {
-                // Impact blocks are not time-based: they only run from HandleImpact.
-                if (block is ImpactActionBlock)
-                    continue;
-
                 if (TimeElapsed >= block.StartTime && !_currentActionBlocks.Contains(block) && !_consumedBlocks.Contains(block))
                 {
                     _currentActionBlocks.Add(block);

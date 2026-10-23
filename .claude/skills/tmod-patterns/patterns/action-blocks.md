@@ -74,10 +74,11 @@ subclass and `SetupContent` calls `ActionBlockLoader.Register(this)`, which also
 
 ### Adding a new block category (like `ImpactActionBlock`)
 1. `Content/ActionBlocks/ActionBlock.cs`: add a `BlockUseType` value and an abstract subclass that seals `UseType`.
-2. `Content/Previewer/SimulatorProjectile.cs`: exclude it from `FetchNextBlock` (otherwise it runs as a timed
-   block at `StartTime` 0 and **switches gravity/drag off** while "active") and call it from its own trigger.
-3. `Content/CodeGeneration/WeaponCompiler.cs`: exclude it from the `AI()` loop and emit its hook (only when such
-   blocks exist). Put the hook signature string in `GeneratedCodeConstants`.
+2. Give it its `SupportedEvents` (Content/Behavior/GraphEventType.cs; a new event also needs a hook, see
+   behavior-graph.md). The previewer and the compiler run actions per event from `WorkshopValues.Behavior`, so an
+   action on a non-Spawn event never runs on the timeline (which would switch gravity/drag off while "active").
+3. `Content/CodeGeneration/WeaponCompiler.cs`: emit the event's hook from `Behavior.ActionLinks(event)` (only when
+   it has actions). Put the hook signature string in `GeneratedCodeConstants`.
 4. UI: `ActionBlockButton.BorderColorFor` (border colour), where it is shown (timed/instant: a lane marker in
    `TimelineBlockSlider.RefreshKnobs`; not time-based: skip it in `TimelineControlPanel.RebuildLanes` and show it
    elsewhere, like the impact strip), `ActionBlockConfigMenu.BuildTimingSection` (hide the timing sliders if it

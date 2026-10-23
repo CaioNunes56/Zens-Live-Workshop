@@ -10,6 +10,7 @@ using Terraria;
 using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Items;
+using ZensLiveWorkshop.Content.Behavior;
 
 namespace ZensLiveWorkshop.Content.Workshop
 {
@@ -25,7 +26,9 @@ namespace ZensLiveWorkshop.Content.Workshop
         public static float SpeedMultiplier;
         public static float AirDrag;
         public static float Lifetime = 10;
-        public static List<ActionBlock> SelectedActionBlocks = new List<ActionBlock>();
+        /// <summary>The projectile's behaviour: events linked to actions. Single source of truth for the timeline, the
+        /// impact strip, the previewer and the code generator.</summary>
+        public static BehaviorGraph Behavior = new BehaviorGraph();
         public static Item RuntimeItem = new();
         public static string RuntimeProjectileTexturePath;
 
@@ -83,7 +86,7 @@ namespace ZensLiveWorkshop.Content.Workshop
             SpeedMultiplier = 1f;
             AirDrag = 0.99f;
             Lifetime = 300f;
-            SelectedActionBlocks.Clear();
+            Behavior.Clear();
         }
     }
 }

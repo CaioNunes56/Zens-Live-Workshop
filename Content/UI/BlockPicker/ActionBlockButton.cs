@@ -52,7 +52,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
             base.LeftClick(evt);
 
             // The button only creates the instance; the owner (TimelineControlPanel) adds it to
-            // WorkshopValues.SelectedActionBlocks, so a pick is added exactly once.
+            // the behaviour graph (WorkshopValues.Behavior), so a pick is added exactly once.
             ActionBlock configuredBlock = ActionBlockLoader.CreateFreshInstance(BlockType);
             BlockSelected?.Invoke(configuredBlock);
 

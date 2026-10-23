@@ -26,8 +26,8 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
         private const float BlockCountTextScale = 0.6f;
         private const float BlockDisplayWidthFraction = 0.2f;
 
-        /// <summary>This lane's blocks: a snapshot of WorkshopValues.SelectedActionBlocks filtered by <see cref="LaneType"/>.
-        /// The lane never changes it; the owner rebuilds the lanes after every change to SelectedActionBlocks.</summary>
+        /// <summary>This lane's blocks: a snapshot of the timeline actions (WorkshopValues.Behavior) filtered by <see cref="LaneType"/>.
+        /// The lane never changes it; the owner rebuilds the lanes after every change to the graph.</summary>
         private readonly IReadOnlyList<ActionBlock> _blocks;
         private readonly UIPanel _blockDisplayBackground;
         private readonly UIPanel _timeLineDisplayPanelBackground;

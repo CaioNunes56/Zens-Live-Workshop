@@ -11,7 +11,7 @@ namespace ZensLiveWorkshop.Content.UI.ImpactBlocks
 {
     /// <summary>
     /// Icon button for one block that is already placed (not a picker template): left click asks to edit it,
-    /// right click asks to delete it. Only requests are raised; the owner changes WorkshopValues.SelectedActionBlocks.
+    /// right click asks to delete it. Only requests are raised; the owner changes WorkshopValues.Behavior.
     /// Drawn like <see cref="ActionBlockButton"/> (same size, border colour by block kind, border inside the rectangle).
     /// </summary>
     internal class PlacedBlockButton : UIElement

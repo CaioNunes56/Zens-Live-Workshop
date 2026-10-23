@@ -1,4 +1,4 @@
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
 using Terraria.GameContent.UI.Elements;
@@ -7,6 +7,7 @@ using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.UI.BlockPicker;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
+using ZensLiveWorkshop.Content.Behavior;
 
 namespace ZensLiveWorkshop.Content.UI.ImpactBlocks
 {
@@ -14,8 +15,8 @@ namespace ZensLiveWorkshop.Content.UI.ImpactBlocks
     /// Strip above the timeline lanes listing the placed impact blocks: they have no time, so they get no lane.
     /// One <see cref="PlacedBlockButton"/> per placed block (several of the same kind each get their own). Buttons
     /// wrap into rows inside a scrollable grid, one row tall: more rows are reached with the scroll wheel or the
-    /// scrollbar. Like the lanes it is only a view of WorkshopValues.SelectedActionBlocks: it raises
-    /// <see cref="BlockEditRequested"/> / <see cref="BlockDeleteRequested"/> and the owner rebuilds it with <see cref="SetBlocks"/>.
+    /// scrollbar. Like the lanes it is only a view of the TileImpact event in WorkshopValues.Behavior: it raises
+    /// <see cref="BlockEditRequested"/> / <see cref="BlockDeleteRequested"/> and the owner rebuilds it with <see cref="SetLinks"/>.
     /// </summary>
     internal class ImpactBlockStrip : UIElement
     {
@@ -79,29 +80,30 @@ namespace ZensLiveWorkshop.Content.UI.ImpactBlocks
             Append(background);
         }
 
-        /// <summary>Replaces the buttons with one per block, in list order. Shows the empty hint when there are none.</summary>
-        public void SetBlocks(IReadOnlyList<ImpactActionBlock> blocks)
+        /// <summary>Replaces the buttons with one per link (event to action), in run order. Shows the empty hint when there are none.</summary>
+        public void SetLinks(IReadOnlyList<GraphLink> links)
         {
             _grid.Clear();
 
-            foreach (ImpactActionBlock block in blocks)
+            foreach (GraphLink link in links)
             {
-                PlacedBlockButton button = new PlacedBlockButton(block, BuildHoverText(block));
+                PlacedBlockButton button = new PlacedBlockButton(link.Action, BuildHoverText(link));
                 button.EditRequested += placed => BlockEditRequested?.Invoke(placed);
                 button.DeleteRequested += placed => BlockDeleteRequested?.Invoke(placed);
                 _grid.Add(button);
             }
 
-            _emptyText.SetText(blocks.Count == 0 ? EmptyText : string.Empty);
+            _emptyText.SetText(links.Count == 0 ? EmptyText : string.Empty);
             Recalculate();
         }
 
-        private static string BuildHoverText(ImpactActionBlock block)
+        private static string BuildHoverText(GraphLink link)
         {
-            string limit = block.HasTriggerLimit
-                ? $"max {block.MaxTriggers} triggers{(block.DespawnAfterMaxTriggers ? ", then despawns" : string.Empty)}"
+            TriggerLimit triggerLimit = link.Limit;
+            string limit = triggerLimit != null && triggerLimit.IsLimited
+                ? $"max {triggerLimit.MaxTriggers} triggers{(triggerLimit.DespawnAfterMaxTriggers ? ", then despawns" : string.Empty)}"
                 : "unlimited triggers";
-            return $"{block.BlockName} ({limit}). {TriggerText}. {UsageText}";
+            return $"{link.Action.BlockName} ({limit}). {TriggerText}. {UsageText}";
         }
     }
 }

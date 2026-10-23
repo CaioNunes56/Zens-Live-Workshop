@@ -214,11 +214,11 @@ namespace ZensLiveWorkshop.Content.UI.Windows
             if (_activeModal != null)
                 return;
 
-            ActionBlockConfigMenu menu = new ActionBlockConfigMenu(request.Draft, this);
+            ActionBlockConfigMenu menu = new ActionBlockConfigMenu(request.Draft, request.LimitDraft, this);
             menu.Confirmed += () =>
             {
                 CloseModal();
-                request.OnConfirm(request.Draft);
+                request.OnConfirm(request.Draft, request.LimitDraft);
             };
             menu.Cancelled += CloseModal;
 

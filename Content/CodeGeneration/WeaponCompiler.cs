@@ -12,6 +12,7 @@ using Terraria;
 using Terraria.ModLoader.Default;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.Behavior;
 
 namespace ZensLiveWorkshop.Content.CodeGeneration
 {
@@ -96,8 +97,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             codeBuilder.AppendLine($"\tpublic class {WorkshopValues.RuntimeProjectileName} : ModProjectile");
             codeBuilder.AppendLine("\t{");
             codeBuilder.AppendLine($"\t\tprivate int LifeTime;");
-            List<ImpactActionBlock> impactBlocks = WorkshopValues.SelectedActionBlocks.OfType<ImpactActionBlock>().ToList();
-            codeBuilder.Append(GenerateImpactTriggerFields(impactBlocks));
+            List<GraphLink> impactLinks = WorkshopValues.Behavior.ActionLinks(GraphEventType.TileImpact).ToList();
+            codeBuilder.Append(GenerateTriggerFields(impactLinks));
             motion.AppendMembers(codeBuilder);
 
             motion.AppendLoadUnload(codeBuilder);
@@ -144,8 +145,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             // 5. STACK INDEPENDENT BLOCK TRANSLATIONS
             // By outputting each block as separate if-checks, multiple overlapping timeline blocks
             // can fire simultaneously without blocking or corrupting one another's coordinate states.
-            // Impact blocks are not time-based: they go into OnTileCollide below, not into AI().
-            foreach (ActionBlock block in WorkshopValues.SelectedActionBlocks.Where(block => block is not ImpactActionBlock))
+            // The Spawn event's (timeline) actions; the TileImpact event's actions go into OnTileCollide below.
+            foreach (ActionBlock block in WorkshopValues.Behavior.Actions(GraphEventType.Spawn))
             {
                 // Emit a structural conditional flag check right into the code to track current active status
                 codeBuilder.AppendLine($"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} >= {block.StartTime * WeaponCompiler.TicksPerSecond} && {WeaponCompiler.ElapsedTimeVariable} <= {(block.StartTime + (block is TimedActionBlock t ? t.Duration : 0f)) * WeaponCompiler.TicksPerSecond})");
@@ -166,7 +167,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
             // 7. ON-IMPACT BLOCKS: only emitted when at least one impact block is placed, so the projectile
             // otherwise keeps tModLoader's default (OnTileCollide returns true: it dies on the first tile hit).
-            codeBuilder.Append(GenerateOnTileCollide(impactBlocks));
+            codeBuilder.Append(GenerateOnTileCollide(impactLinks));
 
             // 8. RIGID-BODY STEP (rigid body mode) AND DRAWING AROUND THE CENTER OF MASS
             motion.AppendHelperMethods(codeBuilder);
@@ -182,35 +183,35 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         }
 
         /// <summary>
-        /// Per-projectile counter field of the impact block at this index (among the impact blocks), only for blocks
-        /// with a trigger limit. ModProjectile instance fields are per projectile: tModLoader creates a new instance
-        /// for every Projectile (ModType.NewInstance, default constructor).
+        /// Per-projectile counter field of the event-to-action link at this index (among the event's links), only for
+        /// links with a trigger limit. ModProjectile instance fields are per projectile: tModLoader creates a new
+        /// instance for every Projectile (ModType.NewInstance, default constructor).
         /// </summary>
-        private static string ImpactTriggerCountField(int impactIndex) => $"{ImpactTriggerCountFieldPrefix}{impactIndex}";
+        private static string TriggerCountField(int linkIndex) => $"{ImpactTriggerCountFieldPrefix}{linkIndex}";
 
-        /// <summary>Field declarations for <see cref="ImpactTriggerCountField"/>, one per limited impact block.</summary>
-        private static string GenerateImpactTriggerFields(IReadOnlyList<ImpactActionBlock> impactBlocks)
+        /// <summary>Field declarations for <see cref="TriggerCountField"/>, one per limited link.</summary>
+        private static string GenerateTriggerFields(IReadOnlyList<GraphLink> links)
         {
             StringBuilder builder = new StringBuilder();
-            for (int i = 0; i < impactBlocks.Count; i++)
+            for (int i = 0; i < links.Count; i++)
             {
-                if (impactBlocks[i].HasTriggerLimit)
+                if (IsLimited(links[i]))
                 {
-                    builder.AppendLine($"\t\tprivate int {ImpactTriggerCountField(i)};");
+                    builder.AppendLine($"\t\tprivate int {TriggerCountField(i)};");
                 }
             }
             return builder.ToString();
         }
 
         /// <summary>
-        /// The OnTileCollide override holding every impact block's code, in list order. Mirrors
-        /// ImpactActionBlock.TryTrigger and SimulatorProjectile.HandleImpact: a block whose trigger limit is used up is
-        /// skipped; the projectile dies when a block that ran votes to kill (KillsProjectile, or its last trigger with
-        /// despawn on), or when no block ran (tModLoader's default). Empty string when there are no impact blocks.
+        /// The OnTileCollide override running the TileImpact event's actions, in link order. Mirrors
+        /// SimulatorProjectile.HandleImpact and TriggerLimit.TryTrigger: an action whose link limit is used up is
+        /// skipped; the projectile dies when an action that ran votes to kill (KillsProjectile, or the link's last
+        /// trigger with despawn on), or when no action ran (tModLoader's default). Empty string without impact actions.
         /// </summary>
-        private static string GenerateOnTileCollide(IReadOnlyList<ImpactActionBlock> impactBlocks)
+        private static string GenerateOnTileCollide(IReadOnlyList<GraphLink> links)
         {
-            if (impactBlocks.Count == 0)
+            if (links.Count == 0)
                 return string.Empty;
 
             StringBuilder builder = new StringBuilder();
@@ -220,34 +221,37 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             builder.AppendLine($"\t\t\tbool {ImpactBlockRanVariable} = false;");
             builder.AppendLine($"\t\t\tbool {ImpactKillVariable} = false;");
 
-            for (int i = 0; i < impactBlocks.Count; i++)
+            for (int i = 0; i < links.Count; i++)
             {
-                ImpactActionBlock block = impactBlocks[i];
+                GraphLink link = links[i];
+                ActionBlock action = link.Action;
+                bool killsProjectile = action is ImpactActionBlock impactAction && impactAction.KillsProjectile;
                 builder.AppendLine();
 
-                if (!block.HasTriggerLimit)
+                if (!IsLimited(link))
                 {
-                    builder.AppendLine($"\t\t\t// {block.BlockName}: every impact");
+                    builder.AppendLine($"\t\t\t// {action.BlockName}: every impact");
                     builder.AppendLine($"\t\t\t{ImpactBlockRanVariable} = true;");
-                    builder.Append(block.ToString());
-                    if (block.KillsProjectile)
+                    builder.Append(action.ToString());
+                    if (killsProjectile)
                         builder.AppendLine($"\t\t\t{ImpactKillVariable} = true;");
                     continue;
                 }
 
-                string counter = ImpactTriggerCountField(i);
-                string limit = block.MaxTriggers.ToString(CultureInfo.InvariantCulture);
-                builder.AppendLine($"\t\t\t// {block.BlockName}: first {limit} impacts{(block.DespawnAfterMaxTriggers ? ", then the projectile despawns" : "")}");
+                TriggerLimit triggerLimit = link.Limit;
+                string counter = TriggerCountField(i);
+                string limit = triggerLimit.MaxTriggers.ToString(CultureInfo.InvariantCulture);
+                builder.AppendLine($"\t\t\t// {action.BlockName}: first {limit} impacts{(triggerLimit.DespawnAfterMaxTriggers ? ", then the projectile despawns" : "")}");
                 builder.AppendLine($"\t\t\tif ({counter} < {limit})");
                 builder.AppendLine("\t\t\t{");
                 builder.AppendLine($"\t\t\t\t{ImpactBlockRanVariable} = true;");
-                builder.Append(Indent(block.ToString()));
+                builder.Append(Indent(action.ToString()));
                 builder.AppendLine($"\t\t\t\t{counter}++;");
-                if (block.KillsProjectile)
+                if (killsProjectile)
                 {
                     builder.AppendLine($"\t\t\t\t{ImpactKillVariable} = true;");
                 }
-                else if (block.DespawnAfterMaxTriggers)
+                else if (triggerLimit.DespawnAfterMaxTriggers)
                 {
                     builder.AppendLine($"\t\t\t\tif ({counter} >= {limit})");
                     builder.AppendLine("\t\t\t\t{");
@@ -263,6 +267,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
             return builder.ToString();
         }
+
+        private static bool IsLimited(GraphLink link) => link.Limit != null && link.Limit.IsLimited;
 
         /// <summary>Adds one tab to the start of every non-empty line (block code nested inside an extra if).</summary>
         private static string Indent(string code)

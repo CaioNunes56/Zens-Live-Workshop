@@ -1,7 +1,10 @@
 ﻿using Microsoft.Xna.Framework;
+using System.Collections.Generic;
+using System.Linq;
 using Terraria;
 using Terraria.GameContent.UI.Elements;
 using Terraria.ModLoader;
+using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.Previewer;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
@@ -32,6 +35,17 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         private const string NoOptionsText = "No options";
 
         public abstract BlockUseType UseType { get; }
+
+        /// <summary>
+        /// The events this action can run on (BehaviorGraph). Set by the block category: an action can never be linked
+        /// to an event it doesn't support (e.g. Bounce needs the pre-collision velocity, so impact only).
+        /// </summary>
+        public abstract IReadOnlyList<GraphEventType> SupportedEvents { get; }
+
+        /// <summary>The event a newly picked block is linked to: its first supported event.</summary>
+        public GraphEventType DefaultEvent => SupportedEvents[0];
+
+        public bool Supports(GraphEventType eventType) => SupportedEvents.Contains(eventType);
 
         /// <summary>
         /// Colour used to draw this block's markers in the timeline, so blocks in the same lane can be told apart.
@@ -118,12 +132,20 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
 
     public abstract class InstantActionBlock : ActionBlock
     {
+        private static readonly GraphEventType[] Events = { GraphEventType.Spawn };
+
         public sealed override BlockUseType UseType => BlockUseType.Instant;
+
+        public override IReadOnlyList<GraphEventType> SupportedEvents => Events;
     }
 
     public abstract class TimedActionBlock : ActionBlock
     {
+        private static readonly GraphEventType[] Events = { GraphEventType.Spawn };
+
         public sealed override BlockUseType UseType => BlockUseType.Timed;
+
+        public override IReadOnlyList<GraphEventType> SupportedEvents => Events;
 
         public float Duration { get; internal set; }
     }
@@ -138,50 +160,16 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
     /// </summary>
     public abstract class ImpactActionBlock : ActionBlock
     {
+        private static readonly GraphEventType[] Events = { GraphEventType.TileImpact };
+
         public sealed override BlockUseType UseType => BlockUseType.Impact;
+
+        public override IReadOnlyList<GraphEventType> SupportedEvents => Events;
 
         /// <summary>
         /// The block's vote for OnTileCollide's return value: true = the projectile dies on impact (vanilla default),
         /// false = it survives. When several impact blocks are placed, the projectile dies if any of them returns true.
         /// </summary>
         public abstract bool KillsProjectile { get; }
-
-        /// <summary><see cref="MaxTriggers"/> value meaning "no limit" (the behaviour before limits existed, and the default).</summary>
-        public const int UnlimitedTriggers = 0;
-        /// <summary>Highest limit the config slider offers.</summary>
-        public const int MaxTriggerLimit = 20;
-
-        /// <summary>
-        /// How many impacts this block reacts to, per projectile (<see cref="UnlimitedTriggers"/> = every impact).
-        /// Once a projectile used them up, the block does nothing on its later impacts.
-        /// Edited in the config menu (ActionBlockConfigMenu), copied by <see cref="ActionBlock.Clone"/>.
-        /// </summary>
-        public int MaxTriggers { get; set; } = UnlimitedTriggers;
-
-        /// <summary>When true (and limited), the impact that uses up the last trigger runs the effect and then kills the projectile.</summary>
-        public bool DespawnAfterMaxTriggers { get; set; }
-
-        public bool HasTriggerLimit => MaxTriggers != UnlimitedTriggers;
-
-        /// <summary>
-        /// Handles one impact for a projectile that already triggered this block <paramref name="triggerCount"/> times
-        /// (updated in place). Shared rule of the previewer (SimulatorProjectile.HandleImpact) and the generated
-        /// OnTileCollide (WeaponCompiler.GenerateOnTileCollide):
-        /// limit used up = nothing happens and false is returned; otherwise the effect runs, the count goes up and
-        /// true is returned, with <paramref name="votesKill"/> = <see cref="KillsProjectile"/>, or true if this was
-        /// the last trigger and <see cref="DespawnAfterMaxTriggers"/> is on.
-        /// </summary>
-        public bool TryTrigger(SimulatorProjectile projectile, ref int triggerCount, out bool votesKill)
-        {
-            votesKill = false;
-            if (HasTriggerLimit && triggerCount >= MaxTriggers)
-                return false;
-
-            ExecuteBehavior(projectile);
-            triggerCount++;
-
-            votesKill = KillsProjectile || (HasTriggerLimit && DespawnAfterMaxTriggers && triggerCount >= MaxTriggers);
-            return true;
-        }
     }
 }

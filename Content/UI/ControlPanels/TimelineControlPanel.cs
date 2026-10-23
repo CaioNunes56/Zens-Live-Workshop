@@ -11,6 +11,7 @@ using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.UI.ImpactBlocks;
 using ZensLiveWorkshop.Content.UI.Timeline;
 using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.Behavior;
 
 namespace ZensLiveWorkshop.Content.UI.ControlPanels
 {
@@ -108,30 +109,29 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         }
 
         /// <summary>
-        /// Rebuilds the lanes from WorkshopValues.SelectedActionBlocks (the single source of truth): one lane per block
+        /// Rebuilds the lanes from WorkshopValues.Behavior (the single source of truth): one lane per block
         /// type, in order of the type's first appearance in the list. Only the lanes list is touched; the picker and
-        /// the previewer are not. Lanes are views, so every change to SelectedActionBlocks is followed by this.
-        /// Impact blocks get no lane: they are shown in the impact strip above the lanes, rebuilt here too.
+        /// the previewer are not. Lanes are views, so every change to the graph is followed by this.
+        /// The lanes show the Spawn event's (timeline) actions; the impact strip above them shows the TileImpact
+        /// event's actions and is rebuilt here too.
         /// </summary>
         public void RebuildLanes()
         {
-            _impactStrip.SetBlocks(WorkshopValues.SelectedActionBlocks.OfType<ImpactActionBlock>().ToList());
+            _impactStrip.SetLinks(WorkshopValues.Behavior.ActionLinks(GraphEventType.TileImpact).ToList());
+            List<ActionBlock> timelineActions = WorkshopValues.Behavior.Actions(GraphEventType.Spawn).ToList();
 
             _lanesList.Clear();
 
             List<int> laneTypes = new List<int>();
-            foreach (ActionBlock block in WorkshopValues.SelectedActionBlocks)
+            foreach (ActionBlock block in timelineActions)
             {
-                if (block is ImpactActionBlock)
-                    continue;
-
                 if (!laneTypes.Contains(block.Type))
                     laneTypes.Add(block.Type);
             }
 
             foreach (int laneType in laneTypes)
             {
-                List<ActionBlock> laneBlocks = WorkshopValues.SelectedActionBlocks.Where(block => block.Type == laneType).ToList();
+                List<ActionBlock> laneBlocks = timelineActions.Where(block => block.Type == laneType).ToList();
 
                 TimelineLane lane = new TimelineLane(laneType, laneBlocks);
                 lane.RemoveRequested += RemoveLane;
@@ -150,48 +150,48 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         /// </summary>
         private void OnBlockPicked(ActionBlock freshBlock)
         {
+            // Event-run actions get a (by default unlimited) trigger limit on their link; timeline actions none.
+            TriggerLimit limit = freshBlock.DefaultEvent == GraphEventType.Spawn ? null : new TriggerLimit();
+
             if (BlockConfigRequested == null)
             {
-                AddActionBlock(freshBlock);
+                AddActionBlock(freshBlock, limit);
                 return;
             }
 
-            BlockConfigRequested.Invoke(new BlockConfigRequest(freshBlock, AddActionBlock));
+            BlockConfigRequested.Invoke(new BlockConfigRequest(freshBlock, limit, AddActionBlock));
         }
 
-        /// <summary>The only place a picked block is added to SelectedActionBlocks.</summary>
-        public void AddActionBlock(ActionBlock actionBlock)
+        /// <summary>The only place a picked block is added to the graph (linked from its default event).</summary>
+        public void AddActionBlock(ActionBlock actionBlock, TriggerLimit limit)
         {
-            WorkshopValues.SelectedActionBlocks.Add(actionBlock);
+            WorkshopValues.Behavior.AddAction(actionBlock, limit);
             RebuildLanes();
         }
 
         /// <summary>Opens the config menu on a clone of a placed block; the original is only replaced on Confirm.</summary>
         private void OnBlockEditRequested(ActionBlock original)
         {
-            BlockConfigRequested?.Invoke(new BlockConfigRequest(original.Clone(), edited => ReplaceActionBlock(original, edited)));
+            TriggerLimit limitDraft = WorkshopValues.Behavior.LinkInto(original)?.Limit?.Clone();
+            BlockConfigRequested?.Invoke(new BlockConfigRequest(original.Clone(), limitDraft, (edited, limit) => ReplaceActionBlock(original, edited, limit)));
         }
 
-        /// <summary>Puts the edited copy in the original's place (same index, so the list order is kept).</summary>
-        private void ReplaceActionBlock(ActionBlock original, ActionBlock edited)
+        /// <summary>Puts the edited copy (and limit) in the original's place (same node and link, so the order is kept).</summary>
+        private void ReplaceActionBlock(ActionBlock original, ActionBlock edited, TriggerLimit limit)
         {
-            int index = WorkshopValues.SelectedActionBlocks.IndexOf(original);
-            if (index < 0)
-                return;
-
-            WorkshopValues.SelectedActionBlocks[index] = edited;
+            WorkshopValues.Behavior.ReplaceAction(original, edited, limit);
             RebuildLanes();
         }
 
         private void RemoveActionBlock(ActionBlock actionBlock)
         {
-            WorkshopValues.SelectedActionBlocks.Remove(actionBlock);
+            WorkshopValues.Behavior.RemoveAction(actionBlock);
             RebuildLanes();
         }
 
         private void RemoveLane(TimelineLane laneToRemove)
         {
-            WorkshopValues.SelectedActionBlocks.RemoveAll(block => block.Type == laneToRemove.LaneType);
+            WorkshopValues.Behavior.RemoveActions(block => block.Type == laneToRemove.LaneType && block.DefaultEvent == GraphEventType.Spawn);
             RebuildLanes();
         }
     }
