@@ -44,7 +44,7 @@ remember about tModLoader, which is often outdated or wrong.
 
 - Start from the goal: fewer test loops and faster iteration for modders using the previewer.
 - Give 2–3 options with trade-offs (UX, complexity, fit with the current architecture), then a
-  recommendation. Check TODOS.md and TODOS.txt so suggestions fit the roadmap.
+  recommendation. Check TODOS.md so suggestions fit the roadmap.
 - For UI, describe layout, interaction and states (hover, drag, empty, error). Respect the
   existing `StackPanel` (vertical) / `Row` (horizontal) layout containers in `Content/UI/Components/Layout/`.
 - Flag anything that needs an undocumented API, since that becomes a pattern to verify.
