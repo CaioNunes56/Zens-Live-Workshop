@@ -1,4 +1,4 @@
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
@@ -124,6 +124,8 @@ namespace ZensLiveWorkshop.Content.UI.GraphView
             private const string NoActionsText = "no actions";
             private const string DraftsTitle = "Not connected (never runs): wire these to an event";
             private const string ConnectHint = "Release to connect";
+            private const string EmptyGraphText = "Nothing happens yet: pick a block on the left to add an action, or add a Delay / Branch and wire it from an event.";
+            private const float EmptyGraphTextScale = 0.8f;
             private const string HelpText = "Drag from a pin to wire. Click a node to edit, right-click to delete, right-click an input pin to disconnect. Drag empty space to pan, scroll to zoom.";
             private static readonly Vector2 HelpTextOffset = new Vector2(8f, 10f);
             private static readonly Vector2 MessageOffset = new Vector2(8f, -8f);
@@ -357,6 +359,20 @@ namespace ZensLiveWorkshop.Content.UI.GraphView
 
                 CalculatedStyle dimensions = GetDimensions();
                 Utils.DrawBorderString(spriteBatch, HelpText, Origin + HelpTextOffset, HintColor, HelpTextScale);
+
+                bool graphIsEmpty = true;
+                foreach (GraphNode node in Graph.Nodes)
+                {
+                    if (node is not EventNode)
+                    {
+                        graphIsEmpty = false;
+                        break;
+                    }
+                }
+                if (graphIsEmpty)
+                {
+                    Utils.DrawBorderString(spriteBatch, EmptyGraphText, dimensions.Center(), SubtitleColor, EmptyGraphTextScale, 0.5f, 0.5f);
+                }
 
                 if (_message != null && MessageClock.Elapsed.TotalSeconds - _messageTime < MessageSeconds)
                 {

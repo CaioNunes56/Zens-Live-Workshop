@@ -187,7 +187,9 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         {
             foreach (KeyValuePair<GraphEventType, EventActionStrip> strip in _eventStrips)
             {
-                strip.Value.SetLinks(WorkshopValues.Behavior.ActionLinks(strip.Key).ToList());
+                EventNode eventNode = WorkshopValues.Behavior.Event(strip.Key);
+                int graphOnly = WorkshopValues.Behavior.LinksFrom(eventNode, GraphNode.ThenPin).Count(link => link.To is not ActionNode);
+                strip.Value.SetLinks(WorkshopValues.Behavior.ActionLinks(strip.Key).ToList(), graphOnly);
             }
             List<ActionBlock> timelineActions = WorkshopValues.Behavior.Actions(GraphEventType.Spawn).ToList();
 

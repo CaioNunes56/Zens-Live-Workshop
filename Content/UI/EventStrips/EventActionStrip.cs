@@ -35,6 +35,8 @@ namespace ZensLiveWorkshop.Content.UI.EventStrips
         private const float ScrollbarGap = 4f;
         private const string EmptyText = "None yet";
         private const string NotPreviewedSuffix = " (not previewed)";
+        /// <summary>Empty strip whose event runs flow nodes: "{0} in graph view".</summary>
+        private const string GraphOnlyFormat = "{0} in graph view";
         private const float EmptyTextScale = 0.7f;
         private static readonly Color EmptyTextColor = Color.Gray;
         private const string UsageText = "Left click: settings, right click: delete";
@@ -93,8 +95,12 @@ namespace ZensLiveWorkshop.Content.UI.EventStrips
             ? $"{GraphEventInfo.Description(_eventType)}. {AddHint}"
             : $"{GraphEventInfo.Description(_eventType)}. {GraphEventInfo.NotSimulatedHint}. {AddHint}";
 
-        /// <summary>Replaces the buttons with one per link (event to action), in run order. Shows the empty hint when there are none.</summary>
-        public void SetLinks(IReadOnlyList<GraphLink> links)
+        /// <summary>
+        /// Replaces the buttons with one per link (event to action), in run order. Without buttons it shows the empty
+        /// hint, or, when the event only runs flow nodes (Delay, Branch), that they are in the graph view.
+        /// </summary>
+        /// <param name="graphOnlyCount">Nodes linked straight from the event that only the graph view shows.</param>
+        public void SetLinks(IReadOnlyList<GraphLink> links, int graphOnlyCount)
         {
             _grid.Clear();
 
@@ -106,7 +112,8 @@ namespace ZensLiveWorkshop.Content.UI.EventStrips
                 _grid.Add(button);
             }
 
-            _emptyText.SetText(links.Count == 0 ? EmptyStateText : string.Empty);
+            string emptyText = graphOnlyCount > 0 ? string.Format(GraphOnlyFormat, graphOnlyCount) : EmptyStateText;
+            _emptyText.SetText(links.Count == 0 ? emptyText : string.Empty);
             Recalculate();
         }
 
