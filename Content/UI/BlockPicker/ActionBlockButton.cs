@@ -25,6 +25,8 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
         /// so clipping containers (UIGrid, UIList) never cut it off.
         /// </summary>
         public const float ButtonSize = IconSize + (2 * BorderInflate);
+        /// <summary>The border colour is multiplied by this while hovered.</summary>
+        public const float HoverBorderBrightness = 1.3f;
 
         private readonly Asset<Texture2D> _iconAsset;
         private Color _borderColor;
@@ -63,7 +65,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
             Color borderColor = _borderColor;
             if (IsMouseHovering)
             {
-                borderColor = _borderColor * 1.3f;
+                borderColor = _borderColor * HoverBorderBrightness;
                 Main.instance.MouseText(ActionBlockLoader.GetDescription(BlockType));
             }
 
@@ -77,12 +79,21 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
 
         private void LoadBorder(BlockUseType useType)
         {
+            _borderColor = BorderColorFor(useType);
+        }
+
+        /// <summary>Border colour that tells the block kinds apart (picker and placed-block buttons alike).</summary>
+        public static Color BorderColorFor(BlockUseType useType)
+        {
             switch (useType)
             {
-                case BlockUseType.Instant:
-                    _borderColor = Color.Green; break;
                 case BlockUseType.Timed:
-                    _borderColor = Color.BlueViolet; break;
+                    return Color.BlueViolet;
+                case BlockUseType.Impact:
+                    return Color.OrangeRed;
+                case BlockUseType.Instant:
+                default:
+                    return Color.Green;
             }
         }
     }

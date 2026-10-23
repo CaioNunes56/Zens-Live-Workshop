@@ -16,8 +16,8 @@ namespace ZensLiveWorkshop.Content.UI.SpriteCutter
     /// </summary>
     internal class SpriteCutterWindow : UIElement
     {
-        private const float WindowWidth = 560f;
-        private const float WindowHeight = 560f;
+        public const float WindowWidth = 560f;
+        public const float WindowHeight = 560f;
         private const float TitleTextScale = 0.6f;
         private const float InfoTextScale = 0.85f;
         private const float SectionGap = 10f;

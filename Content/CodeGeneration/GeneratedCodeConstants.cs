@@ -25,5 +25,25 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const string ModItemRarity = "Item.rare";
         public const string ModItemUseSound = "Item.UseSound";
         public const string ModItemUseShoot = "Item.shoot";
+
+        /// <summary>
+        /// Name of the parameter of <see cref="ModProjectileOnTileCollideSignature"/>: the velocity from before the
+        /// tile collision changed it. Impact blocks read it in their generated code.
+        /// </summary>
+        public const string OnTileCollideOldVelocityParameter = "oldVelocity";
+
+        /// <summary>
+        /// tModLoader hook called when the projectile collides with a tile. Return true = vanilla handling
+        /// (normally kills the projectile), false = it stays alive. Signature from
+        /// tModLoader's ModProjectile.cs (<c>public virtual bool OnTileCollide(Vector2 oldVelocity)</c>).
+        /// </summary>
+        /// <summary>
+        /// tModLoader hook to draw the projectile manually: return false to skip the default drawing. Signature from
+        /// tModLoader's ModProjectile.cs (<c>public virtual bool PreDraw(ref Color lightColor)</c>), used the same way
+        /// in ExampleMod's ExampleAdvancedAnimatedProjectile.
+        /// </summary>
+        public const string ModProjectilePreDrawSignature = "public override bool PreDraw(ref Color lightColor)";
+
+        public const string ModProjectileOnTileCollideSignature = "public override bool OnTileCollide(Vector2 " + OnTileCollideOldVelocityParameter + ")";
     }
 }

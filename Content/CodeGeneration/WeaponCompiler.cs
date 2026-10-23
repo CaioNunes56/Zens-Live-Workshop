@@ -24,6 +24,13 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const int TicksPerSecond = 60;
 
         public const string ProjectileVelocityVariable = "Projectile.velocity";
+
+        /// <summary>Generated OnTileCollide: counter field name prefix (+ index among the impact blocks), see ImpactTriggerCountField.</summary>
+        public const string ImpactTriggerCountFieldPrefix = "impactTriggers";
+        /// <summary>Generated OnTileCollide local: true once any impact block ran this hit.</summary>
+        public const string ImpactBlockRanVariable = "impactBlockRan";
+        /// <summary>Generated OnTileCollide local: true when a block that ran votes to kill the projectile.</summary>
+        public const string ImpactKillVariable = "killProjectile";
         public const string PlaceholderNamespace = "ArsTest.Content.Items";
         public const string PlaceholderClassName = "TestWorkshopWeapon";
 
@@ -66,10 +73,20 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             StringBuilder codeBuilder = new StringBuilder();
 
             // 1. Library References Assembly Header
+            codeBuilder.AppendLine("using System;");
             codeBuilder.AppendLine("using Microsoft.Xna.Framework;");
             codeBuilder.AppendLine("using Terraria;");
             codeBuilder.AppendLine("using Terraria.ModLoader;");
+            foreach (string extraUsing in ProjectileMotionCodeGenerator.RequiredUsings)
+            {
+                codeBuilder.AppendLine($"using {extraUsing};");
+            }
             codeBuilder.AppendLine();
+
+            // Sprites (own + Transform Blocks), physics, rotation, hitbox and drawing that mirror the previewer, read from
+            // the workshop state once. Building the plan also gives each TransformBlock its sprite index for ToString.
+            ProjectileExportPlan plan = ProjectileExportPlan.Build();
+            ProjectileMotionCodeGenerator motion = new ProjectileMotionCodeGenerator(plan);
 
             // 2. Namespace Container Scope Entry
             codeBuilder.AppendLine($"namespace {PlaceholderNamespace}");
@@ -79,15 +96,19 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             codeBuilder.AppendLine($"\tpublic class {WorkshopValues.RuntimeProjectileName} : ModProjectile");
             codeBuilder.AppendLine("\t{");
             codeBuilder.AppendLine($"\t\tprivate int LifeTime;");
+            List<ImpactActionBlock> impactBlocks = WorkshopValues.SelectedActionBlocks.OfType<ImpactActionBlock>().ToList();
+            codeBuilder.Append(GenerateImpactTriggerFields(impactBlocks));
+            motion.AppendMembers(codeBuilder);
+
+            motion.AppendLoadUnload(codeBuilder);
 
             // Animated sprite: Terraria reads projectile sheets as vertical strips of Main.projFrames frames
             // (the texture is re-packed that way in SaveGeneratedWeaponCode). One frame: output unchanged.
-            SpriteSheetCut animatedCut = AnimatedSpriteCut;
-            if (animatedCut != null)
+            if (motion.OwnFrameCount > 1)
             {
                 codeBuilder.AppendLine("\t\tpublic override void SetStaticDefaults()");
                 codeBuilder.AppendLine("\t\t{");
-                codeBuilder.AppendLine($"\t\t\tMain.projFrames[Type] = {animatedCut.FrameCount.ToString(CultureInfo.InvariantCulture)};");
+                codeBuilder.AppendLine($"\t\t\tMain.projFrames[Type] = {motion.OwnFrameCount.ToString(CultureInfo.InvariantCulture)};");
                 codeBuilder.AppendLine("\t\t}");
                 codeBuilder.AppendLine();
             }
@@ -95,8 +116,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             // Inject standard defaults so it registers properly in-game
             codeBuilder.AppendLine("\t\tpublic override void SetDefaults()");
             codeBuilder.AppendLine("\t\t{");
-            codeBuilder.AppendLine("\t\t\tProjectile.width = 16;");
-            codeBuilder.AppendLine("\t\t\tProjectile.height = 16;");
+            codeBuilder.AppendLine($"\t\t\tProjectile.width = {motion.InitialHitboxSize};");
+            codeBuilder.AppendLine($"\t\t\tProjectile.height = {motion.InitialHitboxSize};");
             codeBuilder.AppendLine("\t\t\tProjectile.aiStyle = -1; // Custom behavior loop control flag");
             codeBuilder.AppendLine("\t\t\tProjectile.friendly = true;");
             codeBuilder.AppendLine("\t\t\tProjectile.hostile = false;");
@@ -111,15 +132,9 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             codeBuilder.AppendLine("\t\t{");
 
             // Same frame-advance rule as the previewer (SimulatorProjectile.AdvanceAnimation), once per tick.
-            if (animatedCut != null)
-            {
-                codeBuilder.AppendLine($"\t\t\tif (++Projectile.frameCounter >= {WorkshopValues.ProjectileFrameTicks.ToString(CultureInfo.InvariantCulture)})");
-                codeBuilder.AppendLine("\t\t\t{");
-                codeBuilder.AppendLine("\t\t\t\tProjectile.frameCounter = 0;");
-                codeBuilder.AppendLine("\t\t\t\tProjectile.frame = (Projectile.frame + 1) % Main.projFrames[Type];");
-                codeBuilder.AppendLine("\t\t\t}");
-                codeBuilder.AppendLine();
-            }
+            motion.AppendAnimation(codeBuilder);
+
+            motion.AppendAIStart(codeBuilder);
 
             // Tracks whether ANY action block active states are intercepting default updates this frame
             codeBuilder.AppendLine("\t\t\tint elapsedTicks = LifeTime - Projectile.timeLeft;");
@@ -129,7 +144,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             // 5. STACK INDEPENDENT BLOCK TRANSLATIONS
             // By outputting each block as separate if-checks, multiple overlapping timeline blocks
             // can fire simultaneously without blocking or corrupting one another's coordinate states.
-            foreach (ActionBlock block in WorkshopValues.SelectedActionBlocks)
+            // Impact blocks are not time-based: they go into OnTileCollide below, not into AI().
+            foreach (ActionBlock block in WorkshopValues.SelectedActionBlocks.Where(block => block is not ImpactActionBlock))
             {
                 // Emit a structural conditional flag check right into the code to track current active status
                 codeBuilder.AppendLine($"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} >= {block.StartTime * WeaponCompiler.TicksPerSecond} && {WeaponCompiler.ElapsedTimeVariable} <= {(block.StartTime + (block is TimedActionBlock t ? t.Duration : 0f)) * WeaponCompiler.TicksPerSecond})");
@@ -142,26 +158,19 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 codeBuilder.AppendLine(block.ToString());
             }
 
-            // 6. FALLBACK GRAVITY ENGINE IMPLEMENTATION
-            // Converts your previewer's physics mathematical simulation loop straight into active tModLoader physics variables
-            codeBuilder.AppendLine("\t\t\tif (!blockIsActiveThisFrame)");
-            codeBuilder.AppendLine("\t\t\t{");
-
-            // Terraria tracks rotation naturally. If no freeze block is active, lock look-angles to velocity vectors.
-            codeBuilder.AppendLine($"\t\t\t\tProjectile.rotation = {WeaponCompiler.ProjectileVelocityVariable}.ToRotation() + MathHelper.PiOver2;");
-            codeBuilder.AppendLine();
-
-            // Map your air drag parameter variables directly to standard physics vectors
-            codeBuilder.AppendLine($"\t\t\t\t{WeaponCompiler.ProjectileVelocityVariable} *= {WorkshopValues.AirDrag}f;");
-
-            // Map your gravity drop metrics (note: Terraria world coordinate space Y coordinates
-            // move downward positive, which matches the direction subtraction model of your canvas layout)
-            codeBuilder.AppendLine($"\t\t\t\t{WeaponCompiler.ProjectileVelocityVariable}.Y += {WorkshopValues.Gravity}f;");
-
-            codeBuilder.AppendLine("\t\t\t}");
+            // 6. DEFAULT MOTION AND ROTATION (simple or rigid body, as in the previewer)
+            motion.AppendAIEnd(codeBuilder, "blockIsActiveThisFrame");
 
             // End of AI Method
             codeBuilder.AppendLine("\t\t}");
+
+            // 7. ON-IMPACT BLOCKS: only emitted when at least one impact block is placed, so the projectile
+            // otherwise keeps tModLoader's default (OnTileCollide returns true: it dies on the first tile hit).
+            codeBuilder.Append(GenerateOnTileCollide(impactBlocks));
+
+            // 8. RIGID-BODY STEP (rigid body mode) AND DRAWING AROUND THE CENTER OF MASS
+            motion.AppendHelperMethods(codeBuilder);
+            motion.AppendPreDraw(codeBuilder);
 
             // End of Class
             codeBuilder.AppendLine("\t}");
@@ -172,6 +181,101 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             return codeBuilder.ToString();
         }
 
+        /// <summary>
+        /// Per-projectile counter field of the impact block at this index (among the impact blocks), only for blocks
+        /// with a trigger limit. ModProjectile instance fields are per projectile: tModLoader creates a new instance
+        /// for every Projectile (ModType.NewInstance, default constructor).
+        /// </summary>
+        private static string ImpactTriggerCountField(int impactIndex) => $"{ImpactTriggerCountFieldPrefix}{impactIndex}";
+
+        /// <summary>Field declarations for <see cref="ImpactTriggerCountField"/>, one per limited impact block.</summary>
+        private static string GenerateImpactTriggerFields(IReadOnlyList<ImpactActionBlock> impactBlocks)
+        {
+            StringBuilder builder = new StringBuilder();
+            for (int i = 0; i < impactBlocks.Count; i++)
+            {
+                if (impactBlocks[i].HasTriggerLimit)
+                {
+                    builder.AppendLine($"\t\tprivate int {ImpactTriggerCountField(i)};");
+                }
+            }
+            return builder.ToString();
+        }
+
+        /// <summary>
+        /// The OnTileCollide override holding every impact block's code, in list order. Mirrors
+        /// ImpactActionBlock.TryTrigger and SimulatorProjectile.HandleImpact: a block whose trigger limit is used up is
+        /// skipped; the projectile dies when a block that ran votes to kill (KillsProjectile, or its last trigger with
+        /// despawn on), or when no block ran (tModLoader's default). Empty string when there are no impact blocks.
+        /// </summary>
+        private static string GenerateOnTileCollide(IReadOnlyList<ImpactActionBlock> impactBlocks)
+        {
+            if (impactBlocks.Count == 0)
+                return string.Empty;
+
+            StringBuilder builder = new StringBuilder();
+            builder.AppendLine();
+            builder.AppendLine($"\t\t{GeneratedCodeConstants.ModProjectileOnTileCollideSignature}");
+            builder.AppendLine("\t\t{");
+            builder.AppendLine($"\t\t\tbool {ImpactBlockRanVariable} = false;");
+            builder.AppendLine($"\t\t\tbool {ImpactKillVariable} = false;");
+
+            for (int i = 0; i < impactBlocks.Count; i++)
+            {
+                ImpactActionBlock block = impactBlocks[i];
+                builder.AppendLine();
+
+                if (!block.HasTriggerLimit)
+                {
+                    builder.AppendLine($"\t\t\t// {block.BlockName}: every impact");
+                    builder.AppendLine($"\t\t\t{ImpactBlockRanVariable} = true;");
+                    builder.Append(block.ToString());
+                    if (block.KillsProjectile)
+                        builder.AppendLine($"\t\t\t{ImpactKillVariable} = true;");
+                    continue;
+                }
+
+                string counter = ImpactTriggerCountField(i);
+                string limit = block.MaxTriggers.ToString(CultureInfo.InvariantCulture);
+                builder.AppendLine($"\t\t\t// {block.BlockName}: first {limit} impacts{(block.DespawnAfterMaxTriggers ? ", then the projectile despawns" : "")}");
+                builder.AppendLine($"\t\t\tif ({counter} < {limit})");
+                builder.AppendLine("\t\t\t{");
+                builder.AppendLine($"\t\t\t\t{ImpactBlockRanVariable} = true;");
+                builder.Append(Indent(block.ToString()));
+                builder.AppendLine($"\t\t\t\t{counter}++;");
+                if (block.KillsProjectile)
+                {
+                    builder.AppendLine($"\t\t\t\t{ImpactKillVariable} = true;");
+                }
+                else if (block.DespawnAfterMaxTriggers)
+                {
+                    builder.AppendLine($"\t\t\t\tif ({counter} >= {limit})");
+                    builder.AppendLine("\t\t\t\t{");
+                    builder.AppendLine($"\t\t\t\t\t{ImpactKillVariable} = true;");
+                    builder.AppendLine("\t\t\t\t}");
+                }
+                builder.AppendLine("\t\t\t}");
+            }
+
+            builder.AppendLine();
+            builder.AppendLine($"\t\t\treturn {ImpactKillVariable} || !{ImpactBlockRanVariable};");
+            builder.AppendLine("\t\t}");
+
+            return builder.ToString();
+        }
+
+        /// <summary>Adds one tab to the start of every non-empty line (block code nested inside an extra if).</summary>
+        private static string Indent(string code)
+        {
+            string[] lines = code.Split('\n');
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Length > 0)
+                    lines[i] = "\t" + lines[i];
+            }
+            return string.Join("\n", lines);
+        }
+
         public static void SaveGeneratedWeaponCode(string fileName, string generatedCodeText)
         {
             string targetFolder = WorkshopValues.OutputPath;
@@ -180,9 +284,12 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             string textureFileName = Path.GetFileName(WorkshopValues.RuntimeProjectileTexturePath);
             string textureDestinationPath = Path.Combine(targetFolder, textureFileName);
 
+            // Same plan as GenerateProjectileCode, so sprite indices and texture names agree with the generated code.
+            ProjectileExportPlan plan = ProjectileExportPlan.Build();
+
             if (File.Exists(WorkshopValues.RuntimeProjectileTexturePath))
             {
-                SpriteSheetCut animatedCut = AnimatedSpriteCut;
+                SpriteSheetCut animatedCut = plan.Sprites[0].AnimatedCut;
                 if (animatedCut != null)
                 {
                     // Re-pack the cut frames into the vertical strip the generated Main.projFrames code expects.
@@ -192,6 +299,10 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 {
                     File.Copy(WorkshopValues.RuntimeProjectileTexturePath, textureDestinationPath, true);
                 }
+
+                // Transform Block sprites: "<class>_Transform<i>.png" next to the projectile's texture, the path the
+                // generated code requests (Texture + suffix), so they always sit in the same folder as the main texture.
+                plan.SaveTransformTextures(targetFolder, WorkshopValues.RuntimeProjectileName);
             }
 
             string fullFilePath = Path.Combine(targetFolder, fileName);
@@ -202,10 +313,6 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             // --- Commented-out / temporary code ---
             //string targetFolder = Path.Combine(Main.SavePath, "ZensWeaponWorkshop", "GeneratedWeapons", "Melee"); //TEMP SOLUTION
         }
-
-        /// <summary>The projectile sprite cut when it has more than one frame, else null (single frame: export unchanged).</summary>
-        private static SpriteSheetCut AnimatedSpriteCut =>
-            WorkshopValues.ProjectileSpriteCut is { IsAnimated: true } cut ? cut : null;
 
         public static string[] FetchUploadedWeaponSprites(SupportedWeaponClass selectedClass)
         {

@@ -1,6 +1,7 @@
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Terraria.ModLoader;
 
@@ -21,10 +22,9 @@ namespace ZensLiveWorkshop.Content.Workshop
         /// <summary>Pixels with an alpha at or below this are treated as empty.</summary>
         private const byte AlphaThreshold = 16;
 
-        private static string _cachedPath;
-        private static SpriteSheetCut _cachedCut;
-        private static DateTime _cachedWriteTime;
-        private static SpriteSilhouette _cached;
+        /// <summary>Analyses by (path, cut), each with the file's write time when analysed. Several sprites can be in use at
+        /// once (the projectile's own sprite and Transform Block sprites), so one entry per sprite.</summary>
+        private static readonly Dictionary<(string Path, SpriteSheetCut Cut), (DateTime WriteTime, SpriteSilhouette Silhouette)> _cache = new();
 
         private readonly float[] _shadowWidth = new float[SampleCount];
         private readonly float[] _shadowCenter = new float[SampleCount];
@@ -86,7 +86,7 @@ namespace ZensLiveWorkshop.Content.Workshop
 
         /// <summary>
         /// Silhouette of the first frame of <paramref name="path"/> cut with <paramref name="cut"/> (null = whole image).
-        /// Cached for the last path/cut/file version, so the panel and every previewer projectile share one analysis.
+        /// Cached per path/cut/file version, so the panel, every previewer projectile and the exporter share one analysis.
         /// Returns null when the file can't be read or has no opaque pixels.
         /// </summary>
         public static SpriteSilhouette Get(string path, SpriteSheetCut cut)
@@ -95,14 +95,12 @@ namespace ZensLiveWorkshop.Content.Workshop
                 return null;
 
             DateTime writeTime = File.GetLastWriteTimeUtc(path);
-            if (path == _cachedPath && cut == _cachedCut && writeTime == _cachedWriteTime)
-                return _cached;
+            if (_cache.TryGetValue((path, cut), out var entry) && entry.WriteTime == writeTime)
+                return entry.Silhouette;
 
-            _cachedPath = path;
-            _cachedCut = cut;
-            _cachedWriteTime = writeTime;
-            _cached = Analyze(path, cut);
-            return _cached;
+            SpriteSilhouette silhouette = Analyze(path, cut);
+            _cache[(path, cut)] = (writeTime, silhouette);
+            return silhouette;
         }
 
         private static SpriteSilhouette Analyze(string path, SpriteSheetCut cut)
@@ -136,6 +134,12 @@ namespace ZensLiveWorkshop.Content.Workshop
         /// (radians, frame space, Y down).
         /// </summary>
         public float ShadowWidth(float flowAngle) => Lerp(_shadowWidth, flowAngle);
+
+        /// <summary>The raw <see cref="ShadowWidth"/> samples (index i = flow angle i * 2pi / SampleCount), for the code generator.</summary>
+        public IReadOnlyList<float> ShadowWidthSamples => _shadowWidth;
+
+        /// <summary>The raw <see cref="ShadowCenter"/> samples, same indexing as <see cref="ShadowWidthSamples"/>.</summary>
+        public IReadOnlyList<float> ShadowCenterSamples => _shadowCenter;
 
         /// <summary>
         /// Where the middle of the shadow is, measured across the flow from <see cref="AreaCentroid"/> along
@@ -184,6 +188,7 @@ namespace ZensLiveWorkshop.Content.Workshop
             }
         }
 
+        /// <summary>Linear interpolation in a circular angle table. The generated projectile contains the same function.</summary>
         private static float Lerp(float[] table, float angle)
         {
             float position = MathHelper.WrapAngle(angle) / MathHelper.TwoPi * SampleCount;

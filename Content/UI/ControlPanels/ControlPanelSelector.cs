@@ -87,57 +87,6 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             return selectors;
         }
 
-        private void SwitchMenu(ControlPanelType menu)
-        {
-            // --- Commented-out / temporary code ---
-            //switch (menu)
-            //{
-            //    case MenuSelected.ProjectileMotion:
-            //        currentControlPanel = motionPanel;
-            //        break;
-            //    case MenuSelected.LifeTime:
-            //        currentControlPanel = tempPanel;
-            //        break;
-
-            //}
-            //currentControlPanel.Activate();
-            //BuildMenu();
-        }
-
-        // --- Commented-out / temporary code ---
-
-        //private UIPanel background;
-        //private StackPanel stack;
-        //private Row controlPanelSelector;
-        //private UIElement currentControlPanel;
-
-
-
-        //private MenuSelected currentMenu;
-
-
-        //private ProjectileMotionPanel motionPanel;
-        //private TempControlPanel tempPanel;
-
-        //public ControlPanelFactory()
-        //{
-        //    motionPanel = new();
-        //    motionPanel.Width.Set(0, 1f);
-        //    motionPanel.Height.Set(0, 1f);
-
-        //    tempPanel = new();
-        //    tempPanel.Width.Set(0, 1f);
-        //    tempPanel.Height.Set(0, 1f);
-        //}
-
-        //private void BuildMenu()
-        //{
-        //    stack.Clear();
-        //    stack.InsertChild(controlPanelSelector);
-        //    stack.insertSpace(20, true);
-        //    stack.InsertFillingChild(currentControlPanel);
-
-
-        //}
+    
     }
 }

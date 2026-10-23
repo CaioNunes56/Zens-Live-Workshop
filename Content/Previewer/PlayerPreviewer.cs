@@ -25,7 +25,6 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         private readonly List<Dust> _localDustClone = new List<Dust>();
         private readonly ZensLiveWorkshop _myModInstance = ModContent.GetInstance<ZensLiveWorkshop>();
-        private readonly int _usedProjectile = ProjectileID.ChlorophyteArrow;
         private readonly List<SimulatorProjectile> _displayProjectiles = new List<SimulatorProjectile>();
         private readonly int _swingInterval = WorkshopValues.SwingInterval;
         private float _accumulatedTime = 0f;
@@ -143,9 +142,18 @@ namespace ZensLiveWorkshop.Content.Previewer
         {
             if (_uiAnimationTimer == 0)
             {
-                SimulatorProjectile currentProj = new(_usedProjectile, WorkshopValues.PreviewerShootingAngle, WorkshopValues.Lifetime, WorkshopValues.RuntimeProjectileTexturePath);
+                SimulatorProjectile currentProj = new(WorkshopValues.PreviewerShootingAngle, WorkshopValues.Lifetime);
                 currentProj.CurrentVelocity *= WorkshopValues.SpeedMultiplier;
                 _displayProjectiles.Add(currentProj);
+            }
+
+            // The previewer box is the collision box. It is read every frame (not cached) because the box can be
+            // moved, resized or zoomed while projectiles are in flight.
+            _previewerArea = GetDimensions().ToRectangle();
+            ToSimulationBounds(_previewerArea, out Vector2 collisionMin, out Vector2 collisionMax);
+            foreach (SimulatorProjectile proj in _displayProjectiles)
+            {
+                proj.SetCollisionBounds(collisionMin, collisionMax);
             }
 
             _accumulatedTime += deltaTime;
@@ -162,6 +170,8 @@ namespace ZensLiveWorkshop.Content.Previewer
             foreach (SimulatorProjectile proj in _displayProjectiles)
             {
                 Texture2D arrowTexture = proj.Texture;
+                if (arrowTexture == null)
+                    continue;
 
                 // 2. Current animation frame (the whole texture when the sprite isn't cut into frames)
                 Rectangle sourceRectangle = proj.SourceRectangle;
@@ -176,7 +186,7 @@ namespace ZensLiveWorkshop.Content.Previewer
                     Color.Azure,
                     proj.CurrentAdjustedRotation,
                     origin,
-                    proj.DisplayScale * _zoom,
+                    _zoom,
                     SpriteEffects.None,
                     0f
                 );
@@ -187,6 +197,8 @@ namespace ZensLiveWorkshop.Content.Previewer
                 SimulatorProjectile currentProj = _displayProjectiles[i];
                 Vector2 projPos = ToScreenPosition(currentProj.OffsetFromSpawn);
 
+                // Safety net only: the box edges are solid, so a projectile is outside only if the box shrank or
+                // moved under it, or a very fast bounce overshot the opposite edge in one tick.
                 if (projPos.X < _previewerArea.Left ||
                     projPos.X > _previewerArea.Right ||
                     projPos.Y < _previewerArea.Top ||
@@ -216,6 +228,20 @@ namespace ZensLiveWorkshop.Content.Previewer
         private Vector2 ToScreenPosition(Vector2 offsetFromSpawn)
         {
             return _projectileSpawnPoint + new Vector2(offsetFromSpawn.X, -offsetFromSpawn.Y) * _zoom;
+        }
+
+        /// <summary>
+        /// Inverse of <see cref="ToScreenPosition"/> for a screen rectangle: its bottom-left (min) and top-right (max)
+        /// corners as offsets from the spawn point, unzoomed, Y up.
+        /// </summary>
+        private void ToSimulationBounds(Rectangle screenArea, out Vector2 min, out Vector2 max)
+        {
+            min = new Vector2(
+                (screenArea.Left - _projectileSpawnPoint.X) / _zoom,
+                (_projectileSpawnPoint.Y - screenArea.Bottom) / _zoom);
+            max = new Vector2(
+                (screenArea.Right - _projectileSpawnPoint.X) / _zoom,
+                (_projectileSpawnPoint.Y - screenArea.Top) / _zoom);
         }
 
         private void DrawPlayerSwinging(SpriteBatch spriteBatch)

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Terraria.GameContent.UI.Elements;
@@ -8,6 +8,7 @@ using ZensLiveWorkshop.Content.Previewer;
 using ZensLiveWorkshop.Content.UI.BlockConfig;
 using ZensLiveWorkshop.Content.UI.BlockPicker;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
+using ZensLiveWorkshop.Content.UI.ImpactBlocks;
 using ZensLiveWorkshop.Content.UI.Timeline;
 using ZensLiveWorkshop.Content.Workshop;
 
@@ -29,6 +30,11 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         private const float ScrollbarWidth = 15f;
         private const float ScrollbarGap = 5f;
         private const float LaneSpacing = 2f;
+        /// <summary>Gap between the impact-block strip and the lanes below it.</summary>
+        private const float ImpactStripGap = 4f;
+        /// <summary>Distance from the top of the overlay area to the lanes: the impact strip and its gap.</summary>
+        private const float LanesTop = ImpactStripHeight + ImpactStripGap;
+        private const float ImpactStripHeight = ImpactBlockStrip.StripHeight;
 
         private readonly UIPanel _backgroundPanel;
         private readonly Row _content;
@@ -36,6 +42,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         private readonly UIElement _overlayHost;
         private readonly UIList _lanesList;
         private readonly UIScrollbar _lanesScrollbar;
+        private readonly ImpactBlockStrip _impactStrip;
 
         /// <summary>Raised to open the block configuration menu (picking a block, editing a placed one).</summary>
         public event Action<BlockConfigRequest> BlockConfigRequested;
@@ -55,14 +62,22 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
             // The bottom strip of the overlay area is left free: the previewer's knob strip always stays visible there,
             // even when the previewer is slid fully down, so it must never cover the last lane.
-            _lanesList = UIFactory.Create<UIList>(Dim.Fill(-(ScrollbarWidth + ScrollbarGap)), Dim.Fill(-PlayerPreviewerBox.MinVisibleStripHeight));
+            // The impact blocks have no time, so they sit in a strip at the top instead of in a lane.
+            _impactStrip = new ImpactBlockStrip();
+            _impactStrip.BlockDeleteRequested += RemoveActionBlock;
+            _impactStrip.BlockEditRequested += OnBlockEditRequested;
+
+            _lanesList = UIFactory.Create<UIList>(Dim.Fill(-(ScrollbarWidth + ScrollbarGap)), Dim.Fill(-(PlayerPreviewerBox.MinVisibleStripHeight + LanesTop)))
+                .WithTop(Dim.Px(LanesTop));
             _lanesList.ListPadding = LaneSpacing;
 
-            _lanesScrollbar = UIFactory.Create<UIScrollbar>(Dim.Px(ScrollbarWidth), Dim.Fill(-PlayerPreviewerBox.MinVisibleStripHeight))
+            _lanesScrollbar = UIFactory.Create<UIScrollbar>(Dim.Px(ScrollbarWidth), Dim.Fill(-(PlayerPreviewerBox.MinVisibleStripHeight + LanesTop)))
+                .WithTop(Dim.Px(LanesTop))
                 .WithHAlign(1f);
 
             _lanesList.SetScrollbar(_lanesScrollbar);
 
+            _overlayHost.Append(_impactStrip);
             _overlayHost.Append(_lanesList);
             _overlayHost.Append(_lanesScrollbar);
 
@@ -96,14 +111,20 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         /// Rebuilds the lanes from WorkshopValues.SelectedActionBlocks (the single source of truth): one lane per block
         /// type, in order of the type's first appearance in the list. Only the lanes list is touched; the picker and
         /// the previewer are not. Lanes are views, so every change to SelectedActionBlocks is followed by this.
+        /// Impact blocks get no lane: they are shown in the impact strip above the lanes, rebuilt here too.
         /// </summary>
         public void RebuildLanes()
         {
+            _impactStrip.SetBlocks(WorkshopValues.SelectedActionBlocks.OfType<ImpactActionBlock>().ToList());
+
             _lanesList.Clear();
 
             List<int> laneTypes = new List<int>();
             foreach (ActionBlock block in WorkshopValues.SelectedActionBlocks)
             {
+                if (block is ImpactActionBlock)
+                    continue;
+
                 if (!laneTypes.Contains(block.Type))
                     laneTypes.Add(block.Type);
             }

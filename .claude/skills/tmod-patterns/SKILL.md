@@ -24,7 +24,8 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 
 | Scenario | File | Status |
 |---|---|---|
-| Creating a new action block (instant / timed) | [patterns/action-blocks.md](patterns/action-blocks.md) | EMPTY |
+| Creating a new action block (instant / timed / impact), adding a block category | [patterns/action-blocks.md](patterns/action-blocks.md) | DRAFT |
+| Action block that runs on impact (ModProjectile.OnTileCollide, previewer floor) | [patterns/action-blocks-impact.md](patterns/action-blocks-impact.md) | DRAFT |
 | Custom UI elements, layout, UIState, input | [patterns/ui-elements.md](patterns/ui-elements.md) | EMPTY |
 | UI: creating and laying out elements (UIFactory + Dim: size, offsets, alignment, padding) | [patterns/ui-factory-layout.md](patterns/ui-factory-layout.md) | DRAFT |
 | UI: draw a texture scaled to fit with an overlay (grid, tints, nearest-neighbour) | [patterns/ui-texture-fit-overlay.md](patterns/ui-texture-fit-overlay.md) | DRAFT |
@@ -38,8 +39,10 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 | UI: scrollable multi-column grid (UIGrid + UIScrollbar) | [patterns/ui-scroll-grid.md](patterns/ui-scroll-grid.md) | DRAFT |
 | UI: modal popup over a window (backdrop blocks input) | [patterns/ui-modal-popup.md](patterns/ui-modal-popup.md) | DRAFT |
 | UI: double-click on a draggable element | [patterns/ui-double-click.md](patterns/ui-double-click.md) | DRAFT |
+| UI: icon button with left click = settings, right click = delete | [patterns/ui-item-button-clicks.md](patterns/ui-item-button-clicks.md) | DRAFT |
 | Previewer simulation (SimulatorProjectile, timing, drawing) | [patterns/previewer-simulation.md](patterns/previewer-simulation.md) | EMPTY |
-| Generating mod source code (WeaponCompiler) | [patterns/code-generation.md](patterns/code-generation.md) | EMPTY |
+| Generating mod source code (WeaponCompiler: physics, rotation, hitbox, PreDraw) | [patterns/code-generation.md](patterns/code-generation.md) | DRAFT |
+| Extra textures for a generated ModProjectile (Texture + suffix, Load/Unload) | [patterns/extra-textures.md](patterns/extra-textures.md) | DRAFT |
 | Loading/injecting textures and assets at runtime | [patterns/assets-textures.md](patterns/assets-textures.md) | EMPTY |
 | Image files on disk: load a Texture2D, read RGBA pixels, save a PNG | [patterns/texture-file-io.md](patterns/texture-file-io.md) | DRAFT |
 | Mod lifecycle: Load/Unload, ModSystem, custom loaders | [patterns/mod-lifecycle.md](patterns/mod-lifecycle.md) | EMPTY |

@@ -1,4 +1,4 @@
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
 using Terraria.GameContent.UI.Elements;
@@ -30,6 +30,12 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
         /// <summary>Shortest duration a timed block can be given here, in seconds, so the end always stays after the start.</summary>
         private const float MinTimedDuration = 0.1f;
 
+        private const string ImpactTimingText = "Runs every time the projectile hits a tile";
+        private const string MaxTriggersLabel = "Max triggers (0 = unlimited)";
+        private const string DespawnLabel = "Despawn after max";
+        /// <summary>Gap between the max-triggers slider and the despawn checkbox.</summary>
+        private const float TriggerRowGap = 12f;
+
         private const float SwatchSize = 24f;
         private const float SwatchGap = 8f;
         private const float ButtonWidth = 140f;
@@ -60,7 +66,8 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
 
         public event Action Cancelled;
 
-        public ActionBlockConfigMenu(ActionBlock draft)
+        /// <param name="popupHost">Lets the block's options open popups larger than this menu (e.g. the sprite picker).</param>
+        public ActionBlockConfigMenu(ActionBlock draft, IPopupHost popupHost)
         {
             _draft = draft;
             _timedDraft = draft as TimedActionBlock;
@@ -81,7 +88,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             layout.InsertChild(new UIText("Options", HeaderTextScale));
             StackPanel blockSection = new StackPanel().WithWidth(Dim.Fill());
             layout.InsertFillingChild(blockSection);
-            draft.BuildConfigSection(blockSection);
+            draft.BuildConfigSection(blockSection, popupHost);
 
             layout.InsertSpace(SectionGap, true);
             BuildColorSection(layout);
@@ -96,6 +103,15 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
         private void BuildTimingSection(StackPanel layout)
         {
             layout.InsertChild(new UIText("Timing", HeaderTextScale));
+
+            // Impact blocks have no start or end: they run whenever the projectile hits a tile.
+            if (_draft is ImpactActionBlock impactDraft)
+            {
+                layout.InsertChild(new UIText(ImpactTimingText, DescriptionTextScale));
+                layout.InsertSpace(SliderGap);
+                layout.InsertChild(BuildTriggerLimitRow(impactDraft));
+                return;
+            }
 
             float start = _draft.StartTime;
             float end = _timedDraft != null ? _timedDraft.StartTime + _timedDraft.Duration : start;
@@ -114,6 +130,30 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
                 _endSlider.ValueChanged += OnEndChanged;
                 layout.InsertChild(_endSlider);
             }
+        }
+
+        /// <summary>
+        /// Every impact block: how many impacts it reacts to (0 = unlimited) and, next to it, whether the projectile
+        /// despawns on the last one. Both write straight into the draft, like the block's own options.
+        /// </summary>
+        private static Row BuildTriggerLimitRow(ImpactActionBlock impactDraft)
+        {
+            Row row = new Row(TriggerRowGap);
+
+            LinearSlider triggersSlider = new LinearSlider(0f, 0f, ImpactActionBlock.UnlimitedTriggers, ImpactActionBlock.MaxTriggerLimit, MaxTriggersLabel);
+            triggersSlider.Decimals = 0;
+            triggersSlider.Value = impactDraft.MaxTriggers;
+            triggersSlider.ValueChanged += value => impactDraft.MaxTriggers = (int)MathF.Round(value);
+            row.InsertChild(triggersSlider);
+
+            // Centered on the slider's bar (the slider's label line sits above the bar). Row only sets Left/Width.
+            float barCenter = LinearSlider.LabelLineHeight + LinearSlider.KnobOverhang + (LinearSlider.BarHeight / 2f);
+            Checkbox despawnCheckbox = new Checkbox(DespawnLabel, impactDraft.DespawnAfterMaxTriggers)
+                .WithTop(Dim.Px(barCenter - (Checkbox.DefaultHeight / 2f)));
+            despawnCheckbox.CheckedChanged += isChecked => impactDraft.DespawnAfterMaxTriggers = isChecked;
+            row.InsertFillingChild(despawnCheckbox);
+
+            return row;
         }
 
         private void OnStartChanged(float start)

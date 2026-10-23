@@ -1,4 +1,4 @@
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 using System;
 
 namespace ZensLiveWorkshop.Content.Workshop
@@ -32,6 +32,27 @@ namespace ZensLiveWorkshop.Content.Workshop
         public const float MaxSpin = 0.6f;
         /// <summary>Drag never removes more than this fraction of the speed in one tick, so it can't reverse the velocity.</summary>
         public const float MaxSpeedLossPerTick = 0.5f;
+        /// <summary>Below this speed (px/tick) there is no airflow: no drag and no drag torque.</summary>
+        public const float MinAirflowSpeed = 0.001f;
+        /// <summary>Weight never goes below this, so mass and inertia stay positive.</summary>
+        public const float MinWeight = 0.01f;
+        /// <summary>Inertia never goes below this, so a tiny sprite can't spin up without limit.</summary>
+        public const float MinInertia = 1f;
+
+        // The derived values below depend only on the sprite and the sliders, not on the flight. Step uses them,
+        // and the code generator bakes them into the generated projectile, so both use the same numbers.
+
+        /// <summary>Drag coefficient from the Air Drag slider (0.8..1, a per-tick speed multiplier in Simple mode).</summary>
+        public static float DragCoefficient(float airDrag) => MathHelper.Clamp(1f - airDrag, 0f, 1f) * DragScale;
+
+        public static float Mass(SpriteSilhouette silhouette, float weight) => Math.Max(MinWeight, weight) * silhouette.PixelCount;
+
+        /// <param name="centerOfMass">Center of mass in frame pixels.</param>
+        public static float Inertia(SpriteSilhouette silhouette, float weight, Vector2 centerOfMass) =>
+            Math.Max(MinInertia, Math.Max(MinWeight, weight) * silhouette.MomentOfInertia(centerOfMass));
+
+        /// <summary>Fraction of the spin lost per tick.</summary>
+        public static float SpinDamping(float stability) => BaseSpinDamping + MathHelper.Clamp(stability, 0f, 1f) * MaxStabilitySpinDamping;
 
         /// <param name="velocity">Screen-space velocity, updated in place.</param>
         /// <param name="angle">Body rotation (the sprite is drawn with it), updated in place.</param>
@@ -44,7 +65,7 @@ namespace ZensLiveWorkshop.Content.Workshop
             float gravity, float airDrag, float weight, float stability, bool applyLinear)
         {
             float speed = velocity.Length();
-            if (speed > 0.001f)
+            if (speed > MinAirflowSpeed)
             {
                 Vector2 direction = velocity / speed;
 
@@ -52,9 +73,9 @@ namespace ZensLiveWorkshop.Content.Workshop
                 float flowAngle = MathF.Atan2(direction.Y, direction.X) - angle;
                 Vector2 across = new Vector2(-MathF.Sin(flowAngle), MathF.Cos(flowAngle));
 
-                float dragCoefficient = MathHelper.Clamp(1f - airDrag, 0f, 1f) * DragScale;
+                float dragCoefficient = DragCoefficient(airDrag);
                 float dragForce = dragCoefficient * silhouette.ShadowWidth(flowAngle) * speed * speed;
-                float mass = Math.Max(0.01f, weight) * silhouette.PixelCount;
+                float mass = Mass(silhouette, weight);
 
                 if (applyLinear)
                 {
@@ -65,11 +86,11 @@ namespace ZensLiveWorkshop.Content.Workshop
                 // Lever arm: how far the drag line passes from the center of mass, measured across the flow.
                 // Torque = arm x force (see SpriteSilhouette.ShadowCenter for the axis).
                 float arm = silhouette.ShadowCenter(flowAngle) - Vector2.Dot(centerOfMass - silhouette.AreaCentroid, across);
-                float inertia = Math.Max(1f, Math.Max(0.01f, weight) * silhouette.MomentOfInertia(centerOfMass));
+                float inertia = Inertia(silhouette, weight, centerOfMass);
                 spin += TorqueScale * arm * dragForce / inertia;
             }
 
-            float damping = BaseSpinDamping + MathHelper.Clamp(stability, 0f, 1f) * MaxStabilitySpinDamping;
+            float damping = SpinDamping(stability);
             spin = MathHelper.Clamp(spin * (1f - damping), -MaxSpin, MaxSpin);
             angle = MathHelper.WrapAngle(angle + spin);
 

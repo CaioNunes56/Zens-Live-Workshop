@@ -1,22 +1,99 @@
-# Pattern: Generating mod source code
+# Pattern: Generating mod source code (projectile physics, rotation, hitbox, drawing)
 
-Status: EMPTY
-Verified on: 
+Status: DRAFT
+Verified on: not yet tested in-game. A hand-rendered sample of the generated projectile compiled cleanly against
+tModLoader TML_2026_08 (2026-10-22). Hook signatures were checked in local tModLoader source.
 
 ## Use when
+Changing what `WeaponCompiler.GenerateProjectileCode` writes, especially anything the previewer simulates
+(motion, rotation, collision, drawing). The rule: **the generated projectile must behave like the previewer**, so
+every previewer formula gets a generated twin built from the same numbers.
 
 ## Don't use when
+- Block behaviour: each block writes its own code in `ToString()` (see action-blocks.md / action-blocks-impact.md).
 
 ## Code
 ```csharp
+// WeaponCompiler.GenerateProjectileCode (order matters: members, SetDefaults, AI, hooks)
+ProjectileMotionCodeGenerator motion = new ProjectileMotionCodeGenerator(); // reads WorkshopValues once
+motion.AppendMembers(codeBuilder);          // consts (SpriteFacing, Gravity, AirDrag | rigid-body values + tables), state fields
+// SetDefaults: Projectile.width/height = motion.HitboxSize   (ProjectileHitbox: square, side = smaller frame dimension)
+// AI(): animation, motion.AppendAIStart (launch rotation/spin once), blocks, motion.AppendAIEnd (default motion + rotation)
+// OnTileCollide (impact blocks), motion.AppendHelperMethods (StepRigidBody + SampleTable), motion.AppendPreDraw
+```
+
+Generated PreDraw (draws around the center of mass, like the previewer):
+```csharp
+public override bool PreDraw(ref Color lightColor)
+{
+	Texture2D texture = TextureAssets.Projectile[Type].Value;
+	int frameHeight = texture.Height / Main.projFrames[Type];
+	Rectangle sourceRectangle = new Rectangle(0, frameHeight * Projectile.frame, texture.Width, frameHeight);
+	Vector2 origin = new Vector2(<COM_X_PX>f, <COM_Y_PX>f);
+	Main.EntitySpriteDraw(texture, Projectile.Center - Main.screenPosition + new Vector2(0f, Projectile.gfxOffY),
+		sourceRectangle, Projectile.GetAlpha(lightColor), Projectile.rotation, origin, Projectile.scale, SpriteEffects.None, 0);
+	return false;
+}
 ```
 
 ## Why it works / undocumented details
+- **Units:** the previewer works in px/tick at a fixed 1/60 s step with Y up; Terraria uses px/tick at 60 ticks/s
+  with Y down. Values carry over unchanged. Gravity flips sign: the previewer subtracts it from Y-up velocity, the
+  generated code adds it. Angles are screen/world space (Y down, clockwise) in both, the same as SpriteBatch
+  rotation and `Projectile.rotation`.
+- **Rotation:** both use `velocityAngle - WorkshopValues.SpriteFacing`, both at launch and every tick in Simple mode.
+  The old hard-coded `+ MathHelper.PiOver2` was only right for the default facing (-pi/2, art pointing up).
+- **Simple mode:** the previewer drags only X (it saves the falling speed before the drag) and then adds gravity.
+  The generator matches that: `velocity.X *= AirDrag; velocity.Y += Gravity;`.
+- **Rigid body:** `RigidBodyPhysics.Step` is transliterated into the generated `StepRigidBody`. Values that only
+  depend on the sprite and the sliders are baked in through the same helpers Step uses (`DragCoefficient`, `Mass`,
+  `Inertia`, `SpinDamping`). The silhouette's 64 shadow samples are written as `float[]` tables, and the
+  interpolation is `SpriteSilhouette.Lerp` copied verbatim. If you change Step or Lerp, change the generator.
+- **Hitbox:** Terraria hitboxes are axis-aligned and don't rotate, so a frame-sized box only fits one orientation.
+  `ProjectileHitbox.SizeForFrame` uses a square with side = the drawn frame's smaller dimension, centered on the
+  center of mass. The previewer collision uses the same size, computed from the frame it draws, so impacts line up.
+  With no readable sprite, the old 16 px is used.
+- **Drawing:** the default ModProjectile drawing (`Main.DrawProj_DrawNormalProjs`) rotates around an origin built
+  from vanilla locals (`num138`) plus `DrawOffsetX` / `DrawOriginOffsetY` / `DrawOriginOffsetX`, applied in
+  `ProjectileLoader.DrawOffset`. The initial value of `num138` is unpatched vanilla code that isn't in the local
+  checkout, so getting a center-of-mass origin out of those fields would mean guessing. PreDraw draws explicitly
+  instead.
+  - The PreDraw body follows ExampleMod's `ExampleAdvancedAnimatedProjectile.PreDraw`.
+  - The signature `public virtual bool PreDraw(ref Color lightColor)` is in `ModProjectile.cs` ("Return false to
+    stop the vanilla projectile drawing code").
+- **Per-projectile state** (`_spin`, `_motionInitialized`, impact counters): tModLoader creates a new ModProjectile
+  per projectile (`ModType.NewInstance`, default constructor), so plain instance fields work.
+- **Float literals:** use `GeneratedCodeFormat.Float` (invariant culture, shortest round-trip form, no `-0f`).
+
+### Several sprites (Transform Block)
+- `ProjectileExportPlan.Build()` lists the sprites: index 0 is the projectile's own sprite, then one per
+  TransformBlock with a readable sprite, in timeline order. It also sets `TransformBlock.ExportSpriteIndex`. The code
+  (`GenerateProjectileCode`) and the files (`SaveGeneratedWeaponCode`) each build it the same way, so indices and
+  file names agree.
+- Everything per sprite is an array indexed by `_spriteIndex`: `SpriteFrameCounts`, `SpriteHitboxSizes`,
+  `SpriteFacings`, `SpriteOrigins`, plus the rigid-body `SpriteUsesRigidBody`, `BodyMasses`, `BodyInertias`,
+  `CenterOfMassOffsets`, `ShadowWidths[][]` and `ShadowCenters[][]`.
+- Textures: `<Class>_Transform<i>.png` next to the main texture (vertical strip when animated), loaded with
+  `ModContent.Request<Texture2D>(Texture + suffix)` in `Load()` (see extra-textures.md).
+- The generated `SetSprite(index)` mirrors `SimulatorProjectile.SwitchSprite`: index, `frame = frameCounter = 0`,
+  and `Projectile.Resize(size, size)`. Resize is vanilla; tModLoader's doc comment in `Projectile.cs.patch` says
+  it "Changes the width and height of the projectile while preserving the Center".
+- UNVERIFIED in-game: a hitbox that grows next to a wall. The previewer clamps the projectile back inside the box
+  (`KeepHitboxInsideBounds`); in-game, `Resize` keeps the center and nothing pushes the projectile out of a tile it
+  now overlaps.
 
 ## Common mistakes (compile but fail in-game)
-- 
+- Adding a previewer physics tweak without the generated twin: the exported weapon flies differently.
+- Writing floats with `$"{value}f"`: on a pt-BR machine that is `0,99f`, which does not compile.
+- Removing `return false` from PreDraw: the sprite is drawn twice, once around the wrong origin.
+- UNVERIFIED approximations:
+  - While a timed/instant block is active, the previewer only skips rotation updates when Freeze cleared
+    `DynamicRotation`. The generated code uses "velocity is zero" as a stand-in.
+  - The launch velocity comes from the weapon in-game (item shootSpeed and aim), not from the previewer's angle
+    and speed multiplier. The generated item does not set `Item.shootSpeed` yet.
 
 ## Real examples in this repo
-- Content/CodeGeneration/WeaponCompiler.cs
-- Content/CodeGeneration/GeneratedCodeConstants.cs
-- ActionBlock.ToString() overrides in MyActionBlocks/
+- Content/CodeGeneration/WeaponCompiler.cs, ProjectileMotionCodeGenerator.cs, ProjectileExportPlan.cs, GeneratedCodeFormat.cs, GeneratedCodeConstants.cs
+- Content/Workshop/RigidBodyPhysics.cs, SpriteSilhouette.cs, ProjectileHitbox.cs, ProjectileSprite.cs
+- Content/Previewer/SimulatorProjectile.cs (the formulas being mirrored)
+- ActionBlock.ToString() overrides in Content/ActionBlocks/Blocks/

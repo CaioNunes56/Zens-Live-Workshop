@@ -52,3 +52,7 @@ _activeModal.Recalculate();
 
 ## Real examples in this repo
 - Content/UI/Components/ModalPopup.cs, Content/UI/Windows/WorkshopWindow.cs (OpenBlockConfigMenu) (DRAFT)
+- Content/UI/Windows/SpritePickerWindow.cs (opens the sprite cutter as a popup over itself; size it at least as large
+  as SpriteCutterWindow.WindowWidth x WindowHeight, because clicks outside the parent never reach the popup content)
+- Content/UI/Components/IPopupHost.cs + WorkshopWindow (popups stacked above the block config menu, requested by
+  a child that is too small to host one, without Parent casts)

@@ -1,5 +1,6 @@
 ﻿using Microsoft.Xna.Framework;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
@@ -18,7 +19,7 @@ namespace ZensLiveWorkshop.Content.UI.Windows
     ///   selector and shows the previewer inside itself.
     /// There is exactly one <see cref="PlayerPreviewerBox"/>; it is moved between layouts, never recreated.
     /// </summary>
-    internal class WorkshopWindow : UIElement
+    internal class WorkshopWindow : UIElement, IPopupHost
     {
         private const float SelectorHeight = 50f;
         private const float ControlPanelHeight = 200f;
@@ -35,6 +36,8 @@ namespace ZensLiveWorkshop.Content.UI.Windows
         private IBlockConfigRequester _configRequester;
         /// <summary>The open block config popup, or null. At most one at a time.</summary>
         private ModalPopup _activeModal;
+        /// <summary>Popups opened through <see cref="IPopupHost"/> (e.g. by a block's options), by their content.</summary>
+        private readonly Dictionary<UIElement, ModalPopup> _hostedPopups = new();
 
         public override void OnInitialize()
         {
@@ -211,7 +214,7 @@ namespace ZensLiveWorkshop.Content.UI.Windows
             if (_activeModal != null)
                 return;
 
-            ActionBlockConfigMenu menu = new ActionBlockConfigMenu(request.Draft);
+            ActionBlockConfigMenu menu = new ActionBlockConfigMenu(request.Draft, this);
             menu.Confirmed += () =>
             {
                 CloseModal();
@@ -230,6 +233,34 @@ namespace ZensLiveWorkshop.Content.UI.Windows
         {
             _activeModal?.Close();
             _activeModal = null;
+
+            // Popups opened from the menu's options belong to it.
+            foreach (ModalPopup popup in _hostedPopups.Values)
+            {
+                popup.Close();
+            }
+            _hostedPopups.Clear();
+        }
+
+        /// <summary>Appended last, so it is drawn above the block config menu and takes the mouse (ui-modal-popup).</summary>
+        public void ShowPopup(UIElement content)
+        {
+            if (_hostedPopups.ContainsKey(content))
+                return;
+
+            ModalPopup popup = new ModalPopup(content);
+            _hostedPopups[content] = popup;
+            Append(popup);
+            popup.Activate();
+            popup.Recalculate();
+        }
+
+        public void ClosePopup(UIElement content)
+        {
+            if (_hostedPopups.Remove(content, out ModalPopup popup))
+            {
+                popup.Close();
+            }
         }
 
 

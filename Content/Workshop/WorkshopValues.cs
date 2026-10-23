@@ -64,6 +64,9 @@ namespace ZensLiveWorkshop.Content.Workshop
         public static float LaunchSpin;
 
         public static WeaponState CurrentWeapon = new();
+
+        /// <summary>The weapon class chosen in ClassSelectionWindow: its input folder is the list of sprites to choose from.</summary>
+        public static SupportedWeaponClass SelectedWeaponClass = SupportedWeaponClass.Melee;
         public static string OutputPath;
 
         public static string RuntimeProjectileName => Path.GetFileNameWithoutExtension(RuntimeProjectileTexturePath);
