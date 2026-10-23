@@ -56,14 +56,10 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks   // must match the folde
         }
 
         // Generated code: the SAME behaviour, as statements indented with 3 tabs, ending in "\n".
-        public override string ToString()
-        {
-            StringBuilder builder = new StringBuilder();
-            builder.Append($"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} == {(int)(StartTime * WeaponCompiler.TicksPerSecond)})\n\t\t\t{{\n");
-            builder.Append($"\t\t\t\t{WeaponCompiler.ProjectileVelocityVariable} *= 2f;\n");
-            builder.Append($"\t\t\t}}\n");
-            return builder.ToString();
-        }
+        // Instant blocks: no time guard here, InstantActionBlock adds it on the timeline (other events run it bare).
+        // Timed blocks override ToString() and write their own `elapsedTicks >= start && <= end` guard.
+        protected override string ActionStatements() =>
+            $"\t\t\t{WeaponCompiler.ProjectileVelocityVariable} *= 2f;\n";
     }
 }
 ```
@@ -122,4 +118,5 @@ subclass and `SetupContent` calls `ActionBlockLoader.Register(this)`, which also
 - Content/ActionBlocks/Blocks/TransformBlock.cs (instant; options open a popup through `IPopupHost`; its generated
   code calls a method the code generator writes, using an index the generator assigns before `ToString`)
 - Content/ActionBlocks/Blocks/BounceBlock.cs (impact, with a slider option)
+- Content/ActionBlocks/Blocks/SoundBlock.cs (instant, widens SupportedEvents to all events, RequiredUsings)
 - Content/CodeGeneration/WeaponCompiler.cs (GenerateProjectileCode, GenerateOnTileCollide)

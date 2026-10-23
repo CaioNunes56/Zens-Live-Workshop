@@ -26,6 +26,9 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
         public const string ProjectileVelocityVariable = "Projectile.velocity";
 
+        /// <summary>Usings every generated projectile starts with.</summary>
+        private static readonly string[] FixedUsings = { "System", "Microsoft.Xna.Framework", "Terraria", "Terraria.ModLoader" };
+
         /// <summary>Generated OnTileCollide: counter field name prefix (+ index among the impact blocks), see ImpactTriggerCountField.</summary>
         public const string ImpactTriggerCountFieldPrefix = "impactTriggers";
         /// <summary>Generated OnTileCollide local: true once any impact block ran this hit.</summary>
@@ -74,11 +77,11 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             StringBuilder codeBuilder = new StringBuilder();
 
             // 1. Library References Assembly Header
-            codeBuilder.AppendLine("using System;");
-            codeBuilder.AppendLine("using Microsoft.Xna.Framework;");
-            codeBuilder.AppendLine("using Terraria;");
-            codeBuilder.AppendLine("using Terraria.ModLoader;");
-            foreach (string extraUsing in ProjectileMotionCodeGenerator.RequiredUsings)
+            foreach (string fixedUsing in FixedUsings)
+            {
+                codeBuilder.AppendLine($"using {fixedUsing};");
+            }
+            foreach (string extraUsing in GeneratedUsings())
             {
                 codeBuilder.AppendLine($"using {extraUsing};");
             }
@@ -156,7 +159,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 codeBuilder.AppendLine();
 
                 // Inject the block's native compiled implementation string text line
-                codeBuilder.AppendLine(block.ToString());
+                codeBuilder.AppendLine(block.GenerateCode(GraphEventType.Spawn));
             }
 
             // 6. DEFAULT MOTION AND ROTATION (simple or rigid body, as in the previewer)
@@ -168,6 +171,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             // 7. ON-IMPACT BLOCKS: only emitted when at least one impact block is placed, so the projectile
             // otherwise keeps tModLoader's default (OnTileCollide returns true: it dies on the first tile hit).
             codeBuilder.Append(GenerateOnTileCollide(impactLinks));
+            codeBuilder.Append(GenerateEventMethod(GeneratedCodeConstants.ModProjectileOnHitNPCSignature, GraphEventType.HitNPC));
+            codeBuilder.Append(GenerateEventMethod(GeneratedCodeConstants.ModProjectileOnKillSignature, GraphEventType.Death));
 
             // 8. RIGID-BODY STEP (rigid body mode) AND DRAWING AROUND THE CENTER OF MASS
             motion.AppendHelperMethods(codeBuilder);
@@ -206,8 +211,9 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// <summary>
         /// The OnTileCollide override running the TileImpact event's actions, in link order. Mirrors
         /// SimulatorProjectile.HandleImpact and TriggerLimit.TryTrigger: an action whose link limit is used up is
-        /// skipped; the projectile dies when an action that ran votes to kill (KillsProjectile, or the link's last
-        /// trigger with despawn on), or when no action ran (tModLoader's default). Empty string without impact actions.
+        /// skipped; only impact blocks (Bounce) can keep the projectile alive (<c>impactBlockRan</c>); it dies when an
+        /// action that ran votes to kill (KillsProjectile, or the link's last trigger with despawn on), or when no
+        /// impact block ran (tModLoader's default). Empty string without impact actions.
         /// </summary>
         private static string GenerateOnTileCollide(IReadOnlyList<GraphLink> links)
         {
@@ -225,14 +231,17 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             {
                 GraphLink link = links[i];
                 ActionBlock action = link.Action;
+                bool isImpactBlock = action is ImpactActionBlock;
                 bool killsProjectile = action is ImpactActionBlock impactAction && impactAction.KillsProjectile;
+                string code = action.GenerateCode(GraphEventType.TileImpact);
                 builder.AppendLine();
 
                 if (!IsLimited(link))
                 {
                     builder.AppendLine($"\t\t\t// {action.BlockName}: every impact");
-                    builder.AppendLine($"\t\t\t{ImpactBlockRanVariable} = true;");
-                    builder.Append(action.ToString());
+                    if (isImpactBlock)
+                        builder.AppendLine($"\t\t\t{ImpactBlockRanVariable} = true;");
+                    builder.Append(code);
                     if (killsProjectile)
                         builder.AppendLine($"\t\t\t{ImpactKillVariable} = true;");
                     continue;
@@ -244,8 +253,9 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 builder.AppendLine($"\t\t\t// {action.BlockName}: first {limit} impacts{(triggerLimit.DespawnAfterMaxTriggers ? ", then the projectile despawns" : "")}");
                 builder.AppendLine($"\t\t\tif ({counter} < {limit})");
                 builder.AppendLine("\t\t\t{");
-                builder.AppendLine($"\t\t\t\t{ImpactBlockRanVariable} = true;");
-                builder.Append(Indent(action.ToString()));
+                if (isImpactBlock)
+                    builder.AppendLine($"\t\t\t\t{ImpactBlockRanVariable} = true;");
+                builder.Append(GeneratedCodeFormat.Indent(code));
                 builder.AppendLine($"\t\t\t\t{counter}++;");
                 if (killsProjectile)
                 {
@@ -270,16 +280,48 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
         private static bool IsLimited(GraphLink link) => link.Limit != null && link.Limit.IsLimited;
 
-        /// <summary>Adds one tab to the start of every non-empty line (block code nested inside an extra if).</summary>
-        private static string Indent(string code)
+        /// <summary>
+        /// An event hook without trigger limits or return value (OnHitNPC, OnKill): each linked action's code for that
+        /// event, in link order. Empty string when the event has no actions (the hook isn't overridden).
+        /// </summary>
+        private static string GenerateEventMethod(string signature, GraphEventType eventType)
         {
-            string[] lines = code.Split('\n');
-            for (int i = 0; i < lines.Length; i++)
+            List<GraphLink> links = WorkshopValues.Behavior.ActionLinks(eventType).ToList();
+            if (links.Count == 0)
+                return string.Empty;
+
+            StringBuilder builder = new StringBuilder();
+            builder.AppendLine();
+            builder.AppendLine($"\t\t{signature}");
+            builder.AppendLine("\t\t{");
+            for (int i = 0; i < links.Count; i++)
             {
-                if (lines[i].Length > 0)
-                    lines[i] = "\t" + lines[i];
+                ActionBlock action = links[i].Action;
+                if (i > 0)
+                    builder.AppendLine();
+                builder.AppendLine($"\t\t\t// {action.BlockName}");
+                builder.Append(action.GenerateCode(eventType));
             }
-            return string.Join("\n", lines);
+            builder.AppendLine("\t\t}");
+            return builder.ToString();
+        }
+
+        /// <summary>Usings of the generated file beyond the fixed ones: the drawing/loading ones, then those the actions need.</summary>
+        private static IEnumerable<string> GeneratedUsings()
+        {
+            List<string> usings = new List<string>(ProjectileMotionCodeGenerator.RequiredUsings);
+            foreach (GraphNode node in WorkshopValues.Behavior.Nodes)
+            {
+                if (node is not ActionNode actionNode)
+                    continue;
+
+                foreach (string required in actionNode.Action.RequiredUsings)
+                {
+                    if (!usings.Contains(required) && !FixedUsings.Contains(required))
+                        usings.Add(required);
+                }
+            }
+            return usings;
         }
 
         public static void SaveGeneratedWeaponCode(string fileName, string generatedCodeText)

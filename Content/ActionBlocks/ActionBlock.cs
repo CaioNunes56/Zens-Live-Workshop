@@ -1,10 +1,12 @@
 ﻿using Microsoft.Xna.Framework;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using Terraria;
 using Terraria.GameContent.UI.Elements;
 using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Previewer;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
@@ -125,18 +127,51 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
             return $"ActionBlock: {BlockName}, Type: {Type}, StartTime: {StartTime}";
         }
 
+        /// <summary>
+        /// Generated code for this action when <paramref name="eventType"/> runs it: statements indented with 3 tabs,
+        /// ending in a newline. By default the block's ToString() (timeline blocks write their own time guard there;
+        /// impact blocks their OnTileCollide statements). Instant blocks write the same statements for every event,
+        /// with the time guard only on the timeline.
+        /// </summary>
+        public virtual string GenerateCode(GraphEventType eventType) => ToString();
+
+        /// <summary>Namespaces the generated code needs for this action (added to the generated file's usings).</summary>
+        public virtual IEnumerable<string> RequiredUsings => System.Array.Empty<string>();
+
         // --- Commented-out / temporary code ---
 
         //public float Duration { get; set; }
     }
 
+    /// <summary>
+    /// A block that does one thing once: at its time on the timeline, or each time another event runs it.
+    /// Subclasses write the action itself in <see cref="ActionStatements"/>; the time guard is added here.
+    /// </summary>
     public abstract class InstantActionBlock : ActionBlock
     {
-        private static readonly GraphEventType[] Events = { GraphEventType.Spawn };
+        private static readonly GraphEventType[] Events = { GraphEventType.Spawn, GraphEventType.HitNPC };
 
         public sealed override BlockUseType UseType => BlockUseType.Instant;
 
+        /// <summary>Timeline and on hit NPC by default; a block may add more events it makes sense on.</summary>
         public override IReadOnlyList<GraphEventType> SupportedEvents => Events;
+
+        /// <summary>The action's generated statements, indented with 3 tabs, each ending in a newline. No time guard.</summary>
+        protected abstract string ActionStatements();
+
+        /// <summary>Timeline code: the action at its tick (elapsedTicks == start).</summary>
+        public sealed override string ToString()
+        {
+            StringBuilder builder = new StringBuilder();
+            builder.Append($"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} == {(int)(StartTime * WeaponCompiler.TicksPerSecond)})\n\t\t\t{{\n");
+            builder.Append(GeneratedCodeFormat.Indent(ActionStatements()));
+            builder.Append($"\t\t\t}}\n");
+            return builder.ToString();
+        }
+
+        /// <summary>The time guard only applies on the timeline; other events run the action every time they fire.</summary>
+        public sealed override string GenerateCode(GraphEventType eventType) =>
+            eventType == GraphEventType.Spawn ? ToString() : ActionStatements();
     }
 
     public abstract class TimedActionBlock : ActionBlock

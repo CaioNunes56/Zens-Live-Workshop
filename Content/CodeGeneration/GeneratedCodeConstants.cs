@@ -44,6 +44,18 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// </summary>
         public const string ModProjectilePreDrawSignature = "public override bool PreDraw(ref Color lightColor)";
 
+        /// <summary>
+        /// tModLoader hook called when the projectile hits an NPC (only on the projectile owner's side). Signature from
+        /// tModLoader's ModProjectile.cs (<c>public virtual void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)</c>).
+        /// </summary>
+        public const string ModProjectileOnHitNPCSignature = "public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)";
+
+        /// <summary>
+        /// tModLoader hook called when the projectile is killed, for any reason. Signature from tModLoader's
+        /// ModProjectile.cs (<c>public virtual void OnKill(int timeLeft)</c>), overridden the same way in ExampleMod's ExampleBullet.
+        /// </summary>
+        public const string ModProjectileOnKillSignature = "public override void OnKill(int timeLeft)";
+
         public const string ModProjectileOnTileCollideSignature = "public override bool OnTileCollide(Vector2 " + OnTileCollideOldVelocityParameter + ")";
     }
 }

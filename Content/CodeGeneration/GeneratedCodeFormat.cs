@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ZensLiveWorkshop.Content.CodeGeneration
 {
@@ -13,6 +13,18 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         {
             float normalized = value == 0f ? 0f : value;
             return normalized.ToString(CultureInfo.InvariantCulture) + "f";
+        }
+
+        /// <summary>Adds one tab to the start of every non-empty line (code nested inside an extra if).</summary>
+        public static string Indent(string code)
+        {
+            string[] lines = code.Split('\n');
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Length > 0)
+                    lines[i] = "\t" + lines[i];
+            }
+            return string.Join("\n", lines);
         }
     }
 }

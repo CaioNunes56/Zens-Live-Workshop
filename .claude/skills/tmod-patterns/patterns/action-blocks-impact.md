@@ -142,5 +142,5 @@ An unlimited block is emitted without the `if` (just `impactBlockRan = true;` + 
 - Content/Previewer/SimulatorProjectile.cs (HandleImpact, ClipToWalls, SetCollisionBounds, ImpactOldVelocity)
 - Content/Previewer/PlayerPreviewer.cs (DrawProjectile, ToSimulationBounds)
 - Content/CodeGeneration/WeaponCompiler.cs (GenerateOnTileCollide), GeneratedCodeConstants.cs
-- Content/UI/ImpactBlocks/ImpactBlockStrip.cs + PlacedBlockButton.cs (the "On impact" strip above the lanes:
-  impact blocks get no timeline lane; left click = settings, right click = delete)
+- Content/UI/EventStrips/EventActionStrip.cs + PlacedBlockButton.cs (the "On impact" / "On hit NPC" / "On death"
+  strips above the lanes: event actions get no timeline lane; left click = settings, right click = delete)

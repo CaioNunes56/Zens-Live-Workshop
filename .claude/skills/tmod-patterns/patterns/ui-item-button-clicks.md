@@ -53,4 +53,4 @@ internal class <ITEM>Button : UIElement
   `evt.Target` checks fail).
 
 ## Real examples in this repo
-- Content/UI/ImpactBlocks/PlacedBlockButton.cs (DRAFT)
+- Content/UI/EventStrips/PlacedBlockButton.cs (DRAFT)

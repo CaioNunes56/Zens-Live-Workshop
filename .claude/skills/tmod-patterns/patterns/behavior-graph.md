@@ -15,18 +15,17 @@ lanes, the impact strip, the previewer, the code generator, the graph view.
 ```csharp
 BehaviorGraph graph = WorkshopValues.Behavior;          // single source of truth
 
-// Add: the action is linked from its default event (impact actions get a trigger limit on the link)
-TriggerLimit limit = block.DefaultEvent == GraphEventType.Spawn ? null : new TriggerLimit();
-graph.AddAction(block, limit);
+// Add: linked from an event the action supports (throws otherwise); repeating events take a trigger limit
+graph.AddAction(block, GraphEventType.TileImpact, GraphEventInfo.CanRepeat(GraphEventType.TileImpact) ? new TriggerLimit() : null);
 
 // Read, in run order
 foreach (ActionBlock action in graph.Actions(GraphEventType.Spawn)) { ... }              // timeline
 foreach (GraphLink link in graph.ActionLinks(GraphEventType.TileImpact)) { link.Action; link.Limit; }
 
 // Edit / remove (config menu edits clones; confirm replaces)
-graph.ReplaceAction(original, editedClone, editedLimitClone);
+graph.ReplaceAction(original, editedClone, eventType, editedLimitClone);   // moves it when the event changed
 graph.RemoveAction(block);
-graph.RemoveActions(b => b.Type == laneType && b.DefaultEvent == GraphEventType.Spawn);
+graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventType.Spawn);
 ```
 
 ## Why it works / undocumented details
@@ -34,10 +33,24 @@ graph.RemoveActions(b => b.Type == laneType && b.DefaultEvent == GraphEventType.
   `ActionBlock`, the "what"), `GraphLink` (From -> To, ordered, optional `TriggerLimit`, the "when/how often").
   Actions can only enter the graph through `AddAction`, which links them from an event they support, so there is no
   free-floating logic.
-- `ActionBlock.SupportedEvents` is set per category (Instant/Timed: Spawn; Impact: TileImpact).
-  `AddAction` throws for an unsupported default event, so invalid combinations can't be built.
-- Event -> hook: Spawn -> `AI()` guarded by `elapsedTicks` (timing still lives on the block: StartTime/Duration);
-  TileImpact -> `OnTileCollide(Vector2 oldVelocity)`.
+- `ActionBlock.SupportedEvents`: Timed = Spawn; Impact = TileImpact (needs oldVelocity); Instant = Spawn + HitNPC by
+  default, and a block may widen it (SoundBlock: all four). `AddAction` throws for an unsupported event, and the config
+  menu only offers supported events ("When" toggle), so invalid combinations can't be built.
+- Event -> hook (signatures checked in `TmodRepo/tModLoader/patches/tModLoader/Terraria/ModLoader/ModProjectile.cs`):
+  | Event | Hook | Previewer |
+  |---|---|---|
+  | Spawn | `AI()`, guarded by `elapsedTicks` (timing still on the block: StartTime/Duration) | yes |
+  | TileImpact | `public override bool OnTileCollide(Vector2 oldVelocity)` | yes (box edges) |
+  | HitNPC | `public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)` (only on the owner's side) | **no**: no NPCs; the strip, menu and tooltips say "not previewed" |
+  | Death | `public override void OnKill(int timeLeft)` (ExampleBullet overrides it the same way) | yes: lifetime over or killed on impact (`SimulatorProjectile.Kill` runs it once) |
+- Code per event: `ActionBlock.GenerateCode(eventType)`. Instant blocks implement `ActionStatements()`, which their
+  sealed `ToString()` wraps in the `elapsedTicks ==` guard for the timeline and other events emit bare. Actions add
+  generated usings with `RequiredUsings`.
+- Trigger limits only on repeating events (`GraphEventInfo.CanRepeat`: TileImpact). HitNPC fires once because the
+  generated projectile pierces 1 NPC (`penetrate = 1`). ExampleMod has no projectile killing itself inside OnHitNPC,
+  so "despawn after N hits" is left out until that's verified.
+- Impact kill rule: only impact blocks (Bounce) can keep the projectile alive (`impactBlockRan`). Other actions on
+  impact (a sound) run and the projectile still dies, as with tModLoader's default.
 - Trigger limits are per link and per projectile. Previewer: `SimulatorProjectile._triggerCounts` keyed by
   `GraphLink`. Generated code: one `impactTriggers<i>` field per limited link (i = index among the event's links).
   Rule in `TriggerLimit.TryTrigger`.
@@ -59,5 +72,5 @@ mod source). Use a sprite path that doesn't exist, so no image decoding (FNA) is
 
 ## Real examples in this repo
 - Content/Behavior/*.cs
-- Content/UI/ControlPanels/TimelineControlPanel.cs (owner of graph edits), Content/UI/ImpactBlocks/ImpactBlockStrip.cs
+- Content/UI/ControlPanels/TimelineControlPanel.cs (owner of graph edits), Content/UI/EventStrips/EventActionStrip.cs
 - Content/Previewer/SimulatorProjectile.cs (FetchNextBlock, HandleImpact), Content/CodeGeneration/WeaponCompiler.cs

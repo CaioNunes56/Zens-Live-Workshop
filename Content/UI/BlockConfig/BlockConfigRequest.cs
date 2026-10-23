@@ -6,23 +6,32 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
 {
     /// <summary>
     /// A request to open the block configuration menu on <see cref="Draft"/>, a copy that the menu may freely edit,
-    /// and on <see cref="LimitDraft"/>, a copy of the trigger limit of the link that runs it (null = the link has none,
-    /// e.g. timeline actions). If the user confirms, <see cref="OnConfirm"/> is called with both edited drafts; on
+    /// together with the "when" of the link that runs it: <see cref="EventDraft"/> (which event) and
+    /// <see cref="LimitDraft"/> (a copy of its trigger limit). <see cref="Confirm"/> hands all three to the owner; on
     /// cancel they are dropped.
     /// </summary>
     internal sealed class BlockConfigRequest
     {
+        private readonly Action<ActionBlock, GraphEventType, TriggerLimit> _onConfirm;
+
         public ActionBlock Draft { get; }
 
+        /// <summary>The event the action runs on. Only events the action supports are offered in the menu.</summary>
+        public GraphEventType EventDraft { get; set; }
+
+        /// <summary>Always present while editing; only kept on confirm for events that can repeat (GraphEventInfo.CanRepeat).</summary>
         public TriggerLimit LimitDraft { get; }
 
-        public Action<ActionBlock, TriggerLimit> OnConfirm { get; }
-
-        public BlockConfigRequest(ActionBlock draft, TriggerLimit limitDraft, Action<ActionBlock, TriggerLimit> onConfirm)
+        public BlockConfigRequest(ActionBlock draft, GraphEventType eventDraft, TriggerLimit limitDraft,
+            Action<ActionBlock, GraphEventType, TriggerLimit> onConfirm)
         {
             Draft = draft;
-            LimitDraft = limitDraft;
-            OnConfirm = onConfirm;
+            EventDraft = eventDraft;
+            LimitDraft = limitDraft ?? new TriggerLimit();
+            _onConfirm = onConfirm;
         }
+
+        public void Confirm() =>
+            _onConfirm(Draft, EventDraft, GraphEventInfo.CanRepeat(EventDraft) ? LimitDraft : null);
     }
 }

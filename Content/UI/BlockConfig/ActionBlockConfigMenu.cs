@@ -31,7 +31,13 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
         /// <summary>Shortest duration a timed block can be given here, in seconds, so the end always stays after the start.</summary>
         private const float MinTimedDuration = 0.1f;
 
-        private const string ImpactTimingText = "Runs every time the projectile hits a tile";
+        private const string WhenHeader = "When";
+        /// <summary>Width of one option of the "runs on" event choice (up to 4 events side by side).</summary>
+        private const float EventOptionWidth = 96f;
+        private const float EventToggleHeight = 30f;
+        /// <summary>Fixed height of the timing area, so switching events doesn't move the rest of the menu: room for two sliders.</summary>
+        private const float TimingAreaHeight = (2f * (LinearSlider.TotalHeight + SliderGap)) + SliderGap;
+        private static readonly Color HintColor = Color.Orange;
         private const string MaxTriggersLabel = "Max triggers (0 = unlimited)";
         private const string DespawnLabel = "Despawn after max";
         /// <summary>Gap between the max-triggers slider and the despawn checkbox.</summary>
@@ -57,9 +63,10 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             Color.White,
         };
 
+        private readonly BlockConfigRequest _request;
         private readonly ActionBlock _draft;
         private readonly TimedActionBlock _timedDraft;
-        private readonly TriggerLimit _limitDraft;
+        private StackPanel _timingArea;
         private readonly List<ColorSwatch> _swatches = new List<ColorSwatch>();
         private LinearSlider _startSlider;
         private LinearSlider _endSlider;
@@ -68,11 +75,12 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
 
         public event Action Cancelled;
 
-        /// <param name="limitDraft">Trigger limit of the link that runs the block (edited in place); null = none.</param>
+        /// <param name="request">The drafts to edit: the block, and the event and trigger limit of the link that runs it.</param>
         /// <param name="popupHost">Lets the block's options open popups larger than this menu (e.g. the sprite picker).</param>
-        public ActionBlockConfigMenu(ActionBlock draft, TriggerLimit limitDraft, IPopupHost popupHost)
+        public ActionBlockConfigMenu(BlockConfigRequest request, IPopupHost popupHost)
         {
-            _limitDraft = limitDraft;
+            _request = request;
+            ActionBlock draft = request.Draft;
             _draft = draft;
             _timedDraft = draft as TimedActionBlock;
 
@@ -104,22 +112,82 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             Append(background);
         }
 
+        /// <summary>
+        /// "When": the event the action runs on (only offered when the block supports more than one), and below it
+        /// the timing for that event, rebuilt when the event changes: start/end sliders on the timeline, otherwise the
+        /// event's explanation and, for repeating events, the trigger limit.
+        /// </summary>
         private void BuildTimingSection(StackPanel layout)
         {
-            layout.InsertChild(new UIText("Timing", HeaderTextScale));
+            layout.InsertChild(new UIText(WhenHeader, HeaderTextScale));
 
-            // Impact blocks have no start or end: they run whenever the projectile hits a tile.
-            if (_draft is ImpactActionBlock)
+            IReadOnlyList<GraphEventType> events = _draft.SupportedEvents;
+            if (events.Count > 1)
             {
-                layout.InsertChild(new UIText(ImpactTimingText, DescriptionTextScale));
-                if (_limitDraft != null)
+                List<string> labels = new List<string>();
+                foreach (GraphEventType eventType in events)
                 {
-                    layout.InsertSpace(SliderGap);
-                    layout.InsertChild(BuildTriggerLimitRow(_limitDraft));
+                    labels.Add(GraphEventInfo.DisplayName(eventType));
+                }
+
+                OptionToggle eventToggle = new OptionToggle(labels, IndexOf(events, _request.EventDraft), EventOptionWidth, EventToggleHeight);
+                eventToggle.SelectionChanged += index =>
+                {
+                    _request.EventDraft = events[index];
+                    RebuildTimingArea();
+                };
+                layout.InsertChild(eventToggle);
+                layout.InsertSpace(SliderGap);
+            }
+
+            _timingArea = new StackPanel().WithSize(Dim.Fill(), Dim.Px(TimingAreaHeight));
+            layout.InsertChild(_timingArea);
+            BuildTimingArea(_timingArea);
+        }
+
+        private void RebuildTimingArea()
+        {
+            _timingArea.Clear();
+            BuildTimingArea(_timingArea);
+            _timingArea.Activate();
+            _timingArea.Recalculate();
+        }
+
+        private void BuildTimingArea(StackPanel area)
+        {
+            GraphEventType eventType = _request.EventDraft;
+            if (eventType != GraphEventType.Spawn)
+            {
+                area.InsertChild(new UIText(GraphEventInfo.Description(eventType), DescriptionTextScale));
+                if (!GraphEventInfo.IsSimulatedInPreviewer(eventType))
+                {
+                    UIText hint = new UIText(GraphEventInfo.NotSimulatedHint, DescriptionTextScale);
+                    hint.TextColor = HintColor;
+                    area.InsertChild(hint);
+                }
+                if (GraphEventInfo.CanRepeat(eventType))
+                {
+                    area.InsertSpace(SliderGap);
+                    area.InsertChild(BuildTriggerLimitRow(_request.LimitDraft));
                 }
                 return;
             }
 
+            BuildTimelineSliders(area);
+        }
+
+        private static int IndexOf(IReadOnlyList<GraphEventType> events, GraphEventType eventType)
+        {
+            for (int i = 0; i < events.Count; i++)
+            {
+                if (events[i] == eventType)
+                    return i;
+            }
+            return 0;
+        }
+
+        private void BuildTimelineSliders(StackPanel layout)
+        {
             float start = _draft.StartTime;
             float end = _timedDraft != null ? _timedDraft.StartTime + _timedDraft.Duration : start;
             float maxTime = Math.Max(WorkshopValues.Lifetime, Math.Max(start, end));

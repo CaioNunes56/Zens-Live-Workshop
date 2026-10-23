@@ -103,19 +103,15 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         }
 
         /// <summary>
-        /// Generated code: at the block's tick, switch to its sprite (the generated SetSprite method). Without an
-        /// exported sprite only a comment is written, as the previewer does nothing either.
+        /// Generated code: switch to the block's sprite (the generated SetSprite method). Without an exported sprite
+        /// only a comment is written, as the previewer does nothing either.
         /// </summary>
-        public override string ToString()
+        protected override string ActionStatements()
         {
             if (ExportSpriteIndex == NoExportSprite)
                 return $"\t\t\t// {BlockName}: no sprite chosen, nothing happens.\n";
 
-            StringBuilder builder = new StringBuilder();
-            builder.Append($"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} == {(int)(StartTime * WeaponCompiler.TicksPerSecond)})\n\t\t\t{{\n");
-            builder.Append($"\t\t\t\t{ProjectileMotionCodeGenerator.SetSpriteMethod}({ExportSpriteIndex.ToString(CultureInfo.InvariantCulture)}); // {Sprite.FileName}\n");
-            builder.Append($"\t\t\t}}\n");
-            return builder.ToString();
+            return $"\t\t\t{ProjectileMotionCodeGenerator.SetSpriteMethod}({ExportSpriteIndex.ToString(CultureInfo.InvariantCulture)}); // {Sprite.FileName}\n";
         }
 
         private string SpriteDescription

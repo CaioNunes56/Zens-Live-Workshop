@@ -2,6 +2,7 @@
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Behavior;
@@ -154,6 +155,10 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         public void AI(float deltaTime)
         {
+            // A dead projectile stays in the list until the previewer removes it; it no longer moves.
+            if (!Active)
+                return;
+
             TimeElapsed += deltaTime;
 
             AdvanceAnimation();
@@ -209,6 +214,12 @@ namespace ZensLiveWorkshop.Content.Previewer
 
             _offsetFromSpawn += CurrentVelocity;
 
+            // Lifetime over: dies like the generated projectile when Projectile.timeLeft runs out (OnKill).
+            if (Active && TimeElapsed >= LifeTime)
+            {
+                Kill();
+            }
+
             // --- Commented-out / temporary code ---
             // (was at the end of the "no active blocks" else-branch)
             //if (CurrentVelocity.LengthSquared() < 0.01f)
@@ -253,8 +264,9 @@ namespace ZensLiveWorkshop.Content.Previewer
 
             ImpactOldVelocity = oldVelocity;
 
-            // Same rule as the generated OnTileCollide: the projectile dies if a block that ran voted to kill, or if
-            // no block ran at all (none placed, or all used up their triggers): then tModLoader's default applies.
+            // Same rule as the generated OnTileCollide: only impact blocks (Bounce) can keep the projectile alive.
+            // It dies if an action that ran voted to kill, or if no impact block ran (none placed, all used up their
+            // triggers, or only other actions such as a sound): then tModLoader's default applies.
             bool anyBlockRan = false;
             bool killsProjectile = false;
             foreach (GraphLink link in WorkshopValues.Behavior.ActionLinks(GraphEventType.TileImpact))
@@ -270,8 +282,12 @@ namespace ZensLiveWorkshop.Content.Previewer
 
                 ActionBlock action = link.Action;
                 action.ExecuteBehavior(this);
-                anyBlockRan = true;
-                killsProjectile |= despawnNow || (action is ImpactActionBlock impactAction && impactAction.KillsProjectile);
+                if (action is ImpactActionBlock impactAction)
+                {
+                    anyBlockRan = true;
+                    killsProjectile |= impactAction.KillsProjectile;
+                }
+                killsProjectile |= despawnNow;
             }
 
             if (killsProjectile || !anyBlockRan)
@@ -311,9 +327,17 @@ namespace ZensLiveWorkshop.Content.Previewer
             _currentVelocity = new Vector2(screenVelocity.X, -screenVelocity.Y);
         }
 
+        /// <summary>The projectile dies (once): the Death event's actions run, as in the generated OnKill.</summary>
         public void Kill()
         {
+            if (!Active)
+                return;
+
             Active = false;
+            foreach (ActionBlock action in WorkshopValues.Behavior.Actions(GraphEventType.Death).ToList())
+            {
+                action.ExecuteBehavior(this);
+            }
         }
 
         /// <summary>

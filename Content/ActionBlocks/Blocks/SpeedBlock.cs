@@ -1,4 +1,4 @@
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 using System;
 using System.Globalization;
 using System.Text;
@@ -101,27 +101,18 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             };
         }
 
-        public override string ToString()
+        protected override string ActionStatements()
         {
-            StringBuilder builder = new StringBuilder();
-
-            builder.Append($"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} == {(int)(StartTime * WeaponCompiler.TicksPerSecond)})\n\t\t\t{{\n");
-
             switch (Mode)
             {
                 case SpeedMode.SetVelocity:
                     Vector2 velocity = GetVelocity();
                     // The previewer uses Y up, Terraria uses Y down: flip Y for the generated code.
-                    builder.Append($"\t\t\t\t{WeaponCompiler.ProjectileVelocityVariable} = new Vector2({FloatLiteral(velocity.X)}, {FloatLiteral(-velocity.Y)});\n");
-                    break;
+                    return $"\t\t\t{WeaponCompiler.ProjectileVelocityVariable} = new Vector2({FloatLiteral(velocity.X)}, {FloatLiteral(-velocity.Y)});\n";
                 case SpeedMode.ScaleCurrent:
-                    builder.Append($"\t\t\t\t{WeaponCompiler.ProjectileVelocityVariable} *= {FloatLiteral(SpeedMultiplier)};\n");
-                    break;
+                default:
+                    return $"\t\t\t{WeaponCompiler.ProjectileVelocityVariable} *= {FloatLiteral(SpeedMultiplier)};\n";
             }
-
-            builder.Append($"\t\t\t}}\n");
-
-            return builder.ToString();
         }
 
         /// <summary>Velocity for set-velocity mode, Y up (previewer convention), components rounded.</summary>

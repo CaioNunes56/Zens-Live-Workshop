@@ -7,7 +7,7 @@ using Terraria.UI;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.UI.BlockPicker;
 
-namespace ZensLiveWorkshop.Content.UI.ImpactBlocks
+namespace ZensLiveWorkshop.Content.UI.EventStrips
 {
     /// <summary>
     /// Icon button for one block that is already placed (not a picker template): left click asks to edit it,

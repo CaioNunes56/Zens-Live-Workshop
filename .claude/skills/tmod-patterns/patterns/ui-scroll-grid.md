@@ -64,4 +64,4 @@ _grid.Add(item);   // items need a pixel Width/Height
 ## Real examples in this repo
 - Content/UI/Components/ScrollRefreshingGrid.cs (the shared subclass above)
 - Content/UI/BlockPicker/ActionBlockPicker.cs (DRAFT)
-- Content/UI/ImpactBlocks/ImpactBlockStrip.cs (one-row-tall grid that wraps and scrolls, DRAFT)
+- Content/UI/EventStrips/EventActionStrip.cs (one-row-tall grid that wraps and scrolls, DRAFT)
