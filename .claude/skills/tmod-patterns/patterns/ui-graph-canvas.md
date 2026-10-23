@@ -50,6 +50,16 @@ internal class <VIEW> : UIElement
 }
 ```
 
+### Editing gestures (one gesture at a time, ended in Update on release)
+- `LeftMouseDown`: an output pin within `PinHitRadius` starts **wiring**; a node body starts **pressing** (becomes
+  **dragging** after a few pixels, so clicks never move it); empty space starts **panning**.
+- `Update`: `if (gesture != None && !Main.mouseLeft) Finish()`. A release outside the element never reaches
+  `LeftMouseUp`, so one finish path handles everything: a press without move is a click (edit), a drag stores
+  `CanvasPosition`, and a wire is connected if `CanConnect` allows (otherwise the reason shows for a few seconds).
+- While wiring, nodes that can't take the wire are drawn faded, and the tooltip over a target says "Release to
+  connect" or the reason. `RightClick`: on an input pin it disconnects, on a node it deletes.
+- Toolbar buttons are siblings appended after the canvas (drawn on top, hit first), not part of the panned content.
+
 ## Why it works / undocumented details
 - `UIElement.Draw` (TmodRepo `patches/tModLoader/Terraria/UI/UIElement.cs.patch`) calls `DrawSelf` first. Only then,
   when `OverflowHidden`, it restarts the SpriteBatch with a scissor rectangle (intersected with the current one)
@@ -72,4 +82,4 @@ internal class <VIEW> : UIElement
   leaves it panning.
 
 ## Real examples in this repo
-- Content/UI/GraphView/BehaviorGraphView.cs, GraphLayout.cs (DRAFT)
+- Content/UI/GraphView/BehaviorGraphView.cs, GraphLayout.cs, FlowNodeConfigMenu.cs (DRAFT)

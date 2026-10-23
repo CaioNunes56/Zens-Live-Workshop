@@ -22,6 +22,12 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
         /// <summary>Always present while editing; only kept on confirm for events that can repeat (GraphEventInfo.CanRepeat).</summary>
         public TriggerLimit LimitDraft { get; }
 
+        /// <summary>
+        /// True when the action is chained after another node in the graph (or not connected yet): where it runs is
+        /// set by its wiring, so the menu shows that instead of the event choice, timing and trigger limit.
+        /// </summary>
+        public bool RunsFromGraphWiring { get; init; }
+
         public BlockConfigRequest(ActionBlock draft, GraphEventType eventDraft, TriggerLimit limitDraft,
             Action<ActionBlock, GraphEventType, TriggerLimit> onConfirm)
         {

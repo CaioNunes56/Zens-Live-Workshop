@@ -196,6 +196,10 @@ namespace ZensLiveWorkshop.Content.UI.Windows
                 _configRequester.BlockConfigRequested -= OpenBlockConfigMenu;
             }
             _configRequester = _currentControlPanel as IBlockConfigRequester;
+            if (_currentControlPanel is IPopupHostUser popupHostUser)
+            {
+                popupHostUser.PopupHost = this;
+            }
             if (_configRequester != null)
             {
                 _configRequester.BlockConfigRequested += OpenBlockConfigMenu;

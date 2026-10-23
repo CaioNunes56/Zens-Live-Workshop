@@ -147,6 +147,20 @@ namespace ZensLiveWorkshop.Content.Behavior
         }
 
         /// <summary>
+        /// Puts <paramref name="edited"/> in place of <paramref name="original"/> without touching any link: for actions
+        /// edited from the graph view that are chained after another node, or drafts (where they run is set by wiring).
+        /// </summary>
+        public void ReplaceActionInPlace(ActionBlock original, ActionBlock edited)
+        {
+            ActionNode node = NodeOf(original);
+            if (node != null)
+                node.Action = edited;
+        }
+
+        /// <summary>True when <paramref name="action"/> sits straight on an event (timeline lane or event strip), not chained or a draft.</summary>
+        public bool IsDirectlyOnEvent(ActionBlock action) => LinkInto(action)?.From is EventNode;
+
+        /// <summary>
         /// Whether <paramref name="to"/> may be linked from <paramref name="from"/>'s <paramref name="pin"/>; when not,
         /// <paramref name="reason"/> says why in user-facing words. An existing link into <paramref name="to"/> would be
         /// replaced, so it doesn't count against it.

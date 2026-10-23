@@ -22,6 +22,12 @@ graph.AddAction(block, GraphEventType.TileImpact, GraphEventInfo.CanRepeat(Graph
 foreach (ActionBlock action in graph.Actions(GraphEventType.Spawn)) { ... }              // timeline
 foreach (GraphLink link in graph.ActionLinks(GraphEventType.TileImpact)) { link.Action; link.Limit; }
 
+// Wire (graph view): validated, user-facing reason when refused; replaces the target's incoming link
+if (!graph.Connect(fromNode, GraphNode.ThenPin /* or BranchNode.TruePin / FalsePin */, toNode, out string reason)) Show(reason);
+graph.AddFlowNode(new DelayNode());        // a draft until wired
+graph.Disconnect(node);                    // node + what follows it become a draft
+graph.RemoveNode(node);                    // events can't be removed
+
 // Edit / remove (config menu edits clones; confirm replaces)
 graph.ReplaceAction(original, editedClone, eventType, editedLimitClone);   // moves it when the event changed
 graph.RemoveAction(block);
@@ -57,6 +63,25 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
 - Graph view (Content/UI/GraphView): `GraphLayout.Build` lays out every event (empty ones too) with its actions in
   run order, and `BehaviorGraphView` draws it (ui-graph-canvas.md). The previewer reports what runs to
   `BehaviorActivity` (spawn, each timeline tick of an active action, impact, death), and the view lights those nodes.
+- Chains and flow nodes (phase 4): instant and impact actions have a "then" output (timed actions none: "after" is
+  ambiguous for something that lasts). `DelayNode` (runs what follows N seconds later; reaching it again restarts the
+  wait) and `BranchNode` (first N times / after N seconds / speed at least N; "yes" and "no" outputs). Each node has at
+  most one incoming link, so it traces back to exactly one event (`RootEvent`). Nodes with no path from an event are
+  drafts: greyed in the graph view, never run, never generated.
+- Validation (`BehaviorGraph.CanConnect`, the same check greys targets while wiring): no loops (reachability), the
+  source must be connected, actions must support the root event, timed actions only straight on the timeline, impact
+  blocks never after a delay (oldVelocity is gone), delays only on Spawn/TileImpact chains (`GraphEventInfo.AllowsDelay`:
+  AI() stops when the projectile dies). The whole subtree being re-parented is checked too.
+- One walk, two implementations kept identical: `SimulatorProjectile.RunNode` (previewer) and
+  `BehaviorCodeGenerator.EmitNode` (codegen). Action: statements (`ActionBlock.GenerateStatements(event)`, no time
+  guard), then its chain. Delay: set a per-projectile timer (`delayTimer<k>` = `DelayNode.DelayTicks`), counted down
+  at the start of AI() after the spawn-time flow nodes and before the timeline. Branch: if/else (`branchCount<k>` field
+  for "first N times"; elapsed time is `(LifeTime - Projectile.timeLeft)` so it works in every hook). Timeline
+  actions keep their `elapsedTicks ==` guard (`InstantActionBlock.TimelineGuard`) with the chain nested inside;
+  flow nodes straight on Spawn run once on the first tick (`spawnFlowRan`).
+- Lanes and strips only show actions straight on an event; chained and flow nodes only appear in the graph view.
+  Editing a chained/draft action in the config menu replaces it in place (`ReplaceActionInPlace`,
+  `BlockConfigRequest.RunsFromGraphWiring` hides the event choice, timing and limit).
 - Views never change the graph themselves; they raise requests and the owner (TimelineControlPanel) changes the graph
   and rebuilds every view (`RebuildLanes`).
 

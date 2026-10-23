@@ -27,7 +27,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
     /// - graph view: the same data as nodes and wires (BehaviorGraphView), lit up while the previewer runs them.
     /// The previewer is appended last (on top) and the user slides it down over the view with its knob.
     /// </summary>
-    internal class TimelineControlPanel : UIElement, IPreviewerHost, IBlockConfigRequester
+    internal class TimelineControlPanel : UIElement, IPreviewerHost, IBlockConfigRequester, IPopupHostUser
     {
         /// <summary>Horizontal gap between the picker sidebar and the lanes area.</summary>
         private const float SidebarGap = 8f;
@@ -63,6 +63,9 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         /// <summary>The previewer while attached here; kept on top when the views are swapped.</summary>
         private PlayerPreviewerBox _previewer;
         private bool _showingGraph;
+
+        /// <summary>Shows popups over the whole window (flow-node settings); set by the window hosting this panel.</summary>
+        public IPopupHost PopupHost { get; set; }
 
         /// <summary>Raised to open the block configuration menu (picking a block, editing a placed one).</summary>
         public event Action<BlockConfigRequest> BlockConfigRequested;
@@ -122,6 +125,10 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
             // Leaves the previewer's knob strip free at the bottom, like the lanes.
             _graphView = UIFactory.Create<BehaviorGraphView>(Dim.Fill(), Dim.Fill(-PlayerPreviewerBox.MinVisibleStripHeight));
+            _graphView.ActionEditRequested += OnBlockEditRequested;
+            _graphView.ActionDeleteRequested += RemoveActionBlock;
+            _graphView.FlowNodeEditRequested += OpenFlowNodeConfig;
+            _graphView.GraphChanged += RebuildLanes;
 
             _content.InsertChild(sidebar);
             _content.InsertFillingChild(_overlayHost);
@@ -238,6 +245,16 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         {
             GraphEventType eventType = WorkshopValues.Behavior.EventOf(original) ?? original.DefaultEvent;
             TriggerLimit limitDraft = WorkshopValues.Behavior.LinkInto(original)?.Limit?.Clone();
+
+            // Chained after another node (or a draft): the wiring decides when it runs, only its settings change here.
+            if (!WorkshopValues.Behavior.IsDirectlyOnEvent(original))
+            {
+                BlockConfigRequested?.Invoke(new BlockConfigRequest(original.Clone(), eventType, limitDraft,
+                    (edited, editedEvent, limit) => { WorkshopValues.Behavior.ReplaceActionInPlace(original, edited); RebuildLanes(); })
+                { RunsFromGraphWiring = true });
+                return;
+            }
+
             BlockConfigRequested?.Invoke(new BlockConfigRequest(original.Clone(), eventType, limitDraft,
                 (edited, editedEvent, limit) => ReplaceActionBlock(original, edited, editedEvent, limit)));
         }
@@ -249,6 +266,21 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             RebuildLanes();
         }
 
+        /// <summary>Opens a flow node's settings (Delay length, Branch condition) as a popup over the window.</summary>
+        private void OpenFlowNodeConfig(FlowNode node)
+        {
+            if (PopupHost == null)
+                return;
+
+            FlowNodeConfigMenu menu = new FlowNodeConfigMenu(node);
+            menu.Closed += () =>
+            {
+                PopupHost.ClosePopup(menu);
+                RebuildLanes();
+            };
+            PopupHost.ShowPopup(menu);
+        }
+
         private void RemoveActionBlock(ActionBlock actionBlock)
         {
             WorkshopValues.Behavior.RemoveAction(actionBlock);
@@ -257,7 +289,9 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
         private void RemoveLane(TimelineLane laneToRemove)
         {
-            WorkshopValues.Behavior.RemoveActions(block => block.Type == laneToRemove.LaneType && WorkshopValues.Behavior.EventOf(block) == GraphEventType.Spawn);
+            // Only what the lane shows: actions of its type sitting straight on the timeline (not chained ones).
+            EventNode timeline = WorkshopValues.Behavior.Event(GraphEventType.Spawn);
+            WorkshopValues.Behavior.RemoveActions(block => block.Type == laneToRemove.LaneType && WorkshopValues.Behavior.LinkInto(block)?.From == timeline);
             RebuildLanes();
         }
     }

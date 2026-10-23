@@ -24,7 +24,7 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 
 | Scenario | File | Status |
 |---|---|---|
-| Behaviour graph: events -> actions, trigger limits on links, views, checking codegen before/after | [patterns/behavior-graph.md](patterns/behavior-graph.md) | DRAFT |
+| Behaviour graph: events -> actions/chains/Delay/Branch, validation, previewer walk + codegen, trigger limits, views, checking codegen before/after | [patterns/behavior-graph.md](patterns/behavior-graph.md) | DRAFT |
 | Creating a new action block (instant / timed / impact), adding a block category | [patterns/action-blocks.md](patterns/action-blocks.md) | DRAFT |
 | Action block that runs on impact (ModProjectile.OnTileCollide, previewer floor) | [patterns/action-blocks-impact.md](patterns/action-blocks-impact.md) | DRAFT |
 | Custom UI elements, layout, UIState, input | [patterns/ui-elements.md](patterns/ui-elements.md) | EMPTY |
@@ -39,7 +39,7 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 | UI: containers with internal trees (InsertChild + obsolete Append) | [patterns/ui-container-insertchild.md](patterns/ui-container-insertchild.md) | DRAFT |
 | UI: scrollable multi-column grid (UIGrid + UIScrollbar) | [patterns/ui-scroll-grid.md](patterns/ui-scroll-grid.md) | DRAFT |
 | UI: modal popup over a window (backdrop blocks input) | [patterns/ui-modal-popup.md](patterns/ui-modal-popup.md) | DRAFT |
-| UI: pan/zoom canvas drawing boxes, wires and text with SpriteBatch (graph view) | [patterns/ui-graph-canvas.md](patterns/ui-graph-canvas.md) | DRAFT |
+| UI: pan/zoom canvas drawing boxes, wires and text with SpriteBatch; node editing gestures (graph view) | [patterns/ui-graph-canvas.md](patterns/ui-graph-canvas.md) | DRAFT |
 | UI: double-click on a draggable element | [patterns/ui-double-click.md](patterns/ui-double-click.md) | DRAFT |
 | UI: icon button with left click = settings, right click = delete | [patterns/ui-item-button-clicks.md](patterns/ui-item-button-clicks.md) | DRAFT |
 | Previewer simulation (SimulatorProjectile, timing, drawing) | [patterns/previewer-simulation.md](patterns/previewer-simulation.md) | EMPTY |

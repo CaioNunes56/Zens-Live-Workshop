@@ -32,6 +32,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
         private const float MinTimedDuration = 0.1f;
 
         private const string WhenHeader = "When";
+        private const string GraphWiringText = "Runs when the node wired into it in the graph view runs";
         /// <summary>Width of one option of the "runs on" event choice (up to 4 events side by side).</summary>
         private const float EventOptionWidth = 96f;
         private const float EventToggleHeight = 30f;
@@ -120,6 +121,12 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
         private void BuildTimingSection(StackPanel layout)
         {
             layout.InsertChild(new UIText(WhenHeader, HeaderTextScale));
+
+            if (_request.RunsFromGraphWiring)
+            {
+                layout.InsertChild(new UIText(GraphWiringText, DescriptionTextScale));
+                return;
+            }
 
             IReadOnlyList<GraphEventType> events = _draft.SupportedEvents;
             if (events.Count > 1)
