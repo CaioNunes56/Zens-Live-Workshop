@@ -13,7 +13,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
     /// <summary>
     /// Moves the projectile instantly, once, at <see cref="ActionBlock.StartTime"/>, keeping its velocity:
     /// blink forward along its direction of travel, jump by a fixed offset, or teleport to the owner's center.
-    /// ExecuteBehavior (previewer) and ToString (generated code) read the same fields.
+    /// ExecuteBehavior (previewer) and ActionStatements (generated code) read the same fields.
     /// </summary>
     internal class TeleportBlock : InstantActionBlock
     {
@@ -107,33 +107,30 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             };
         }
 
-        public override string ToString()
+        protected override string ActionStatements()
         {
             string position = GeneratedCodeConstants.ProjectilePosition;
             string velocity = WeaponCompiler.ProjectileVelocityVariable;
 
             StringBuilder builder = new StringBuilder();
-            builder.Append($"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} == {(int)(StartTime * WeaponCompiler.TicksPerSecond)})\n\t\t\t{{\n");
-
             switch (Mode)
             {
                 case TeleportMode.BlinkForward:
-                    builder.Append($"\t\t\t\tif ({velocity} != Vector2.Zero)\n\t\t\t\t{{\n");
-                    builder.Append($"\t\t\t\t\t{position} += Vector2.Normalize({velocity}) * {GeneratedCodeFormat.Float(Distance)};\n");
-                    builder.Append($"\t\t\t\t}}\n");
+                    builder.Append($"\t\t\tif ({velocity} != Vector2.Zero)\n\t\t\t{{\n");
+                    builder.Append($"\t\t\t\t{position} += Vector2.Normalize({velocity}) * {GeneratedCodeFormat.Float(Distance)};\n");
+                    builder.Append($"\t\t\t}}\n");
                     break;
                 case TeleportMode.ByOffset:
                     Vector2 offset = GetOffset();
                     // The previewer uses Y up, Terraria uses Y down: flip Y for the generated code.
-                    builder.Append($"\t\t\t\t{position} += new Vector2({GeneratedCodeFormat.Float(offset.X)}, {GeneratedCodeFormat.Float(-offset.Y)});\n");
+                    builder.Append($"\t\t\t{position} += new Vector2({GeneratedCodeFormat.Float(offset.X)}, {GeneratedCodeFormat.Float(-offset.Y)});\n");
                     break;
                 case TeleportMode.ToOwner:
-                    builder.Append($"\t\t\t\t{GeneratedCodeConstants.ProjectileCenter} = {GeneratedCodeConstants.ProjectileOwnerCenter};\n");
+                    builder.Append($"\t\t\t{GeneratedCodeConstants.ProjectileCenter} = {GeneratedCodeConstants.ProjectileOwnerCenter};\n");
                     break;
             }
 
-            builder.Append($"\t\t\t\t{GeneratedCodeConstants.ProjectileNetUpdate} = true;\n");
-            builder.Append($"\t\t\t}}\n");
+            builder.Append($"\t\t\t{GeneratedCodeConstants.ProjectileNetUpdate} = true;\n");
             return builder.ToString();
         }
 
