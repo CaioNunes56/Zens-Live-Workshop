@@ -141,6 +141,12 @@ namespace ZensLiveWorkshop.Content.Previewer
         public bool HasCollisionBounds { get; private set; }
 
         /// <summary>
+        /// Center of the player who shot the projectile, in <see cref="OffsetFromSpawn"/> units (unzoomed, Y up): the
+        /// previewer's Main.player[Projectile.owner].Center. Set every frame with <see cref="SetOwnerCenter"/>.
+        /// </summary>
+        public Vector2 OwnerCenter { get; private set; }
+
+        /// <summary>
         /// Impact blocks only: the velocity from just before the collision with a box edge changed it, the previewer's
         /// equivalent of OnTileCollide's oldVelocity parameter (<see cref="CurrentVelocity"/> is the velocity after the
         /// collision, like Projectile.velocity in OnTileCollide). Same Y-up convention as <see cref="CurrentVelocity"/>.
@@ -253,6 +259,23 @@ namespace ZensLiveWorkshop.Content.Previewer
             CollisionMin = min;
             CollisionMax = max;
             HasCollisionBounds = true;
+        }
+
+        /// <summary>Sets <see cref="OwnerCenter"/>. Called by the previewer every frame before <see cref="AI"/>.</summary>
+        public void SetOwnerCenter(Vector2 ownerCenter)
+        {
+            OwnerCenter = ownerCenter;
+        }
+
+        /// <summary>
+        /// Teleports the projectile by <paramref name="offset"/> (Y up), the previewer's Projectile.position += offset.
+        /// Previewer only: the projectile is then kept inside the box, since its collision can't bring back a
+        /// projectile that left it (in-game a teleport can land inside tiles).
+        /// </summary>
+        public void MoveBy(Vector2 offset)
+        {
+            _offsetFromSpawn += offset;
+            KeepHitboxInsideBounds();
         }
 
         /// <summary>

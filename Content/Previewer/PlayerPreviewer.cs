@@ -98,7 +98,30 @@ namespace ZensLiveWorkshop.Content.Previewer
         public override void Recalculate()
         {
             base.Recalculate();
-            _previewerArea = GetDimensions().ToRectangle();
+            _previewerArea = ClipBottomToVisible(GetDimensions().ToRectangle());
+        }
+
+        /// <summary>
+        /// <paramref name="area"/> with its bottom raised to the lowest edge that is still drawn: the previewer sits
+        /// in a ResizeableSlidePanel that slides down behind its frame, and any ancestor with OverflowHidden cuts off
+        /// what is below its inner rectangle. Used for the player's floor and the collision box, so the player and
+        /// the floor stay visible however far the previewer is slid down. The top is left alone (never clipped).
+        /// UNVERIFIED: assumes OverflowHidden clips to the ancestor's inner rectangle (see the ui-clip-viewport pattern).
+        /// </summary>
+        private Rectangle ClipBottomToVisible(Rectangle area)
+        {
+            int visibleBottom = area.Bottom;
+            for (UIElement ancestor = Parent; ancestor != null; ancestor = ancestor.Parent)
+            {
+                if (ancestor.OverflowHidden)
+                {
+                    visibleBottom = Math.Min(visibleBottom, ancestor.GetInnerDimensions().ToRectangle().Bottom);
+                }
+            }
+
+            // Fully hidden: an empty area at the top instead of a negative height.
+            area.Height = Math.Max(0, visibleBottom - area.Top);
+            return area;
         }
 
         public override void ScrollWheel(UIScrollWheelEvent evt)
@@ -149,11 +172,15 @@ namespace ZensLiveWorkshop.Content.Previewer
 
             // The previewer box is the collision box. It is read every frame (not cached) because the box can be
             // moved, resized or zoomed while projectiles are in flight.
-            _previewerArea = GetDimensions().ToRectangle();
+            _previewerArea = ClipBottomToVisible(GetDimensions().ToRectangle());
             ToSimulationBounds(_previewerArea, out Vector2 collisionMin, out Vector2 collisionMax);
+            // The spawn point is the player's top-left corner (see DrawPlayerSwinging): its center is half its size
+            // to the right and down (down = negative Y in the simulation).
+            Vector2 ownerCenter = _previewPlayer.Size * new Vector2(0.5f, -0.5f);
             foreach (SimulatorProjectile proj in _displayProjectiles)
             {
                 proj.SetCollisionBounds(collisionMin, collisionMax);
+                proj.SetOwnerCenter(ownerCenter);
             }
 
             _accumulatedTime += deltaTime;
@@ -248,8 +275,8 @@ namespace ZensLiveWorkshop.Content.Previewer
         {
             var myModInstance = ModContent.GetInstance<ZensLiveWorkshop>();
 
-            CalculatedStyle dimensions = GetInnerDimensions();
-            Rectangle panelRect = dimensions.ToRectangle();
+            // The floor follows the visible bottom edge when the previewer is slid down, so the player stays in view.
+            Rectangle panelRect = ClipBottomToVisible(GetInnerDimensions().ToRectangle());
             _playerStartingPosition.Y = panelRect.Bottom;
 
             if (WorkshopValues.PlayerModelPosition == PlayerModelPosition.Center)
