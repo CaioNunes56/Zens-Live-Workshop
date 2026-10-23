@@ -20,6 +20,12 @@ namespace ZensLiveWorkshop.Content.Previewer
         private readonly List<ActionBlock> _consumedBlocks = new();
         /// <summary>How many times each limited event-to-action link has run for THIS projectile (the generated code keeps one counter field per link).</summary>
         private readonly Dictionary<GraphLink, int> _triggerCounts = new();
+        /// <summary>Delay nodes waiting for THIS projectile: ticks left (the generated code keeps one timer field per delay).</summary>
+        private readonly Dictionary<DelayNode, int> _delayTimers = new();
+        /// <summary>How many times THIS projectile reached each branch (for "first N times" branches).</summary>
+        private readonly Dictionary<BranchNode, int> _branchCounts = new();
+        /// <summary>Whether the flow nodes linked straight from the Spawn event already ran (once, on the first tick).</summary>
+        private bool _spawnFlowRan;
         private readonly List<ActionBlock> _currentActionBlocks;
         private Vector2 _offsetFromSpawn;
         private Vector2 _currentVelocity;
@@ -164,6 +170,14 @@ namespace ZensLiveWorkshop.Content.Previewer
 
             AdvanceAnimation();
 
+            // Same order as the generated AI(): spawn-time flow nodes (first tick), then the delays, then the timeline.
+            if (!_spawnFlowRan)
+            {
+                _spawnFlowRan = true;
+                RunSpawnFlowNodes();
+            }
+            TickDelays();
+
             FetchNextBlock();
 
             if (_currentActionBlocks != null && _currentActionBlocks.Count > 0)
@@ -171,11 +185,14 @@ namespace ZensLiveWorkshop.Content.Previewer
                 foreach (ActionBlock block in _currentActionBlocks)
                 {
                     block.ExecuteBehavior(this);
-                    BehaviorActivity.Report(WorkshopValues.Behavior.LinkInto(block)?.To);
+                    ActionNode node = WorkshopValues.Behavior.NodeOf(block);
+                    BehaviorActivity.Report(node);
 
                     if (block is InstantActionBlock)
                     {
                         _consumedBlocks.Add(block);
+                        // What is chained after it runs once, right after it (same tick).
+                        RunChildren(node, GraphNode.ThenPin, null);
                     }
                     else if (block is TimedActionBlock timedBlock)
                     {
@@ -270,30 +287,24 @@ namespace ZensLiveWorkshop.Content.Previewer
             // Same rule as the generated OnTileCollide: only impact blocks (Bounce) can keep the projectile alive.
             // It dies if an action that ran voted to kill, or if no impact block ran (none placed, all used up their
             // triggers, or only other actions such as a sound): then tModLoader's default applies.
-            bool anyBlockRan = false;
-            bool killsProjectile = false;
-            foreach (GraphLink link in WorkshopValues.Behavior.ActionLinks(GraphEventType.TileImpact))
+            ImpactVotes votes = new ImpactVotes();
+            EventNode impactEvent = WorkshopValues.Behavior.Event(GraphEventType.TileImpact);
+            foreach (GraphLink link in WorkshopValues.Behavior.LinksFrom(impactEvent, GraphNode.ThenPin).ToList())
             {
-                bool despawnNow = false;
                 if (link.Limit != null)
                 {
                     _triggerCounts.TryGetValue(link, out int triggerCount);
-                    if (!link.Limit.TryTrigger(ref triggerCount, out despawnNow))
+                    if (!link.Limit.TryTrigger(ref triggerCount, out bool despawnNow))
                         continue;
                     _triggerCounts[link] = triggerCount;
+                    votes.Kill |= despawnNow;
                 }
 
-                ActionBlock action = link.Action;
-                action.ExecuteBehavior(this);
-                BehaviorActivity.Report(link.To);
-                if (action is ImpactActionBlock impactAction)
-                {
-                    anyBlockRan = true;
-                    killsProjectile |= impactAction.KillsProjectile;
-                }
-                killsProjectile |= despawnNow;
+                RunNode(link.To, votes);
             }
 
+            bool anyBlockRan = votes.KeepAlive;
+            bool killsProjectile = votes.Kill;
             if (killsProjectile || !anyBlockRan)
             {
                 Kill();
@@ -338,12 +349,9 @@ namespace ZensLiveWorkshop.Content.Previewer
                 return;
 
             Active = false;
-            BehaviorActivity.Report(WorkshopValues.Behavior.Event(GraphEventType.Death));
-            foreach (GraphLink link in WorkshopValues.Behavior.ActionLinks(GraphEventType.Death).ToList())
-            {
-                link.Action.ExecuteBehavior(this);
-                BehaviorActivity.Report(link.To);
-            }
+            EventNode deathEvent = WorkshopValues.Behavior.Event(GraphEventType.Death);
+            BehaviorActivity.Report(deathEvent);
+            RunChildren(deathEvent, GraphNode.ThenPin, null);
         }
 
         /// <summary>
@@ -433,6 +441,108 @@ namespace ZensLiveWorkshop.Content.Previewer
                 return;
 
             _offsetFromSpawn = Vector2.Clamp(_offsetFromSpawn, contactMin, contactMax);
+        }
+
+        /// <summary>
+        /// What an impact's actions decided, as in the generated OnTileCollide: an impact block that ran keeps the
+        /// projectile alive (impactBlockRan) unless it kills it; a used-up limit with despawn kills it.
+        /// </summary>
+        private sealed class ImpactVotes
+        {
+            public bool KeepAlive;
+            public bool Kill;
+        }
+
+        /// <summary>Runs what is linked from <paramref name="node"/>'s <paramref name="pin"/>, in order (the generated code nests the same way).</summary>
+        private void RunChildren(GraphNode node, int pin, ImpactVotes votes)
+        {
+            if (node == null)
+                return;
+
+            foreach (GraphLink link in WorkshopValues.Behavior.LinksFrom(node, pin).ToList())
+            {
+                RunNode(link.To, votes);
+            }
+        }
+
+        /// <summary>
+        /// One node reached through a link: an action runs and then what follows it; a delay starts (or restarts) its
+        /// wait; a branch continues on its true or false output. <paramref name="votes"/> is set while handling an
+        /// impact (impact blocks need it), null otherwise.
+        /// </summary>
+        private void RunNode(GraphNode node, ImpactVotes votes)
+        {
+            BehaviorActivity.Report(node);
+            switch (node)
+            {
+                case ActionNode actionNode:
+                    ActionBlock action = actionNode.Action;
+                    action.ExecuteBehavior(this);
+                    if (votes != null && action is ImpactActionBlock impactAction)
+                    {
+                        votes.KeepAlive = true;
+                        votes.Kill |= impactAction.KillsProjectile;
+                    }
+                    RunChildren(actionNode, GraphNode.ThenPin, votes);
+                    break;
+
+                case DelayNode delayNode:
+                    _delayTimers[delayNode] = delayNode.DelayTicks;
+                    break;
+
+                case BranchNode branchNode:
+                    RunChildren(branchNode, EvaluateBranch(branchNode) ? BranchNode.TruePin : BranchNode.FalsePin, votes);
+                    break;
+            }
+        }
+
+        /// <summary>Same checks as the generated branch conditions (WeaponCompiler).</summary>
+        private bool EvaluateBranch(BranchNode branch)
+        {
+            switch (branch.Condition)
+            {
+                case BranchCondition.FirstTimes:
+                    _branchCounts.TryGetValue(branch, out int count);
+                    _branchCounts[branch] = count + 1;
+                    return count < (int)MathF.Round(branch.Threshold);
+                case BranchCondition.ElapsedAtLeast:
+                    return TimeElapsed >= branch.Threshold;
+                case BranchCondition.SpeedAtLeast:
+                    return CurrentVelocity.Length() >= branch.Threshold;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>The flow nodes (delays, branches) linked straight from the Spawn event: they run when the projectile spawns.</summary>
+        private void RunSpawnFlowNodes()
+        {
+            EventNode spawnEvent = WorkshopValues.Behavior.Event(GraphEventType.Spawn);
+            foreach (GraphLink link in WorkshopValues.Behavior.LinksFrom(spawnEvent, GraphNode.ThenPin).ToList())
+            {
+                if (link.To is FlowNode)
+                {
+                    RunNode(link.To, null);
+                }
+            }
+        }
+
+        /// <summary>Counts every waiting delay down by one tick; a delay reaching 0 runs what follows it.</summary>
+        private void TickDelays()
+        {
+            foreach (DelayNode delay in new List<DelayNode>(_delayTimers.Keys))
+            {
+                int ticksLeft = _delayTimers[delay];
+                if (ticksLeft <= 0)
+                    continue;
+
+                ticksLeft--;
+                _delayTimers[delay] = ticksLeft;
+                if (ticksLeft == 0)
+                {
+                    RunChildren(delay, GraphNode.ThenPin, null);
+                }
+            }
         }
 
         private void FetchNextBlock()

@@ -6,11 +6,14 @@ using ZensLiveWorkshop.Content.ActionBlocks;
 namespace ZensLiveWorkshop.Content.Behavior
 {
     /// <summary>
-    /// The projectile's behaviour, as a graph: event nodes (roots, the "when") linked to action nodes (the "what").
-    /// It is the single source of truth: the timeline lanes, the impact strip and the graph view are views of it, and
-    /// the previewer (SimulatorProjectile) and the code generator (WeaponCompiler) both run from it.
-    /// <para>Every action is reached from an event: actions are only added through <see cref="AddAction"/>, which
-    /// links them to an event they support, so there is no free-floating logic.</para>
+    /// The projectile's behaviour, as a graph: event nodes (roots, the "when") linked to action nodes (the "what"),
+    /// optionally through flow nodes (Delay, Branch) and chains (an action's "then" output). It is the single source
+    /// of truth: the timeline lanes, the event strips and the graph view are views of it, and the previewer
+    /// (SimulatorProjectile) and the code generator (WeaponCompiler) both run from it.
+    /// <para>Rules, enforced by <see cref="CanConnect"/> so invalid graphs can't be built: every node has at most one
+    /// incoming link (so it traces back to exactly one event), no cycles, and every node must suit the event it is
+    /// reached from. Nodes without a path from an event are drafts: shown greyed in the graph view, never run, never
+    /// generated.</para>
     /// </summary>
     public sealed class BehaviorGraph
     {
@@ -33,21 +36,72 @@ namespace ZensLiveWorkshop.Content.Behavior
             return node;
         }
 
-        /// <summary>Links leaving <paramref name="eventType"/>'s event node to actions, in the order they run.</summary>
-        public IEnumerable<GraphLink> ActionLinks(GraphEventType eventType)
-        {
-            EventNode eventNode = Event(eventType);
-            return _links.Where(link => link.From == eventNode && link.To is ActionNode);
-        }
+        /// <summary>Links leaving <paramref name="node"/>'s output <paramref name="pin"/>, in run order.</summary>
+        public IEnumerable<GraphLink> LinksFrom(GraphNode node, int pin) =>
+            _links.Where(link => link.From == node && link.FromPin == pin);
 
-        /// <summary>The actions run by <paramref name="eventType"/>, in order.</summary>
-        public IEnumerable<ActionBlock> Actions(GraphEventType eventType) =>
-            ActionLinks(eventType).Select(link => ((ActionNode)link.To).Action);
+        /// <summary>The link coming into <paramref name="node"/>, or null (event nodes, drafts).</summary>
+        public GraphLink LinkInto(GraphNode node) => _links.FirstOrDefault(link => link.To == node);
 
         /// <summary>
-        /// Adds <paramref name="action"/> as a new action node, linked (last) from <paramref name="eventType"/>'s event.
-        /// <paramref name="limit"/> is the link's trigger limit (null = none). Throws when the action doesn't support
-        /// the event, so an invalid combination can never be built.
+        /// Links from <paramref name="eventType"/>'s event straight to actions, in the order they run: what the
+        /// timeline lanes and the event strips show (chained and flow nodes only appear in the graph view).
+        /// </summary>
+        public IEnumerable<GraphLink> ActionLinks(GraphEventType eventType) =>
+            LinksFrom(Event(eventType), GraphNode.ThenPin).Where(link => link.To is ActionNode);
+
+        /// <summary>The actions linked straight from <paramref name="eventType"/>, in order.</summary>
+        public IEnumerable<ActionBlock> Actions(GraphEventType eventType) =>
+            ActionLinks(eventType).Select(link => link.Action);
+
+        /// <summary>The action node holding <paramref name="action"/>, or null.</summary>
+        public ActionNode NodeOf(ActionBlock action) =>
+            _nodes.OfType<ActionNode>().FirstOrDefault(node => node.Action == action);
+
+        /// <summary>The link that runs <paramref name="action"/>, or null when it isn't in the graph or is a draft.</summary>
+        public GraphLink LinkInto(ActionBlock action)
+        {
+            ActionNode node = NodeOf(action);
+            return node == null ? null : LinkInto(node);
+        }
+
+        /// <summary>The event <paramref name="node"/> is reached from (following links back), or null for a draft.</summary>
+        public GraphEventType? RootEvent(GraphNode node)
+        {
+            GraphNode current = node;
+            for (int guard = 0; guard <= _nodes.Count && current != null; guard++)
+            {
+                if (current is EventNode eventNode)
+                    return eventNode.EventType;
+                current = LinkInto(current)?.From;
+            }
+            return null;
+        }
+
+        /// <summary>The event that runs <paramref name="action"/>, or null when it isn't in the graph or is a draft.</summary>
+        public GraphEventType? EventOf(ActionBlock action)
+        {
+            ActionNode node = NodeOf(action);
+            return node == null ? null : RootEvent(node);
+        }
+
+        /// <summary>True when a Delay node lies between <paramref name="node"/> and its event (it runs later, from AI()).</summary>
+        public bool IsDelayed(GraphNode node)
+        {
+            GraphNode current = LinkInto(node)?.From;
+            for (int guard = 0; guard <= _nodes.Count && current != null; guard++)
+            {
+                if (current is DelayNode)
+                    return true;
+                current = LinkInto(current)?.From;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Adds <paramref name="action"/> as a new action node, linked (last) straight from <paramref name="eventType"/>'s
+        /// event. <paramref name="limit"/> is the link's trigger limit (null = none). Throws when the action doesn't
+        /// support the event, so an invalid combination can never be built.
         /// </summary>
         public GraphLink AddAction(ActionBlock action, GraphEventType eventType, TriggerLimit limit)
         {
@@ -56,38 +110,112 @@ namespace ZensLiveWorkshop.Content.Behavior
 
             ActionNode node = new ActionNode(action);
             _nodes.Add(node);
-            GraphLink link = new GraphLink(Event(eventType), node, limit);
+            GraphLink link = new GraphLink(Event(eventType), GraphNode.ThenPin, node, limit);
             _links.Add(link);
             return link;
         }
 
-        /// <summary>The event whose link runs <paramref name="action"/>, or null when it isn't in the graph.</summary>
-        public GraphEventType? EventOf(ActionBlock action) => (LinkInto(action)?.From as EventNode)?.EventType;
-
-        /// <summary>The link that runs <paramref name="action"/>, or null when it isn't in the graph.</summary>
-        public GraphLink LinkInto(ActionBlock action) =>
-            _links.FirstOrDefault(link => link.To is ActionNode node && node.Action == action);
+        /// <summary>Adds an unconnected flow node (a draft until the user wires it).</summary>
+        public void AddFlowNode(FlowNode node)
+        {
+            _nodes.Add(node);
+        }
 
         /// <summary>
-        /// Puts <paramref name="edited"/> in place of <paramref name="original"/> and sets the link's trigger limit.
-        /// On the same event the node and link are kept, so the order is too; on another event the action is moved
-        /// there (linked last). Does nothing when <paramref name="original"/> isn't in the graph.
+        /// Puts <paramref name="edited"/> in place of <paramref name="original"/> and sets the trigger limit of the link
+        /// into it. On another event the node (with what follows it) is moved there, linked last; children that don't
+        /// suit the new event are disconnected. Does nothing when <paramref name="original"/> isn't in the graph.
         /// </summary>
         public void ReplaceAction(ActionBlock original, ActionBlock edited, GraphEventType eventType, TriggerLimit limit)
         {
-            GraphLink link = LinkInto(original);
-            if (link == null)
+            ActionNode node = NodeOf(original);
+            if (node == null)
                 return;
 
-            if (link.From is EventNode eventNode && eventNode.EventType == eventType)
+            node.Action = edited;
+            GraphLink link = LinkInto(node);
+            if (link != null && link.From is EventNode eventNode && eventNode.EventType == eventType)
             {
-                ((ActionNode)link.To).Action = edited;
                 link.Limit = limit;
                 return;
             }
 
-            RemoveAction(original);
-            AddAction(edited, eventType, limit);
+            if (link != null)
+                _links.Remove(link);
+            _links.Add(new GraphLink(Event(eventType), GraphNode.ThenPin, node, limit));
+            DisconnectInvalidDescendants(node);
+        }
+
+        /// <summary>
+        /// Whether <paramref name="to"/> may be linked from <paramref name="from"/>'s <paramref name="pin"/>; when not,
+        /// <paramref name="reason"/> says why in user-facing words. An existing link into <paramref name="to"/> would be
+        /// replaced, so it doesn't count against it.
+        /// </summary>
+        public bool CanConnect(GraphNode from, int pin, GraphNode to, out string reason)
+        {
+            reason = null;
+            if (from == null || to == null || from == to)
+            {
+                reason = "A node can't run itself";
+                return false;
+            }
+            if (!to.HasInputPin)
+            {
+                reason = "Events are where behaviour starts: nothing can run them";
+                return false;
+            }
+            if (pin < 0 || pin >= from.OutputPinCount)
+            {
+                reason = "That node has no such output";
+                return false;
+            }
+            if (IsReachable(to, from))
+            {
+                reason = "That would make a loop";
+                return false;
+            }
+
+            GraphEventType? root = RootEvent(from);
+            if (root == null)
+            {
+                reason = "Connect this node to an event first";
+                return false;
+            }
+
+            bool delayed = from is DelayNode || IsDelayed(from);
+            return SuitsContext(to, from, root.Value, delayed, out reason)
+                && SubtreeSuits(to, root.Value, delayed || to is DelayNode, out reason);
+        }
+
+        /// <summary>Links <paramref name="to"/> from <paramref name="from"/>'s <paramref name="pin"/> (replacing its incoming link) when allowed.</summary>
+        public bool Connect(GraphNode from, int pin, GraphNode to, out string reason)
+        {
+            if (!CanConnect(from, pin, to, out reason))
+                return false;
+
+            GraphLink existing = LinkInto(to);
+            if (existing != null)
+                _links.Remove(existing);
+            _links.Add(new GraphLink(from, pin, to, null));
+            return true;
+        }
+
+        /// <summary>Removes the link into <paramref name="node"/>: it and what follows it become a draft.</summary>
+        public void Disconnect(GraphNode node)
+        {
+            GraphLink link = LinkInto(node);
+            if (link != null)
+                _links.Remove(link);
+        }
+
+        /// <summary>Removes a node (not an event) and every link touching it; what followed it becomes a draft.</summary>
+        public void RemoveNode(GraphNode node)
+        {
+            if (node is EventNode)
+                return;
+
+            _nodes.Remove(node);
+            _links.RemoveAll(link => link.From == node || link.To == node);
         }
 
         /// <summary>Removes the action nodes whose block matches, with every link touching them.</summary>
@@ -96,8 +224,7 @@ namespace ZensLiveWorkshop.Content.Behavior
             List<ActionNode> removed = _nodes.OfType<ActionNode>().Where(node => match(node.Action)).ToList();
             foreach (ActionNode node in removed)
             {
-                _nodes.Remove(node);
-                _links.RemoveAll(link => link.From == node || link.To == node);
+                RemoveNode(node);
             }
         }
 
@@ -107,6 +234,96 @@ namespace ZensLiveWorkshop.Content.Behavior
         {
             _nodes.Clear();
             _links.Clear();
+        }
+
+        /// <summary>True when <paramref name="target"/> can be reached from <paramref name="start"/> by following links.</summary>
+        private bool IsReachable(GraphNode start, GraphNode target)
+        {
+            Stack<GraphNode> pending = new Stack<GraphNode>();
+            HashSet<GraphNode> seen = new HashSet<GraphNode>();
+            pending.Push(start);
+            while (pending.Count > 0)
+            {
+                GraphNode current = pending.Pop();
+                if (current == target)
+                    return true;
+                if (!seen.Add(current))
+                    continue;
+                foreach (GraphLink link in _links.Where(link => link.From == current))
+                {
+                    pending.Push(link.To);
+                }
+            }
+            return false;
+        }
+
+        /// <summary>Whether <paramref name="node"/> may sit right after <paramref name="parent"/> in a <paramref name="root"/> chain.</summary>
+        private static bool SuitsContext(GraphNode node, GraphNode parent, GraphEventType root, bool delayed, out string reason)
+        {
+            reason = null;
+            switch (node)
+            {
+                case ActionNode actionNode:
+                    ActionBlock action = actionNode.Action;
+                    if (!action.Supports(root))
+                    {
+                        reason = $"{action.BlockName} can't run {GraphEventInfo.DisplayName(root).ToLowerInvariant()}";
+                        return false;
+                    }
+                    if (action is TimedActionBlock && !(parent is EventNode))
+                    {
+                        reason = $"{action.BlockName} lasts a while: it can only sit straight on the timeline";
+                        return false;
+                    }
+                    if (action is ImpactActionBlock && delayed)
+                    {
+                        reason = $"{action.BlockName} needs the impact itself: it can't come after a delay";
+                        return false;
+                    }
+                    return true;
+
+                case DelayNode:
+                    if (!GraphEventInfo.AllowsDelay(root))
+                    {
+                        reason = $"A delay can't follow {GraphEventInfo.DisplayName(root).ToLowerInvariant()}: the projectile is gone by then";
+                        return false;
+                    }
+                    return true;
+
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>Whether everything already following <paramref name="node"/> still suits the new context.</summary>
+        private bool SubtreeSuits(GraphNode node, GraphEventType root, bool delayed, out string reason)
+        {
+            reason = null;
+            foreach (GraphLink link in _links.Where(link => link.From == node).ToList())
+            {
+                bool childDelayed = delayed || link.To is DelayNode;
+                if (!SuitsContext(link.To, node, root, delayed, out reason) || !SubtreeSuits(link.To, root, childDelayed, out reason))
+                    return false;
+            }
+            return true;
+        }
+
+        /// <summary>After a move to another event: disconnects the children that no longer suit it (they become drafts).</summary>
+        private void DisconnectInvalidDescendants(GraphNode node)
+        {
+            GraphEventType? root = RootEvent(node);
+            if (root == null)
+                return;
+
+            bool delayed = node is DelayNode || IsDelayed(node);
+            foreach (GraphLink link in _links.Where(link => link.From == node).ToList())
+            {
+                bool childDelayed = delayed || link.To is DelayNode;
+                if (!SuitsContext(link.To, node, root.Value, delayed, out _) || !SubtreeSuits(link.To, root.Value, childDelayed, out _))
+                {
+                    _links.Remove(link);
+                }
+            }
         }
     }
 }

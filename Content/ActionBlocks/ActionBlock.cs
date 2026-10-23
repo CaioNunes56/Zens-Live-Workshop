@@ -128,12 +128,12 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         }
 
         /// <summary>
-        /// Generated code for this action when <paramref name="eventType"/> runs it: statements indented with 3 tabs,
-        /// ending in a newline. By default the block's ToString() (timeline blocks write their own time guard there;
-        /// impact blocks their OnTileCollide statements). Instant blocks write the same statements for every event,
-        /// with the time guard only on the timeline.
+        /// Generated statements for this action when it is reached on <paramref name="eventType"/>: indented with 3 tabs,
+        /// each ending in a newline, without any time guard (the code generator adds the timeline guard for actions
+        /// sitting straight on the timeline). By default the block's ToString() (timed blocks write their own time
+        /// window there, impact blocks their OnTileCollide statements); instant blocks return ActionStatements().
         /// </summary>
-        public virtual string GenerateCode(GraphEventType eventType) => ToString();
+        public virtual string GenerateStatements(GraphEventType eventType) => ToString();
 
         /// <summary>Namespaces the generated code needs for this action (added to the generated file's usings).</summary>
         public virtual IEnumerable<string> RequiredUsings => System.Array.Empty<string>();
@@ -159,19 +159,23 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         /// <summary>The action's generated statements, indented with 3 tabs, each ending in a newline. No time guard.</summary>
         protected abstract string ActionStatements();
 
-        /// <summary>Timeline code: the action at its tick (elapsedTicks == start).</summary>
+        /// <summary>The timeline's time guard line: the action runs on the tick elapsedTicks == start.</summary>
+        public string TimelineGuard =>
+            $"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} == {(int)(StartTime * WeaponCompiler.TicksPerSecond)})\n";
+
+        /// <summary>Timeline code: the action at its tick, inside <see cref="TimelineGuard"/>.</summary>
         public sealed override string ToString()
         {
             StringBuilder builder = new StringBuilder();
-            builder.Append($"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} == {(int)(StartTime * WeaponCompiler.TicksPerSecond)})\n\t\t\t{{\n");
+            builder.Append(TimelineGuard);
+            builder.Append($"\t\t\t{{\n");
             builder.Append(GeneratedCodeFormat.Indent(ActionStatements()));
             builder.Append($"\t\t\t}}\n");
             return builder.ToString();
         }
 
-        /// <summary>The time guard only applies on the timeline; other events run the action every time they fire.</summary>
-        public sealed override string GenerateCode(GraphEventType eventType) =>
-            eventType == GraphEventType.Spawn ? ToString() : ActionStatements();
+        /// <summary>The statements alone: other events, chains and delays run the action every time they reach it.</summary>
+        public sealed override string GenerateStatements(GraphEventType eventType) => ActionStatements();
     }
 
     public abstract class TimedActionBlock : ActionBlock

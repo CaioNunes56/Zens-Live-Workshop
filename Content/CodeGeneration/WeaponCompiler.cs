@@ -29,12 +29,6 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// <summary>Usings every generated projectile starts with.</summary>
         private static readonly string[] FixedUsings = { "System", "Microsoft.Xna.Framework", "Terraria", "Terraria.ModLoader" };
 
-        /// <summary>Generated OnTileCollide: counter field name prefix (+ index among the impact blocks), see ImpactTriggerCountField.</summary>
-        public const string ImpactTriggerCountFieldPrefix = "impactTriggers";
-        /// <summary>Generated OnTileCollide local: true once any impact block ran this hit.</summary>
-        public const string ImpactBlockRanVariable = "impactBlockRan";
-        /// <summary>Generated OnTileCollide local: true when a block that ran votes to kill the projectile.</summary>
-        public const string ImpactKillVariable = "killProjectile";
         public const string PlaceholderNamespace = "ArsTest.Content.Items";
         public const string PlaceholderClassName = "TestWorkshopWeapon";
 
@@ -75,13 +69,14 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public static string GenerateProjectileCode()
         {
             StringBuilder codeBuilder = new StringBuilder();
+            BehaviorCodeGenerator behavior = new BehaviorCodeGenerator(WorkshopValues.Behavior);
 
             // 1. Library References Assembly Header
             foreach (string fixedUsing in FixedUsings)
             {
                 codeBuilder.AppendLine($"using {fixedUsing};");
             }
-            foreach (string extraUsing in GeneratedUsings())
+            foreach (string extraUsing in GeneratedUsings(behavior))
             {
                 codeBuilder.AppendLine($"using {extraUsing};");
             }
@@ -100,8 +95,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             codeBuilder.AppendLine($"\tpublic class {WorkshopValues.RuntimeProjectileName} : ModProjectile");
             codeBuilder.AppendLine("\t{");
             codeBuilder.AppendLine($"\t\tprivate int LifeTime;");
-            List<GraphLink> impactLinks = WorkshopValues.Behavior.ActionLinks(GraphEventType.TileImpact).ToList();
-            codeBuilder.Append(GenerateTriggerFields(impactLinks));
+            behavior.AppendFields(codeBuilder);
             motion.AppendMembers(codeBuilder);
 
             motion.AppendLoadUnload(codeBuilder);
@@ -140,6 +134,9 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
             motion.AppendAIStart(codeBuilder);
 
+            // Flow nodes linked straight from Spawn (first tick), then the delay timers (as in the previewer).
+            behavior.AppendAIFlow(codeBuilder);
+
             // Tracks whether ANY action block active states are intercepting default updates this frame
             codeBuilder.AppendLine("\t\t\tint elapsedTicks = LifeTime - Projectile.timeLeft;");
             codeBuilder.AppendLine("\t\t\tbool blockIsActiveThisFrame = false;");
@@ -158,8 +155,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 codeBuilder.AppendLine("\t\t\t}");
                 codeBuilder.AppendLine();
 
-                // Inject the block's native compiled implementation string text line
-                codeBuilder.AppendLine(block.GenerateCode(GraphEventType.Spawn));
+                // The block's code at its time, with what is chained after it inside the same guard
+                codeBuilder.AppendLine(behavior.TimelineActionCode(block));
             }
 
             // 6. DEFAULT MOTION AND ROTATION (simple or rigid body, as in the previewer)
@@ -170,9 +167,9 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
             // 7. ON-IMPACT BLOCKS: only emitted when at least one impact block is placed, so the projectile
             // otherwise keeps tModLoader's default (OnTileCollide returns true: it dies on the first tile hit).
-            codeBuilder.Append(GenerateOnTileCollide(impactLinks));
-            codeBuilder.Append(GenerateEventMethod(GeneratedCodeConstants.ModProjectileOnHitNPCSignature, GraphEventType.HitNPC));
-            codeBuilder.Append(GenerateEventMethod(GeneratedCodeConstants.ModProjectileOnKillSignature, GraphEventType.Death));
+            codeBuilder.Append(behavior.GenerateOnTileCollide());
+            codeBuilder.Append(behavior.GenerateEventMethod(GeneratedCodeConstants.ModProjectileOnHitNPCSignature, GraphEventType.HitNPC));
+            codeBuilder.Append(behavior.GenerateEventMethod(GeneratedCodeConstants.ModProjectileOnKillSignature, GraphEventType.Death));
 
             // 8. RIGID-BODY STEP (rigid body mode) AND DRAWING AROUND THE CENTER OF MASS
             motion.AppendHelperMethods(codeBuilder);
@@ -187,139 +184,14 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             return codeBuilder.ToString();
         }
 
-        /// <summary>
-        /// Per-projectile counter field of the event-to-action link at this index (among the event's links), only for
-        /// links with a trigger limit. ModProjectile instance fields are per projectile: tModLoader creates a new
-        /// instance for every Projectile (ModType.NewInstance, default constructor).
-        /// </summary>
-        private static string TriggerCountField(int linkIndex) => $"{ImpactTriggerCountFieldPrefix}{linkIndex}";
-
-        /// <summary>Field declarations for <see cref="TriggerCountField"/>, one per limited link.</summary>
-        private static string GenerateTriggerFields(IReadOnlyList<GraphLink> links)
-        {
-            StringBuilder builder = new StringBuilder();
-            for (int i = 0; i < links.Count; i++)
-            {
-                if (IsLimited(links[i]))
-                {
-                    builder.AppendLine($"\t\tprivate int {TriggerCountField(i)};");
-                }
-            }
-            return builder.ToString();
-        }
-
-        /// <summary>
-        /// The OnTileCollide override running the TileImpact event's actions, in link order. Mirrors
-        /// SimulatorProjectile.HandleImpact and TriggerLimit.TryTrigger: an action whose link limit is used up is
-        /// skipped; only impact blocks (Bounce) can keep the projectile alive (<c>impactBlockRan</c>); it dies when an
-        /// action that ran votes to kill (KillsProjectile, or the link's last trigger with despawn on), or when no
-        /// impact block ran (tModLoader's default). Empty string without impact actions.
-        /// </summary>
-        private static string GenerateOnTileCollide(IReadOnlyList<GraphLink> links)
-        {
-            if (links.Count == 0)
-                return string.Empty;
-
-            StringBuilder builder = new StringBuilder();
-            builder.AppendLine();
-            builder.AppendLine($"\t\t{GeneratedCodeConstants.ModProjectileOnTileCollideSignature}");
-            builder.AppendLine("\t\t{");
-            builder.AppendLine($"\t\t\tbool {ImpactBlockRanVariable} = false;");
-            builder.AppendLine($"\t\t\tbool {ImpactKillVariable} = false;");
-
-            for (int i = 0; i < links.Count; i++)
-            {
-                GraphLink link = links[i];
-                ActionBlock action = link.Action;
-                bool isImpactBlock = action is ImpactActionBlock;
-                bool killsProjectile = action is ImpactActionBlock impactAction && impactAction.KillsProjectile;
-                string code = action.GenerateCode(GraphEventType.TileImpact);
-                builder.AppendLine();
-
-                if (!IsLimited(link))
-                {
-                    builder.AppendLine($"\t\t\t// {action.BlockName}: every impact");
-                    if (isImpactBlock)
-                        builder.AppendLine($"\t\t\t{ImpactBlockRanVariable} = true;");
-                    builder.Append(code);
-                    if (killsProjectile)
-                        builder.AppendLine($"\t\t\t{ImpactKillVariable} = true;");
-                    continue;
-                }
-
-                TriggerLimit triggerLimit = link.Limit;
-                string counter = TriggerCountField(i);
-                string limit = triggerLimit.MaxTriggers.ToString(CultureInfo.InvariantCulture);
-                builder.AppendLine($"\t\t\t// {action.BlockName}: first {limit} impacts{(triggerLimit.DespawnAfterMaxTriggers ? ", then the projectile despawns" : "")}");
-                builder.AppendLine($"\t\t\tif ({counter} < {limit})");
-                builder.AppendLine("\t\t\t{");
-                if (isImpactBlock)
-                    builder.AppendLine($"\t\t\t\t{ImpactBlockRanVariable} = true;");
-                builder.Append(GeneratedCodeFormat.Indent(code));
-                builder.AppendLine($"\t\t\t\t{counter}++;");
-                if (killsProjectile)
-                {
-                    builder.AppendLine($"\t\t\t\t{ImpactKillVariable} = true;");
-                }
-                else if (triggerLimit.DespawnAfterMaxTriggers)
-                {
-                    builder.AppendLine($"\t\t\t\tif ({counter} >= {limit})");
-                    builder.AppendLine("\t\t\t\t{");
-                    builder.AppendLine($"\t\t\t\t\t{ImpactKillVariable} = true;");
-                    builder.AppendLine("\t\t\t\t}");
-                }
-                builder.AppendLine("\t\t\t}");
-            }
-
-            builder.AppendLine();
-            builder.AppendLine($"\t\t\treturn {ImpactKillVariable} || !{ImpactBlockRanVariable};");
-            builder.AppendLine("\t\t}");
-
-            return builder.ToString();
-        }
-
-        private static bool IsLimited(GraphLink link) => link.Limit != null && link.Limit.IsLimited;
-
-        /// <summary>
-        /// An event hook without trigger limits or return value (OnHitNPC, OnKill): each linked action's code for that
-        /// event, in link order. Empty string when the event has no actions (the hook isn't overridden).
-        /// </summary>
-        private static string GenerateEventMethod(string signature, GraphEventType eventType)
-        {
-            List<GraphLink> links = WorkshopValues.Behavior.ActionLinks(eventType).ToList();
-            if (links.Count == 0)
-                return string.Empty;
-
-            StringBuilder builder = new StringBuilder();
-            builder.AppendLine();
-            builder.AppendLine($"\t\t{signature}");
-            builder.AppendLine("\t\t{");
-            for (int i = 0; i < links.Count; i++)
-            {
-                ActionBlock action = links[i].Action;
-                if (i > 0)
-                    builder.AppendLine();
-                builder.AppendLine($"\t\t\t// {action.BlockName}");
-                builder.Append(action.GenerateCode(eventType));
-            }
-            builder.AppendLine("\t\t}");
-            return builder.ToString();
-        }
-
         /// <summary>Usings of the generated file beyond the fixed ones: the drawing/loading ones, then those the actions need.</summary>
-        private static IEnumerable<string> GeneratedUsings()
+        private static IEnumerable<string> GeneratedUsings(BehaviorCodeGenerator behavior)
         {
             List<string> usings = new List<string>(ProjectileMotionCodeGenerator.RequiredUsings);
-            foreach (GraphNode node in WorkshopValues.Behavior.Nodes)
+            foreach (string required in behavior.RequiredUsings())
             {
-                if (node is not ActionNode actionNode)
-                    continue;
-
-                foreach (string required in actionNode.Action.RequiredUsings)
-                {
-                    if (!usings.Contains(required) && !FixedUsings.Contains(required))
-                        usings.Add(required);
-                }
+                if (!usings.Contains(required) && !FixedUsings.Contains(required))
+                    usings.Add(required);
             }
             return usings;
         }

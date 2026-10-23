@@ -42,6 +42,13 @@
         public const string NotSimulatedHint = "Not shown in the previewer (it has no NPCs); runs in-game";
 
         /// <summary>
+        /// Whether a Delay may follow the event: delays are counted down in AI(), which stops when the projectile dies,
+        /// so not after OnKill or OnHitNPC (the projectile pierces 1 NPC and dies on that hit).
+        /// </summary>
+        public static bool AllowsDelay(GraphEventType eventType) =>
+            eventType == GraphEventType.Spawn || eventType == GraphEventType.TileImpact;
+
+        /// <summary>
         /// True for events that can fire several times per projectile, so their links take a trigger limit.
         /// HitNPC fires once: the generated projectile pierces 1 NPC (Projectile.penetrate = 1) and dies on its first hit.
         /// </summary>
