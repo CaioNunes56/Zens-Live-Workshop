@@ -54,6 +54,40 @@ namespace ZensLiveWorkshop.Content.Behavior
         public IEnumerable<ActionBlock> Actions(GraphEventType eventType) =>
             ActionLinks(eventType).Select(link => link.Action);
 
+        /// <summary>
+        /// Every link reached from an event, depth first: the events in <see cref="GraphEventType"/> order, each node's
+        /// output pins in order, the links of a pin in run order, a link before what follows its target. Drafts are
+        /// left out. The one order both sides use for per-projectile state: the generated fields (and their multiplayer
+        /// sync) are declared in it, and Delay timers are counted down in it, in the previewer and in the generated AI().
+        /// Events that were never created are skipped (this doesn't create them).
+        /// </summary>
+        public IEnumerable<GraphLink> LinksInRunOrder()
+        {
+            List<GraphLink> ordered = new List<GraphLink>();
+            foreach (GraphEventType eventType in Enum.GetValues<GraphEventType>())
+            {
+                EventNode eventNode = _nodes.OfType<EventNode>().FirstOrDefault(existing => existing.EventType == eventType);
+                if (eventNode != null)
+                    AddLinksInRunOrder(eventNode, ordered);
+            }
+            return ordered;
+        }
+
+        private void AddLinksInRunOrder(GraphNode node, List<GraphLink> ordered)
+        {
+            for (int pin = 0; pin < node.OutputPinCount; pin++)
+            {
+                foreach (GraphLink link in LinksFrom(node, pin).ToList())
+                {
+                    // The graph has no cycles and one link into each node (CanConnect); the check only guards a corrupt graph.
+                    if (ordered.Contains(link))
+                        continue;
+                    ordered.Add(link);
+                    AddLinksInRunOrder(link.To, ordered);
+                }
+            }
+        }
+
         /// <summary>The action node holding <paramref name="action"/>, or null.</summary>
         public ActionNode NodeOf(ActionBlock action) =>
             _nodes.OfType<ActionNode>().FirstOrDefault(node => node.Action == action);

@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Parameters;
+using ZensLiveWorkshop.Content.State;
 using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.Behavior
@@ -57,11 +58,14 @@ namespace ZensLiveWorkshop.Content.Behavior
     }
 
     /// <summary>A node that only steers the flow (no effect of its own): <see cref="DelayNode"/>, <see cref="BranchNode"/>.</summary>
-    public abstract class FlowNode : GraphNode, IConfigurable
+    public abstract class FlowNode : GraphNode, IConfigurable, IStateOwner
     {
         private ParameterSet _settings;
 
         public abstract string DisplayName { get; }
+
+        /// <summary>The per-projectile state the node needs (none by default). See <see cref="IStateOwner"/>.</summary>
+        public virtual IReadOnlyList<StateSlot> StateSlots => Array.Empty<StateSlot>();
 
         /// <summary>The node's settings, declared once as <c>static readonly</c> parameters (like an action block's), in menu order.</summary>
         protected abstract IReadOnlyList<Parameter> DeclaredParameters { get; }
@@ -91,6 +95,17 @@ namespace ZensLiveWorkshop.Content.Behavior
         private static readonly FloatParameter DelaySecondsParameter = new("DelaySeconds", "Delay (s)", defaultValue: 0.5f, min: 0.05f, max: 10f);
 
         private static readonly Parameter[] Declared = { DelaySecondsParameter };
+
+        /// <summary>
+        /// Per projectile: ticks left before what follows runs (0 = not waiting). Local: a delay can only follow events
+        /// that run on every machine (GraphEventInfo.AllowsDelay: timeline, tile impact), and it is counted down in AI,
+        /// which also runs everywhere. Written inside generated expressions, so not simply switchable to Synced.
+        /// </summary>
+        public static readonly StateSlot<int> TimerSlot = new("Timer");
+
+        private static readonly StateSlot[] Slots = { TimerSlot };
+
+        public override IReadOnlyList<StateSlot> StateSlots => Slots;
 
         public float DelaySeconds
         {
@@ -152,6 +167,19 @@ namespace ZensLiveWorkshop.Content.Behavior
         };
 
         private static readonly Parameter[] Declared = { ConditionParameter, TimesParameter, SecondsParameter, SpeedParameter };
+
+        /// <summary>
+        /// Per projectile, "first N times" only: how many times the branch was reached. Local: a node is reached from one
+        /// event only, so the counter is written and read in the same hook (on every machine, or on the owner alone for
+        /// OnHitNPC). Written inside the generated condition, so not simply switchable to Synced.
+        /// </summary>
+        public static readonly StateSlot<int> TimesReachedSlot = new("Count");
+
+        private static readonly StateSlot[] FirstTimesSlots = { TimesReachedSlot };
+
+        /// <summary>The counter in "first N times" mode; nothing for the other conditions (they read the projectile).</summary>
+        public override IReadOnlyList<StateSlot> StateSlots =>
+            Condition == BranchCondition.FirstTimes ? FirstTimesSlots : Array.Empty<StateSlot>();
 
         public BranchCondition Condition
         {

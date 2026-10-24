@@ -71,5 +71,20 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const string ModProjectileOnKillSignature = "public override void OnKill(int timeLeft)";
 
         public const string ModProjectileOnTileCollideSignature = "public override bool OnTileCollide(Vector2 " + OnTileCollideOldVelocityParameter + ")";
+
+        /// <summary>
+        /// tModLoader hook writing a projectile's extra state into every SyncProjectile message (on creation, and when
+        /// the owner set Projectile.netUpdate). Signature from tModLoader's ModProjectile.cs
+        /// (<c>public virtual void SendExtraAI(BinaryWriter writer)</c>), overridden the same way in ExampleMod's
+        /// ExampleBobber and ExampleLastPrismBeam. Needs <c>using System.IO;</c>.
+        /// </summary>
+        public const string ModProjectileSendExtraAISignature = "public override void SendExtraAI(BinaryWriter writer)";
+
+        /// <summary>
+        /// tModLoader hook reading what <see cref="ModProjectileSendExtraAISignature"/> wrote, in the same order, on the
+        /// machines receiving the message. Signature from tModLoader's ModProjectile.cs
+        /// (<c>public virtual void ReceiveExtraAI(BinaryReader reader)</c>).
+        /// </summary>
+        public const string ModProjectileReceiveExtraAISignature = "public override void ReceiveExtraAI(BinaryReader reader)";
     }
 }

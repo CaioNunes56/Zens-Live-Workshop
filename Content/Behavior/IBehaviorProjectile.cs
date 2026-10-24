@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using ZensLiveWorkshop.Content.State;
 using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.Behavior
@@ -54,5 +55,18 @@ namespace ZensLiveWorkshop.Content.Behavior
 
         /// <summary>Projectile.Kill(): dies once, running the Death event's actions (OnKill).</summary>
         void Kill();
+
+        /// <summary>
+        /// This projectile's value of <paramref name="owner"/>'s <paramref name="slot"/> (the slot's initial value until
+        /// written). The previewer keeps a StateStore per projectile; a real-Projectile wrapper keeps one on its
+        /// ModProjectile instance (one per projectile). The generated code reads the matching field instead.
+        /// </summary>
+        T GetState<T>(IStateOwner owner, StateSlot<T> slot) where T : struct;
+
+        /// <summary>
+        /// Writes this projectile's value of <paramref name="owner"/>'s <paramref name="slot"/>. A real-Projectile wrapper
+        /// also sets Projectile.netUpdate for a <see cref="StateSync.Synced"/> slot, like the generated code.
+        /// </summary>
+        void SetState<T>(IStateOwner owner, StateSlot<T> slot, T value) where T : struct;
     }
 }

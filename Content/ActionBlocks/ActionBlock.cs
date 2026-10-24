@@ -8,6 +8,7 @@ using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Parameters;
+using ZensLiveWorkshop.Content.State;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 
@@ -26,7 +27,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
     /// <summary>
     /// Base class for the action blocks. If a dev wants to add a new action block he needs to create a class that inherits for this and override the ExecuteBehavior method to define the effects of the block
     /// </summary>
-    public abstract class ActionBlock : ModTexturedType, IConfigurable
+    public abstract class ActionBlock : ModTexturedType, IConfigurable, IStateOwner
     {
 
 
@@ -75,6 +76,30 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
 
         /// <summary>This block's values of <see cref="DeclaredParameters"/> (created with the defaults on first use).</summary>
         public ParameterSet Settings => _settings ??= new ParameterSet(DeclaredParameters);
+
+        /// <summary>
+        /// The per-projectile state the block needs, as <c>static readonly</c> <see cref="StateSlot"/>s (none by default).
+        /// The block itself is shared by every projectile, so it never keeps such state in a field: the previewer reads
+        /// and writes it with <see cref="IBehaviorProjectile.GetState{T}"/> / <see cref="IBehaviorProjectile.SetState{T}"/>
+        /// (owner = <c>this</c>), and the generated code uses one field per slot (<see cref="StateField"/>,
+        /// <see cref="StateAssignment"/>). See the state-slots pattern (DRAFT).
+        /// </summary>
+        public virtual IReadOnlyList<StateSlot> StateSlots => System.Array.Empty<StateSlot>();
+
+        /// <summary>The state fields of the file being generated; set by BehaviorCodeGenerator before it asks for this block's code.</summary>
+        internal GeneratedStateFields GeneratedState { get; set; }
+
+        /// <summary>For the generated code (ActionStatements / ToString): the field holding this projectile's value of <paramref name="slot"/>.</summary>
+        protected string StateField(StateSlot slot) => RequireGeneratedState().Name(this, slot);
+
+        /// <summary>
+        /// For the generated code: the statement <c>field = valueExpression;</c> (3-tab indent, newline), followed by
+        /// Projectile.netUpdate = true when the slot is <see cref="StateSync.Synced"/>. Use it for every write of a slot.
+        /// </summary>
+        protected string StateAssignment(StateSlot slot, string valueExpression) => RequireGeneratedState().Assignment(this, slot, valueExpression);
+
+        private GeneratedStateFields RequireGeneratedState() =>
+            GeneratedState ?? throw new System.InvalidOperationException($"{BlockName}: state fields are only known while BehaviorCodeGenerator generates this block's code.");
 
         /// <summary>
         /// Called once per block class by tModLoader while the mod loads (ModType's ILoadable.Load: Load() then

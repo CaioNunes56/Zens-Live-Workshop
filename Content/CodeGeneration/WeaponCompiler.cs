@@ -217,6 +217,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             codeBuilder.Append(behavior.GenerateOnTileCollide());
             codeBuilder.Append(behavior.GenerateEventMethod(GeneratedCodeConstants.ModProjectileOnHitNPCSignature, GraphEventType.HitNPC));
             codeBuilder.Append(behavior.GenerateEventMethod(GeneratedCodeConstants.ModProjectileOnKillSignature, GraphEventType.Death));
+            // Multiplayer: SendExtraAI / ReceiveExtraAI, only when some state slot is synced.
+            codeBuilder.Append(behavior.GenerateNetSyncMethods());
 
             // 8. RIGID-BODY STEP (rigid body mode) AND DRAWING AROUND THE CENTER OF MASS
             motion.AppendHelperMethods(codeBuilder);

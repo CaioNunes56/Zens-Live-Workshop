@@ -1,4 +1,5 @@
 using ZensLiveWorkshop.Content.Parameters;
+using ZensLiveWorkshop.Content.State;
 
 namespace ZensLiveWorkshop.Content.Behavior
 {
@@ -22,6 +23,17 @@ namespace ZensLiveWorkshop.Content.Behavior
         public static readonly BoolParameter DespawnParameter = new("DespawnAfterMaxTriggers", "Despawn after max", defaultValue: false);
 
         private static readonly Parameter[] Declared = { MaxTriggersParameter, DespawnParameter };
+
+        /// <summary>
+        /// Per projectile: how many times the link already ran (owner: the <see cref="GraphLink"/>, see
+        /// <see cref="GraphLink.StateSlots"/>). Local: OnTileCollide runs on every machine, so each counts its own impacts
+        /// (as ExampleMod's ExampleBullet counts bounces with Projectile.penetrate, unsynced). It is written inside
+        /// generated expressions, so it can't simply be switched to Synced (see the state-slots pattern).
+        /// </summary>
+        public static readonly StateSlot<int> TriggerCountSlot = new("Triggers");
+
+        /// <summary>The slots of a limited link (none without a limit).</summary>
+        internal static readonly StateSlot[] LimitedSlots = { TriggerCountSlot };
 
         public ParameterSet Settings { get; }
 

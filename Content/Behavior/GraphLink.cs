@@ -1,12 +1,16 @@
-﻿namespace ZensLiveWorkshop.Content.Behavior
+﻿using System;
+using System.Collections.Generic;
+using ZensLiveWorkshop.Content.State;
+
+namespace ZensLiveWorkshop.Content.Behavior
 {
     /// <summary>
     /// A wire from one node's output pin to the next node: "when <see cref="From"/> happens (or takes this pin), run
     /// <see cref="To"/>". Links leaving the same pin run in the order they were added. A node has at most one link
     /// coming in, so every node traces back to exactly one event. A link from an event to an action may carry a
-    /// <see cref="TriggerLimit"/>.
+    /// <see cref="TriggerLimit"/>, whose per-projectile counter this link owns (<see cref="StateSlots"/>).
     /// </summary>
-    public sealed class GraphLink
+    public sealed class GraphLink : IStateOwner
     {
         public GraphNode From { get; }
 
@@ -20,6 +24,16 @@
 
         /// <summary>Per-projectile limit on how often this link runs; null = always.</summary>
         public TriggerLimit Limit { get; set; }
+
+        /// <summary>
+        /// The trigger counter (<see cref="TriggerLimit.TriggerCountSlot"/>) when the link is limited and leaves an event
+        /// that can fire several times (GraphEventInfo.CanRepeat: tile impacts); nothing otherwise. The link, not the
+        /// limit, owns the counter: editing the limit replaces the TriggerLimit, and flying projectiles keep their count.
+        /// </summary>
+        public IReadOnlyList<StateSlot> StateSlots =>
+            Limit != null && Limit.IsLimited && From is EventNode eventNode && GraphEventInfo.CanRepeat(eventNode.EventType)
+                ? TriggerLimit.LimitedSlots
+                : Array.Empty<StateSlot>();
 
         public GraphLink(GraphNode from, int fromPin, GraphNode to, TriggerLimit limit)
         {

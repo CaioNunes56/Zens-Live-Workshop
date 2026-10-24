@@ -42,7 +42,8 @@ namespace ZensLiveWorkshop.Content.Parameters
         /// </summary>
         public abstract bool TryNormalize(object value, out object normalized, out string error);
 
-        private static bool IsValidKey(string key)
+        /// <summary>A C#-style identifier: letters, digits and '_', not starting with a digit (also used for state slot keys).</summary>
+        internal static bool IsValidKey(string key)
         {
             if (string.IsNullOrEmpty(key) || char.IsDigit(key[0]))
                 return false;

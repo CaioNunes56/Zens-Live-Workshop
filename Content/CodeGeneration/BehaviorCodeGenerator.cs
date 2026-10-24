@@ -14,51 +14,50 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
     /// them), OnTileCollide, OnHitNPC and OnKill. It walks the graph exactly like the previewer
     /// (SimulatorProjectile.RunNode): an action's statements then what follows it; a delay sets its timer (counted
     /// down at the start of AI()); a branch becomes if/else. Draft nodes (not reached from an event) are skipped.
-    /// <para>Per-projectile state is plain instance fields: tModLoader creates a new ModProjectile for every
-    /// projectile (ModType.NewInstance, default constructor).</para>
+    /// <para>Per-projectile state is one instance field per (owner, slot) that the graph's links and nodes declare
+    /// (<see cref="GeneratedStateFields"/>, allocated in BehaviorGraph.LinksInRunOrder): Delay timers, Branch "first N"
+    /// counters, trigger-limit counters and blocks' own slots. Synced slots also get SendExtraAI / ReceiveExtraAI.</para>
     /// </summary>
     internal sealed class BehaviorCodeGenerator
     {
-        /// <summary>Trigger-limit counter of an impact action link: prefix + index among the impact event's action links.</summary>
-        public const string ImpactTriggerCountFieldPrefix = "impactTriggers";
         /// <summary>Generated OnTileCollide local: true once an impact block (which keeps the projectile alive) ran this hit.</summary>
         public const string ImpactBlockRanVariable = "impactBlockRan";
         /// <summary>Generated OnTileCollide local: true when an action that ran votes to kill the projectile.</summary>
         public const string ImpactKillVariable = "killProjectile";
-        public const string DelayTimerFieldPrefix = "delayTimer";
-        public const string BranchCountFieldPrefix = "branchCount";
         public const string SpawnFlowRanField = "spawnFlowRan";
         /// <summary>Ticks since spawn, usable in every hook (AI's elapsedTicks local only exists in AI()).</summary>
         private const string ElapsedTicksExpression = "(LifeTime - Projectile.timeLeft)";
 
         private const string Indent3 = "\t\t\t";
 
+        /// <summary>Names the generated class already uses for members and locals: a state field never takes one.</summary>
+        private static readonly string[] ReservedNames =
+        {
+            SpawnFlowRanField, ImpactBlockRanVariable, ImpactKillVariable, WeaponCompiler.ElapsedTimeVariable, "LifeTime", "blockIsActiveThisFrame",
+        };
+
         private readonly BehaviorGraph _graph;
-        private readonly Dictionary<GraphLink, string> _triggerCounters = new();
-        private readonly Dictionary<DelayNode, string> _delayTimers = new();
-        private readonly Dictionary<BranchNode, string> _branchCounters = new();
+        private readonly GeneratedStateFields _state = new GeneratedStateFields(ReservedNames);
         private readonly List<GraphLink> _spawnFlowLinks;
 
         public BehaviorCodeGenerator(BehaviorGraph graph)
         {
             _graph = graph;
 
-            List<GraphLink> impactActionLinks = graph.ActionLinks(GraphEventType.TileImpact).ToList();
-            for (int i = 0; i < impactActionLinks.Count; i++)
+            // One field per declared slot of every reached link and node, in run order (also the multiplayer sync order).
+            foreach (GraphLink link in graph.LinksInRunOrder())
             {
-                if (IsLimited(impactActionLinks[i]))
-                    _triggerCounters[impactActionLinks[i]] = ImpactTriggerCountFieldPrefix + i.ToString(CultureInfo.InvariantCulture);
-            }
-
-            foreach (GraphNode node in graph.Nodes)
-            {
-                if (graph.RootEvent(node) == null)
-                    continue;
-
-                if (node is DelayNode delay)
-                    _delayTimers[delay] = DelayTimerFieldPrefix + _delayTimers.Count.ToString(CultureInfo.InvariantCulture);
-                else if (node is BranchNode branch && branch.Condition == BranchCondition.FirstTimes)
-                    _branchCounters[branch] = BranchCountFieldPrefix + _branchCounters.Count.ToString(CultureInfo.InvariantCulture);
+                _state.Allocate(link, (link.From is EventNode eventNode ? eventNode.EventType.ToString() : string.Empty) + "Link");
+                switch (link.To)
+                {
+                    case ActionNode actionNode:
+                        _state.Allocate(actionNode.Action, actionNode.Action.BlockName);
+                        actionNode.Action.GeneratedState = _state;
+                        break;
+                    case FlowNode flowNode:
+                        _state.Allocate(flowNode, flowNode.DisplayName);
+                        break;
+                }
             }
 
             _spawnFlowLinks = graph.LinksFrom(graph.Event(GraphEventType.Spawn), GraphNode.ThenPin)
@@ -81,18 +80,18 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                     }
                 }
             }
+            foreach (string required in _state.RequiredUsings)
+            {
+                if (!usings.Contains(required))
+                    usings.Add(required);
+            }
             return usings;
         }
 
-        /// <summary>Per-projectile state fields: trigger counters, delay timers, branch counters, the spawn-flow flag.</summary>
+        /// <summary>Per-projectile state fields: one per declared (owner, slot), then the spawn-flow flag.</summary>
         public void AppendFields(StringBuilder builder)
         {
-            foreach (string counter in _triggerCounters.Values)
-                builder.AppendLine($"\t\tprivate int {counter};");
-            foreach (string timer in _delayTimers.Values)
-                builder.AppendLine($"\t\tprivate int {timer};");
-            foreach (string counter in _branchCounters.Values)
-                builder.AppendLine($"\t\tprivate int {counter};");
+            _state.AppendDeclarations(builder);
             if (_spawnFlowLinks.Count > 0)
                 builder.AppendLine($"\t\tprivate bool {SpawnFlowRanField};");
         }
@@ -119,13 +118,17 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 builder.AppendLine();
             }
 
-            foreach (KeyValuePair<DelayNode, string> delay in _delayTimers)
+            // In run order, like SimulatorProjectile.TickDelays.
+            foreach (GraphLink link in _graph.LinksInRunOrder())
             {
-                GraphEventType root = _graph.RootEvent(delay.Key) ?? GraphEventType.Spawn;
-                builder.AppendLine($"{Indent3}// Delay: {Seconds(delay.Key.DelaySeconds)} later");
-                builder.AppendLine($"{Indent3}if ({delay.Value} > 0 && --{delay.Value} == 0)");
+                if (link.To is not DelayNode delay || !_state.TryGetName(delay, DelayNode.TimerSlot, out string timer))
+                    continue;
+
+                GraphEventType root = _graph.RootEvent(delay) ?? GraphEventType.Spawn;
+                builder.AppendLine($"{Indent3}// Delay: {Seconds(delay.DelaySeconds)} later");
+                builder.AppendLine($"{Indent3}if ({timer} > 0 && --{timer} == 0)");
                 builder.AppendLine($"{Indent3}{{");
-                builder.Append(GeneratedCodeFormat.Indent(EmitChildren(delay.Key, GraphNode.ThenPin, root, inImpact: false)));
+                builder.Append(GeneratedCodeFormat.Indent(EmitChildren(delay, GraphNode.ThenPin, root, inImpact: false)));
                 builder.AppendLine($"{Indent3}}}");
                 builder.AppendLine();
             }
@@ -181,7 +184,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 string code = action.GenerateStatements(GraphEventType.TileImpact);
                 string chain = EmitChildren(actionNode, GraphNode.ThenPin, GraphEventType.TileImpact, inImpact: true);
 
-                if (!_triggerCounters.TryGetValue(link, out string counter))
+                if (!_state.TryGetName(link, TriggerLimit.TriggerCountSlot, out string counter))
                 {
                     builder.AppendLine($"{Indent3}// {action.BlockName}: every impact");
                     if (isImpactBlock)
@@ -249,6 +252,12 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             return builder.ToString();
         }
 
+        /// <summary>
+        /// SendExtraAI / ReceiveExtraAI for the synced state fields (empty without any). Every built-in slot (counters,
+        /// timers) is local, so today only a block declaring a synced slot adds them.
+        /// </summary>
+        public string GenerateNetSyncMethods() => _state.GenerateNetSyncMethods();
+
         /// <summary>Code for what is linked from <paramref name="node"/>'s <paramref name="pin"/>, in order (3-tab base indent).</summary>
         private string EmitChildren(GraphNode node, int pin, GraphEventType eventType, bool inImpact)
         {
@@ -285,7 +294,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                     break;
 
                 case DelayNode delayNode:
-                    if (_delayTimers.TryGetValue(delayNode, out string timer))
+                    if (_state.TryGetName(delayNode, DelayNode.TimerSlot, out string timer))
                         builder.AppendLine($"{Indent3}{timer} = {delayNode.DelayTicks.ToString(CultureInfo.InvariantCulture)}; // {Seconds(delayNode.DelaySeconds)}");
                     break;
 
@@ -315,7 +324,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             {
                 case BranchCondition.FirstTimes:
                     int times = (int)System.MathF.Round(branch.Threshold);
-                    return $"{_branchCounters[branch]}++ < {times.ToString(CultureInfo.InvariantCulture)}";
+                    return $"{_state.Name(branch, BranchNode.TimesReachedSlot)}++ < {times.ToString(CultureInfo.InvariantCulture)}";
                 case BranchCondition.ElapsedAtLeast:
                     int ticks = (int)System.MathF.Round(branch.Threshold * WeaponCompiler.TicksPerSecond);
                     return $"{ElapsedTicksExpression} >= {ticks.ToString(CultureInfo.InvariantCulture)}";
@@ -331,8 +340,6 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             FlowNode flowNode => flowNode.DisplayName,
             _ => string.Empty,
         };
-
-        private static bool IsLimited(GraphLink link) => link.Limit != null && link.Limit.IsLimited;
 
         private static string Seconds(float seconds) => seconds.ToString("0.##", CultureInfo.InvariantCulture) + "s";
     }

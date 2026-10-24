@@ -6,6 +6,7 @@ using System.Linq;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.State;
 
 namespace ZensLiveWorkshop.Content.Previewer
 {
@@ -21,12 +22,12 @@ namespace ZensLiveWorkshop.Content.Previewer
         public bool RotationFollowsMotion { get; set; } = true;
 
         private readonly List<ActionBlock> _consumedBlocks = new();
-        /// <summary>How many times each limited event-to-action link has run for THIS projectile (the generated code keeps one counter field per link).</summary>
-        private readonly Dictionary<GraphLink, int> _triggerCounts = new();
-        /// <summary>Delay nodes waiting for THIS projectile: ticks left (the generated code keeps one timer field per delay).</summary>
-        private readonly Dictionary<DelayNode, int> _delayTimers = new();
-        /// <summary>How many times THIS projectile reached each branch (for "first N times" branches).</summary>
-        private readonly Dictionary<BranchNode, int> _branchCounts = new();
+        /// <summary>
+        /// THIS projectile's per-projectile state, keyed by (owner, slot): trigger-limit counters (owner: the link), Delay
+        /// timers, Branch "first N" counters, and any block's own slots. The generated code keeps one field per (owner,
+        /// slot) (CodeGeneration.GeneratedStateFields). A new projectile starts with a new, empty store.
+        /// </summary>
+        private readonly StateStore _state = new();
         /// <summary>Whether the flow nodes linked straight from the Spawn event already ran (once, on the first tick).</summary>
         private bool _spawnFlowRan;
         private readonly List<ActionBlock> _currentActionBlocks;
@@ -321,10 +322,10 @@ namespace ZensLiveWorkshop.Content.Previewer
             {
                 if (link.Limit != null)
                 {
-                    _triggerCounts.TryGetValue(link, out int triggerCount);
+                    int triggerCount = _state.Get(link, TriggerLimit.TriggerCountSlot);
                     if (!link.Limit.TryTrigger(ref triggerCount, out bool despawnNow))
                         continue;
-                    _triggerCounts[link] = triggerCount;
+                    _state.Set(link, TriggerLimit.TriggerCountSlot, triggerCount);
                     votes.Kill |= despawnNow;
                 }
 
@@ -512,7 +513,7 @@ namespace ZensLiveWorkshop.Content.Previewer
                     break;
 
                 case DelayNode delayNode:
-                    _delayTimers[delayNode] = delayNode.DelayTicks;
+                    _state.Set(delayNode, DelayNode.TimerSlot, delayNode.DelayTicks);
                     break;
 
                 case BranchNode branchNode:
@@ -530,8 +531,8 @@ namespace ZensLiveWorkshop.Content.Previewer
             switch (branch.Condition)
             {
                 case BranchCondition.FirstTimes:
-                    _branchCounts.TryGetValue(branch, out int count);
-                    _branchCounts[branch] = count + 1;
+                    int count = projectile.GetState(branch, BranchNode.TimesReachedSlot);
+                    projectile.SetState(branch, BranchNode.TimesReachedSlot, count + 1);
                     return count < (int)MathF.Round(branch.Threshold);
                 case BranchCondition.ElapsedAtLeast:
                     return projectile.ElapsedSeconds >= branch.Threshold;
@@ -555,23 +556,36 @@ namespace ZensLiveWorkshop.Content.Previewer
             }
         }
 
-        /// <summary>Counts every waiting delay down by one tick; a delay reaching 0 runs what follows it.</summary>
+        /// <summary>
+        /// Counts every waiting delay down by one tick, in the graph's run order (BehaviorGraph.LinksInRunOrder, the
+        /// order of the generated countdowns); a delay reaching 0 runs what follows it. A delay started by an earlier
+        /// one's actions is counted down in the same tick when it comes later in that order, as in the generated AI().
+        /// </summary>
         private void TickDelays()
         {
-            foreach (DelayNode delay in new List<DelayNode>(_delayTimers.Keys))
+            foreach (GraphLink link in WorkshopValues.Behavior.LinksInRunOrder())
             {
-                int ticksLeft = _delayTimers[delay];
+                if (link.To is not DelayNode delay)
+                    continue;
+
+                int ticksLeft = _state.Get(delay, DelayNode.TimerSlot);
                 if (ticksLeft <= 0)
                     continue;
 
                 ticksLeft--;
-                _delayTimers[delay] = ticksLeft;
+                _state.Set(delay, DelayNode.TimerSlot, ticksLeft);
                 if (ticksLeft == 0)
                 {
                     RunChildren(delay, GraphNode.ThenPin, null);
                 }
             }
         }
+
+        /// <inheritdoc/>
+        public T GetState<T>(IStateOwner owner, StateSlot<T> slot) where T : struct => _state.Get(owner, slot);
+
+        /// <inheritdoc/>
+        public void SetState<T>(IStateOwner owner, StateSlot<T> slot, T value) where T : struct => _state.Set(owner, slot, value);
 
         private void FetchNextBlock()
         {
