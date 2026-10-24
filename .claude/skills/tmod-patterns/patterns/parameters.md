@@ -4,7 +4,8 @@ Status: DRAFT
 Verified on: not yet tested in-game. Compiles on tModLoader TML_2026_08 (2026-10-23). Checked headless: generated
 code byte-identical to the hand-written settings (en-US and pt-BR, values set through the properties and by key),
 previewer trace identical, and 158 checks of the mechanics (scratchpad `paramtest`, see "Checking" below). The config
-menus built from parameters have NOT been looked at in-game yet.
+menus built from parameters have NOT been looked at in-game yet. Step 8 (2026-10-24): `ChoiceParameter`, the Branch
+conditions' settings on the conditions, the Repeat node (196 paramtest checks).
 
 ## Use when
 Something the modder configures has settings: an action block's options, a flow node's numbers, a link's trigger
@@ -68,8 +69,8 @@ internal class TeleportBlock : InstantActionBlock
 }
 ```
 
-Flow nodes declare the same way (`protected override IReadOnlyList<Parameter> DeclaredParameters => Declared;`
-on `FlowNode`); `TriggerLimit` keeps its descriptors `public static` so the config menu's side-by-side row can call
+Flow nodes and conditions declare the same way (`protected override IReadOnlyList<Parameter> DeclaredParameters => Declared;`
+on `FlowNode` / `BehaviorCondition`, conditions.md); `TriggerLimit` keeps its descriptors `public static` so the config menu's side-by-side row can call
 `ParameterControls.Create(TriggerLimit.MaxTriggersParameter, limit.Settings)`.
 
 Generic access (any `IConfigurable`: ActionBlock, FlowNode, TriggerLimit):
@@ -104,9 +105,15 @@ so custom sections look like generated ones.
 | `OptionParameter<TEnum>(key, label, default, labels...)` | enum | undefined -> default; name (any case) or member number accepted | `OptionToggle` (`OptionWidth`), + description line |
 | `DirectionParameter(key, label, defaultRadians)` | float radians, user view (CCW, Y up) | wrapped into [0, 2pi] | `CircularSlider` (24 px label space above) |
 | `CustomParameter<T>(key, label, default)` | any immutable T | none (T or null) | none: the owner builds it |
+| `ChoiceParameter(key, label, defaultKey, choices)` | string: the chosen option's key | unknown key -> default; a registered key in any case is accepted (stored as registered) | `OptionToggle` (`OptionWidth`), like an enum option |
 
-- `FloatParameter.DynamicMax` (`Func<float>`): upper bound that follows another setting (Branch "Seconds" uses the
-  lifetime); the declared max stays the smallest upper bound.
+- `FloatParameter.DynamicMax` (`Func<float>`): upper bound that follows another setting (the "after N seconds"
+  condition's `Seconds` uses the lifetime); the declared max stays the smallest upper bound.
+- `ChoiceParameter`: an option list known only at run time (`Func<IReadOnlyList<ParameterChoice>>`, read on every use:
+  registered content such as the Branch conditions, later targets). `ParameterChoice` = key, label, optional
+  description line. Use `OptionParameter<TEnum>` when the options are a fixed enum.
+- `VisibleWhen` can be any rule over the set, e.g. `values => !values.Get(UntilDeathParameter)` (RepeatNode hides
+  `Times` while "Until the projectile dies" is checked).
 - `ParameterSet` (one per owner, created lazily with the defaults): `Get/Set<T>` (typed, for properties),
   `GetValue/TrySetValue` (by descriptor or key), `IsVisible`, `Changed`, `Clone`, `CopyFrom`, `ResetToDefaults`.
 - `ParameterEditor` (UI.Components): fills a StackPanel in declaration order. Spacing: `ControlGap` (6 px) between
@@ -141,7 +148,8 @@ so custom sections look like generated ones.
   initializer calls `IsAnyOf` on null, so the block's type initializer throws (TypeInitializationException) the first
   time its parameters are used. Put the option first.
 - Renaming a key (or an enum member of an option) after release: saved projects and AI prompts lose that value.
-  Keys are the property names today; keep them when renaming the property.
+  Keys are the property names today (one exception: BranchNode's `Condition` key is the `ConditionKey` property,
+  because `Condition` is the condition object); keep them when renaming the property.
 - A default that isn't normalized (e.g. 1.25 with `StoredDecimals = 1`, or outside [min, max]): `ParameterSet`
   throws on first use of the block.
 - Storing a mutable object in a `CustomParameter`: clones share it. Store immutable values (ProjectileSprite is).
@@ -160,7 +168,8 @@ so custom sections look like generated ones.
 - `codegen3 <dll> <culture> bykey` sets every block, flow-node and trigger-limit setting through
   `Settings.TrySetValue(key, ...)` instead of the properties: its output must equal the property run.
 - `paramtest <dll>` (compiles against a copy of the mod DLL; public API + reflection for internal block types):
-  defaults, clamping/rounding/conversion by key, Clone independence, Changed, visibility rules, flow nodes, limits.
+  defaults, clamping/rounding/conversion by key, Clone independence, Changed, visibility rules, flow nodes, limits,
+  the condition registry and choice, per-condition values, Repeat. It registers the conditions by reflection first.
 
 ## Real examples in this repo
 - Content/Parameters/*.cs (descriptors, ParameterSet, IConfigurable)
@@ -168,5 +177,7 @@ so custom sections look like generated ones.
 - Content/ActionBlocks/ActionBlock.cs (DeclaredParameters, Settings, default BuildConfigSection, Clone)
 - Content/ActionBlocks/Blocks/TeleportBlock.cs, SpeedBlock.cs (options + visibility + DirectionParameter),
   RecallBlock.cs (float + bool), SoundBlock.cs (UserChanged), TransformBlock.cs (CustomParameter + own UI)
-- Content/Behavior/GraphNodes.cs (DelayNode, BranchNode: one number per condition, DynamicMax), TriggerLimit.cs
+- Content/Behavior/GraphNodes.cs (DelayNode; BranchNode: ChoiceParameter + one condition instance per key, Clone/CopyFrom
+  of owned settings; RepeatNode: bool + VisibleWhen rule), TriggerLimit.cs
+- Content/Behavior/Conditions/*.cs (a condition's own parameters; ElapsedAtLeastCondition: DynamicMax)
 - Content/UI/GraphView/FlowNodeConfigMenu.cs, Content/UI/BlockConfig/ActionBlockConfigMenu.cs (BuildTriggerLimitRow)

@@ -27,10 +27,11 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 
 | Scenario | File | Status |
 |---|---|---|
-| Behaviour graph: events -> actions/chains/Delay/Branch, validation, previewer walk + codegen, trigger limits, views, checking codegen before/after | [patterns/behavior-graph.md](patterns/behavior-graph.md) | DRAFT |
-| Per-projectile state (counters, timers, flags, stored values) for blocks, flow nodes, links; multiplayer sync (SendExtraAI / ReceiveExtraAI, netUpdate) | [patterns/state-slots.md](patterns/state-slots.md) | DRAFT |
+| Behaviour graph: events -> actions/chains/Delay/Branch/Repeat (repeat every N, N times or until death), validation, previewer walk + codegen, trigger limits, views, checking codegen and previewer-vs-generated firing ticks | [patterns/behavior-graph.md](patterns/behavior-graph.md) | DRAFT |
+| Adding a Branch condition (registered type: texts, parameters, state, previewer check + generated expression), condition keys for save/load | [patterns/conditions.md](patterns/conditions.md) | DRAFT |
+| Per-projectile state (counters, timers, flags, stored values) for blocks, flow nodes, conditions, links; multiplayer sync (SendExtraAI / ReceiveExtraAI, netUpdate) | [patterns/state-slots.md](patterns/state-slots.md) | DRAFT |
 | Creating a new action block (instant / timed / impact), adding a block category | [patterns/action-blocks.md](patterns/action-blocks.md) | DRAFT |
-| Settings as parameters: declaring a block / flow node / trigger-limit setting, generated config controls, visibility rules, clone, get/set by key, change notification | [patterns/parameters.md](patterns/parameters.md) | DRAFT |
+| Settings as parameters: declaring a block / flow node / condition / trigger-limit setting, run-time option lists (ChoiceParameter), generated config controls, visibility rules, clone, get/set by key, change notification | [patterns/parameters.md](patterns/parameters.md) | DRAFT |
 | Action block that runs on impact (ModProjectile.OnTileCollide, previewer floor) | [patterns/action-blocks-impact.md](patterns/action-blocks-impact.md) | DRAFT |
 | Custom UI elements, layout, UIState, input | [patterns/ui-elements.md](patterns/ui-elements.md) | EMPTY |
 | UI: creating and laying out elements (UIFactory + Dim: size, offsets, alignment, padding) | [patterns/ui-factory-layout.md](patterns/ui-factory-layout.md) | DRAFT |

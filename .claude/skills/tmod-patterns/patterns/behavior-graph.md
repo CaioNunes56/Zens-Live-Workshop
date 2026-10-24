@@ -4,7 +4,9 @@ Status: DRAFT
 Verified on: not yet tested in-game. Compiles on tModLoader TML_2026_08 (2026-10-22). Phase 1 code generation was
 checked byte-for-byte against the pre-graph version with a reflection harness (see "Checking codegen" below).
 Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration;
-Phase 1 step 5: Y-down simulation, `IBehaviorProjectile`; step 6: flow-node and trigger-limit settings as parameters).
+Phase 1 step 5: Y-down simulation, `IBehaviorProjectile`; step 6: flow-node and trigger-limit settings as parameters;
+step 7: state slots; step 8 (2026-10-24): Branch conditions as registered types (conditions.md) and the Repeat node,
+whose previewer firing ticks match the compiled generated code in 8 scenarios, scratchpad `repeatcheck`).
 
 ## Use when
 Anything that reads or changes *what the projectile does and when*: adding/removing/editing actions, the timeline
@@ -26,7 +28,7 @@ foreach (GraphLink link in graph.ActionLinks(GraphEventType.TileImpact)) { link.
 
 // Wire (graph view): validated, user-facing reason when refused; replaces the target's incoming link
 if (!graph.Connect(fromNode, GraphNode.ThenPin /* or BranchNode.TruePin / FalsePin */, toNode, out string reason)) Show(reason);
-graph.AddFlowNode(new DelayNode());        // a draft until wired
+graph.AddFlowNode(new DelayNode());        // a draft until wired (also BranchNode, RepeatNode)
 graph.Disconnect(node);                    // node + what follows it become a draft
 graph.RemoveNode(node);                    // events can't be removed
 
@@ -69,31 +71,40 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
   `DespawnAfterMaxTriggers`; parameters.md); `Clone()` copies them.
 - Graph view (Content/UI/GraphView): `GraphLayout.Build` lays out every event (empty ones too) with its actions in
   run order, and `BehaviorGraphView` draws it (ui-graph-canvas.md). The previewer reports what runs to
-  `BehaviorActivity` (spawn, each timeline tick of an active action, impact, death), and the view lights those nodes.
+  `BehaviorActivity` (spawn, each timeline tick of an active action, impact, death, every node reached, every later
+  run of a Repeat), and the view lights those nodes. Flow nodes get their subtitle and explanation from `FlowNodeText`
+  (a Branch's from its condition); Repeat has its own colour.
 - Chains and flow nodes (phase 4): instant and impact actions have a "then" output (timed actions none: "after" is
-  ambiguous for something that lasts). `DelayNode` (runs what follows N seconds later; reaching it again restarts the
-  wait) and `BranchNode` (first N times / after N seconds / speed at least N; "yes" and "no" outputs). Their settings
-  are parameters declared on the node (parameters.md): Delay `DelaySeconds`; Branch `Condition` plus one number per
-  condition (`Times` 1..20, `Seconds` up to the lifetime via `DynamicMax`, `Speed` 0..30), shown by `VisibleWhen`;
-  `BranchNode.Threshold` reads/writes the active condition's number, so the walk and codegen are unchanged. The popup
-  (`FlowNodeConfigMenu`) edits `CloneSettings()` (a copy with its own `Settings`) through `ParameterEditor`; Confirm
-  calls `CopyFrom`. A new flow node declares `DeclaredParameters`; no clone/copy code. Each node has at
-  most one incoming link, so it traces back to exactly one event (`RootEvent`). Nodes with no path from an event are
-  drafts: greyed in the graph view, never run, never generated.
+  ambiguous for something that lasts). Flow nodes:
+  - `DelayNode`: runs what follows N seconds later; reaching it again restarts the wait. Setting `DelaySeconds`.
+  - `BranchNode`: asks its condition, then "yes" / "no" outputs. The condition is a registered type
+    (`BehaviorCondition`: first N times / after N seconds / speed at least N, more by adding a class; conditions.md).
+    The node's own setting is the choice (`Condition`, a `ChoiceParameter` holding the condition's key); each condition
+    has its own settings and state, and the node keeps one instance per condition type (values kept when switching).
+  - `RepeatNode`: runs what follows right away, then every `IntervalSeconds`, `Times` runs in all (1..100), or until
+    the projectile dies (`UntilDeath`, which hides `Times`). See "Repeat" below.
+  Their settings are parameters declared on the node (parameters.md). The popup (`FlowNodeConfigMenu`) edits
+  `CloneSettings()` (a copy with its own `Settings`, and copies of a Branch's conditions) through `ParameterEditor`;
+  Confirm calls `CopyFrom`, which copies values into the existing objects. A node with `ActiveCondition` gets a second
+  panel with the condition's settings. A new flow node declares `DeclaredParameters`; it overrides `OnSettingsCloned` /
+  `CopyOwnedSettingsFrom` only when it owns other settings objects. Each node has at most one incoming link, so it
+  traces back to exactly one event (`RootEvent`). Nodes with no path from an event are drafts: greyed in the graph view,
+  never run, never generated.
 - Validation (`BehaviorGraph.CanConnect`, the same check greys targets while wiring): no loops (reachability), the
-  source must be connected, actions must support the root event, timed actions only straight on the timeline, impact
-  blocks never after a delay (oldVelocity is gone), delays only on Spawn/TileImpact chains (`GraphEventInfo.AllowsDelay`:
-  AI() stops when the projectile dies). The whole subtree being re-parented is checked too.
+  source must be connected, actions must support the root event, timed actions only straight on the timeline. Nodes
+  whose `FlowNode.RunsFollowingNodesLater` is true (Delay, Repeat: what follows them runs, at least partly, from AI()
+  later) only on Spawn/TileImpact chains (`GraphEventInfo.AllowsDelay`: AI() stops when the projectile dies), and
+  impact blocks never after one (`IsDelayed`; oldVelocity is gone by then). The whole subtree being re-parented is
+  checked too.
 - One walk, two implementations kept identical: `SimulatorProjectile.RunNode` (previewer) and
   `BehaviorCodeGenerator.EmitNode` (codegen). Action: statements (`ActionBlock.GenerateStatements(event)`, no time
   guard), then its chain. Delay: set its per-projectile timer slot (`DelayNode.TimerSlot` = `DelayNode.DelayTicks`;
   generated `delay<n>Timer`), counted down at the start of AI() after the spawn-time flow nodes and before the
-  timeline, every delay in `BehaviorGraph.LinksInRunOrder()` order on both sides. Branch: if/else
-  (`BranchNode.TimesReachedSlot`, generated `branch<n>Count`, for "first N times"; "after N seconds" compares ticks
-  with `BranchNode.ElapsedThresholdTicks`, generated `(LifeTime - Projectile.timeLeft)` so it works in every hook).
-  The previewer's `SimulatorProjectile.EvaluateBranch` reads the projectile only through `IBehaviorProjectile`
-  (`ElapsedTicks`, `Velocity`, `GetState`/`SetState`; projectile-facade.md), so a new condition reads Terraria-meaning
-  values. All per-projectile state of nodes and links goes through state slots (state-slots.md). Timeline
+  timeline, every delay and repeat in `BehaviorGraph.LinksInRunOrder()` order on both sides (`TickDelays` /
+  `AppendAIFlow`). Repeat: set its slots, then its chain (the first run; see "Repeat"). Branch: if/else on
+  `branch.Condition.Evaluate(this)` (previewer) / `branch.Condition.GenerateExpression()` (codegen); each condition
+  writes both, reads the projectile only through `IBehaviorProjectile` and keeps its state in its own slots
+  (conditions.md). All per-projectile state of nodes, conditions and links goes through state slots (state-slots.md). Timeline
   actions keep their `elapsedTicks ==` guard (`InstantActionBlock.TimelineGuard`) with the chain nested inside;
   flow nodes straight on Spawn run once on the first tick (`spawnFlowRan`: a plain bool on both sides, not a slot,
   because it exists only when the Spawn event has flow links, a property of the graph rather than of one node).
@@ -104,6 +115,24 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
   `BlockConfigRequest.RunsFromGraphWiring` hides the event choice, timing and limit).
 - Views never change the graph themselves; they raise requests and the owner (TimelineControlPanel) changes the graph
   and rebuilds every view (`RebuildLanes`).
+
+### Repeat (step 8; ARCHITECTURE_REVIEW 5.1: Repeater, timer-based code, continuous particles)
+- Semantics: reaching it runs what follows **right away** (in the hook that reached it), then again every
+  `IntervalTicks` (`max(1, round(IntervalSeconds * 60))`) from AI(): `Times` runs in all, or until the projectile dies.
+  "Every 0.5 s starting 1 s in" = Delay 1 s -> Repeat (a Delay in front gives the "first run after one interval" form).
+  Reaching it again **restarts** it (runs now, the count and the interval start over), like a Delay restarting its wait.
+- State (Local, state-slots.md): `RepeatNode.TimerSlot` (`repeat<n>Timer`, ticks to the next run, 0 = idle) and, with a
+  count, `RunsLeftSlot` (`repeat<n>RunsLeft`, runs still to come). `Times = 1` has no slots and no countdown (a
+  pass-through; generated: a comment).
+- Reached: `repeat0RunsLeft = Times - 1; repeat0Timer = N;` (until death: only the timer), then the chain.
+  Countdown in AI(): `if (repeat0Timer > 0 && --repeat0Timer == 0) { if (--repeat0RunsLeft > 0) { repeat0Timer = N; } <chain> }`
+  (until death: `repeat0Timer = N;` unconditionally). Previewer: `SimulatorProjectile.StartRepeat` / `TickRepeat`.
+- It lights up (`BehaviorActivity.Report`) when reached and on every later run.
+- No cycle: the node re-arms its own timer, the graph never links back.
+- Tick quirk shared with Delay (kept for parity, see TODOS.md): a timer set before its own countdown in the same tick
+  (by the spawn-time flow, or by a delay/repeat earlier in `LinksInRunOrder` that fired that tick) is counted down that
+  tick too, so that wait is one tick short: a Repeat on Spawn every 15 ticks runs on ticks 0, 14, 29, 44. Reached
+  from the timeline or an impact the waits are exact (every 6 ticks from tick 30: 30, 36, 42).
 
 ## Checking codegen (before/after a refactor)
 A console harness (net8.0, no compile-time references) loads a given `ZensLiveWorkshop.dll` with
@@ -141,7 +170,16 @@ before step 7: pick the overload by parameter count), and print
   PROJECTILE section against `tModLoader.dll`, `FNA.dll`, `ReLogic.dll` plus the runtime's trusted platform
   assemblies, and can load the result and call its methods (scratchpad `statetest`: SendExtraAI -> ReceiveExtraAI
   round trip). A harness that subclasses mod types must keep them out of the class holding `Main` (the type loads
-  before the `Resolving` handler exists).
+  before the `Resolving` handler exists). Compile with tModLoader's own Roslyn (`Libraries/microsoft.codeanalysis.*`
+  4.12.0, referenced by HintPath) and `LanguageVersion.Preview`, as "Build + Reload" does (Core/ModCompile.cs).
+- Previewer vs generated code at run time (scratchpad `repeatcheck`): a test block (`MarkBlock`: records
+  `ElapsedTicks` in the previewer, writes `ZTrace.Hit(label, LifeTime - Projectile.timeLeft)` in generated code)
+  marks what fires. Run the previewer, then compile the generated file and call its hooks in `Projectile.Update`
+  order: `AI()`, `OnTileCollide(oldVelocity)` on the ticks the previewer had an impact (true = `OnKill`), then
+  `timeLeft--` and `OnKill` at 0. A plain `new Projectile()` works headless; set the ModProjectile's `Entity` by
+  reflection (`ModType<Projectile, ModProjectile>.Entity` has an internal setter). Diff the two mark lists.
+- Conditions are registered by tModLoader while loading, which a harness doesn't do: register the templates by
+  reflection first (conditions.md, "Common mistakes").
 
 ## Common mistakes (compile but fail in-game)
 - Keeping per-projectile state on the block or link objects: they are shared by every projectile. Declare a state
@@ -151,5 +189,6 @@ before step 7: pick the overload by parameter count), and print
 ## Real examples in this repo
 - Content/Behavior/*.cs
 - Content/UI/ControlPanels/TimelineControlPanel.cs (owner of graph edits), Content/UI/EventStrips/EventActionStrip.cs
-- Content/Previewer/SimulatorProjectile.cs (RunTimeline, HandleImpact, TickDelays), Content/CodeGeneration/WeaponCompiler.cs,
-  Content/CodeGeneration/BehaviorCodeGenerator.cs, Content/State/ (slots)
+- Content/Previewer/SimulatorProjectile.cs (RunTimeline, HandleImpact, TickDelays, StartRepeat, TickRepeat),
+  Content/CodeGeneration/WeaponCompiler.cs, Content/CodeGeneration/BehaviorCodeGenerator.cs (EmitNode, AppendAIFlow,
+  RepeatStart, AppendRepeatCountdown), Content/State/ (slots), Content/Behavior/Conditions/ (conditions.md)

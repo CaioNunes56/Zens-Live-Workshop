@@ -21,7 +21,7 @@ weapon must behave like the previewer**, so every previewer formula gets a gener
 BehaviorCodeGenerator behavior = new BehaviorCodeGenerator(WorkshopValues.Behavior);
 ProjectileExportPlan plan = ProjectileExportPlan.Build();                    // sprites, read from WorkshopValues once
 ProjectileMotionCodeGenerator motion = new ProjectileMotionCodeGenerator(plan);
-behavior.AppendFields(codeBuilder);         // trigger counters, delay timers, branch counters
+behavior.AppendFields(codeBuilder);         // trigger counters, delay/repeat timers, condition counters
 motion.AppendMembers(codeBuilder);          // per-sprite tables, consts (Gravity, AirDrag | rigid-body values + tables), state fields
 // SetDefaults: Projectile.width/height = motion.InitialHitboxSize (ProjectileHitbox: square, side = smaller frame dimension)
 // AI(): animation, motion.AppendAIStart (launch rotation/spin once), behavior.AppendAIFlow, timeline actions
@@ -77,11 +77,13 @@ public override bool PreDraw(ref Color lightColor)
   ModProjectile per projectile (`ModType.NewInstance`: `Activator.CreateInstance(GetType(), true)`, ModType.cs), so
   plain instance fields with initializers work. The graph's state is declared as state slots and
   `BehaviorCodeGenerator` allocates its fields generically (`GeneratedStateFields`: `{base}{n}{Key}`, e.g.
-  `delay0Timer`, `branch0Count`, `tileImpactLink0Triggers`, in `BehaviorGraph.LinksInRunOrder()` order), and writes
+  `delay0Timer`, `branch0Count`, `repeat0Timer`, `tileImpactLink0Triggers`, in `BehaviorGraph.LinksInRunOrder()` order), and writes
   `SendExtraAI` / `ReceiveExtraAI` after OnKill when a slot is Synced (state-slots.md).
 - **Ticks:** the timeline's numbers come from the block (`ActionBlock.StartTick`, `TimedActionBlock.EndTick`,
-  `ActiveFromTicks` / `ActiveToTicks`), the lifetime from `WeaponCompiler.LifetimeTicks`, the branch threshold from
-  `BranchNode.ElapsedThresholdTicks`; the previewer compares its `ElapsedTicks` with the same members.
+  `ActiveFromTicks` / `ActiveToTicks`), the lifetime from `WeaponCompiler.LifetimeTicks`, the "after N seconds"
+  threshold from `ElapsedAtLeastCondition.ThresholdTicks`, Delay/Repeat waits from `DelayNode.DelayTicks` /
+  `RepeatNode.IntervalTicks`; the previewer compares its `ElapsedTicks` with the same members. Elapsed ticks outside
+  AI(): `GeneratedCodeConstants.ElapsedTicksInAnyHook`.
 - **Numbers:** never interpolate a number with the current culture. Floats: `GeneratedCodeFormat.Float` (invariant
   culture, shortest round-trip form, `f` suffix, no `-0f`). Ints (tick counts, sizes):
   `value.ToString(CultureInfo.InvariantCulture)`. The timeline's `blockIsActiveThisFrame` bounds in

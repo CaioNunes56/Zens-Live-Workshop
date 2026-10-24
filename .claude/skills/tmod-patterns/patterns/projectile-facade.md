@@ -6,7 +6,7 @@ the 8 existing blocks use it and a headless previewer trace is identical to the 
 
 ## Use when
 - Writing a block's previewer logic (`ActionBlock.ExecuteBehavior(IBehaviorProjectile projectile)`).
-- Writing a flow condition that reads the projectile (`SimulatorProjectile.EvaluateBranch` takes the facade).
+- Writing a condition that reads the projectile (`BehaviorCondition.Evaluate(IBehaviorProjectile)`, conditions.md).
 - A block needs something the facade doesn't have yet: add the member here (see "Adding a member").
 
 ## Don't use when
@@ -55,13 +55,13 @@ public override void ExecuteBehavior(IBehaviorProjectile projectile)
 
 | Member | SimulatorProjectile | Real `Projectile` wrapper (future, UNVERIFIED) | Used by |
 |---|---|---|---|
-| `Velocity` | `_currentVelocity` | `Projectile.velocity` | Speed, Freeze, Recall, Bounce, Teleport (blink), SpeedAtLeast branch |
+| `Velocity` | `_currentVelocity` | `Projectile.velocity` | Speed, Freeze, Recall, Bounce, Teleport (blink), SpeedAtLeastCondition |
 | `Center` | `_center`, offset from the spawn point | `Projectile.Center` | Recall, Teleport (to owner) |
 | `OwnerCenter` | set each frame by `PlayerPreviewer` (`SetOwnerCenter`) | `Main.player[Projectile.owner].Center` | Recall, Teleport (to owner) |
 | `ImpactOldVelocity` | velocity before `HandleImpact` cut it | the `oldVelocity` passed to `OnTileCollide`, stored before running impact actions | Bounce |
-| `ElapsedTicks` | integer counter, +1 after each `AI()` (after movement and collision, like `timeLeft--`) | `LifeTime - Projectile.timeLeft` | ElapsedAtLeast branch (`ElapsedThresholdTicks`) |
+| `ElapsedTicks` | integer counter, +1 after each `AI()` (after movement and collision, like `timeLeft--`) | `LifeTime - Projectile.timeLeft` | ElapsedAtLeastCondition (`ThresholdTicks`) |
 | `ElapsedSeconds` | `ElapsedTicks / 60f` | same | display |
-| `GetState` / `SetState` | the projectile's `StateStore`, keyed (owner, slot) | a `StateStore` (or fields) on the ModProjectile instance (one per projectile); `SetState` of a Synced slot also sets `Projectile.netUpdate = true`, and SendExtraAI/ReceiveExtraAI carry Synced slots in declaration order | Branch "first N", any block declaring slots |
+| `GetState` / `SetState` | the projectile's `StateStore`, keyed (owner, slot) | a `StateStore` (or fields) on the ModProjectile instance (one per projectile); `SetState` of a Synced slot also sets `Projectile.netUpdate = true`, and SendExtraAI/ReceiveExtraAI carry Synced slots in declaration order | FirstTimesCondition, any block or condition declaring slots |
 | `RotationFollowsMotion` | read by `CurrentAdjustedRotation` / rigid body; reset to true on ticks without an active timeline block | a field the interpreter's rotation step reads (generated code: "velocity is zero" stand-in) | Freeze |
 | `MoveBy` | `_center += offset`, then clamp into the box | `Projectile.position += offset; Projectile.netUpdate = true;` | Teleport |
 | `SwitchSprite` | `ApplySprite` + clamp | the generated `SetSprite` logic (frame reset, `Projectile.Resize`) | Transform |
@@ -94,5 +94,6 @@ public override void ExecuteBehavior(IBehaviorProjectile projectile)
 
 ## Real examples in this repo
 - Content/Behavior/IBehaviorProjectile.cs
-- Content/Previewer/SimulatorProjectile.cs (implementation, EvaluateBranch)
+- Content/Previewer/SimulatorProjectile.cs (implementation; RunNode passes itself to `Condition.Evaluate`)
+- Content/Behavior/Conditions/*.cs (conditions reading the facade)
 - Content/ActionBlocks/ActionBlock.cs (ExecuteBehavior signature), every block in Content/ActionBlocks/Blocks/

@@ -45,8 +45,8 @@ spriteBatch.Draw(proj.Texture, _projectileSpawnPoint + proj.Center * _zoom, proj
 generated `AI()` has the same order). `ElapsedTicks` is the generated `elapsedTicks` (`LifeTime - Projectile.timeLeft`):
 0 during the first call.
 1. Advance the animation frame.
-2. First tick only: flow nodes straight on Spawn. Then count the delays down (`TickDelays`, in
-   `BehaviorGraph.LinksInRunOrder()` order).
+2. First tick only: flow nodes straight on Spawn. Then count the delays and repeats down (`TickDelays`, in
+   `BehaviorGraph.LinksInRunOrder()` order; a repeat reaching 0 re-arms and runs its chain).
 3. Timeline (`RunTimeline`, stateless, in timeline order): each Spawn action with `RunsOnTimelineTick(ElapsedTicks)`
    runs `ExecuteBehavior(this)` (instant: `ElapsedTicks == StartTick`, then its chain; timed: `StartTick..EndTick`).
    These are the numbers the generated guards write (`ActionBlock.StartTick` / `TimedActionBlock.EndTick`).
@@ -88,7 +88,7 @@ generated `AI()` has the same order). `ElapsedTicks` is the generated `elapsedTi
 - **Time is an integer tick count**, never accumulated seconds (adding 1/60f drifts: 66 additions stay below 1.1, so
   a block at 1.1 s ran a tick late). `ElapsedSeconds` is derived (`ElapsedTicks / 60f`). Compare ticks with the tick
   numbers the generator writes, not seconds.
-- **Per-projectile state** (trigger counts, delay timers, branch counts, blocks' own slots) lives in the projectile's
+- **Per-projectile state** (trigger counts, delay and repeat timers, conditions' counters, blocks' own slots) lives in the projectile's
   `StateStore`, keyed by (owner, slot), never on the shared block instances (state-slots.md). `_spawnFlowRan` is the
   one plain flag left (see behavior-graph.md).
 - `MenuTimeTracker.GetDeltaTime` is a Stopwatch delta, clamped to 1/60 s after a hitch (> 0.1 s), so a pause doesn't
@@ -105,7 +105,7 @@ generated `AI()` has the same order). `ElapsedTicks` is the generated `elapsedTi
   (projectile-facade.md).
 
 ## Real examples in this repo
-- Content/Previewer/SimulatorProjectile.cs (AI, RunTimeline, TickDelays, HandleImpact, ClipToWalls, StepRigidBody, SwitchSprite, RunNode)
+- Content/Previewer/SimulatorProjectile.cs (AI, RunTimeline, TickDelays/TickRepeat, HandleImpact, ClipToWalls, StepRigidBody, SwitchSprite, RunNode)
 - Content/ActionBlocks/ActionBlock.cs (StartTick, EndTick, ActiveFromTicks/ActiveToTicks, RunsOnTimelineTick, OwnsMotionOnTick)
 - Content/Previewer/PlayerPreviewer.cs (DrawProjectile, ToScreenPosition, ToSimulationBounds, DrawPlayerSwinging: spawn point)
 - Content/Previewer/MenuTimeTracker.cs, Content/Previewer/PlayerPreviewerBox.cs (resizeable wrapper)
