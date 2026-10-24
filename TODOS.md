@@ -14,7 +14,6 @@
 # Bugs
 
 - Custom UI doesn't respond until the game is unfocused and refocused (happens on school computers)
-- Double registration of action blocks: ActionBlock calls ActionBlockLoader.Register from both Register() and SetupContent(), so every block is registered twice (IDs doubled)
 - Some button hitboxes are shifted from where the button is drawn
 
 # UI / UX

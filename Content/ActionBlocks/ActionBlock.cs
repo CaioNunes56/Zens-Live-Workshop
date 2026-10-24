@@ -68,16 +68,21 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
 
         public virtual string TexturePath => Texture;
 
+        /// <summary>
+        /// Called once per block class by tModLoader while the mod loads (ModType's ILoadable.Load: Load() then
+        /// Register()): the only place a block is added to <see cref="ActionBlockLoader"/>.
+        /// </summary>
         protected sealed override void Register()
         {
             Type = ActionBlockLoader.Register(this);
         }
 
+        /// <summary>
+        /// Called once per block by tModLoader after every mod's content is registered (Mod.SetupContent). Already
+        /// registered in <see cref="Register"/>: only sets the template's static defaults here, as ModType asks.
+        /// </summary>
         public sealed override void SetupContent()
         {
-            // tModLoader triggers this once per class automatically!
-            Type = ActionBlockLoader.Register(this);
-
             SetStaticDefaults();
         }
 

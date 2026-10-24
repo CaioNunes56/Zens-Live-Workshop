@@ -1,7 +1,6 @@
 ﻿using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using System.Collections.Generic;
-using System.Linq;
 using Terraria.ModLoader;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks
@@ -38,12 +37,10 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
             return _registeredBlocks[type].Clone();
         }
 
+        /// <summary>One template per block class, in registration order (index = the block's Type).</summary>
         public static IEnumerable<ActionBlock> GetTemplates()
         {
-            ModContent.GetInstance<ZensLiveWorkshop>().Logger.Info($"Picker scanned total blocks: {_registeredBlocks.Count}");
-            return _registeredBlocks
-            .GroupBy(b => b.Type)
-            .Select(group => group.First());
+            return _registeredBlocks.AsReadOnly();
         }
 
         internal static int Register(ActionBlock block)
