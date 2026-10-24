@@ -17,6 +17,8 @@
 - Some button hitboxes are shifted from where the button is drawn
 - `WeaponState.UseSpeed` is a float written into the int `Item.useTime`: a non-whole value makes the generated item fail to compile
 - Generated class names lose their inner capitals: `ToPascalCase` lowercases the rest of each word ("MyWeapon" -> `Myweapon`)
+- "Block owns the motion" window uses unrounded `StartTime * 60`: an instant block at a fractional time (e.g. 0.333 s) fires on tick 19 but its `>= 19.98 && <= 19.98` window never matches, so gravity/drag still apply that tick. Since phase 1 step 7 the previewer copies this exactly (parity); fix it on both sides in the motion pipeline (phase 1 step 9)
+- Multiplayer: actions run from `OnHitNPC` (owner only, e.g. Speed) don't set `Projectile.netUpdate`, so other clients only see the change at the next sync
 - Small cleanups: a doc comment in `GeneratedCodeConstants.cs` sits above the wrong constant; `ActionBlockPicker` logs every button it builds; unused usings in `WeaponCompiler.cs`; `WorkshopValues.ResetValues` is never called (so `SpeedMultiplier` starts at 0 until the motion panel writes it)
 
 # UI / UX
