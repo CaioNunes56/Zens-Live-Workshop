@@ -174,7 +174,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// <summary>
         /// End of AI(): the default motion while no timed/instant block is active, like SimulatorProjectile.AI, and the
         /// rotation. While a block owns the velocity, the rotation keeps following it (rigid body: turning in the
-        /// airflow) unless the projectile stands still, which stands in for the previewer's DynamicRotation flag
+        /// airflow) unless the projectile stands still, which stands in for the previewer's RotationFollowsMotion flag
         /// (only the Freeze block clears it, and it also zeroes the velocity).
         /// </summary>
         public void AppendAIEnd(StringBuilder builder, string blockActiveVariable)

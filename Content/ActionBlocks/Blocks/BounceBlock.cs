@@ -3,7 +3,7 @@ using System;
 using System.Globalization;
 using System.Text;
 using ZensLiveWorkshop.Content.CodeGeneration;
-using ZensLiveWorkshop.Content.Previewer;
+using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 
@@ -41,10 +41,10 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         private float SpeedMultiplier => EnergyConservedPercent / PercentPerUnit;
 
-        public override void ExecuteBehavior(SimulatorProjectile projectile)
+        public override void ExecuteBehavior(IBehaviorProjectile projectile)
         {
             Vector2 oldVelocity = projectile.ImpactOldVelocity;
-            Vector2 velocity = projectile.CurrentVelocity;
+            Vector2 velocity = projectile.Velocity;
 
             // Hit a wall (left/right side of a tile): reverse X.
             if (Math.Abs(velocity.X - oldVelocity.X) > float.Epsilon)
@@ -58,7 +58,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
                 velocity.Y = -oldVelocity.Y;
             }
 
-            projectile.CurrentVelocity = velocity * SpeedMultiplier;
+            projectile.Velocity = velocity * SpeedMultiplier;
         }
 
         public override void BuildConfigSection(StackPanel section)

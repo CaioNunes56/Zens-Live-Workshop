@@ -10,12 +10,15 @@ using ZensLiveWorkshop.Content.Behavior;
 namespace ZensLiveWorkshop.Content.Previewer
 {
     /// <summary>
-    /// The "fake" projectile spawned in the previewer. Simulates a real projectile in terraria. To add any fields to the projectile you must add it here
-    /// the AI() method is essentially the update() method that we know from class. THis is where all the physics happen
+    /// The "fake" projectile spawned in the previewer: re-simulates a Terraria projectile in the main menu, in
+    /// Terraria's conventions (pixels, Y down, px/tick, one <see cref="AI"/> call per 1/60 s tick). Blocks only see it
+    /// through <see cref="IBehaviorProjectile"/>; the previewer (PlayerPreviewer) also gives it the box and the owner,
+    /// and reads what it needs to draw it.
     /// </summary>
-    public class SimulatorProjectile
+    public class SimulatorProjectile : IBehaviorProjectile
     {
-        public bool DynamicRotation = true;
+        /// <inheritdoc/>
+        public bool RotationFollowsMotion { get; set; } = true;
 
         private readonly List<ActionBlock> _consumedBlocks = new();
         /// <summary>How many times each limited event-to-action link has run for THIS projectile (the generated code keeps one counter field per link).</summary>
@@ -27,10 +30,10 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// <summary>Whether the flow nodes linked straight from the Spawn event already ran (once, on the first tick).</summary>
         private bool _spawnFlowRan;
         private readonly List<ActionBlock> _currentActionBlocks;
-        private Vector2 _offsetFromSpawn;
+        private Vector2 _center;
         private Vector2 _currentVelocity;
         private float _lifeTime;
-        private float _timeElapsed = 0;
+        private float _elapsedSeconds = 0;
         private float _currentRotation;
         /// <summary>
         /// The sprite a Transform Block switched to, or null while the projectile shows its own sprite. Its own
@@ -59,7 +62,7 @@ namespace ZensLiveWorkshop.Content.Previewer
         {
             get
             {
-                if (DynamicRotation && !UsesRigidBody)
+                if (RotationFollowsMotion && !UsesRigidBody)
                 {
                     _currentRotation = VelocityScreenAngle - Facing;
                 }
@@ -87,9 +90,10 @@ namespace ZensLiveWorkshop.Content.Previewer
         private Vector2 CenterOfMassFraction => _transformSprite?.CenterOfMass ?? WorkshopValues.CenterOfMass;
 
         /// <summary>Direction of travel (Y down, like Projectile.velocity.ToRotation()).</summary>
-        private float VelocityScreenAngle => MathF.Atan2(CurrentVelocity.Y, CurrentVelocity.X);
+        private float VelocityScreenAngle => MathF.Atan2(Velocity.Y, Velocity.X);
 
-        public Vector2 CurrentVelocity
+        /// <inheritdoc/>
+        public Vector2 Velocity
         {
             get => _currentVelocity;
             set
@@ -99,11 +103,11 @@ namespace ZensLiveWorkshop.Content.Previewer
         }
 
         /// <summary>
-        /// Distance travelled from the spawn point, in unzoomed pixels with Y down (Terraria's convention, same as
-        /// <see cref="CurrentVelocity"/>). Not a screen position: the previewer converts it every frame, so
-        /// already-spawned projectiles follow the previewer when it moves, resizes or zooms.
+        /// Projectile.Center, measured from the spawn point (the player's top-left corner) in unzoomed pixels with
+        /// Y down. Not a screen position: the previewer converts it every frame, so already-spawned projectiles
+        /// follow the previewer when it moves, resizes or zooms.
         /// </summary>
-        public Vector2 OffsetFromSpawn => _offsetFromSpawn;
+        public Vector2 Center => _center;
 
         public float LifeTime
         {
@@ -114,12 +118,13 @@ namespace ZensLiveWorkshop.Content.Previewer
             }
         }
 
-        public float TimeElapsed
+        /// <summary>Time alive in seconds: <see cref="AI"/> adds its fixed step every tick.</summary>
+        public float ElapsedSeconds
         {
-            get => _timeElapsed;
-            set
+            get => _elapsedSeconds;
+            private set
             {
-                _timeElapsed = value;
+                _elapsedSeconds = value;
             }
         }
 
@@ -128,7 +133,7 @@ namespace ZensLiveWorkshop.Content.Previewer
         public bool Active { get; private set; } = true;
 
         /// <summary>
-        /// Top-left corner of the solid box the projectile lives in (the previewer box), in <see cref="OffsetFromSpawn"/>
+        /// Top-left corner of the solid box the projectile lives in (the previewer box), in <see cref="Center"/>
         /// units (unzoomed, Y down). Set every frame with <see cref="SetCollisionBounds"/>, since the box can be moved,
         /// resized and zoomed. Every edge acts as a solid tile.
         /// </summary>
@@ -141,22 +146,22 @@ namespace ZensLiveWorkshop.Content.Previewer
         public bool HasCollisionBounds { get; private set; }
 
         /// <summary>
-        /// Center of the player who shot the projectile, in <see cref="OffsetFromSpawn"/> units (unzoomed, Y down): the
+        /// Center of the player who shot the projectile, in <see cref="Center"/> units (unzoomed, Y down): the
         /// previewer's Main.player[Projectile.owner].Center. Set every frame with <see cref="SetOwnerCenter"/>.
         /// </summary>
         public Vector2 OwnerCenter { get; private set; }
 
         /// <summary>
         /// Impact blocks only: the velocity from just before the collision with a box edge changed it, the previewer's
-        /// equivalent of OnTileCollide's oldVelocity parameter (<see cref="CurrentVelocity"/> is the velocity after the
-        /// collision, like Projectile.velocity in OnTileCollide). Y down, like <see cref="CurrentVelocity"/>.
+        /// equivalent of OnTileCollide's oldVelocity parameter (<see cref="Velocity"/> is the velocity after the
+        /// collision, like Projectile.velocity in OnTileCollide). Y down, like <see cref="Velocity"/>.
         /// </summary>
         public Vector2 ImpactOldVelocity { get; private set; }
 
         public SimulatorProjectile(Vector2 initialVelocity, float lifeTime)
         {
             _currentActionBlocks = new();
-            CurrentVelocity = initialVelocity;
+            Velocity = initialVelocity;
             LifeTime = lifeTime;
             ApplySprite(WorkshopValues.RuntimeProjectileTexturePath, WorkshopValues.ProjectileSpriteCut);
             BehaviorActivity.Report(WorkshopValues.Behavior.Event(GraphEventType.Spawn));
@@ -172,7 +177,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             if (!Active)
                 return;
 
-            TimeElapsed += deltaTime;
+            ElapsedSeconds += deltaTime;
 
             AdvanceAnimation();
 
@@ -202,7 +207,7 @@ namespace ZensLiveWorkshop.Content.Previewer
                     }
                     else if (block is TimedActionBlock timedBlock)
                     {
-                        if (TimeElapsed >= timedBlock.StartTime + timedBlock.Duration)
+                        if (ElapsedSeconds >= timedBlock.StartTime + timedBlock.Duration)
                         {
                             _consumedBlocks.Add(timedBlock);
                         }
@@ -212,14 +217,14 @@ namespace ZensLiveWorkshop.Content.Previewer
                 CleanUpBlocks();
 
                 // A block owns the velocity, but the body keeps turning in the airflow (unless frozen).
-                if (UsesRigidBody && DynamicRotation)
+                if (UsesRigidBody && RotationFollowsMotion)
                 {
                     StepRigidBody(applyLinear: false);
                 }
             }
             else
             {
-                DynamicRotation = true;
+                RotationFollowsMotion = true;
 
                 if (UsesRigidBody)
                 {
@@ -227,9 +232,9 @@ namespace ZensLiveWorkshop.Content.Previewer
                 }
                 else
                 {
-                    float currentFallingSpeed = CurrentVelocity.Y;
+                    float currentFallingSpeed = Velocity.Y;
 
-                    CurrentVelocity *= WorkshopValues.AirDrag;
+                    Velocity *= WorkshopValues.AirDrag;
 
                     _currentVelocity.Y = currentFallingSpeed + WorkshopValues.Gravity;
                 }
@@ -237,19 +242,19 @@ namespace ZensLiveWorkshop.Content.Previewer
 
             HandleImpact();
 
-            _offsetFromSpawn += CurrentVelocity;
+            _center += Velocity;
 
             // Lifetime over: dies like the generated projectile when Projectile.timeLeft runs out (OnKill).
-            if (Active && TimeElapsed >= LifeTime)
+            if (Active && ElapsedSeconds >= LifeTime)
             {
                 Kill();
             }
 
             // --- Commented-out / temporary code ---
             // (was at the end of the "no active blocks" else-branch)
-            //if (CurrentVelocity.LengthSquared() < 0.01f)
+            //if (Velocity.LengthSquared() < 0.01f)
             //{
-            //    CurrentVelocity = Vector2.Zero;
+            //    Velocity = Vector2.Zero;
             //}
         }
 
@@ -274,7 +279,7 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// </summary>
         public void MoveBy(Vector2 offset)
         {
-            _offsetFromSpawn += offset;
+            _center += offset;
             KeepHitboxInsideBounds();
         }
 
@@ -284,7 +289,7 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// that would carry the hitbox through a wall this tick is cut so the hitbox stops on it (X for the side
         /// walls, Y for floor and ceiling, both in a corner). When that changed the velocity it is an impact: the
         /// impact blocks run (oldVelocity = <see cref="ImpactOldVelocity"/>, the cut velocity in
-        /// <see cref="CurrentVelocity"/>) and the projectile dies if any of them returns true. Without impact blocks it
+        /// <see cref="Velocity"/>) and the projectile dies if any of them returns true. Without impact blocks it
         /// dies, as with tModLoader's default OnTileCollide.
         /// </summary>
         private void HandleImpact()
@@ -298,8 +303,8 @@ namespace ZensLiveWorkshop.Content.Previewer
             Vector2 contactMax = CollisionMax - new Vector2(halfHitbox);
 
             Vector2 oldVelocity = _currentVelocity;
-            _currentVelocity.X = ClipToWalls(_offsetFromSpawn.X, _currentVelocity.X, contactMin.X, contactMax.X);
-            _currentVelocity.Y = ClipToWalls(_offsetFromSpawn.Y, _currentVelocity.Y, contactMin.Y, contactMax.Y);
+            _currentVelocity.X = ClipToWalls(_center.X, _currentVelocity.X, contactMin.X, contactMax.X);
+            _currentVelocity.Y = ClipToWalls(_center.Y, _currentVelocity.Y, contactMin.Y, contactMax.Y);
 
             if (_currentVelocity == oldVelocity)
                 return;
@@ -460,7 +465,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             if (contactMin.X > contactMax.X || contactMin.Y > contactMax.Y)
                 return;
 
-            _offsetFromSpawn = Vector2.Clamp(_offsetFromSpawn, contactMin, contactMax);
+            _center = Vector2.Clamp(_center, contactMin, contactMax);
         }
 
         /// <summary>
@@ -511,13 +516,16 @@ namespace ZensLiveWorkshop.Content.Previewer
                     break;
 
                 case BranchNode branchNode:
-                    RunChildren(branchNode, EvaluateBranch(branchNode) ? BranchNode.TruePin : BranchNode.FalsePin, votes);
+                    RunChildren(branchNode, EvaluateBranch(branchNode, this) ? BranchNode.TruePin : BranchNode.FalsePin, votes);
                     break;
             }
         }
 
-        /// <summary>Same checks as the generated branch conditions (WeaponCompiler).</summary>
-        private bool EvaluateBranch(BranchNode branch)
+        /// <summary>
+        /// Same checks as the generated branch conditions (BehaviorCodeGenerator). The projectile is only read through
+        /// <see cref="IBehaviorProjectile"/>; the "first N times" counter is this projectile's own state.
+        /// </summary>
+        private bool EvaluateBranch(BranchNode branch, IBehaviorProjectile projectile)
         {
             switch (branch.Condition)
             {
@@ -526,9 +534,9 @@ namespace ZensLiveWorkshop.Content.Previewer
                     _branchCounts[branch] = count + 1;
                     return count < (int)MathF.Round(branch.Threshold);
                 case BranchCondition.ElapsedAtLeast:
-                    return TimeElapsed >= branch.Threshold;
+                    return projectile.ElapsedSeconds >= branch.Threshold;
                 case BranchCondition.SpeedAtLeast:
-                    return CurrentVelocity.Length() >= branch.Threshold;
+                    return projectile.Velocity.Length() >= branch.Threshold;
                 default:
                     return false;
             }
@@ -570,7 +578,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             // The timeline (Spawn event) actions; actions on other events only run from their event (HandleImpact).
             foreach (ActionBlock block in WorkshopValues.Behavior.Actions(GraphEventType.Spawn))
             {
-                if (TimeElapsed >= block.StartTime && !_currentActionBlocks.Contains(block) && !_consumedBlocks.Contains(block))
+                if (ElapsedSeconds >= block.StartTime && !_currentActionBlocks.Contains(block) && !_consumedBlocks.Contains(block))
                 {
                     _currentActionBlocks.Add(block);
                 }

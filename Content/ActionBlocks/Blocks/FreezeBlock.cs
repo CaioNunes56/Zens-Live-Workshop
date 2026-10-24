@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Terraria.ID;
 using ZensLiveWorkshop.Content.CodeGeneration;
-using ZensLiveWorkshop.Content.Previewer;
+using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
@@ -25,11 +25,11 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             Duration = 1f;
         }
 
-        public override void ExecuteBehavior(SimulatorProjectile projectile)
+        public override void ExecuteBehavior(IBehaviorProjectile projectile)
         {
-            projectile.DynamicRotation = false;
+            projectile.RotationFollowsMotion = false;
 
-            projectile.CurrentVelocity *= 0f;
+            projectile.Velocity *= 0f;
         }
 
         public override void BuildConfigSection(StackPanel section)

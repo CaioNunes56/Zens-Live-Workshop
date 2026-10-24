@@ -3,7 +3,7 @@ using System;
 using System.Text;
 using Terraria.GameContent.UI.Elements;
 using ZensLiveWorkshop.Content.CodeGeneration;
-using ZensLiveWorkshop.Content.Previewer;
+using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.UI;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
@@ -68,22 +68,22 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             StartTime = DefaultStartTime;
         }
 
-        public override void ExecuteBehavior(SimulatorProjectile projectile)
+        public override void ExecuteBehavior(IBehaviorProjectile projectile)
         {
             switch (Mode)
             {
                 case TeleportMode.BlinkForward:
                     // No direction of travel when standing still: nothing happens (same guard in the generated code).
-                    if (projectile.CurrentVelocity != Vector2.Zero)
+                    if (projectile.Velocity != Vector2.Zero)
                     {
-                        projectile.MoveBy(Vector2.Normalize(projectile.CurrentVelocity) * Distance);
+                        projectile.MoveBy(Vector2.Normalize(projectile.Velocity) * Distance);
                     }
                     break;
                 case TeleportMode.ByOffset:
                     projectile.MoveBy(GetOffset());
                     break;
                 case TeleportMode.ToOwner:
-                    projectile.MoveBy(projectile.OwnerCenter - projectile.OffsetFromSpawn);
+                    projectile.MoveBy(projectile.OwnerCenter - projectile.Center);
                     break;
             }
         }

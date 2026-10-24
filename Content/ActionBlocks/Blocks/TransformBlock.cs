@@ -2,7 +2,7 @@
 using System.Text;
 using Terraria.GameContent.UI.Elements;
 using ZensLiveWorkshop.Content.CodeGeneration;
-using ZensLiveWorkshop.Content.Previewer;
+using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.UI;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
@@ -63,7 +63,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             StartTime = DefaultStartTime;
         }
 
-        public override void ExecuteBehavior(SimulatorProjectile projectile)
+        public override void ExecuteBehavior(IBehaviorProjectile projectile)
         {
             projectile.SwitchSprite(Sprite);
         }

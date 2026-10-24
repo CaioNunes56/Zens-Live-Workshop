@@ -2,7 +2,7 @@
 using System;
 using System.Text;
 using ZensLiveWorkshop.Content.CodeGeneration;
-using ZensLiveWorkshop.Content.Previewer;
+using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.Workshop;
@@ -66,15 +66,15 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             StartTime = 1.5f;
         }
 
-        public override void ExecuteBehavior(SimulatorProjectile projectile)
+        public override void ExecuteBehavior(IBehaviorProjectile projectile)
         {
             switch (Mode)
             {
                 case SpeedMode.SetVelocity:
-                    projectile.CurrentVelocity = GetVelocity();
+                    projectile.Velocity = GetVelocity();
                     break;
                 case SpeedMode.ScaleCurrent:
-                    projectile.CurrentVelocity *= SpeedMultiplier;
+                    projectile.Velocity *= SpeedMultiplier;
                     break;
             }
         }

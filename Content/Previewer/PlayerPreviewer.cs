@@ -167,7 +167,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             {
                 // The shooting angle is set Y up (counter-clockwise on screen); the simulation is Y down.
                 SimulatorProjectile currentProj = new(UserDirection.ToScreen(WorkshopValues.PreviewerShootingAngle), WorkshopValues.Lifetime);
-                currentProj.CurrentVelocity *= WorkshopValues.SpeedMultiplier;
+                currentProj.Velocity *= WorkshopValues.SpeedMultiplier;
                 _displayProjectiles.Add(currentProj);
             }
 
@@ -209,7 +209,7 @@ namespace ZensLiveWorkshop.Content.Previewer
 
                 spriteBatch.Draw(
                     arrowTexture,
-                    ToScreenPosition(proj.OffsetFromSpawn),
+                    ToScreenPosition(proj.Center),
                     sourceRectangle,
                     Color.Azure,
                     proj.CurrentAdjustedRotation,
@@ -223,7 +223,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             for (int i = _displayProjectiles.Count - 1; i >= 0; i--)
             {
                 SimulatorProjectile currentProj = _displayProjectiles[i];
-                Vector2 projPos = ToScreenPosition(currentProj.OffsetFromSpawn);
+                Vector2 projPos = ToScreenPosition(currentProj.Center);
 
                 // Safety net only: the box edges are solid, so a projectile is outside only if the box shrank or
                 // moved under it, or a very fast bounce overshot the opposite edge in one tick.
@@ -235,7 +235,7 @@ namespace ZensLiveWorkshop.Content.Previewer
                 {
                     _displayProjectiles.RemoveAt(i);
                 }
-                else if (currentProj.TimeElapsed >= currentProj.LifeTime || !currentProj.Active)
+                else if (currentProj.ElapsedSeconds >= currentProj.LifeTime || !currentProj.Active)
                 {
                     _displayProjectiles.RemoveAt(i);
                 }

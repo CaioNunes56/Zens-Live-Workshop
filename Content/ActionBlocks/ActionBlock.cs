@@ -8,7 +8,6 @@ using Terraria.GameContent.UI.Elements;
 using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.CodeGeneration;
-using ZensLiveWorkshop.Content.Previewer;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 
@@ -86,7 +85,12 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
             SetStaticDefaults();
         }
 
-        public abstract void ExecuteBehavior(SimulatorProjectile projectile);
+        /// <summary>
+        /// The previewer's version of this action: what its generated code does, written against
+        /// <paramref name="projectile"/> in Terraria's conventions (Y down, px/tick), so it reads like the generated
+        /// code. Never cast it to the previewer's projectile: a real Terraria projectile may implement it later.
+        /// </summary>
+        public abstract void ExecuteBehavior(IBehaviorProjectile projectile);
 
         /// <summary>
         /// Adds this block's own controls to the configuration menu (the menu already shows name, description,
@@ -198,9 +202,9 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
     /// <summary>
     /// A block that runs every time the projectile hits a tile, instead of at a time. In the generated mod its
     /// <see cref="ActionBlock.ToString"/> output goes into <c>public override bool OnTileCollide(Vector2 oldVelocity)</c>
-    /// (see <see cref="CodeGeneration.WeaponCompiler"/>); in the previewer <see cref="SimulatorProjectile"/> runs
+    /// (see <see cref="CodeGeneration.WeaponCompiler"/>); in the previewer SimulatorProjectile runs
     /// <see cref="ActionBlock.ExecuteBehavior"/> when it hits an edge of the previewer box, with
-    /// <see cref="SimulatorProjectile.ImpactOldVelocity"/> holding the velocity from before the collision.
+    /// <see cref="IBehaviorProjectile.ImpactOldVelocity"/> holding the velocity from before the collision.
     /// <see cref="ActionBlock.StartTime"/> is not used.
     /// </summary>
     public abstract class ImpactActionBlock : ActionBlock

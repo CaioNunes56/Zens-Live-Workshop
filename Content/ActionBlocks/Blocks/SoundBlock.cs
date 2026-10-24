@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using Terraria.Audio;
 using Terraria.ID;
 using ZensLiveWorkshop.Content.Behavior;
-using ZensLiveWorkshop.Content.Previewer;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 
@@ -57,7 +56,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             StartTime = DefaultStartTime;
         }
 
-        public override void ExecuteBehavior(SimulatorProjectile projectile)
+        public override void ExecuteBehavior(IBehaviorProjectile projectile)
         {
             switch (Sound)
             {

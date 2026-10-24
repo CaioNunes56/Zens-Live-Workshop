@@ -3,7 +3,7 @@ using System;
 using System.Globalization;
 using System.Text;
 using ZensLiveWorkshop.Content.CodeGeneration;
-using ZensLiveWorkshop.Content.Previewer;
+using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 
@@ -67,9 +67,9 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             Duration = DefaultDuration;
         }
 
-        public override void ExecuteBehavior(SimulatorProjectile projectile)
+        public override void ExecuteBehavior(IBehaviorProjectile projectile)
         {
-            Vector2 toOwner = projectile.OwnerCenter - projectile.OffsetFromSpawn;
+            Vector2 toOwner = projectile.OwnerCenter - projectile.Center;
             float distance = toOwner.Length();
 
             if (CatchOnReturn && distance <= CatchRadius)
@@ -82,7 +82,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
                 return;
 
             Vector2 desiredVelocity = toOwner / distance * ReturnSpeed;
-            projectile.CurrentVelocity = Vector2.Lerp(projectile.CurrentVelocity, desiredVelocity, TurnAmount);
+            projectile.Velocity = Vector2.Lerp(projectile.Velocity, desiredVelocity, TurnAmount);
         }
 
         public override void BuildConfigSection(StackPanel section)

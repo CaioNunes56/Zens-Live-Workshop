@@ -1,0 +1,58 @@
+using Microsoft.Xna.Framework;
+using ZensLiveWorkshop.Content.Workshop;
+
+namespace ZensLiveWorkshop.Content.Behavior
+{
+    /// <summary>
+    /// The projectile a behaviour runs on: what action blocks (<see cref="ActionBlocks.ActionBlock.ExecuteBehavior"/>)
+    /// and the flow nodes' conditions read and change. Every member has the meaning of the Terraria member named in its
+    /// summary, in Terraria's units: pixels, Y down, velocities in pixels per tick, angles clockwise.
+    /// <para>
+    /// Implemented by the previewer's SimulatorProjectile. Shaped so a wrapper around a real Terraria
+    /// <c>Projectile</c> (the in-world interpreter, ARCHITECTURE_REVIEW.md section 6) can implement it too, so a block
+    /// written against it runs in both. Add a member only when a block needs it, with its Terraria meaning.
+    /// </para>
+    /// </summary>
+    public interface IBehaviorProjectile
+    {
+        /// <summary>Projectile.velocity: pixels per tick, Y down. Setting it replaces the velocity (the next move uses it).</summary>
+        Vector2 Velocity { get; set; }
+
+        /// <summary>
+        /// Projectile.Center: the center of the hitbox. Only differences and moves are meaningful: the previewer
+        /// measures it from the spawn point, a real projectile in world coordinates.
+        /// </summary>
+        Vector2 Center { get; }
+
+        /// <summary>Main.player[Projectile.owner].Center, in the same space as <see cref="Center"/>.</summary>
+        Vector2 OwnerCenter { get; }
+
+        /// <summary>
+        /// OnTileCollide's oldVelocity: the velocity from just before the tile collision cut it. Only meaningful while
+        /// impact actions run (<see cref="Velocity"/> is then the velocity after the collision, as in OnTileCollide).
+        /// </summary>
+        Vector2 ImpactOldVelocity { get; }
+
+        /// <summary>Time alive in seconds (a real projectile: elapsed ticks / 60, the generated code's elapsedTicks).</summary>
+        float ElapsedSeconds { get; }
+
+        /// <summary>
+        /// True while the rotation follows the motion (the velocity in Simple mode, the airflow with rigid-body physics).
+        /// The Freeze Block sets it false on the ticks it holds the projectile, so the rotation stays put; it turns
+        /// true again on a tick without an active timeline block.
+        /// </summary>
+        bool RotationFollowsMotion { get; set; }
+
+        /// <summary>Projectile.position += offset (a teleport: the velocity is kept). A real projectile also sets netUpdate.</summary>
+        void MoveBy(Vector2 offset);
+
+        /// <summary>
+        /// Switches to another sprite: image, frames, hitbox (resized around the same center), rigid-body shape and
+        /// facing, as the generated SetSprite does. Does nothing when the sprite's file can't be read.
+        /// </summary>
+        void SwitchSprite(ProjectileSprite sprite);
+
+        /// <summary>Projectile.Kill(): dies once, running the Death event's actions (OnKill).</summary>
+        void Kill();
+    }
+}
