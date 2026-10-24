@@ -27,7 +27,9 @@ Goal: remove the edit, rebuild, reload, test loop.
 
 - **Use the `tmod-patterns` skill before writing tModLoader code.** Never invent tModLoader APIs. If no verified pattern exists, say so and ask.
 - For design or coding work on this mod, prefer the `tmod-expert` subagent.
-- Previewer behaviour and generated code must stay in sync: any change to a block's `ExecuteBehavior` needs the matching change in its `ToString()` output.
+- Previewer behaviour and generated code must stay in sync: any change to a block's `ExecuteBehavior` needs the matching change in its generated code (`ActionStatements()` for instant blocks, `ToString()` for timed/impact).
+- **Keep the `tmod-patterns` skill current:** any change to code a pattern describes updates that pattern in the same change; every new reusable mechanism (see ARCHITECTURE_REVIEW.md) gets a DRAFT pattern and an index row in SKILL.md.
+- Architecture direction and decisions: ARCHITECTURE_REVIEW.md (section 10 has the decisions).
 - No new magic numbers: put constants in a central place (see TODOS.md "Before 1st release").
 - Build: `dotnet build ZensLiveWorkshop.csproj` (a hook runs this after every .cs edit). `ZensLiveWorkshop.csproj` is the only project file (the one in the .sln).
 - Roadmap: TODOS.md.

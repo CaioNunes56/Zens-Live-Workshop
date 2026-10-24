@@ -72,3 +72,12 @@ Generic
 # Needs detail
 
 - "Use UI checkbox to create new configurations in ..." (the note was cut off: what should the checkboxes configure?)
+
+
+
+## Future plan
+
+- The main idea is to have a full mod creator where you could theoretically be able to make anythign you need for a mod and to visualize it with accuracy with intuitive UIs and features.
+We have a starter for projectiles giving them full customizability and offering the service to directly create a ready to use file in their repo. The mod will therefore have to extend in the future to essentially have the features of a working "game engine" to allow boss animation, cross mod compaitbility (for example to create a boss for a specific mod as an addon), creation of new weapons, classes, maps biomes and dungeons (using tedit or something).
+The idea will also to have some sort of AI in the mod to allow users to input what they want and the AI tweaks all the settings for a given item/entity to give them an aproximation, but allow the user to use that as a starter to then tweak it further manually.
+

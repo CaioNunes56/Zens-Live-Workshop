@@ -51,6 +51,13 @@ remember about tModLoader, which is often outdated or wrong.
 
 ## Growing the pattern library
 
+**Keep patterns in step with the code, in the same change.** When you change code a pattern describes
+(an API rename, a new base-class contract, a moved member), update that pattern file before you finish,
+and list it under "Patterns updated" in your report. When you build a new reusable mechanism (parameters,
+state slots, targets, conditions, motion stages, code contributors, the runtime...: see ARCHITECTURE_REVIEW.md),
+add a DRAFT pattern for it and a row in the SKILL.md index. A stale pattern is worse than none, because
+it gets copied exactly (TeleportBlock was written against an outdated `ToString()` contract this way).
+
 When the user confirms something works in-game and it isn't covered by a pattern, offer to write
 it up using `patterns/_TEMPLATE.md` with `Status: DRAFT`, plus a row in the SKILL.md index. Only
 the user promotes a pattern to VERIFIED.
@@ -59,5 +66,6 @@ the user promotes a pattern to VERIFIED.
 
 End every code response with:
 - **Patterns used:** files and their status
+- **Patterns updated:** pattern files changed or added to match this change (or "none needed", with why)
 - **Unverified:** any API or behaviour not backed by a pattern or repo code (or "none")
 - **Test in-game:** the checklist

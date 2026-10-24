@@ -19,6 +19,9 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 5. Never invent tModLoader / Terraria members. If you can't point to a pattern file, existing code
    in this repo, or tModLoader source that contains the member, treat it as unconfirmed.
 6. Each pattern's "Common mistakes" section lists things that compile but fail in-game. Check it.
+7. Patterns follow the code. A change to anything a pattern describes updates that pattern in the same
+   change, and a new reusable mechanism gets a new DRAFT pattern + index row. If a pattern disagrees with
+   the code, the code wins: fix the pattern, then continue.
 
 ## Scenario index
 
