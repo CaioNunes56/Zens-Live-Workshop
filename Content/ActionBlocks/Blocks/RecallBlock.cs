@@ -67,8 +67,6 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             Duration = DefaultDuration;
         }
 
-        // Positions in the simulation are Y up, in-game Y down; the rule only uses the difference between two
-        // positions in the same space, so the generated code needs no Y flip.
         public override void ExecuteBehavior(SimulatorProjectile projectile)
         {
             Vector2 toOwner = projectile.OwnerCenter - projectile.OffsetFromSpawn;

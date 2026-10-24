@@ -5,6 +5,7 @@ using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Previewer;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
+using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 {
@@ -53,7 +54,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         /// <summary>Set-velocity mode: speed in pixels per tick.</summary>
         public float Speed { get; set; } = DefaultSpeed;
 
-        /// <summary>Set-velocity mode: direction in radians, 0 = right, counter-clockwise, Y up (previewer convention).</summary>
+        /// <summary>Set-velocity mode: direction in radians as the user sees it (CircularSlider): 0 = right, counter-clockwise.</summary>
         public float DirectionRadians { get; set; } = DefaultDirectionRadians;
 
         /// <summary>Scale mode: the current velocity is multiplied by this.</summary>
@@ -106,20 +107,22 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             {
                 case SpeedMode.SetVelocity:
                     Vector2 velocity = GetVelocity();
-                    // The previewer uses Y up, Terraria uses Y down: flip Y for the generated code.
-                    return $"\t\t\t{WeaponCompiler.ProjectileVelocityVariable} = new Vector2({GeneratedCodeFormat.Float(velocity.X)}, {GeneratedCodeFormat.Float(-velocity.Y)});\n";
+                    return $"\t\t\t{WeaponCompiler.ProjectileVelocityVariable} = new Vector2({GeneratedCodeFormat.Float(velocity.X)}, {GeneratedCodeFormat.Float(velocity.Y)});\n";
                 case SpeedMode.ScaleCurrent:
                 default:
                     return $"\t\t\t{WeaponCompiler.ProjectileVelocityVariable} *= {GeneratedCodeFormat.Float(SpeedMultiplier)};\n";
             }
         }
 
-        /// <summary>Velocity for set-velocity mode, Y up (previewer convention), components rounded.</summary>
+        /// <summary>
+        /// Velocity for set-velocity mode in Terraria's Y-down convention: the user's counter-clockwise direction is
+        /// rounded first, then turned into screen coordinates (<see cref="UserDirection"/>).
+        /// </summary>
         private Vector2 GetVelocity()
         {
-            return new Vector2(
+            return UserDirection.ToScreen(new Vector2(
                 Round(MathF.Cos(DirectionRadians) * Speed),
-                Round(MathF.Sin(DirectionRadians) * Speed));
+                Round(MathF.Sin(DirectionRadians) * Speed)));
         }
 
         private void BuildModeControls(StackPanel modeArea)

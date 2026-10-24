@@ -7,6 +7,7 @@ using ZensLiveWorkshop.Content.Previewer;
 using ZensLiveWorkshop.Content.UI;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
+using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 {
@@ -58,7 +59,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         /// <summary>Blink forward and by-offset modes: how far it jumps, in pixels.</summary>
         public float Distance { get; set; } = DefaultDistance;
 
-        /// <summary>By-offset mode: direction of the jump in radians, 0 = right, counter-clockwise, Y up (previewer convention).</summary>
+        /// <summary>By-offset mode: direction of the jump in radians as the user sees it (CircularSlider): 0 = right, counter-clockwise.</summary>
         public float DirectionRadians { get; set; } = DefaultDirectionRadians;
 
         public override void SetStaticDefaults()
@@ -122,8 +123,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
                     break;
                 case TeleportMode.ByOffset:
                     Vector2 offset = GetOffset();
-                    // The previewer uses Y up, Terraria uses Y down: flip Y for the generated code.
-                    builder.Append($"\t\t\t{position} += new Vector2({GeneratedCodeFormat.Float(offset.X)}, {GeneratedCodeFormat.Float(-offset.Y)});\n");
+                    builder.Append($"\t\t\t{position} += new Vector2({GeneratedCodeFormat.Float(offset.X)}, {GeneratedCodeFormat.Float(offset.Y)});\n");
                     break;
                 case TeleportMode.ToOwner:
                     builder.Append($"\t\t\t{GeneratedCodeConstants.ProjectileCenter} = {GeneratedCodeConstants.ProjectileOwnerCenter};\n");
@@ -134,12 +134,15 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             return builder.ToString();
         }
 
-        /// <summary>Offset for by-offset mode, Y up (previewer convention), components rounded.</summary>
+        /// <summary>
+        /// Offset for by-offset mode in Terraria's Y-down convention: the user's counter-clockwise direction is
+        /// rounded first, then turned into screen coordinates (<see cref="UserDirection"/>).
+        /// </summary>
         private Vector2 GetOffset()
         {
-            return new Vector2(
+            return UserDirection.ToScreen(new Vector2(
                 Round(MathF.Cos(DirectionRadians) * Distance),
-                Round(MathF.Sin(DirectionRadians) * Distance));
+                Round(MathF.Sin(DirectionRadians) * Distance)));
         }
 
         private void BuildModeControls(StackPanel modeArea)

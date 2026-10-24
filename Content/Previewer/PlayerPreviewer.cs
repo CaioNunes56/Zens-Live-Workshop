@@ -165,7 +165,8 @@ namespace ZensLiveWorkshop.Content.Previewer
         {
             if (_uiAnimationTimer == 0)
             {
-                SimulatorProjectile currentProj = new(WorkshopValues.PreviewerShootingAngle, WorkshopValues.Lifetime);
+                // The shooting angle is set Y up (counter-clockwise on screen); the simulation is Y down.
+                SimulatorProjectile currentProj = new(UserDirection.ToScreen(WorkshopValues.PreviewerShootingAngle), WorkshopValues.Lifetime);
                 currentProj.CurrentVelocity *= WorkshopValues.SpeedMultiplier;
                 _displayProjectiles.Add(currentProj);
             }
@@ -175,8 +176,8 @@ namespace ZensLiveWorkshop.Content.Previewer
             _previewerArea = ClipBottomToVisible(GetDimensions().ToRectangle());
             ToSimulationBounds(_previewerArea, out Vector2 collisionMin, out Vector2 collisionMax);
             // The spawn point is the player's top-left corner (see DrawPlayerSwinging): its center is half its size
-            // to the right and down (down = negative Y in the simulation).
-            Vector2 ownerCenter = _previewPlayer.Size * new Vector2(0.5f, -0.5f);
+            // to the right and down.
+            Vector2 ownerCenter = _previewPlayer.Size * new Vector2(0.5f, 0.5f);
             foreach (SimulatorProjectile proj in _displayProjectiles)
             {
                 proj.SetCollisionBounds(collisionMin, collisionMax);
@@ -249,26 +250,26 @@ namespace ZensLiveWorkshop.Content.Previewer
         }
 
         /// <summary>
-        /// Converts a projectile's offset from its spawn point (unzoomed, Y up) to a screen position.
+        /// Converts a projectile's offset from its spawn point (unzoomed, Y down like the screen) to a screen position.
         /// Uses the spawn point of the current frame, so projectiles follow the previewer when it moves.
         /// </summary>
         private Vector2 ToScreenPosition(Vector2 offsetFromSpawn)
         {
-            return _projectileSpawnPoint + new Vector2(offsetFromSpawn.X, -offsetFromSpawn.Y) * _zoom;
+            return _projectileSpawnPoint + offsetFromSpawn * _zoom;
         }
 
         /// <summary>
-        /// Inverse of <see cref="ToScreenPosition"/> for a screen rectangle: its bottom-left (min) and top-right (max)
-        /// corners as offsets from the spawn point, unzoomed, Y up.
+        /// Inverse of <see cref="ToScreenPosition"/> for a screen rectangle: its top-left (min) and bottom-right (max)
+        /// corners as offsets from the spawn point, unzoomed, Y down.
         /// </summary>
         private void ToSimulationBounds(Rectangle screenArea, out Vector2 min, out Vector2 max)
         {
             min = new Vector2(
                 (screenArea.Left - _projectileSpawnPoint.X) / _zoom,
-                (_projectileSpawnPoint.Y - screenArea.Bottom) / _zoom);
+                (screenArea.Top - _projectileSpawnPoint.Y) / _zoom);
             max = new Vector2(
                 (screenArea.Right - _projectileSpawnPoint.X) / _zoom,
-                (_projectileSpawnPoint.Y - screenArea.Top) / _zoom);
+                (screenArea.Bottom - _projectileSpawnPoint.Y) / _zoom);
         }
 
         private void DrawPlayerSwinging(SpriteBatch spriteBatch)

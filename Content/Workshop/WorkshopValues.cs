@@ -19,6 +19,10 @@ namespace ZensLiveWorkshop.Content.Workshop
     /// </summary>
     internal static class WorkshopValues
     {
+        /// <summary>
+        /// The previewer's aim, as the user set it: Y up (counter-clockwise angle slider). The previewer converts it
+        /// with <see cref="UserDirection.ToScreen"/> when it launches a projectile into the Y-down simulation.
+        /// </summary>
         public static Vector2 PreviewerShootingAngle = new(7, 3);
         public static PlayerModelPosition PlayerModelPosition = PlayerModelPosition.Left;
         public static int SwingInterval = 20;

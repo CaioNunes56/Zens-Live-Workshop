@@ -5,7 +5,8 @@ namespace ZensLiveWorkshop.Content.Workshop
 {
     /// <summary>
     /// One tick of the 2D rigid-body flight model. Everything is in screen space (Y down, units px/tick, angles in
-    /// radians where positive turns clockwise, the same as SpriteBatch rotation).
+    /// radians where positive turns clockwise, the same as SpriteBatch rotation), which is also the previewer
+    /// simulation's and Terraria's convention, so callers pass their velocity as is.
     /// <para>
     /// Drag = air resistance x shadow width across the flow x speed², pushing against the velocity. It acts along the
     /// middle of the shadow, so when that line misses the center of mass it also turns the body. Gravity acts on the

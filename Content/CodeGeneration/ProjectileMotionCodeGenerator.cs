@@ -15,10 +15,10 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
     /// (<see cref="ProjectileExportPlan"/>). Everything that depends on the sprite (frames, hitbox, facing, draw origin,
     /// rigid-body shape) is a per-sprite array indexed by the current sprite, which the generated
     /// <see cref="SetSpriteMethod"/> switches like SimulatorProjectile.SwitchSprite.</para>
-    /// <para>Unit mapping: the previewer works in pixels per tick at a fixed 1/60 s step with Y up; Terraria works in
-    /// pixels per tick at 60 ticks/s with Y down. Values carry over unchanged, gravity changes sign (the previewer
-    /// subtracts it from an up-pointing Y), and angles are screen/world space (Y down, clockwise) in both, the same as
-    /// SpriteBatch rotation and Projectile.rotation.</para>
+    /// <para>Unit mapping: the previewer simulation uses Terraria's conventions, pixels per tick at a fixed 1/60 s step
+    /// with Y down, so values carry over unchanged (gravity included: velocity.Y += Gravity in both), and angles are
+    /// screen/world space (Y down, clockwise), the same as SpriteBatch rotation and Projectile.rotation. Only settings
+    /// the user enters as counter-clockwise directions are converted, once, by the block (UserDirection).</para>
     /// </summary>
     internal sealed class ProjectileMotionCodeGenerator
     {

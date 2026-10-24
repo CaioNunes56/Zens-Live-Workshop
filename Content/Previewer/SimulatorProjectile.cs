@@ -86,8 +86,8 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// <summary>Center of mass of the current sprite, as a fraction of its frame.</summary>
         private Vector2 CenterOfMassFraction => _transformSprite?.CenterOfMass ?? WorkshopValues.CenterOfMass;
 
-        /// <summary>Direction of travel in screen space (the simulation's Y points up, the screen's down).</summary>
-        private float VelocityScreenAngle => MathF.Atan2(-CurrentVelocity.Y, CurrentVelocity.X);
+        /// <summary>Direction of travel (Y down, like Projectile.velocity.ToRotation()).</summary>
+        private float VelocityScreenAngle => MathF.Atan2(CurrentVelocity.Y, CurrentVelocity.X);
 
         public Vector2 CurrentVelocity
         {
@@ -99,9 +99,9 @@ namespace ZensLiveWorkshop.Content.Previewer
         }
 
         /// <summary>
-        /// Distance travelled from the spawn point, in unzoomed simulation units with Y pointing up
-        /// (same convention as <see cref="CurrentVelocity"/>). Not a screen position: the previewer converts it
-        /// every frame, so already-spawned projectiles follow the previewer when it moves, resizes or zooms.
+        /// Distance travelled from the spawn point, in unzoomed pixels with Y down (Terraria's convention, same as
+        /// <see cref="CurrentVelocity"/>). Not a screen position: the previewer converts it every frame, so
+        /// already-spawned projectiles follow the previewer when it moves, resizes or zooms.
         /// </summary>
         public Vector2 OffsetFromSpawn => _offsetFromSpawn;
 
@@ -128,20 +128,20 @@ namespace ZensLiveWorkshop.Content.Previewer
         public bool Active { get; private set; } = true;
 
         /// <summary>
-        /// Bottom-left corner of the solid box the projectile lives in (the previewer box), in <see cref="OffsetFromSpawn"/>
-        /// units (unzoomed, Y up). Set every frame with <see cref="SetCollisionBounds"/>, since the box can be moved,
+        /// Top-left corner of the solid box the projectile lives in (the previewer box), in <see cref="OffsetFromSpawn"/>
+        /// units (unzoomed, Y down). Set every frame with <see cref="SetCollisionBounds"/>, since the box can be moved,
         /// resized and zoomed. Every edge acts as a solid tile.
         /// </summary>
         public Vector2 CollisionMin { get; private set; }
 
-        /// <summary>Top-right corner of the collision box, same units as <see cref="CollisionMin"/>.</summary>
+        /// <summary>Bottom-right corner of the collision box, same units as <see cref="CollisionMin"/>.</summary>
         public Vector2 CollisionMax { get; private set; }
 
         /// <summary>False until the previewer has given the box bounds: no collision before that.</summary>
         public bool HasCollisionBounds { get; private set; }
 
         /// <summary>
-        /// Center of the player who shot the projectile, in <see cref="OffsetFromSpawn"/> units (unzoomed, Y up): the
+        /// Center of the player who shot the projectile, in <see cref="OffsetFromSpawn"/> units (unzoomed, Y down): the
         /// previewer's Main.player[Projectile.owner].Center. Set every frame with <see cref="SetOwnerCenter"/>.
         /// </summary>
         public Vector2 OwnerCenter { get; private set; }
@@ -149,7 +149,7 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// <summary>
         /// Impact blocks only: the velocity from just before the collision with a box edge changed it, the previewer's
         /// equivalent of OnTileCollide's oldVelocity parameter (<see cref="CurrentVelocity"/> is the velocity after the
-        /// collision, like Projectile.velocity in OnTileCollide). Same Y-up convention as <see cref="CurrentVelocity"/>.
+        /// collision, like Projectile.velocity in OnTileCollide). Y down, like <see cref="CurrentVelocity"/>.
         /// </summary>
         public Vector2 ImpactOldVelocity { get; private set; }
 
@@ -231,7 +231,7 @@ namespace ZensLiveWorkshop.Content.Previewer
 
                     CurrentVelocity *= WorkshopValues.AirDrag;
 
-                    _currentVelocity.Y = currentFallingSpeed - WorkshopValues.Gravity;
+                    _currentVelocity.Y = currentFallingSpeed + WorkshopValues.Gravity;
                 }
             }
 
@@ -268,7 +268,7 @@ namespace ZensLiveWorkshop.Content.Previewer
         }
 
         /// <summary>
-        /// Teleports the projectile by <paramref name="offset"/> (Y up), the previewer's Projectile.position += offset.
+        /// Teleports the projectile by <paramref name="offset"/> (Y down), the previewer's Projectile.position += offset.
         /// Previewer only: the projectile is then kept inside the box, since its collision can't bring back a
         /// projectile that left it (in-game a teleport can land inside tiles).
         /// </summary>
@@ -350,19 +350,16 @@ namespace ZensLiveWorkshop.Content.Previewer
             return velocity;
         }
 
-        /// <summary>Runs one <see cref="RigidBodyPhysics"/> tick, converting the simulation's Y-up velocity to screen space and back.</summary>
+        /// <summary>Runs one <see cref="RigidBodyPhysics"/> tick (same Y-down space as the simulation, no conversion).</summary>
         private void StepRigidBody(bool applyLinear)
         {
-            Vector2 screenVelocity = new Vector2(_currentVelocity.X, -_currentVelocity.Y);
             Vector2 centerOfMass = CenterOfMassFraction * new Vector2(_silhouette.FrameWidth, _silhouette.FrameHeight);
 
             RigidBodyPhysics.Step(
-                ref screenVelocity, ref _currentRotation, ref _spin,
+                ref _currentVelocity, ref _currentRotation, ref _spin,
                 _silhouette, centerOfMass,
                 WorkshopValues.Gravity, WorkshopValues.AirDrag, WorkshopValues.BodyWeight, WorkshopValues.BodyStability,
                 applyLinear);
-
-            _currentVelocity = new Vector2(screenVelocity.X, -screenVelocity.Y);
         }
 
         /// <summary>The projectile dies (once): the Death event's actions run, as in the generated OnKill.</summary>
