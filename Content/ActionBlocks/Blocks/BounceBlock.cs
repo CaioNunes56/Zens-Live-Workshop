@@ -87,16 +87,10 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             // At 100% the multiplication is a no-op in the previewer too, so leaving it out keeps them in sync.
             if (EnergyConservedPercent != DefaultEnergyConservedPercent)
             {
-                builder.Append($"\t\t\t{velocity} *= {FloatLiteral(SpeedMultiplier)}; // {EnergyConservedPercent.ToString(CultureInfo.InvariantCulture)}% of the speed is kept\n");
+                builder.Append($"\t\t\t{velocity} *= {GeneratedCodeFormat.Float(SpeedMultiplier)}; // {EnergyConservedPercent.ToString(CultureInfo.InvariantCulture)}% of the speed is kept\n");
             }
 
             return builder.ToString();
-        }
-
-        /// <summary>C# float literal, always with '.' as decimal separator (same as SpeedBlock.FloatLiteral).</summary>
-        private static string FloatLiteral(float value)
-        {
-            return value.ToString(CultureInfo.InvariantCulture) + "f";
         }
     }
 }

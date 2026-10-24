@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using System;
+using System.Globalization;
 using System.Text;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Previewer;
@@ -110,8 +111,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         public override string ToString()
         {
             string velocity = WeaponCompiler.ProjectileVelocityVariable;
-            int startTick = (int)(StartTime * WeaponCompiler.TicksPerSecond);
-            int endTick = (int)((StartTime + Duration) * WeaponCompiler.TicksPerSecond);
+            string startTick = ((int)(StartTime * WeaponCompiler.TicksPerSecond)).ToString(CultureInfo.InvariantCulture);
+            string endTick = ((int)((StartTime + Duration) * WeaponCompiler.TicksPerSecond)).ToString(CultureInfo.InvariantCulture);
 
             StringBuilder builder = new StringBuilder();
             builder.Append($"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} >= {startTick} && {WeaponCompiler.ElapsedTimeVariable} <= {endTick})\n\t\t\t{{\n");

@@ -43,12 +43,14 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             codeBuilder.Append($"\tpublic class {className} : ModItem\n\t{{\n");
             codeBuilder.Append($"\t\tpublic override void SetDefaults()\n\t\t{{\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemDamage} = {weapon.Damage};\n");
-            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemKnockback} = {weapon.Knockback}f;\n");
-            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseTime} = {weapon.UseSpeed};\n");
+            // Numbers always with '.' as decimal separator (a pt-BR locale would write "2,5", which doesn't compile).
+            string useSpeed = weapon.UseSpeed.ToString(CultureInfo.InvariantCulture);
+            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemKnockback} = {GeneratedCodeFormat.Float(weapon.Knockback)};\n");
+            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseTime} = {useSpeed};\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemCrit} = {weapon.CritChance};\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemDamageType} = DamageClass.{weapon.Class};\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseStyle} = ItemUseStyleID.Swing;\n");
-            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseAnimation} = {weapon.UseSpeed};\n");
+            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseAnimation} = {useSpeed};\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemWidth} = 40;\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemHeight} = 40;\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemValue} = Item.sellPrice(0, 1, 0, 0);\n");
@@ -125,8 +127,9 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             codeBuilder.AppendLine("\t\t\tProjectile.friendly = true;");
             codeBuilder.AppendLine("\t\t\tProjectile.hostile = false;");
             codeBuilder.AppendLine("\t\t\tProjectile.penetrate = 1;");
-            codeBuilder.AppendLine($"\t\t\tLifeTime = { Math.Round(WorkshopValues.Lifetime * 60)};");
-            codeBuilder.AppendLine($"\t\t\tProjectile.timeLeft = {Math.Round(WorkshopValues.Lifetime * 60)};");
+            string lifetimeTicks = ((int)Math.Round(WorkshopValues.Lifetime * TicksPerSecond)).ToString(CultureInfo.InvariantCulture);
+            codeBuilder.AppendLine($"\t\t\tLifeTime = {lifetimeTicks};");
+            codeBuilder.AppendLine($"\t\t\tProjectile.timeLeft = {lifetimeTicks};");
             codeBuilder.AppendLine("\t\t}");
             codeBuilder.AppendLine();
 
@@ -153,8 +156,11 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             // The Spawn event's (timeline) actions; the TileImpact event's actions go into OnTileCollide below.
             foreach (ActionBlock block in WorkshopValues.Behavior.Actions(GraphEventType.Spawn))
             {
-                // Emit a structural conditional flag check right into the code to track current active status
-                codeBuilder.AppendLine($"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} >= {block.StartTime * WeaponCompiler.TicksPerSecond} && {WeaponCompiler.ElapsedTimeVariable} <= {(block.StartTime + (block is TimedActionBlock t ? t.Duration : 0f)) * WeaponCompiler.TicksPerSecond})");
+                // Emit a structural conditional flag check right into the code to track current active status.
+                // Culture-invariant and without an 'f' suffix, so the bounds read exactly as before (double literals).
+                string activeFromTicks = (block.StartTime * WeaponCompiler.TicksPerSecond).ToString(CultureInfo.InvariantCulture);
+                string activeToTicks = ((block.StartTime + (block is TimedActionBlock t ? t.Duration : 0f)) * WeaponCompiler.TicksPerSecond).ToString(CultureInfo.InvariantCulture);
+                codeBuilder.AppendLine($"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} >= {activeFromTicks} && {WeaponCompiler.ElapsedTimeVariable} <= {activeToTicks})");
                 codeBuilder.AppendLine("\t\t\t{");
                 codeBuilder.AppendLine("\t\t\t\tblockIsActiveThisFrame = true;");
                 codeBuilder.AppendLine("\t\t\t}");

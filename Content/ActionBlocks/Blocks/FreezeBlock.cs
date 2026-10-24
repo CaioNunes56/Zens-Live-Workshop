@@ -1,6 +1,7 @@
 ﻿using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -40,7 +41,9 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         {
             StringBuilder builder = new StringBuilder();
 
-            builder.Append($"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} >= {(int)(StartTime * WeaponCompiler.TicksPerSecond)} && {WeaponCompiler.ElapsedTimeVariable} <= {(int)((StartTime + Duration) * WeaponCompiler.TicksPerSecond)})\n\t\t\t{{\n");
+            string startTick = ((int)(StartTime * WeaponCompiler.TicksPerSecond)).ToString(CultureInfo.InvariantCulture);
+            string endTick = ((int)((StartTime + Duration) * WeaponCompiler.TicksPerSecond)).ToString(CultureInfo.InvariantCulture);
+            builder.Append($"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} >= {startTick} && {WeaponCompiler.ElapsedTimeVariable} <= {endTick})\n\t\t\t{{\n");
             builder.Append($"\t\t\t\t{WeaponCompiler.ProjectileVelocityVariable} = Vector2.Zero;\n");
             builder.Append($"\t\t\t}}\n");
 

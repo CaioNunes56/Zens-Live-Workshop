@@ -1,5 +1,6 @@
 ﻿using Microsoft.Xna.Framework;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using Terraria;
@@ -161,7 +162,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
 
         /// <summary>The timeline's time guard line: the action runs on the tick elapsedTicks == start.</summary>
         public string TimelineGuard =>
-            $"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} == {(int)(StartTime * WeaponCompiler.TicksPerSecond)})\n";
+            $"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} == {((int)(StartTime * WeaponCompiler.TicksPerSecond)).ToString(CultureInfo.InvariantCulture)})\n";
 
         /// <summary>Timeline code: the action at its tick, inside <see cref="TimelineGuard"/>.</summary>
         public sealed override string ToString()

@@ -1,6 +1,5 @@
 ﻿using Microsoft.Xna.Framework;
 using System;
-using System.Globalization;
 using System.Text;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Previewer;
@@ -108,10 +107,10 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
                 case SpeedMode.SetVelocity:
                     Vector2 velocity = GetVelocity();
                     // The previewer uses Y up, Terraria uses Y down: flip Y for the generated code.
-                    return $"\t\t\t{WeaponCompiler.ProjectileVelocityVariable} = new Vector2({FloatLiteral(velocity.X)}, {FloatLiteral(-velocity.Y)});\n";
+                    return $"\t\t\t{WeaponCompiler.ProjectileVelocityVariable} = new Vector2({GeneratedCodeFormat.Float(velocity.X)}, {GeneratedCodeFormat.Float(-velocity.Y)});\n";
                 case SpeedMode.ScaleCurrent:
                 default:
-                    return $"\t\t\t{WeaponCompiler.ProjectileVelocityVariable} *= {FloatLiteral(SpeedMultiplier)};\n";
+                    return $"\t\t\t{WeaponCompiler.ProjectileVelocityVariable} *= {GeneratedCodeFormat.Float(SpeedMultiplier)};\n";
             }
         }
 
@@ -153,13 +152,6 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             float rounded = MathF.Round(value, ValueDecimals);
             // Avoid "-0" in generated code.
             return rounded == 0f ? 0f : rounded;
-        }
-
-        /// <summary>C# float literal, always with '.' as decimal separator (a pt-BR locale would otherwise write "1,5").</summary>
-        private static string FloatLiteral(float value)
-        {
-            float normalized = value == 0f ? 0f : value;
-            return normalized.ToString(CultureInfo.InvariantCulture) + "f";
         }
     }
 }
