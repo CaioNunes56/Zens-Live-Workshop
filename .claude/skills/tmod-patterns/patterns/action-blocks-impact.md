@@ -2,14 +2,15 @@
 
 Status: DRAFT
 Verified on: not yet tested in-game (hook signature checked in tModLoader source; compiles on tModLoader TML_2026_08, 2026-10-22)
+Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration).
 
 ## Use when
 A block should react to the projectile hitting a tile (bounce, stop, explode, stick) instead of running at a time.
 Derive from `ImpactActionBlock`. General block rules are in [action-blocks.md](action-blocks.md).
 
 ## Don't use when
-- Reacting to hitting an NPC: that is a different hook (`OnHitNPC`), not covered by a pattern yet.
-- Reacting to the projectile dying for any reason: a different hook (`OnKill`), not covered yet.
+- Reacting to hitting an NPC (`OnHitNPC`) or to the projectile dying (`OnKill`): those are the HitNPC / Death
+  events of the behaviour graph, run by instant blocks (see behavior-graph.md), not impact blocks.
 
 ## Code
 ```csharp
@@ -34,7 +35,9 @@ internal class <NAME>Block : ImpactActionBlock
 
     public override void BuildConfigSection(StackPanel section) => AddNoOptionsText(section);
 
-    // Statements for the body of OnTileCollide. NO time guard and NO return: the compiler adds the return.
+    // Statements for the body of OnTileCollide. NO time guard and NO return: the generator adds the return.
+    // Reached through ActionBlock.GenerateStatements(GraphEventType.TileImpact), whose default is this ToString().
+    // Numbers through GeneratedCodeFormat.Float (see action-blocks.md).
     public override string ToString()
     {
         string velocity = WeaponCompiler.ProjectileVelocityVariable;                       // "Projectile.velocity"
@@ -45,9 +48,10 @@ internal class <NAME>Block : ImpactActionBlock
 }
 ```
 
-Generated output (WeaponCompiler.GenerateOnTileCollide, only when at least one impact block is placed).
-Example: Bounce Block with max 3 triggers and despawn on. A counter field is emitted per *limited* impact block
-(index = position among the impact blocks), declared next to `LifeTime`:
+Generated output (`BehaviorCodeGenerator.GenerateOnTileCollide`, called from `WeaponCompiler.GenerateProjectileCode`;
+only when at least one node is linked from the TileImpact event). Example: Bounce Block with max 3 triggers and
+despawn on. A counter field is emitted per *limited* link (index = position among the TileImpact event's action
+links, `BehaviorGraph.ActionLinks`), declared right after `LifeTime`:
 ```csharp
 		private int impactTriggers0;
 
@@ -60,12 +64,13 @@ Example: Bounce Block with max 3 triggers and despawn on. A counter field is emi
 			if (impactTriggers0 < 3)
 			{
 				impactBlockRan = true;
-				<block ToString(), indented one extra tab>
+				<block.GenerateStatements(TileImpact) (= its ToString()), indented one extra tab>
 				impactTriggers0++;
 				if (impactTriggers0 >= 3)
 				{
 					killProjectile = true;
 				}
+				<what is chained after the block, indented one extra tab>
 			}
 
 			return killProjectile || !impactBlockRan;
@@ -123,7 +128,7 @@ An unlimited block is emitted without the `if` (just `impactBlockRan = true;` + 
   `EnergyConservedPercent` (0..200, default 100) is a SPEED multiplier (value / 100) on the whole velocity after
   the reflection (not kinetic energy, which would make 200% about 1.41x speed). Generated as
   `Projectile.velocity *= 0.5f;` after the reflection, and left out at 100% (a no-op in both).
-- Multiple impact blocks: all run in list order (except used-up ones), then the projectile dies if any that ran
+- Multiple impact blocks: all run in link order (except used-up ones), then the projectile dies if any that ran
   voted to kill, or none ran. Previewer and generated code use the same rule.
 
 ## Common mistakes (compile but fail in-game)
@@ -141,6 +146,7 @@ An unlimited block is emitted without the `if` (just `impactBlockRan = true;` + 
 - Content/ActionBlocks/Blocks/BounceBlock.cs
 - Content/Previewer/SimulatorProjectile.cs (HandleImpact, ClipToWalls, SetCollisionBounds, ImpactOldVelocity)
 - Content/Previewer/PlayerPreviewer.cs (DrawProjectile, ToSimulationBounds)
-- Content/CodeGeneration/WeaponCompiler.cs (GenerateOnTileCollide), GeneratedCodeConstants.cs
+- Content/CodeGeneration/BehaviorCodeGenerator.cs (GenerateOnTileCollide), WeaponCompiler.cs (calls it),
+  GeneratedCodeConstants.cs
 - Content/UI/EventStrips/EventActionStrip.cs + PlacedBlockButton.cs (the "On impact" / "On hit NPC" / "On death"
   strips above the lanes: event actions get no timeline lane; left click = settings, right click = delete)

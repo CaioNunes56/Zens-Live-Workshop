@@ -3,6 +3,7 @@
 Status: DRAFT
 Verified on: not yet tested in-game. Compiles on tModLoader TML_2026_08 (2026-10-22). Phase 1 code generation was
 checked byte-for-byte against the pre-graph version with a reflection harness (see "Checking codegen" below).
+Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration).
 
 ## Use when
 Anything that reads or changes *what the projectile does and when*: adding/removing/editing actions, the timeline
@@ -49,9 +50,12 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
   | TileImpact | `public override bool OnTileCollide(Vector2 oldVelocity)` | yes (box edges) |
   | HitNPC | `public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)` (only on the owner's side) | **no**: no NPCs; the strip, menu and tooltips say "not previewed" |
   | Death | `public override void OnKill(int timeLeft)` (ExampleBullet overrides it the same way) | yes: lifetime over or killed on impact (`SimulatorProjectile.Kill` runs it once) |
-- Code per event: `ActionBlock.GenerateCode(eventType)`. Instant blocks implement `ActionStatements()`, which their
-  sealed `ToString()` wraps in the `elapsedTicks ==` guard for the timeline and other events emit bare. Actions add
-  generated usings with `RequiredUsings`.
+- Code per event: `ActionBlock.GenerateStatements(eventType)` (virtual; by default the block's `ToString()`).
+  Instant blocks implement `protected abstract string ActionStatements()`: `InstantActionBlock` seals both
+  `GenerateStatements` (returns `ActionStatements()` bare: other events, chains, delays) and `ToString()` (wraps it in
+  `TimelineGuard`, `if (elapsedTicks == <start tick>)`). On the timeline the generator uses
+  `BehaviorCodeGenerator.TimelineActionCode(block)` instead, which puts the chain inside the same guard. Timed and
+  impact blocks override `ToString()`. Actions add generated usings with `RequiredUsings`.
 - Trigger limits only on repeating events (`GraphEventInfo.CanRepeat`: TileImpact). HitNPC fires once because the
   generated projectile pierces 1 NPC (`penetrate = 1`). ExampleMod has no projectile killing itself inside OnHitNPC,
   so "despawn after N hits" is left out until that's verified.
@@ -92,6 +96,12 @@ folder (`Resolving` event over every `*.dll` there), fills `WorkshopValues` and 
 `WeaponCompiler.GenerateProjectileCode()`. Build the old commit in a `git worktree` *inside ModSources* (it needs
 `../tModLoader.targets`), run the harness on both DLLs, `diff`, then remove the worktree (tModLoader would see it as a
 mod source). Use a sprite path that doesn't exist, so no image decoding (FNA) is needed.
+- Shortcut when the working tree is clean: build HEAD first and copy `bin/Debug/net8.0/ZensLiveWorkshop.dll` aside as
+  the "before" DLL (no worktree needed). TML003 ("Please close tModLoader") still leaves a fresh DLL there.
+- Also print `WeaponCompiler.GenerateWeaponCode(new WeaponState(), ns)` (the ModItem: shootSpeed, knockback...).
+- Run it under a comma-decimal culture too (set `CultureInfo.CurrentCulture = new CultureInfo("pt-BR")` before
+  generating) and diff against en-US: any difference is a number written with the current culture.
+- Private fields can be set by reflection (e.g. `WeaponState._knockback`) to get non-integer values into the output.
 
 ## Common mistakes (compile but fail in-game)
 - Keeping per-projectile state on the block or link objects: they are shared by every projectile. Key it by link on

@@ -3,23 +3,32 @@
 Status: DRAFT
 Verified on: not yet tested in-game. A hand-rendered sample of the generated projectile compiled cleanly against
 tModLoader TML_2026_08 (2026-10-22). Hook signatures were checked in local tModLoader source.
+Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration).
 
 ## Use when
-Changing what `WeaponCompiler.GenerateProjectileCode` writes, especially anything the previewer simulates
-(motion, rotation, collision, drawing). The rule: **the generated projectile must behave like the previewer**, so
-every previewer formula gets a generated twin built from the same numbers.
+Changing what `WeaponCompiler.GenerateProjectileCode` (or `GenerateWeaponCode`, the ModItem) writes, especially
+anything the previewer simulates (motion, rotation, collision, drawing, launch speed). The rule: **the generated
+weapon must behave like the previewer**, so every previewer formula gets a generated twin built from the same numbers.
 
 ## Don't use when
-- Block behaviour: each block writes its own code in `ToString()` (see action-blocks.md / action-blocks-impact.md).
+- Block behaviour: each block writes its own code (`ActionStatements()` for instant blocks, `ToString()` for timed /
+  impact; see action-blocks.md / action-blocks-impact.md). Events, chains and flow nodes: behavior-graph.md.
 
 ## Code
 ```csharp
 // WeaponCompiler.GenerateProjectileCode (order matters: members, SetDefaults, AI, hooks)
-ProjectileMotionCodeGenerator motion = new ProjectileMotionCodeGenerator(); // reads WorkshopValues once
-motion.AppendMembers(codeBuilder);          // consts (SpriteFacing, Gravity, AirDrag | rigid-body values + tables), state fields
-// SetDefaults: Projectile.width/height = motion.HitboxSize   (ProjectileHitbox: square, side = smaller frame dimension)
-// AI(): animation, motion.AppendAIStart (launch rotation/spin once), blocks, motion.AppendAIEnd (default motion + rotation)
-// OnTileCollide (impact blocks), motion.AppendHelperMethods (StepRigidBody + SampleTable), motion.AppendPreDraw
+BehaviorCodeGenerator behavior = new BehaviorCodeGenerator(WorkshopValues.Behavior);
+ProjectileExportPlan plan = ProjectileExportPlan.Build();                    // sprites, read from WorkshopValues once
+ProjectileMotionCodeGenerator motion = new ProjectileMotionCodeGenerator(plan);
+behavior.AppendFields(codeBuilder);         // trigger counters, delay timers, branch counters
+motion.AppendMembers(codeBuilder);          // per-sprite tables, consts (Gravity, AirDrag | rigid-body values + tables), state fields
+// SetDefaults: Projectile.width/height = motion.InitialHitboxSize (ProjectileHitbox: square, side = smaller frame dimension)
+// AI(): animation, motion.AppendAIStart (launch rotation/spin once), behavior.AppendAIFlow, timeline actions
+//       (blockIsActiveThisFrame window + behavior.TimelineActionCode), motion.AppendAIEnd (default motion + rotation)
+// behavior.GenerateOnTileCollide / GenerateEventMethod (OnHitNPC, OnKill), motion.AppendHelperMethods, motion.AppendPreDraw
+
+// WeaponCompiler.GenerateWeaponCode (the ModItem's SetDefaults): member names from GeneratedCodeConstants
+codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemShootSpeed} = {GeneratedCodeFormat.Float(WorkshopValues.SpeedMultiplier)};\n");
 ```
 
 Generated PreDraw (draws around the center of mass, like the previewer):
@@ -63,7 +72,19 @@ public override bool PreDraw(ref Color lightColor)
     stop the vanilla projectile drawing code").
 - **Per-projectile state** (`_spin`, `_motionInitialized`, impact counters): tModLoader creates a new ModProjectile
   per projectile (`ModType.NewInstance`, default constructor), so plain instance fields work.
-- **Float literals:** use `GeneratedCodeFormat.Float` (invariant culture, shortest round-trip form, no `-0f`).
+- **Numbers:** never interpolate a number with the current culture. Floats: `GeneratedCodeFormat.Float` (invariant
+  culture, shortest round-trip form, `f` suffix, no `-0f`). Ints (tick counts, sizes):
+  `value.ToString(CultureInfo.InvariantCulture)`. The timeline's `blockIsActiveThisFrame` bounds in
+  `GenerateProjectileCode` are unrounded `StartTime * 60` values written with `ToString(CultureInfo.InvariantCulture)`
+  and no suffix (double literals), to keep the output as it was.
+- **Launch speed (ModItem):** the previewer launches at `PreviewerShootingAngle * SpeedMultiplier`
+  (`PlayerPreviewer.DrawProjectile`), and `PreviewerShootingAngle` is a unit vector (`PreviewerControlPanel.Update`
+  sets it to `(cos, sin)` of the angle slider every frame), so the launch speed is `SpeedMultiplier` px/tick.
+  `GenerateWeaponCode` writes it as `Item.shootSpeed` (`GeneratedCodeConstants.ModItemShootSpeed`). Terraria reads
+  it in `Player.ItemCheck_Shoot` (`float speed = sItem.shootSpeed;`, in `TmodRepo/.../patches/tModLoader/Terraria/Player.cs.patch`),
+  and divides it by `inverseMeleeSpeed` (= `1 / GetTotalAttackSpeed(DamageClass.Melee)`) for melee items, so melee
+  speed bonuses make the in-game shot faster than the previewer. ExampleGun: "measured in pixels per frame". Only the
+  speed is exported: the previewer's shooting angle is preview-only aim.
 
 ### Several sprites (Transform Block)
 - `ProjectileExportPlan.Build()` lists the sprites: index 0 is the projectile's own sprite, then one per
@@ -89,11 +110,11 @@ public override bool PreDraw(ref Color lightColor)
 - UNVERIFIED approximations:
   - While a timed/instant block is active, the previewer only skips rotation updates when Freeze cleared
     `DynamicRotation`. The generated code uses "velocity is zero" as a stand-in.
-  - The launch velocity comes from the weapon in-game (item shootSpeed and aim), not from the previewer's angle
-    and speed multiplier. The generated item does not set `Item.shootSpeed` yet.
+  - The launch direction in-game comes from Terraria's aiming (towards the cursor for a normal shooting item; the
+    vanilla direction code isn't in the local checkout), not from the previewer's angle. Only the speed matches.
 
 ## Real examples in this repo
-- Content/CodeGeneration/WeaponCompiler.cs, ProjectileMotionCodeGenerator.cs, ProjectileExportPlan.cs, GeneratedCodeFormat.cs, GeneratedCodeConstants.cs
+- Content/CodeGeneration/WeaponCompiler.cs, BehaviorCodeGenerator.cs, ProjectileMotionCodeGenerator.cs, ProjectileExportPlan.cs, GeneratedCodeFormat.cs, GeneratedCodeConstants.cs
 - Content/Workshop/RigidBodyPhysics.cs, SpriteSilhouette.cs, ProjectileHitbox.cs, ProjectileSprite.cs
-- Content/Previewer/SimulatorProjectile.cs (the formulas being mirrored)
-- ActionBlock.ToString() overrides in Content/ActionBlocks/Blocks/
+- Content/Previewer/SimulatorProjectile.cs (the formulas being mirrored), PlayerPreviewer.cs (DrawProjectile: launch)
+- Block code in Content/ActionBlocks/Blocks/ (`ActionStatements()` / `ToString()` overrides)
