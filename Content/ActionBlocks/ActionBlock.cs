@@ -63,6 +63,30 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
 
         public float StartTime { get; set; }
 
+        // --- Timeline ticks. One place for the tick rules the generated AI() writes and the previewer applies to its
+        // ElapsedTicks (the generated elapsedTicks), so both run a timeline action on exactly the same ticks. ---
+
+        /// <summary>First tick the action runs on: <c>(int)(StartTime * 60)</c>, as in the generated time guards.</summary>
+        public int StartTick => (int)(StartTime * WeaponCompiler.TicksPerSecond);
+
+        /// <summary>How long the action lasts on the timeline, in seconds (0 for instant actions).</summary>
+        protected virtual float TimelineDuration => 0f;
+
+        /// <summary>
+        /// Start of the window in which the action owns the motion (the generated <c>blockIsActiveThisFrame</c>: no
+        /// default drag and gravity), in ticks, not rounded: the generated code compares elapsedTicks with this number.
+        /// </summary>
+        public float ActiveFromTicks => StartTime * WeaponCompiler.TicksPerSecond;
+
+        /// <summary>End of that window (inclusive), not rounded. For an instant action it equals <see cref="ActiveFromTicks"/>.</summary>
+        public float ActiveToTicks => (StartTime + TimelineDuration) * WeaponCompiler.TicksPerSecond;
+
+        /// <summary>Whether the action owns the motion on tick <paramref name="elapsedTicks"/> (generated: blockIsActiveThisFrame).</summary>
+        public bool OwnsMotionOnTick(int elapsedTicks) => elapsedTicks >= ActiveFromTicks && elapsedTicks <= ActiveToTicks;
+
+        /// <summary>Whether a timeline action runs on tick <paramref name="elapsedTicks"/> (the generated time guard). False for blocks that can't sit on the timeline.</summary>
+        public virtual bool RunsOnTimelineTick(int elapsedTicks) => false;
+
         public bool IsConsumed { get; set; }
 
         public virtual string TexturePath => Texture;
@@ -207,9 +231,12 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         /// <summary>The action's generated statements, indented with 3 tabs, each ending in a newline. No time guard.</summary>
         protected abstract string ActionStatements();
 
-        /// <summary>The timeline's time guard line: the action runs on the tick elapsedTicks == start.</summary>
+        /// <summary>The timeline's time guard line: the action runs on the tick elapsedTicks == <see cref="ActionBlock.StartTick"/>.</summary>
         public string TimelineGuard =>
-            $"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} == {((int)(StartTime * WeaponCompiler.TicksPerSecond)).ToString(CultureInfo.InvariantCulture)})\n";
+            $"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} == {StartTick.ToString(CultureInfo.InvariantCulture)})\n";
+
+        /// <summary>On the timeline: once, on the tick <see cref="TimelineGuard"/> checks.</summary>
+        public sealed override bool RunsOnTimelineTick(int elapsedTicks) => elapsedTicks == StartTick;
 
         /// <summary>Timeline code: the action at its tick, inside <see cref="TimelineGuard"/>.</summary>
         public sealed override string ToString()
@@ -235,6 +262,18 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         public override IReadOnlyList<GraphEventType> SupportedEvents => Events;
 
         public float Duration { get; internal set; }
+
+        protected override float TimelineDuration => Duration;
+
+        /// <summary>Last tick of the action's generated window (<c>elapsedTicks &lt;= EndTick</c>, truncated like <see cref="ActionBlock.StartTick"/>).</summary>
+        public int EndTick => (int)((StartTime + Duration) * WeaponCompiler.TicksPerSecond);
+
+        /// <summary>The generated time window line: <c>if (elapsedTicks &gt;= StartTick &amp;&amp; elapsedTicks &lt;= EndTick)</c> (3-tab indent, newline).</summary>
+        protected string TimelineWindowGuard =>
+            $"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} >= {StartTick.ToString(CultureInfo.InvariantCulture)} && {WeaponCompiler.ElapsedTimeVariable} <= {EndTick.ToString(CultureInfo.InvariantCulture)})\n";
+
+        /// <summary>On the timeline: every tick of <see cref="TimelineWindowGuard"/>'s window.</summary>
+        public sealed override bool RunsOnTimelineTick(int elapsedTicks) => elapsedTicks >= StartTick && elapsedTicks <= EndTick;
     }
 
     /// <summary>

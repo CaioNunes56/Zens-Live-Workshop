@@ -37,9 +37,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         {
             StringBuilder builder = new StringBuilder();
 
-            string startTick = ((int)(StartTime * WeaponCompiler.TicksPerSecond)).ToString(CultureInfo.InvariantCulture);
-            string endTick = ((int)((StartTime + Duration) * WeaponCompiler.TicksPerSecond)).ToString(CultureInfo.InvariantCulture);
-            builder.Append($"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} >= {startTick} && {WeaponCompiler.ElapsedTimeVariable} <= {endTick})\n\t\t\t{{\n");
+            builder.Append(TimelineWindowGuard);
+            builder.Append($"\t\t\t{{\n");
             builder.Append($"\t\t\t\t{WeaponCompiler.ProjectileVelocityVariable} = Vector2.Zero;\n");
             builder.Append($"\t\t\t}}\n");
 

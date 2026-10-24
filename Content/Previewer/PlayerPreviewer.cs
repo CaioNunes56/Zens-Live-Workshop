@@ -190,7 +190,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             {
                 foreach (SimulatorProjectile proj in _displayProjectiles)
                 {
-                    proj.AI(FixedTimeStep);
+                    proj.AI();
                 }
                 _accumulatedTime -= FixedTimeStep;
             }
@@ -235,7 +235,7 @@ namespace ZensLiveWorkshop.Content.Previewer
                 {
                     _displayProjectiles.RemoveAt(i);
                 }
-                else if (currentProj.ElapsedSeconds >= currentProj.LifeTime || !currentProj.Active)
+                else if (!currentProj.Active)
                 {
                     _displayProjectiles.RemoveAt(i);
                 }

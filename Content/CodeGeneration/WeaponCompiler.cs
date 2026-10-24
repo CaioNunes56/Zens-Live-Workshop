@@ -26,6 +26,12 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const string ElapsedTimeVariable = "elapsedTicks";
         public const int TicksPerSecond = 60;
 
+        /// <summary>
+        /// A lifetime in seconds as the generated Projectile.timeLeft: the number of AI ticks the projectile lives (the
+        /// previewer kills its projectile after the same number of ticks).
+        /// </summary>
+        public static int LifetimeTicks(float lifetimeSeconds) => (int)Math.Round(lifetimeSeconds * TicksPerSecond);
+
         public const string ProjectileVelocityVariable = "Projectile.velocity";
 
         /// <summary>Usings every generated projectile starts with.</summary>
@@ -163,7 +169,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             codeBuilder.AppendLine("\t\t\tProjectile.friendly = true;");
             codeBuilder.AppendLine("\t\t\tProjectile.hostile = false;");
             codeBuilder.AppendLine("\t\t\tProjectile.penetrate = 1;");
-            string lifetimeTicks = ((int)Math.Round(WorkshopValues.Lifetime * TicksPerSecond)).ToString(CultureInfo.InvariantCulture);
+            string lifetimeTicks = LifetimeTicks(WorkshopValues.Lifetime).ToString(CultureInfo.InvariantCulture);
             codeBuilder.AppendLine($"\t\t\tLifeTime = {lifetimeTicks};");
             codeBuilder.AppendLine($"\t\t\tProjectile.timeLeft = {lifetimeTicks};");
             codeBuilder.AppendLine("\t\t}");
@@ -194,8 +200,9 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             {
                 // Emit a structural conditional flag check right into the code to track current active status.
                 // Culture-invariant and without an 'f' suffix, so the bounds read exactly as before (double literals).
-                string activeFromTicks = (block.StartTime * WeaponCompiler.TicksPerSecond).ToString(CultureInfo.InvariantCulture);
-                string activeToTicks = ((block.StartTime + (block is TimedActionBlock t ? t.Duration : 0f)) * WeaponCompiler.TicksPerSecond).ToString(CultureInfo.InvariantCulture);
+                // The previewer applies the same window to its tick counter (ActionBlock.OwnsMotionOnTick).
+                string activeFromTicks = block.ActiveFromTicks.ToString(CultureInfo.InvariantCulture);
+                string activeToTicks = block.ActiveToTicks.ToString(CultureInfo.InvariantCulture);
                 codeBuilder.AppendLine($"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} >= {activeFromTicks} && {WeaponCompiler.ElapsedTimeVariable} <= {activeToTicks})");
                 codeBuilder.AppendLine("\t\t\t{");
                 codeBuilder.AppendLine("\t\t\t\tblockIsActiveThisFrame = true;");

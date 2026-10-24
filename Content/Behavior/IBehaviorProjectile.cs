@@ -34,7 +34,13 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// </summary>
         Vector2 ImpactOldVelocity { get; }
 
-        /// <summary>Time alive in seconds (a real projectile: elapsed ticks / 60, the generated code's elapsedTicks).</summary>
+        /// <summary>
+        /// Ticks the projectile has lived: the generated code's <c>elapsedTicks</c> (<c>LifeTime - Projectile.timeLeft</c>).
+        /// Counted, never accumulated from seconds, so comparisons with tick numbers are exact.
+        /// </summary>
+        int ElapsedTicks { get; }
+
+        /// <summary>Time alive in seconds: <see cref="ElapsedTicks"/> / 60 (derived, for display and second-based settings).</summary>
         float ElapsedSeconds { get; }
 
         /// <summary>

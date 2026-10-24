@@ -213,6 +213,12 @@ namespace ZensLiveWorkshop.Content.Behavior
             }
         }
 
+        /// <summary>
+        /// "After N seconds" in ticks, rounded: true once the projectile's elapsed ticks reach it (the previewer's
+        /// ElapsedTicks, the generated <c>LifeTime - Projectile.timeLeft</c>). Only meaningful for that condition.
+        /// </summary>
+        public int ElapsedThresholdTicks => (int)MathF.Round(Threshold * CodeGeneration.WeaponCompiler.TicksPerSecond);
+
         public override int OutputPinCount => 2;
 
         public override string DisplayName => "Branch";

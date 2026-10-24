@@ -100,11 +100,9 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         public override string ToString()
         {
             string velocity = WeaponCompiler.ProjectileVelocityVariable;
-            string startTick = ((int)(StartTime * WeaponCompiler.TicksPerSecond)).ToString(CultureInfo.InvariantCulture);
-            string endTick = ((int)((StartTime + Duration) * WeaponCompiler.TicksPerSecond)).ToString(CultureInfo.InvariantCulture);
-
             StringBuilder builder = new StringBuilder();
-            builder.Append($"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} >= {startTick} && {WeaponCompiler.ElapsedTimeVariable} <= {endTick})\n\t\t\t{{\n");
+            builder.Append(TimelineWindowGuard);
+            builder.Append($"\t\t\t{{\n");
             builder.Append($"\t\t\t\t// {BlockName}: turn back towards the owner\n");
             builder.Append($"\t\t\t\tVector2 toOwner = {GeneratedCodeConstants.ProjectileOwnerCenter} - {GeneratedCodeConstants.ProjectileCenter};\n");
             builder.Append($"\t\t\t\tfloat distanceToOwner = toOwner.Length();\n");

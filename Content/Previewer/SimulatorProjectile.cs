@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ZensLiveWorkshop.Content.ActionBlocks;
+using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.State;
@@ -21,7 +22,6 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// <inheritdoc/>
         public bool RotationFollowsMotion { get; set; } = true;
 
-        private readonly List<ActionBlock> _consumedBlocks = new();
         /// <summary>
         /// THIS projectile's per-projectile state, keyed by (owner, slot): trigger-limit counters (owner: the link), Delay
         /// timers, Branch "first N" counters, and any block's own slots. The generated code keeps one field per (owner,
@@ -30,11 +30,10 @@ namespace ZensLiveWorkshop.Content.Previewer
         private readonly StateStore _state = new();
         /// <summary>Whether the flow nodes linked straight from the Spawn event already ran (once, on the first tick).</summary>
         private bool _spawnFlowRan;
-        private readonly List<ActionBlock> _currentActionBlocks;
         private Vector2 _center;
         private Vector2 _currentVelocity;
-        private float _lifeTime;
-        private float _elapsedSeconds = 0;
+        /// <summary>AI ticks run so far (see <see cref="ElapsedTicks"/>).</summary>
+        private int _elapsedTicks;
         private float _currentRotation;
         /// <summary>
         /// The sprite a Transform Block switched to, or null while the projectile shows its own sprite. Its own
@@ -110,24 +109,21 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// </summary>
         public Vector2 Center => _center;
 
-        public float LifeTime
-        {
-            get => _lifeTime;
-            set
-            {
-                _lifeTime = value;
-            }
-        }
+        /// <summary>Lifetime in seconds, as set when shot.</summary>
+        public float LifeTime { get; }
 
-        /// <summary>Time alive in seconds: <see cref="AI"/> adds its fixed step every tick.</summary>
-        public float ElapsedSeconds
-        {
-            get => _elapsedSeconds;
-            private set
-            {
-                _elapsedSeconds = value;
-            }
-        }
+        /// <summary>How many ticks the projectile lives: the generated Projectile.timeLeft (WeaponCompiler.LifetimeTicks).</summary>
+        public int LifetimeTicks { get; }
+
+        /// <summary>
+        /// Ticks the projectile has lived: 0 during the first <see cref="AI"/> call, then one more after each (the
+        /// generated <c>elapsedTicks = LifeTime - Projectile.timeLeft</c>, since timeLeft drops after AI and the tile
+        /// collision). The Death event sees the final count, like OnKill.
+        /// </summary>
+        public int ElapsedTicks => _elapsedTicks;
+
+        /// <summary>Time alive in seconds, from <see cref="ElapsedTicks"/> (never accumulated, so it doesn't drift).</summary>
+        public float ElapsedSeconds => _elapsedTicks / (float)WeaponCompiler.TicksPerSecond;
 
         public Texture2D Texture { get; private set; }
 
@@ -161,9 +157,9 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         public SimulatorProjectile(Vector2 initialVelocity, float lifeTime)
         {
-            _currentActionBlocks = new();
             Velocity = initialVelocity;
             LifeTime = lifeTime;
+            LifetimeTicks = WeaponCompiler.LifetimeTicks(lifeTime);
             ApplySprite(WorkshopValues.RuntimeProjectileTexturePath, WorkshopValues.ProjectileSpriteCut);
             BehaviorActivity.Report(WorkshopValues.Behavior.Event(GraphEventType.Spawn));
 
@@ -172,13 +168,12 @@ namespace ZensLiveWorkshop.Content.Previewer
             _spin = WorkshopValues.LaunchSpin;
         }
 
-        public void AI(float deltaTime)
+        /// <summary>One tick of the simulation (the previewer calls it at a fixed 1/60 s step).</summary>
+        public void AI()
         {
             // A dead projectile stays in the list until the previewer removes it; it no longer moves.
             if (!Active)
                 return;
-
-            ElapsedSeconds += deltaTime;
 
             AdvanceAnimation();
 
@@ -190,33 +185,8 @@ namespace ZensLiveWorkshop.Content.Previewer
             }
             TickDelays();
 
-            FetchNextBlock();
-
-            if (_currentActionBlocks != null && _currentActionBlocks.Count > 0)
+            if (RunTimeline())
             {
-                foreach (ActionBlock block in _currentActionBlocks)
-                {
-                    block.ExecuteBehavior(this);
-                    ActionNode node = WorkshopValues.Behavior.NodeOf(block);
-                    BehaviorActivity.Report(node);
-
-                    if (block is InstantActionBlock)
-                    {
-                        _consumedBlocks.Add(block);
-                        // What is chained after it runs once, right after it (same tick).
-                        RunChildren(node, GraphNode.ThenPin, null);
-                    }
-                    else if (block is TimedActionBlock timedBlock)
-                    {
-                        if (ElapsedSeconds >= timedBlock.StartTime + timedBlock.Duration)
-                        {
-                            _consumedBlocks.Add(timedBlock);
-                        }
-                    }
-                }
-
-                CleanUpBlocks();
-
                 // A block owns the velocity, but the body keeps turning in the airflow (unless frozen).
                 if (UsesRigidBody && RotationFollowsMotion)
                 {
@@ -245,8 +215,12 @@ namespace ZensLiveWorkshop.Content.Previewer
 
             _center += Velocity;
 
-            // Lifetime over: dies like the generated projectile when Projectile.timeLeft runs out (OnKill).
-            if (Active && ElapsedSeconds >= LifeTime)
+            // Terraria's Projectile.Update runs AI(), then the movement and tile collision, then timeLeft--: the tick
+            // only counts as elapsed now, so AI and OnTileCollide saw the same ElapsedTicks (generated: elapsedTicks).
+            _elapsedTicks++;
+
+            // Lifetime over: dies like the generated projectile when Projectile.timeLeft reaches 0 (OnKill).
+            if (Active && _elapsedTicks >= LifetimeTicks)
             {
                 Kill();
             }
@@ -535,7 +509,7 @@ namespace ZensLiveWorkshop.Content.Previewer
                     projectile.SetState(branch, BranchNode.TimesReachedSlot, count + 1);
                     return count < (int)MathF.Round(branch.Threshold);
                 case BranchCondition.ElapsedAtLeast:
-                    return projectile.ElapsedSeconds >= branch.Threshold;
+                    return projectile.ElapsedTicks >= branch.ElapsedThresholdTicks;
                 case BranchCondition.SpeedAtLeast:
                     return projectile.Velocity.Length() >= branch.Threshold;
                 default:
@@ -587,26 +561,33 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// <inheritdoc/>
         public void SetState<T>(IStateOwner owner, StateSlot<T> slot, T value) where T : struct => _state.Set(owner, slot, value);
 
-        private void FetchNextBlock()
+        /// <summary>
+        /// The timeline (Spawn event) actions for this tick, in timeline order, exactly as the generated AI() checks
+        /// them against elapsedTicks: an instant action runs on its <see cref="ActionBlock.StartTick"/> (with what is
+        /// chained after it), a timed one on every tick of its window, and the motion is the blocks' on the ticks of
+        /// their <see cref="ActionBlock.OwnsMotionOnTick"/> window (blockIsActiveThisFrame). Stateless: the tick alone
+        /// decides, so nothing is remembered between ticks. Returns whether a block owns the motion this tick.
+        /// </summary>
+        private bool RunTimeline()
         {
-            // The timeline (Spawn event) actions; actions on other events only run from their event (HandleImpact).
-            foreach (ActionBlock block in WorkshopValues.Behavior.Actions(GraphEventType.Spawn))
+            bool blockOwnsMotion = false;
+            foreach (ActionBlock block in WorkshopValues.Behavior.Actions(GraphEventType.Spawn).ToList())
             {
-                if (ElapsedSeconds >= block.StartTime && !_currentActionBlocks.Contains(block) && !_consumedBlocks.Contains(block))
-                {
-                    _currentActionBlocks.Add(block);
-                }
-            }
+                if (block.OwnsMotionOnTick(_elapsedTicks))
+                    blockOwnsMotion = true;
 
-            return;
-        }
+                if (!block.RunsOnTimelineTick(_elapsedTicks))
+                    continue;
 
-        private void CleanUpBlocks()
-        {
-            foreach (ActionBlock block in _consumedBlocks)
-            {
-                _currentActionBlocks.Remove(block);
+                block.ExecuteBehavior(this);
+                ActionNode node = WorkshopValues.Behavior.NodeOf(block);
+                BehaviorActivity.Report(node);
+
+                // What is chained after an instant action runs once, right after it (same tick).
+                if (block is InstantActionBlock)
+                    RunChildren(node, GraphNode.ThenPin, null);
             }
+            return blockOwnsMotion;
         }
     }
 }

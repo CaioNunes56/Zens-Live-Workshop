@@ -326,8 +326,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                     int times = (int)System.MathF.Round(branch.Threshold);
                     return $"{_state.Name(branch, BranchNode.TimesReachedSlot)}++ < {times.ToString(CultureInfo.InvariantCulture)}";
                 case BranchCondition.ElapsedAtLeast:
-                    int ticks = (int)System.MathF.Round(branch.Threshold * WeaponCompiler.TicksPerSecond);
-                    return $"{ElapsedTicksExpression} >= {ticks.ToString(CultureInfo.InvariantCulture)}";
+                    return $"{ElapsedTicksExpression} >= {branch.ElapsedThresholdTicks.ToString(CultureInfo.InvariantCulture)}";
                 case BranchCondition.SpeedAtLeast:
                 default:
                     return $"{WeaponCompiler.ProjectileVelocityVariable}.Length() >= {GeneratedCodeFormat.Float(branch.Threshold)}";
