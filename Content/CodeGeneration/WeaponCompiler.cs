@@ -134,7 +134,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             // Sprites (own + Transform Blocks), physics, rotation, hitbox and drawing that mirror the previewer, read from
             // the workshop state once. Building the plan also gives each TransformBlock its sprite index for ToString.
             ProjectileExportPlan plan = ProjectileExportPlan.Build();
-            ProjectileMotionCodeGenerator motion = new ProjectileMotionCodeGenerator(plan);
+            ProjectileMotionCodeGenerator motion = new ProjectileMotionCodeGenerator(plan, behavior.GravityOnField);
+            MotionPipelineCodeGenerator pipeline = new MotionPipelineCodeGenerator(WorkshopValues.Behavior, behavior, motion);
 
             // 2. Namespace Container Scope Entry
             codeBuilder.AppendLine($"namespace {PlaceholderNamespace}");
@@ -185,37 +186,21 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             motion.AppendAIStart(codeBuilder);
 
             codeBuilder.AppendLine($"\t\t\tint {ElapsedTimeVariable} = LifeTime - Projectile.timeLeft;");
+            pipeline.AppendTickStart(codeBuilder);
 
-            // Flow nodes linked straight from Spawn (first tick), then the delays and repeats due this tick (as in the previewer).
+            // The graph walk, as in the previewer: flow nodes linked straight from Spawn (first tick), the delays and
+            // repeats due this tick, then the timeline pass (each action at its time, with what is chained after it).
+            int lengthBeforeFlow = codeBuilder.Length;
             behavior.AppendAIFlow(codeBuilder);
-
-            // Tracks whether ANY action block active states are intercepting default updates this frame
-            codeBuilder.AppendLine("\t\t\tbool blockIsActiveThisFrame = false;");
-            codeBuilder.AppendLine();
-
-            // 5. STACK INDEPENDENT BLOCK TRANSLATIONS
-            // By outputting each block as separate if-checks, multiple overlapping timeline blocks
-            // can fire simultaneously without blocking or corrupting one another's coordinate states.
-            // The Spawn event's (timeline) actions; the TileImpact event's actions go into OnTileCollide below.
-            foreach (ActionBlock block in WorkshopValues.Behavior.Actions(GraphEventType.Spawn))
+            if (codeBuilder.Length == lengthBeforeFlow)
             {
-                // Emit a structural conditional flag check right into the code to track current active status.
-                // Culture-invariant and without an 'f' suffix, so the bounds read exactly as before (double literals).
-                // The previewer applies the same window to its tick counter (ActionBlock.OwnsMotionOnTick).
-                string activeFromTicks = block.ActiveFromTicks.ToString(CultureInfo.InvariantCulture);
-                string activeToTicks = block.ActiveToTicks.ToString(CultureInfo.InvariantCulture);
-                codeBuilder.AppendLine($"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} >= {activeFromTicks} && {WeaponCompiler.ElapsedTimeVariable} <= {activeToTicks})");
-                codeBuilder.AppendLine("\t\t\t{");
-                codeBuilder.AppendLine("\t\t\t\tblockIsActiveThisFrame = true;");
-                codeBuilder.AppendLine("\t\t\t}");
+                // The flow's checks end with a blank line; without any, separate the locals from the timeline pass.
                 codeBuilder.AppendLine();
-
-                // The block's code at its time, with what is chained after it inside the same guard
-                codeBuilder.AppendLine(behavior.TimelineActionCode(block));
             }
+            pipeline.AppendTimelinePass(codeBuilder);
 
-            // 6. DEFAULT MOTION AND ROTATION (simple or rigid body, as in the previewer)
-            motion.AppendAIEnd(codeBuilder, "blockIsActiveThisFrame");
+            // 5. MOTION PIPELINE: default forces, steering, overrides, rotation (simple or rigid body, as in the previewer)
+            pipeline.AppendStages(codeBuilder);
 
             // End of AI Method
             codeBuilder.AppendLine("\t\t}");

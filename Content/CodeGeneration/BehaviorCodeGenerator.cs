@@ -5,6 +5,7 @@ using System.Text;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.Behavior.Conditions;
+using ZensLiveWorkshop.Content.Behavior.Motion;
 using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.CodeGeneration
@@ -23,6 +24,17 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
     /// </summary>
     internal sealed class BehaviorCodeGenerator
     {
+        /// <summary>Which generated hook a node's code is written into (what locals exist there).</summary>
+        private enum HookContext
+        {
+            /// <summary>AI(): the spawn-time flow, the delay and repeat checks, the timeline (velocitySet exists).</summary>
+            AI,
+            /// <summary>OnTileCollide: impact blocks vote with impactBlockRan / killProjectile.</summary>
+            OnTileCollide,
+            /// <summary>OnHitNPC, OnKill.</summary>
+            OtherHook,
+        }
+
         /// <summary>Generated OnTileCollide local: true once an impact block (which keeps the projectile alive) ran this hit.</summary>
         public const string ImpactBlockRanVariable = "impactBlockRan";
         /// <summary>Generated OnTileCollide local: true when an action that ran votes to kill the projectile.</summary>
@@ -34,7 +46,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// <summary>Names the generated class already uses for members and locals: a state field never takes one.</summary>
         private static readonly string[] ReservedNames =
         {
-            SpawnFlowRanField, ImpactBlockRanVariable, ImpactKillVariable, WeaponCompiler.ElapsedTimeVariable, "LifeTime", "blockIsActiveThisFrame",
+            SpawnFlowRanField, ImpactBlockRanVariable, ImpactKillVariable, WeaponCompiler.ElapsedTimeVariable, "LifeTime",
+            MotionPipelineCodeGenerator.VelocitySetVariable, MotionPipelineCodeGenerator.ApplyDefaultForcesVariable,
         };
 
         private readonly BehaviorGraph _graph;
@@ -67,10 +80,21 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 }
             }
 
+            // The motion pipeline's own state, after the graph's (so the graph's field order is unchanged): only when a
+            // connected block changes the default forces (a Gravity switch).
+            if (MotionPipeline.ChangesDefaultForces(graph))
+                _state.Allocate(MotionPipeline.DefaultForces, "DefaultForces");
+
             _spawnFlowLinks = graph.LinksFrom(graph.Event(GraphEventType.Spawn), GraphNode.ThenPin)
                 .Where(link => link.To is FlowNode)
                 .ToList();
         }
+
+        /// <summary>
+        /// The field holding this projectile's <see cref="MotionPipeline.GravityOnSlot"/>, or null when no connected block
+        /// changes the default forces (gravity is then always on and the generated code doesn't test it).
+        /// </summary>
+        public string GravityOnField => _state.TryGetName(MotionPipeline.DefaultForces, MotionPipeline.GravityOnSlot, out string name) ? name : null;
 
         /// <summary>Usings the connected actions need (drafts don't count).</summary>
         public IEnumerable<string> RequiredUsings()
@@ -119,7 +143,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 StringBuilder body = new StringBuilder();
                 foreach (GraphLink link in _spawnFlowLinks)
                 {
-                    body.Append(EmitNode(link.To, GraphEventType.Spawn, inImpact: false));
+                    body.Append(EmitNode(link.To, GraphEventType.Spawn, HookContext.AI));
                 }
                 builder.Append(GeneratedCodeFormat.Indent(body.ToString()));
                 builder.AppendLine($"{Indent3}}}");
@@ -135,7 +159,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                         builder.AppendLine($"{Indent3}// Delay: {Seconds(delay.DelaySeconds)} later");
                         builder.AppendLine($"{Indent3}if ({fireTick} == {WeaponCompiler.ElapsedTimeVariable})");
                         builder.AppendLine($"{Indent3}{{");
-                        builder.Append(GeneratedCodeFormat.Indent(EmitChildren(delay, GraphNode.ThenPin, RootOf(delay), inImpact: false)));
+                        builder.Append(GeneratedCodeFormat.Indent(EmitChildren(delay, GraphNode.ThenPin, RootOf(delay), HookContext.AI)));
                         builder.AppendLine($"{Indent3}}}");
                         builder.AppendLine();
                         break;
@@ -168,7 +192,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 builder.AppendLine($"{Indent3}\t\t{rearm}");
                 builder.AppendLine($"{Indent3}\t}}");
             }
-            builder.Append(GeneratedCodeFormat.Indent(EmitChildren(repeat, GraphNode.ThenPin, RootOf(repeat), inImpact: false)));
+            builder.Append(GeneratedCodeFormat.Indent(EmitChildren(repeat, GraphNode.ThenPin, RootOf(repeat), HookContext.AI)));
             builder.AppendLine($"{Indent3}}}");
             builder.AppendLine();
         }
@@ -219,7 +243,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 return action.ToString();
 
             ActionNode node = _graph.NodeOf(action);
-            string body = instant.GenerateStatements(GraphEventType.Spawn) + EmitChildren(node, GraphNode.ThenPin, GraphEventType.Spawn, inImpact: false);
+            string body = instant.GenerateStatements(GraphEventType.Spawn) + VelocityClaim(instant) + EmitChildren(node, GraphNode.ThenPin, GraphEventType.Spawn, HookContext.AI);
             return instant.TimelineGuard + $"{Indent3}{{\n" + GeneratedCodeFormat.Indent(body) + $"{Indent3}}}\n";
         }
 
@@ -249,7 +273,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 if (link.To is not ActionNode actionNode)
                 {
                     builder.AppendLine($"{Indent3}// {NodeName(link.To)}");
-                    builder.Append(EmitNode(link.To, GraphEventType.TileImpact, inImpact: true));
+                    builder.Append(EmitNode(link.To, GraphEventType.TileImpact, HookContext.OnTileCollide));
                     continue;
                 }
 
@@ -257,7 +281,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 bool isImpactBlock = action is ImpactActionBlock;
                 bool killsProjectile = action is ImpactActionBlock impactAction && impactAction.KillsProjectile;
                 string code = action.GenerateStatements(GraphEventType.TileImpact);
-                string chain = EmitChildren(actionNode, GraphNode.ThenPin, GraphEventType.TileImpact, inImpact: true);
+                string chain = EmitChildren(actionNode, GraphNode.ThenPin, GraphEventType.TileImpact, HookContext.OnTileCollide);
 
                 if (!_state.TryGetName(link, TriggerLimit.TriggerCountSlot, out string counter))
                 {
@@ -321,7 +345,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 if (i > 0)
                     builder.AppendLine();
                 builder.AppendLine($"{Indent3}// {NodeName(links[i].To)}");
-                builder.Append(EmitNode(links[i].To, eventType, inImpact: false));
+                builder.Append(EmitNode(links[i].To, eventType, HookContext.OtherHook));
             }
             builder.AppendLine("\t\t}");
             return builder.ToString();
@@ -334,7 +358,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public string GenerateNetSyncMethods() => _state.GenerateNetSyncMethods();
 
         /// <summary>Code for what is linked from <paramref name="node"/>'s <paramref name="pin"/>, in order (3-tab base indent).</summary>
-        private string EmitChildren(GraphNode node, int pin, GraphEventType eventType, bool inImpact)
+        private string EmitChildren(GraphNode node, int pin, GraphEventType eventType, HookContext hook)
         {
             if (node == null)
                 return string.Empty;
@@ -342,7 +366,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             StringBuilder builder = new StringBuilder();
             foreach (GraphLink link in _graph.LinksFrom(node, pin))
             {
-                builder.Append(EmitNode(link.To, eventType, inImpact));
+                builder.Append(EmitNode(link.To, eventType, hook));
             }
             return builder.ToString();
         }
@@ -352,20 +376,22 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// OnTileCollide an impact block also sets impactBlockRan / killProjectile); a delay sets its timer; a repeat
         /// sets its timer and count, then what follows it (the first run); a branch becomes if/else.
         /// </summary>
-        private string EmitNode(GraphNode node, GraphEventType eventType, bool inImpact)
+        private string EmitNode(GraphNode node, GraphEventType eventType, HookContext hook)
         {
             StringBuilder builder = new StringBuilder();
             switch (node)
             {
                 case ActionNode actionNode:
                     ActionBlock action = actionNode.Action;
-                    bool impactBlock = inImpact && action is ImpactActionBlock;
+                    bool impactBlock = hook == HookContext.OnTileCollide && action is ImpactActionBlock;
                     if (impactBlock)
                         builder.AppendLine($"{Indent3}{ImpactBlockRanVariable} = true;");
                     builder.Append(action.GenerateStatements(eventType));
+                    if (hook == HookContext.AI)
+                        builder.Append(VelocityClaim(action));
                     if (impactBlock && ((ImpactActionBlock)action).KillsProjectile)
                         builder.AppendLine($"{Indent3}{ImpactKillVariable} = true;");
-                    builder.Append(EmitChildren(actionNode, GraphNode.ThenPin, eventType, inImpact));
+                    builder.Append(EmitChildren(actionNode, GraphNode.ThenPin, eventType, hook));
                     break;
 
                 case DelayNode delayNode:
@@ -375,12 +401,12 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
                 case RepeatNode repeatNode:
                     builder.Append(RepeatStart(repeatNode));
-                    builder.Append(EmitChildren(repeatNode, GraphNode.ThenPin, eventType, inImpact));
+                    builder.Append(EmitChildren(repeatNode, GraphNode.ThenPin, eventType, hook));
                     break;
 
                 case BranchNode branchNode:
-                    string whenTrue = EmitChildren(branchNode, BranchNode.TruePin, eventType, inImpact);
-                    string whenFalse = EmitChildren(branchNode, BranchNode.FalsePin, eventType, inImpact);
+                    string whenTrue = EmitChildren(branchNode, BranchNode.TruePin, eventType, hook);
+                    string whenFalse = EmitChildren(branchNode, BranchNode.FalsePin, eventType, hook);
                     builder.AppendLine($"{Indent3}if ({branchNode.Condition.GenerateExpression()})");
                     builder.AppendLine($"{Indent3}{{");
                     builder.Append(GeneratedCodeFormat.Indent(whenTrue));
@@ -396,6 +422,17 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             }
             return builder.ToString();
         }
+
+        /// <summary>
+        /// Inside AI(), after an instant override (Speed): <c>velocitySet = true;</c>, so the motion pipeline skips the
+        /// default forces and the steering this tick (MotionPipeline.ClaimsVelocity; previewer: SimulatorProjectile.RunAction).
+        /// Empty for other actions. Other hooks never write it: the local only exists in AI(), and the previewer resets
+        /// its flag at the start of every tick, so a claim made outside AI() has no effect there either.
+        /// </summary>
+        private static string VelocityClaim(ActionBlock action) =>
+            MotionPipeline.ClaimsVelocity(action)
+                ? $"{Indent3}{MotionPipelineCodeGenerator.VelocitySetVariable} = true; // {action.BlockName} has the last word on the velocity this tick\n"
+                : string.Empty;
 
         private static string NodeName(GraphNode node) => node switch
         {

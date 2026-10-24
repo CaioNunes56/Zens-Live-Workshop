@@ -6,6 +6,7 @@ using System.Text;
 using Terraria;
 using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.Behavior.Motion;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Parameters;
 using ZensLiveWorkshop.Content.State;
@@ -69,23 +70,25 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         /// <summary>First tick the action runs on: <c>(int)(StartTime * 60)</c>, as in the generated time guards.</summary>
         public int StartTick => TickRule.TimelineTick(StartTime);
 
-        /// <summary>How long the action lasts on the timeline, in seconds (0 for instant actions).</summary>
-        protected virtual float TimelineDuration => 0f;
-
-        /// <summary>
-        /// Start of the window in which the action owns the motion (the generated <c>blockIsActiveThisFrame</c>: no
-        /// default drag and gravity), in ticks, not rounded: the generated code compares elapsedTicks with this number.
-        /// </summary>
-        public float ActiveFromTicks => StartTime * WeaponCompiler.TicksPerSecond;
-
-        /// <summary>End of that window (inclusive), not rounded. For an instant action it equals <see cref="ActiveFromTicks"/>.</summary>
-        public float ActiveToTicks => (StartTime + TimelineDuration) * WeaponCompiler.TicksPerSecond;
-
-        /// <summary>Whether the action owns the motion on tick <paramref name="elapsedTicks"/> (generated: blockIsActiveThisFrame).</summary>
-        public bool OwnsMotionOnTick(int elapsedTicks) => elapsedTicks >= ActiveFromTicks && elapsedTicks <= ActiveToTicks;
-
         /// <summary>Whether a timeline action runs on tick <paramref name="elapsedTicks"/> (the generated time guard). False for blocks that can't sit on the timeline.</summary>
         public virtual bool RunsOnTimelineTick(int elapsedTicks) => false;
+
+        // --- Motion pipeline (Behavior.Motion.MotionPipeline): where the block's effect on the velocity goes. ---
+
+        /// <summary>
+        /// The block's stage in the per-tick motion pipeline (default forces, steering, overrides, rotation; see
+        /// <see cref="Behavior.Motion.MotionStage"/> and the motion-pipeline pattern). <see cref="MotionStage.None"/> by
+        /// default: the block doesn't change the velocity. A timed Steering / Override block runs in that stage every
+        /// tick of its window; instant blocks run where the graph reaches them.
+        /// </summary>
+        public virtual MotionStage MotionStage => MotionStage.None;
+
+        /// <summary>
+        /// Whether the default forces (gravity, drag) stop while the block runs: on every tick a timed block runs, and on
+        /// the tick an instant block runs in AI() (which then also skips the steering: <see cref="MotionPipeline.ClaimsVelocity"/>).
+        /// By default the Override blocks. A steering block that flies the projectile on its own (Recall) overrides it to true.
+        /// </summary>
+        public virtual bool ReplacesDefaultForces => MotionStage == MotionStage.Override;
 
         public bool IsConsumed { get; set; }
 
@@ -121,6 +124,16 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         /// Projectile.netUpdate = true when the slot is <see cref="StateSync.Synced"/>. Use it for every write of a slot.
         /// </summary>
         protected string StateAssignment(StateSlot slot, string valueExpression) => RequireGeneratedState().Assignment(this, slot, valueExpression);
+
+        /// <summary>
+        /// <see cref="StateField(StateSlot)"/> for a slot of another, shared owner, such as the motion pipeline's
+        /// <see cref="MotionPipeline.GravityOnSlot"/> (owner <see cref="MotionPipeline.DefaultForces"/>). The generator only
+        /// allocates such a field when a connected block needs it (for the gravity slot: a block in the DefaultForces stage).
+        /// </summary>
+        protected string StateField(IStateOwner owner, StateSlot slot) => RequireGeneratedState().Name(owner, slot);
+
+        /// <summary><see cref="StateAssignment(StateSlot, string)"/> for a slot of another, shared owner (see <see cref="StateField(IStateOwner, StateSlot)"/>).</summary>
+        protected string StateAssignment(IStateOwner owner, StateSlot slot, string valueExpression) => RequireGeneratedState().Assignment(owner, slot, valueExpression);
 
         private GeneratedStateFields RequireGeneratedState() =>
             GeneratedState ?? throw new System.InvalidOperationException($"{BlockName}: state fields are only known while BehaviorCodeGenerator generates this block's code.");
@@ -263,14 +276,18 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
 
         public float Duration { get; internal set; }
 
-        protected override float TimelineDuration => Duration;
-
         /// <summary>Last tick of the action's generated window (<c>elapsedTicks &lt;= EndTick</c>, truncated like <see cref="ActionBlock.StartTick"/>).</summary>
         public int EndTick => TickRule.TimelineTick(StartTime + Duration);
 
-        /// <summary>The generated time window line: <c>if (elapsedTicks &gt;= StartTick &amp;&amp; elapsedTicks &lt;= EndTick)</c> (3-tab indent, newline).</summary>
-        protected string TimelineWindowGuard =>
-            $"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} >= {StartTick.ToString(CultureInfo.InvariantCulture)} && {WeaponCompiler.ElapsedTimeVariable} <= {EndTick.ToString(CultureInfo.InvariantCulture)})\n";
+        /// <summary>
+        /// The generated window test <c>elapsedTicks &gt;= StartTick &amp;&amp; elapsedTicks &lt;= EndTick</c>: the ticks the action
+        /// runs on, which are also the ticks its motion stage applies on (the pipeline's default-forces check uses it too).
+        /// </summary>
+        public string TimelineWindowCondition =>
+            $"{WeaponCompiler.ElapsedTimeVariable} >= {StartTick.ToString(CultureInfo.InvariantCulture)} && {WeaponCompiler.ElapsedTimeVariable} <= {EndTick.ToString(CultureInfo.InvariantCulture)}";
+
+        /// <summary>The generated time window line: <c>if (</c><see cref="TimelineWindowCondition"/><c>)</c> (3-tab indent, newline).</summary>
+        protected string TimelineWindowGuard => $"\t\t\tif ({TimelineWindowCondition})\n";
 
         /// <summary>On the timeline: every tick of <see cref="TimelineWindowGuard"/>'s window.</summary>
         public sealed override bool RunsOnTimelineTick(int elapsedTicks) => TickRule.InWindow(elapsedTicks, StartTick, EndTick);
@@ -291,6 +308,9 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         public sealed override BlockUseType UseType => BlockUseType.Impact;
 
         public override IReadOnlyList<GraphEventType> SupportedEvents => Events;
+
+        /// <summary>Impact blocks change the velocity in OnTileCollide, after the move's tile collision, outside the per-tick stages.</summary>
+        public sealed override MotionStage MotionStage => MotionStage.Collision;
 
         /// <summary>
         /// The block's vote for OnTileCollide's return value: true = the projectile dies on impact (vanilla default),

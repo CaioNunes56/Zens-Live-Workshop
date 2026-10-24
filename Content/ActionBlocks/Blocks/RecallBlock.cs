@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Text;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.Behavior.Motion;
 using ZensLiveWorkshop.Content.Parameters;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
@@ -47,6 +48,12 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         public override string InfoTag => "Comes back to you, like a boomerang.";
 
         public override string BlockName => "Recall Block";
+
+        /// <summary>Blends the velocity towards the owner every tick of its window: a steering block (after the default forces, before the overrides).</summary>
+        public override MotionStage MotionStage => MotionStage.Steering;
+
+        /// <summary>The return trip flies on its own: no gravity or drag while it runs (its turn sharpness and speed are the whole motion).</summary>
+        public override bool ReplacesDefaultForces => true;
 
         public float ReturnSpeed
         {

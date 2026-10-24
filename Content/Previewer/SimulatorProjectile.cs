@@ -7,6 +7,7 @@ using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.Behavior.Motion;
 using ZensLiveWorkshop.Content.State;
 
 namespace ZensLiveWorkshop.Content.Previewer
@@ -31,6 +32,12 @@ namespace ZensLiveWorkshop.Content.Previewer
         private readonly StateStore _state = new();
         /// <summary>Whether the flow nodes linked straight from the Spawn event already ran (once, on the first tick).</summary>
         private bool _spawnFlowRan;
+        /// <summary>
+        /// This tick only: an instant action that replaces the default forces (Speed) ran, so the motion pipeline skips
+        /// the default forces and the steering (MotionPipeline.ClaimsVelocity; generated: the velocitySet local). Reset at
+        /// the start of every AI tick and read once, when the pipeline starts.
+        /// </summary>
+        private bool _velocityClaimed;
         private Vector2 _center;
         private Vector2 _currentVelocity;
         /// <summary>AI ticks run so far (see <see cref="ElapsedTicks"/>).</summary>
@@ -178,40 +185,21 @@ namespace ZensLiveWorkshop.Content.Previewer
 
             AdvanceAnimation();
 
-            // Same order as the generated AI(): spawn-time flow nodes (first tick), then the delays and repeats due this
-            // tick, then the timeline.
+            // A new tick: nothing has claimed the velocity yet, and the rotation follows the motion unless a block (Freeze)
+            // says otherwise during this tick.
+            _velocityClaimed = false;
+            RotationFollowsMotion = true;
+
+            // Same order as the generated AI(): the graph walk (spawn-time flow nodes on the first tick, the delays and
+            // repeats due this tick, the timeline pass), then the motion pipeline's stages.
             if (!_spawnFlowRan)
             {
                 _spawnFlowRan = true;
                 RunSpawnFlowNodes();
             }
             RunDueWaits();
-
-            if (RunTimeline())
-            {
-                // A block owns the velocity, but the body keeps turning in the airflow (unless frozen).
-                if (UsesRigidBody && RotationFollowsMotion)
-                {
-                    StepRigidBody(applyLinear: false);
-                }
-            }
-            else
-            {
-                RotationFollowsMotion = true;
-
-                if (UsesRigidBody)
-                {
-                    StepRigidBody(applyLinear: true);
-                }
-                else
-                {
-                    float currentFallingSpeed = Velocity.Y;
-
-                    Velocity *= WorkshopValues.AirDrag;
-
-                    _currentVelocity.Y = currentFallingSpeed + WorkshopValues.Gravity;
-                }
-            }
+            RunTimeline();
+            RunMotionPipeline();
 
             HandleImpact();
 
@@ -332,15 +320,89 @@ namespace ZensLiveWorkshop.Content.Previewer
             return velocity;
         }
 
+        /// <summary>
+        /// The motion pipeline's stages for this tick, after the graph walk (MotionPipeline; the generated AI() writes the
+        /// same stages, CodeGeneration.MotionPipelineCodeGenerator): 1. default forces, unless the tick is claimed or a
+        /// timed action replacing them runs; 2. steering timed actions (not on a claimed tick); 3. override timed actions;
+        /// 4. rotation: a rigid body that got no default forces still turns in the airflow, unless frozen (Simple mode's
+        /// rotation follows the velocity in <see cref="CurrentAdjustedRotation"/>). Then the caller collides and moves.
+        /// </summary>
+        private void RunMotionPipeline()
+        {
+            BehaviorGraph graph = WorkshopValues.Behavior;
+            bool velocityClaimed = _velocityClaimed;
+            bool applyDefaultForces = MotionPipeline.DefaultForcesApply(graph, _elapsedTicks, velocityClaimed);
+
+            if (applyDefaultForces)
+            {
+                ApplyDefaultForces();
+            }
+
+            if (!velocityClaimed)
+            {
+                RunMotionStage(graph, MotionStage.Steering);
+            }
+            RunMotionStage(graph, MotionStage.Override);
+
+            if (!applyDefaultForces && UsesRigidBody && RotationFollowsMotion)
+            {
+                StepRigidBody(applyLinear: false, gravityOn: false);
+            }
+        }
+
+        /// <summary>
+        /// Stage 1: gravity (when this projectile's <see cref="MotionPipeline.GravityOnSlot"/> is on) and drag. Simple mode
+        /// drags only X (the falling speed is kept out of the drag) and then adds gravity, as the generated
+        /// <c>velocity.X *= AirDrag; velocity.Y += Gravity;</c>; rigid body runs the full step (drag, torque, gravity).
+        /// </summary>
+        private void ApplyDefaultForces()
+        {
+            bool gravityOn = _state.Get(MotionPipeline.DefaultForces, MotionPipeline.GravityOnSlot);
+            if (UsesRigidBody)
+            {
+                StepRigidBody(applyLinear: true, gravityOn);
+                return;
+            }
+
+            float currentFallingSpeed = Velocity.Y;
+
+            Velocity *= WorkshopValues.AirDrag;
+
+            _currentVelocity.Y = gravityOn ? currentFallingSpeed + WorkshopValues.Gravity : currentFallingSpeed;
+        }
+
+        /// <summary>Stage 2 or 3: the stage's timed timeline actions that run this tick, in timeline order.</summary>
+        private void RunMotionStage(BehaviorGraph graph, MotionStage stage)
+        {
+            foreach (TimedActionBlock block in MotionPipeline.StageActions(graph, stage).ToList())
+            {
+                if (!block.RunsOnTimelineTick(_elapsedTicks))
+                    continue;
+
+                RunAction(block);
+                BehaviorActivity.Report(graph.NodeOf(block));
+            }
+        }
+
+        /// <summary>Runs one action's previewer behaviour; an instant override (Speed) also claims this tick's velocity.</summary>
+        private void RunAction(ActionBlock action)
+        {
+            action.ExecuteBehavior(this);
+            if (MotionPipeline.ClaimsVelocity(action))
+            {
+                _velocityClaimed = true;
+            }
+        }
+
         /// <summary>Runs one <see cref="RigidBodyPhysics"/> tick (same Y-down space as the simulation, no conversion).</summary>
-        private void StepRigidBody(bool applyLinear)
+        private void StepRigidBody(bool applyLinear, bool gravityOn)
         {
             Vector2 centerOfMass = CenterOfMassFraction * new Vector2(_silhouette.FrameWidth, _silhouette.FrameHeight);
 
             RigidBodyPhysics.Step(
                 ref _currentVelocity, ref _currentRotation, ref _spin,
                 _silhouette, centerOfMass,
-                WorkshopValues.Gravity, WorkshopValues.AirDrag, WorkshopValues.BodyWeight, WorkshopValues.BodyStability,
+                gravityOn ? WorkshopValues.Gravity : 0f, WorkshopValues.AirDrag, WorkshopValues.BodyWeight, WorkshopValues.BodyStability,
                 applyLinear);
         }
 
@@ -480,7 +542,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             {
                 case ActionNode actionNode:
                     ActionBlock action = actionNode.Action;
-                    action.ExecuteBehavior(this);
+                    RunAction(action);
                     if (votes != null && action is ImpactActionBlock impactAction)
                     {
                         votes.KeepAlive = true;
@@ -594,32 +656,28 @@ namespace ZensLiveWorkshop.Content.Previewer
         public void SetState<T>(IStateOwner owner, StateSlot<T> slot, T value) where T : struct => _state.Set(owner, slot, value);
 
         /// <summary>
-        /// The timeline (Spawn event) actions for this tick, in timeline order, exactly as the generated AI() checks
-        /// them against elapsedTicks: an instant action runs on its <see cref="ActionBlock.StartTick"/> (with what is
-        /// chained after it), a timed one on every tick of its window, and the motion is the blocks' on the ticks of
-        /// their <see cref="ActionBlock.OwnsMotionOnTick"/> window (blockIsActiveThisFrame). Stateless: the tick alone
-        /// decides, so nothing is remembered between ticks. Returns whether a block owns the motion this tick.
+        /// The timeline pass: the timeline (Spawn event) actions outside the motion stages for this tick, in timeline
+        /// order, exactly as the generated AI() checks them against elapsedTicks (MotionPipeline.TimelinePassActions): an
+        /// instant action runs on its <see cref="ActionBlock.StartTick"/> (with what is chained after it), a timed one on
+        /// every tick of its window. Timed Steering / Override actions run later, in <see cref="RunMotionPipeline"/>.
+        /// Stateless: the tick alone decides, so nothing is remembered between ticks.
         /// </summary>
-        private bool RunTimeline()
+        private void RunTimeline()
         {
-            bool blockOwnsMotion = false;
-            foreach (ActionBlock block in WorkshopValues.Behavior.Actions(GraphEventType.Spawn).ToList())
+            BehaviorGraph graph = WorkshopValues.Behavior;
+            foreach (ActionBlock block in MotionPipeline.TimelinePassActions(graph).ToList())
             {
-                if (block.OwnsMotionOnTick(_elapsedTicks))
-                    blockOwnsMotion = true;
-
                 if (!block.RunsOnTimelineTick(_elapsedTicks))
                     continue;
 
-                block.ExecuteBehavior(this);
-                ActionNode node = WorkshopValues.Behavior.NodeOf(block);
+                RunAction(block);
+                ActionNode node = graph.NodeOf(block);
                 BehaviorActivity.Report(node);
 
                 // What is chained after an instant action runs once, right after it (same tick).
                 if (block is InstantActionBlock)
                     RunChildren(node, GraphNode.ThenPin, null);
             }
-            return blockOwnsMotion;
         }
     }
 }

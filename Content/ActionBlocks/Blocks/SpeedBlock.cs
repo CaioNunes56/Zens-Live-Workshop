@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.Behavior.Motion;
 using ZensLiveWorkshop.Content.Parameters;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
@@ -49,6 +50,13 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         public override string InfoTag => "ZOOM";
 
         public override string BlockName => "Speed Block";
+
+        /// <summary>
+        /// Both modes set the velocity outright, so the block is an override: on the tick it runs in AI() it has the last
+        /// word (no gravity, drag or steering after it that tick; MotionPipeline.ClaimsVelocity), wherever it is reached
+        /// from (timeline, chain, delay, repeat). Only a timed override (Freeze) still changes it that tick.
+        /// </summary>
+        public override MotionStage MotionStage => MotionStage.Override;
 
         public SpeedMode Mode
         {

@@ -33,11 +33,14 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
         private readonly ProjectileExportPlan _plan;
         private readonly bool _rigidBodyMode;
+        /// <summary>The MotionPipeline.GravityOnSlot field, or null when gravity is always on (BehaviorCodeGenerator.GravityOnField).</summary>
+        private readonly string _gravityOnField;
 
-        public ProjectileMotionCodeGenerator(ProjectileExportPlan plan)
+        public ProjectileMotionCodeGenerator(ProjectileExportPlan plan, string gravityOnField)
         {
             _plan = plan;
             _rigidBodyMode = WorkshopValues.PhysicsMode == ProjectilePhysicsMode.RigidBody;
+            _gravityOnField = gravityOnField;
         }
 
         /// <summary>Extra usings needed by the generated drawing and texture loading.</summary>
@@ -172,23 +175,66 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         }
 
         /// <summary>
-        /// End of AI(): the default motion while no timed/instant block is active, like SimulatorProjectile.AI, and the
-        /// rotation. While a block owns the velocity, the rotation keeps following it (rigid body: turning in the
-        /// airflow) unless the projectile stands still, which stands in for the previewer's RotationFollowsMotion flag
-        /// (only the Freeze block clears it, and it also zeroes the velocity).
+        /// Motion pipeline stage 1 (SimulatorProjectile.ApplyDefaultForces): when <paramref name="applyVariable"/> is
+        /// true, Simple mode drags X only (the previewer keeps the falling speed out of the drag) and then adds gravity;
+        /// rigid body runs the full step (drag, airflow torque, gravity). Gravity is tested against the
+        /// MotionPipeline.GravityOnSlot field only when there is one (a block that changes the default forces).
         /// </summary>
-        public void AppendAIEnd(StringBuilder builder, string blockActiveVariable)
+        public void AppendDefaultForces(StringBuilder builder, string applyVariable)
         {
             string indent = "\t\t\t";
             if (_rigidBodyMode)
             {
                 builder.AppendLine($"\t\t\tif (SpriteUsesRigidBody[{SpriteIndexField}])");
                 builder.AppendLine("\t\t\t{");
-                builder.AppendLine($"\t\t\t\tif (!{blockActiveVariable})");
+                builder.AppendLine($"\t\t\t\tif ({applyVariable})");
                 builder.AppendLine("\t\t\t\t{");
                 builder.AppendLine($"\t\t\t\t\t{StepMethod}(applyLinear: true);");
                 builder.AppendLine("\t\t\t\t}");
-                builder.AppendLine($"\t\t\t\telse if ({WeaponCompiler.ProjectileVelocityVariable} != Vector2.Zero)");
+                builder.AppendLine("\t\t\t}");
+                builder.AppendLine("\t\t\telse");
+                builder.AppendLine("\t\t\t{");
+                indent = "\t\t\t\t";
+            }
+
+            string velocity = WeaponCompiler.ProjectileVelocityVariable;
+            builder.AppendLine($"{indent}if ({applyVariable})");
+            builder.AppendLine($"{indent}{{");
+            builder.AppendLine($"{indent}\t{velocity}.X *= AirDrag;");
+            if (_gravityOnField == null)
+            {
+                builder.AppendLine($"{indent}\t{velocity}.Y += Gravity;");
+            }
+            else
+            {
+                builder.AppendLine($"{indent}\tif ({_gravityOnField})");
+                builder.AppendLine($"{indent}\t{{");
+                builder.AppendLine($"{indent}\t\t{velocity}.Y += Gravity;");
+                builder.AppendLine($"{indent}\t}}");
+            }
+            builder.AppendLine($"{indent}}}");
+
+            if (_rigidBodyMode)
+            {
+                builder.AppendLine("\t\t\t}");
+            }
+        }
+
+        /// <summary>
+        /// Motion pipeline stage 4 (end of SimulatorProjectile.RunMotionPipeline, and its CurrentAdjustedRotation): Simple
+        /// mode faces the velocity, facing side first; a rigid body that got no default forces (<paramref name="applyVariable"/>
+        /// false) still turns in the airflow. "The projectile stands still" stands in for the previewer's
+        /// RotationFollowsMotion flag (only the Freeze block clears it, and it also zeroes the velocity).
+        /// </summary>
+        public void AppendRotation(StringBuilder builder, string applyVariable)
+        {
+            string velocity = WeaponCompiler.ProjectileVelocityVariable;
+            string indent = "\t\t\t";
+            if (_rigidBodyMode)
+            {
+                builder.AppendLine($"\t\t\tif (SpriteUsesRigidBody[{SpriteIndexField}])");
+                builder.AppendLine("\t\t\t{");
+                builder.AppendLine($"\t\t\t\tif (!{applyVariable} && {velocity} != Vector2.Zero)");
                 builder.AppendLine("\t\t\t\t{");
                 builder.AppendLine($"\t\t\t\t\t{StepMethod}(applyLinear: false);");
                 builder.AppendLine("\t\t\t\t}");
@@ -198,31 +244,15 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 indent = "\t\t\t\t";
             }
 
-            AppendSimpleMotion(builder, blockActiveVariable, indent);
+            builder.AppendLine($"{indent}if ({velocity} != Vector2.Zero)");
+            builder.AppendLine($"{indent}{{");
+            builder.AppendLine($"{indent}\tProjectile.rotation = {velocity}.ToRotation() - SpriteFacings[{SpriteIndexField}];");
+            builder.AppendLine($"{indent}}}");
 
             if (_rigidBodyMode)
             {
                 builder.AppendLine("\t\t\t}");
             }
-        }
-
-        /// <summary>
-        /// Simple mode, same order as the previewer: drag on X only (the previewer keeps the falling speed out of the
-        /// drag), then gravity; the sprite faces its velocity, facing side first.
-        /// </summary>
-        private void AppendSimpleMotion(StringBuilder builder, string blockActiveVariable, string indent)
-        {
-            string velocity = WeaponCompiler.ProjectileVelocityVariable;
-            builder.AppendLine($"{indent}if (!{blockActiveVariable})");
-            builder.AppendLine($"{indent}{{");
-            builder.AppendLine($"{indent}\t{velocity}.X *= AirDrag;");
-            builder.AppendLine($"{indent}\t{velocity}.Y += Gravity;");
-            builder.AppendLine($"{indent}}}");
-            builder.AppendLine();
-            builder.AppendLine($"{indent}if ({velocity} != Vector2.Zero)");
-            builder.AppendLine($"{indent}{{");
-            builder.AppendLine($"{indent}\tProjectile.rotation = {velocity}.ToRotation() - SpriteFacings[{SpriteIndexField}];");
-            builder.AppendLine($"{indent}}}");
         }
 
         /// <summary>SetSprite (with transforms), the rigid-body step and table lookup (rigid body mode).</summary>
@@ -275,7 +305,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 "",
                 $"\t{SpinField} = MathHelper.Clamp({SpinField} * (1f - SpinDamping), -MaxSpin, MaxSpin);",
                 $"\tProjectile.rotation = MathHelper.WrapAngle(angle + {SpinField});",
-                "\tif (applyLinear)",
+                _gravityOnField == null ? "\tif (applyLinear)" : $"\tif (applyLinear && {_gravityOnField})",
                 "\t{",
                 "\t\tvelocity.Y += Gravity;",
                 "\t}",

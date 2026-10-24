@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Terraria.ID;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.Behavior.Motion;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 {
@@ -16,6 +17,12 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         public override string InfoTag => "ice ice baby";
 
         public override string BlockName => "Freeze Block";
+
+        /// <summary>
+        /// Holds the projectile still: an override, run in the pipeline's last velocity stage on every tick of its window,
+        /// so nothing else moves it then; as an override it also stops the default forces on those ticks.
+        /// </summary>
+        public override MotionStage MotionStage => MotionStage.Override;
 
         public override void SetStaticDefaults()
         {

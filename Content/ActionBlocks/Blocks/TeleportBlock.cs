@@ -51,6 +51,9 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         public override string BlockName => "Teleport Block";
 
+        // Motion stage None (the default): it moves the position and keeps the velocity, so gravity and drag still apply
+        // on the tick it teleports.
+
         public TeleportMode Mode
         {
             get => Settings.Get(ModeParameter);
