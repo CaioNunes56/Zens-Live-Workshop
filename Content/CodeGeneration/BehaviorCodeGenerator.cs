@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.Behavior.Conditions;
 using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.CodeGeneration
@@ -14,9 +15,10 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
     /// them), OnTileCollide, OnHitNPC and OnKill. It walks the graph exactly like the previewer
     /// (SimulatorProjectile.RunNode): an action's statements then what follows it; a delay sets its timer (counted
     /// down at the start of AI()); a branch becomes if/else. Draft nodes (not reached from an event) are skipped.
-    /// <para>Per-projectile state is one instance field per (owner, slot) that the graph's links and nodes declare
-    /// (<see cref="GeneratedStateFields"/>, allocated in BehaviorGraph.LinksInRunOrder): Delay timers, Branch "first N"
-    /// counters, trigger-limit counters and blocks' own slots. Synced slots also get SendExtraAI / ReceiveExtraAI.</para>
+    /// <para>Per-projectile state is one instance field per (owner, slot) that the graph's links, nodes and the nodes'
+    /// conditions declare (<see cref="GeneratedStateFields"/>, allocated in BehaviorGraph.LinksInRunOrder): Delay timers,
+    /// Branch condition state ("first N" counters), trigger-limit counters and blocks' own slots. Synced slots also get
+    /// SendExtraAI / ReceiveExtraAI.</para>
     /// </summary>
     internal sealed class BehaviorCodeGenerator
     {
@@ -25,8 +27,6 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// <summary>Generated OnTileCollide local: true when an action that ran votes to kill the projectile.</summary>
         public const string ImpactKillVariable = "killProjectile";
         public const string SpawnFlowRanField = "spawnFlowRan";
-        /// <summary>Ticks since spawn, usable in every hook (AI's elapsedTicks local only exists in AI()).</summary>
-        private const string ElapsedTicksExpression = "(LifeTime - Projectile.timeLeft)";
 
         private const string Indent3 = "\t\t\t";
 
@@ -56,6 +56,12 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                         break;
                     case FlowNode flowNode:
                         _state.Allocate(flowNode, flowNode.DisplayName);
+                        // A condition's fields are named after its node (branch0Count).
+                        if (flowNode.ActiveCondition is BehaviorCondition condition)
+                        {
+                            _state.Allocate(condition, flowNode.DisplayName);
+                            condition.GeneratedState = _state;
+                        }
                         break;
                 }
             }
@@ -301,7 +307,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 case BranchNode branchNode:
                     string whenTrue = EmitChildren(branchNode, BranchNode.TruePin, eventType, inImpact);
                     string whenFalse = EmitChildren(branchNode, BranchNode.FalsePin, eventType, inImpact);
-                    builder.AppendLine($"{Indent3}if ({Condition(branchNode)})");
+                    builder.AppendLine($"{Indent3}if ({branchNode.Condition.GenerateExpression()})");
                     builder.AppendLine($"{Indent3}{{");
                     builder.Append(GeneratedCodeFormat.Indent(whenTrue));
                     builder.AppendLine($"{Indent3}}}");
@@ -315,22 +321,6 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                     break;
             }
             return builder.ToString();
-        }
-
-        /// <summary>Same checks as SimulatorProjectile.EvaluateBranch.</summary>
-        private string Condition(BranchNode branch)
-        {
-            switch (branch.Condition)
-            {
-                case BranchCondition.FirstTimes:
-                    int times = (int)System.MathF.Round(branch.Threshold);
-                    return $"{_state.Name(branch, BranchNode.TimesReachedSlot)}++ < {times.ToString(CultureInfo.InvariantCulture)}";
-                case BranchCondition.ElapsedAtLeast:
-                    return $"{ElapsedTicksExpression} >= {branch.ElapsedThresholdTicks.ToString(CultureInfo.InvariantCulture)}";
-                case BranchCondition.SpeedAtLeast:
-                default:
-                    return $"{WeaponCompiler.ProjectileVelocityVariable}.Length() >= {GeneratedCodeFormat.Float(branch.Threshold)}";
-            }
         }
 
         private static string NodeName(GraphNode node) => node switch

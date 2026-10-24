@@ -6,6 +6,9 @@ namespace ZensLiveWorkshop.Content.Parameters
     /// <summary>What the config menu needs from any <see cref="OptionParameter{TEnum}"/> without knowing its enum type.</summary>
     public interface IOptionParameter
     {
+        /// <summary>Default <see cref="OptionWidth"/> (pixels).</summary>
+        public const float DefaultOptionWidth = 120f;
+
         /// <summary>One label per option, in the enum's declaration order.</summary>
         IReadOnlyList<string> OptionLabels { get; }
 
@@ -28,7 +31,7 @@ namespace ZensLiveWorkshop.Content.Parameters
     public class OptionParameter<TEnum> : Parameter<TEnum>, IOptionParameter where TEnum : struct, Enum
     {
         /// <summary>Default <see cref="OptionWidth"/>.</summary>
-        public const float DefaultOptionWidth = 120f;
+        public const float DefaultOptionWidth = IOptionParameter.DefaultOptionWidth;
 
         private static readonly TEnum[] Values = Enum.GetValues<TEnum>();
 

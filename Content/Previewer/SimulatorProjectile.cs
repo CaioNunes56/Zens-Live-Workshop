@@ -24,8 +24,9 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         /// <summary>
         /// THIS projectile's per-projectile state, keyed by (owner, slot): trigger-limit counters (owner: the link), Delay
-        /// timers, Branch "first N" counters, and any block's own slots. The generated code keeps one field per (owner,
-        /// slot) (CodeGeneration.GeneratedStateFields). A new projectile starts with a new, empty store.
+        /// timers, conditions' state (Branch "first N" counter; owner: the branch's condition) and any block's own slots.
+        /// The generated code keeps one field per (owner, slot) (CodeGeneration.GeneratedStateFields). A new projectile
+        /// starts with a new, empty store.
         /// </summary>
         private readonly StateStore _state = new();
         /// <summary>Whether the flow nodes linked straight from the Spawn event already ran (once, on the first tick).</summary>
@@ -491,29 +492,9 @@ namespace ZensLiveWorkshop.Content.Previewer
                     break;
 
                 case BranchNode branchNode:
-                    RunChildren(branchNode, EvaluateBranch(branchNode, this) ? BranchNode.TruePin : BranchNode.FalsePin, votes);
+                    // The condition reads this projectile only through IBehaviorProjectile, like its generated expression.
+                    RunChildren(branchNode, branchNode.Condition.Evaluate(this) ? BranchNode.TruePin : BranchNode.FalsePin, votes);
                     break;
-            }
-        }
-
-        /// <summary>
-        /// Same checks as the generated branch conditions (BehaviorCodeGenerator). The projectile is only read through
-        /// <see cref="IBehaviorProjectile"/>; the "first N times" counter is this projectile's own state.
-        /// </summary>
-        private bool EvaluateBranch(BranchNode branch, IBehaviorProjectile projectile)
-        {
-            switch (branch.Condition)
-            {
-                case BranchCondition.FirstTimes:
-                    int count = projectile.GetState(branch, BranchNode.TimesReachedSlot);
-                    projectile.SetState(branch, BranchNode.TimesReachedSlot, count + 1);
-                    return count < (int)MathF.Round(branch.Threshold);
-                case BranchCondition.ElapsedAtLeast:
-                    return projectile.ElapsedTicks >= branch.ElapsedThresholdTicks;
-                case BranchCondition.SpeedAtLeast:
-                    return projectile.Velocity.Length() >= branch.Threshold;
-                default:
-                    return false;
             }
         }
 

@@ -9,6 +9,7 @@ using Terraria.UI;
 using System.IO;
 using Newtonsoft.Json.Serialization;
 using ZensLiveWorkshop.Content.ActionBlocks;
+using ZensLiveWorkshop.Content.Behavior.Conditions;
 using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop
@@ -24,6 +25,7 @@ namespace ZensLiveWorkshop
         public override void Unload()
         {
             ActionBlockLoader.Unload();
+            BehaviorConditionLoader.Unload();
             base.Unload();
         }
 

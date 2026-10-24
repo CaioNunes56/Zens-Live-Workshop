@@ -2,9 +2,9 @@
 using System;
 using System.Collections.Generic;
 using ZensLiveWorkshop.Content.ActionBlocks;
+using ZensLiveWorkshop.Content.Behavior.Conditions;
 using ZensLiveWorkshop.Content.Parameters;
 using ZensLiveWorkshop.Content.State;
-using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.Behavior
 {
@@ -67,6 +67,12 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// <summary>The per-projectile state the node needs (none by default). See <see cref="IStateOwner"/>.</summary>
         public virtual IReadOnlyList<StateSlot> StateSlots => Array.Empty<StateSlot>();
 
+        /// <summary>
+        /// The condition the node checks right now (Branch), or null. It owns its settings and state slots: the code
+        /// generator allocates its fields under the node's name, and the config menu shows its settings under the node's.
+        /// </summary>
+        public virtual BehaviorCondition ActiveCondition => null;
+
         /// <summary>The node's settings, declared once as <c>static readonly</c> parameters (like an action block's), in menu order.</summary>
         protected abstract IReadOnlyList<Parameter> DeclaredParameters { get; }
 
@@ -78,14 +84,28 @@ namespace ZensLiveWorkshop.Content.Behavior
         {
             FlowNode copy = (FlowNode)MemberwiseClone();
             copy._settings = Settings.Clone();
+            copy.OnSettingsCloned();
             return copy;
         }
 
         /// <summary>Takes the settings of <paramref name="settings"/> (a copy from <see cref="CloneSettings"/>); ignored for another node type.</summary>
         public void CopyFrom(FlowNode settings)
         {
-            if (settings.GetType() == GetType())
-                Settings.CopyFrom(settings.Settings);
+            if (settings.GetType() != GetType())
+                return;
+
+            Settings.CopyFrom(settings.Settings);
+            CopyOwnedSettingsFrom(settings);
+        }
+
+        /// <summary>Called on the new copy in <see cref="CloneSettings"/>: replace shared settings objects (conditions) with copies.</summary>
+        protected virtual void OnSettingsCloned()
+        {
+        }
+
+        /// <summary>Called by <see cref="CopyFrom"/> with a node of the same type: copy the values of owned settings objects into this node's own.</summary>
+        protected virtual void CopyOwnedSettingsFrom(FlowNode source)
+        {
         }
     }
 
@@ -123,106 +143,86 @@ namespace ZensLiveWorkshop.Content.Behavior
         protected override IReadOnlyList<Parameter> DeclaredParameters => Declared;
     }
 
-    /// <summary>What a <see cref="BranchNode"/> checks.</summary>
-    public enum BranchCondition
-    {
-        /// <summary>True the first N times the branch is reached (per projectile).</summary>
-        FirstTimes,
-
-        /// <summary>True once the projectile has lived at least N seconds.</summary>
-        ElapsedAtLeast,
-
-        /// <summary>True while the projectile's speed is at least N pixels per tick.</summary>
-        SpeedAtLeast,
-    }
-
     /// <summary>
-    /// Checks a condition when reached and continues on its "true" or "false" output. Each condition has its own
-    /// number (parameter), so switching conditions keeps every number; <see cref="Threshold"/> is the active one.
+    /// Checks a condition when reached and continues on its "yes" (true) or "no" (false) output. The condition is a
+    /// registered type (<see cref="BehaviorCondition"/>, chosen by its key in the "Condition" setting); the node keeps
+    /// one instance per condition type with its own settings, so switching conditions keeps every condition's values.
+    /// <para>Settings by key (save/load, AI): the node's own <c>Condition</c> (the condition's
+    /// <see cref="BehaviorCondition.Key"/>, e.g. "FirstTimesCondition") in <see cref="FlowNode.Settings"/>, and each
+    /// condition's values in <see cref="ConditionFor"/>(key).Settings (e.g. "Times").</para>
     /// </summary>
     public sealed class BranchNode : FlowNode
     {
         public const int TruePin = 0;
         public const int FalsePin = 1;
 
-        // Condition comes first: the visibility rules below refer to it (static fields are initialized in order).
-        private static readonly OptionParameter<BranchCondition> ConditionParameter =
-            new("Condition", "Condition", BranchCondition.FirstTimes, "First N times", "After N seconds", "Speed at least N") { OptionWidth = 130f };
+        private static readonly ChoiceParameter ConditionParameter =
+            new("Condition", "Condition", nameof(FirstTimesCondition), BehaviorConditionLoader.Choices) { OptionWidth = 130f };
 
-        private static readonly IntParameter TimesParameter = new("Times", "Times", defaultValue: 1, min: 1, max: 20)
-        {
-            VisibleWhen = ConditionParameter.IsAnyOf(BranchCondition.FirstTimes),
-        };
+        private static readonly Parameter[] Declared = { ConditionParameter };
 
-        /// <summary>Up to the projectile's lifetime (at least 1 s).</summary>
-        private static readonly FloatParameter SecondsParameter = new("Seconds", "Seconds", defaultValue: 1f, min: 0f, max: 1f)
-        {
-            DynamicMax = () => WorkshopValues.Lifetime,
-            VisibleWhen = ConditionParameter.IsAnyOf(BranchCondition.ElapsedAtLeast),
-        };
+        /// <summary>One instance per condition type used so far, by key (created from the registered template on first use).</summary>
+        private Dictionary<string, BehaviorCondition> _conditions = new(StringComparer.Ordinal);
 
-        private static readonly FloatParameter SpeedParameter = new("Speed", "Speed (px/tick)", defaultValue: 1f, min: 0f, max: 30f)
-        {
-            VisibleWhen = ConditionParameter.IsAnyOf(BranchCondition.SpeedAtLeast),
-        };
-
-        private static readonly Parameter[] Declared = { ConditionParameter, TimesParameter, SecondsParameter, SpeedParameter };
-
-        /// <summary>
-        /// Per projectile, "first N times" only: how many times the branch was reached. Local: a node is reached from one
-        /// event only, so the counter is written and read in the same hook (on every machine, or on the owner alone for
-        /// OnHitNPC). Written inside the generated condition, so not simply switchable to Synced.
-        /// </summary>
-        public static readonly StateSlot<int> TimesReachedSlot = new("Count");
-
-        private static readonly StateSlot[] FirstTimesSlots = { TimesReachedSlot };
-
-        /// <summary>The counter in "first N times" mode; nothing for the other conditions (they read the projectile).</summary>
-        public override IReadOnlyList<StateSlot> StateSlots =>
-            Condition == BranchCondition.FirstTimes ? FirstTimesSlots : Array.Empty<StateSlot>();
-
-        public BranchCondition Condition
+        /// <summary>The selected condition's <see cref="BehaviorCondition.Key"/>.</summary>
+        public string ConditionKey
         {
             get => Settings.Get(ConditionParameter);
             set => Settings.Set(ConditionParameter, value);
         }
 
-        /// <summary>The active condition's number: times, seconds or pixels per tick (see <see cref="BranchCondition"/>).</summary>
-        public float Threshold
-        {
-            get => Condition switch
-            {
-                BranchCondition.FirstTimes => Settings.Get(TimesParameter),
-                BranchCondition.ElapsedAtLeast => Settings.Get(SecondsParameter),
-                _ => Settings.Get(SpeedParameter),
-            };
-            set
-            {
-                switch (Condition)
-                {
-                    case BranchCondition.FirstTimes:
-                        Settings.Set(TimesParameter, (int)MathF.Round(value));
-                        break;
-                    case BranchCondition.ElapsedAtLeast:
-                        Settings.Set(SecondsParameter, value);
-                        break;
-                    default:
-                        Settings.Set(SpeedParameter, value);
-                        break;
-                }
-            }
-        }
+        /// <summary>The selected condition: this node's own instance of it, with its own settings and state.</summary>
+        public BehaviorCondition Condition => ConditionFor(ConditionKey);
 
-        /// <summary>
-        /// "After N seconds" in ticks, rounded: true once the projectile's elapsed ticks reach it (the previewer's
-        /// ElapsedTicks, the generated <c>LifeTime - Projectile.timeLeft</c>). Only meaningful for that condition.
-        /// </summary>
-        public int ElapsedThresholdTicks => (int)MathF.Round(Threshold * CodeGeneration.WeaponCompiler.TicksPerSecond);
+        public override BehaviorCondition ActiveCondition => Condition;
+
+        /// <summary>The state lives on the condition (its <see cref="BehaviorCondition.StateSlots"/>), not on the node.</summary>
+        public override IReadOnlyList<StateSlot> StateSlots => Array.Empty<StateSlot>();
 
         public override int OutputPinCount => 2;
 
         public override string DisplayName => "Branch";
 
         protected override IReadOnlyList<Parameter> DeclaredParameters => Declared;
+
+        /// <summary>This node's instance of the condition with <paramref name="key"/> (selected or not); throws for an unregistered key.</summary>
+        public BehaviorCondition ConditionFor(string key)
+        {
+            if (_conditions.TryGetValue(key, out BehaviorCondition condition))
+                return condition;
+
+            if (!BehaviorConditionLoader.TryGet(key, out BehaviorCondition template))
+                throw new InvalidOperationException($"No condition with the key \"{key}\" is registered.");
+
+            condition = template.CreateInstance();
+            _conditions[key] = condition;
+            return condition;
+        }
+
+        /// <summary>Selects condition type <typeparamref name="T"/> and returns this node's instance of it (for code and tests).</summary>
+        public T Select<T>() where T : BehaviorCondition
+        {
+            ConditionKey = BehaviorConditionLoader.Get<T>().Key;
+            return (T)Condition;
+        }
+
+        protected override void OnSettingsCloned()
+        {
+            Dictionary<string, BehaviorCondition> copies = new(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, BehaviorCondition> pair in _conditions)
+            {
+                copies[pair.Key] = pair.Value.CreateInstance();
+            }
+            _conditions = copies;
+        }
+
+        /// <summary>Copies each condition's values into this node's instance (kept, so projectiles in flight keep their state).</summary>
+        protected override void CopyOwnedSettingsFrom(FlowNode source)
+        {
+            foreach (KeyValuePair<string, BehaviorCondition> pair in ((BranchNode)source)._conditions)
+            {
+                ConditionFor(pair.Key).Settings.CopyFrom(pair.Value.Settings);
+            }
+        }
     }
 }

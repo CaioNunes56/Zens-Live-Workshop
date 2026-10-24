@@ -39,6 +39,11 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const string ProjectileKillCall = "Projectile.Kill()";
         /// <summary>Set to true after changing a projectile's position outside its normal motion, so multiplayer clients resync it.</summary>
         public const string ProjectileNetUpdate = "Projectile.netUpdate";
+        /// <summary>
+        /// Ticks since spawn as an expression that works in every hook (AI's elapsedTicks local only exists in AI()):
+        /// the generated LifeTime constant (the starting Projectile.timeLeft) minus the ticks left.
+        /// </summary>
+        public const string ElapsedTicksInAnyHook = "(LifeTime - Projectile.timeLeft)";
 
         /// <summary>
         /// Name of the parameter of <see cref="ModProjectileOnTileCollideSignature"/>: the velocity from before the
