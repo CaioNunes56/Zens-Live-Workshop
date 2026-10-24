@@ -28,7 +28,7 @@ namespace ZensLiveWorkshop.Content.Behavior.Conditions
         /// <see cref="Seconds"/> in ticks, rounded: true once the projectile's elapsed ticks reach it (the previewer's
         /// ElapsedTicks, the generated <c>LifeTime - Projectile.timeLeft</c>).
         /// </summary>
-        public int ThresholdTicks => (int)MathF.Round(Seconds * WeaponCompiler.TicksPerSecond);
+        public int ThresholdTicks => TickRule.RoundedTicks(Seconds);
 
         public override string DisplayName => "After N seconds";
 

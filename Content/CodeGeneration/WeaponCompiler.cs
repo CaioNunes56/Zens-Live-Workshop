@@ -24,13 +24,13 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
     internal static class WeaponCompiler
     {
         public const string ElapsedTimeVariable = "elapsedTicks";
-        public const int TicksPerSecond = 60;
+        public const int TicksPerSecond = TickRule.TicksPerSecond;
 
         /// <summary>
         /// A lifetime in seconds as the generated Projectile.timeLeft: the number of AI ticks the projectile lives (the
         /// previewer kills its projectile after the same number of ticks).
         /// </summary>
-        public static int LifetimeTicks(float lifetimeSeconds) => (int)Math.Round(lifetimeSeconds * TicksPerSecond);
+        public static int LifetimeTicks(float lifetimeSeconds) => TickRule.RoundedTicks(lifetimeSeconds);
 
         public const string ProjectileVelocityVariable = "Projectile.velocity";
 
@@ -184,11 +184,12 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
             motion.AppendAIStart(codeBuilder);
 
-            // Flow nodes linked straight from Spawn (first tick), then the delay timers (as in the previewer).
+            codeBuilder.AppendLine($"\t\t\tint {ElapsedTimeVariable} = LifeTime - Projectile.timeLeft;");
+
+            // Flow nodes linked straight from Spawn (first tick), then the delays and repeats due this tick (as in the previewer).
             behavior.AppendAIFlow(codeBuilder);
 
             // Tracks whether ANY action block active states are intercepting default updates this frame
-            codeBuilder.AppendLine("\t\t\tint elapsedTicks = LifeTime - Projectile.timeLeft;");
             codeBuilder.AppendLine("\t\t\tbool blockIsActiveThisFrame = false;");
             codeBuilder.AppendLine();
 

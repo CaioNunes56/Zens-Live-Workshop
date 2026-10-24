@@ -67,7 +67,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         // ElapsedTicks (the generated elapsedTicks), so both run a timeline action on exactly the same ticks. ---
 
         /// <summary>First tick the action runs on: <c>(int)(StartTime * 60)</c>, as in the generated time guards.</summary>
-        public int StartTick => (int)(StartTime * WeaponCompiler.TicksPerSecond);
+        public int StartTick => TickRule.TimelineTick(StartTime);
 
         /// <summary>How long the action lasts on the timeline, in seconds (0 for instant actions).</summary>
         protected virtual float TimelineDuration => 0f;
@@ -266,14 +266,14 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         protected override float TimelineDuration => Duration;
 
         /// <summary>Last tick of the action's generated window (<c>elapsedTicks &lt;= EndTick</c>, truncated like <see cref="ActionBlock.StartTick"/>).</summary>
-        public int EndTick => (int)((StartTime + Duration) * WeaponCompiler.TicksPerSecond);
+        public int EndTick => TickRule.TimelineTick(StartTime + Duration);
 
         /// <summary>The generated time window line: <c>if (elapsedTicks &gt;= StartTick &amp;&amp; elapsedTicks &lt;= EndTick)</c> (3-tab indent, newline).</summary>
         protected string TimelineWindowGuard =>
             $"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} >= {StartTick.ToString(CultureInfo.InvariantCulture)} && {WeaponCompiler.ElapsedTimeVariable} <= {EndTick.ToString(CultureInfo.InvariantCulture)})\n";
 
         /// <summary>On the timeline: every tick of <see cref="TimelineWindowGuard"/>'s window.</summary>
-        public sealed override bool RunsOnTimelineTick(int elapsedTicks) => elapsedTicks >= StartTick && elapsedTicks <= EndTick;
+        public sealed override bool RunsOnTimelineTick(int elapsedTicks) => TickRule.InWindow(elapsedTicks, StartTick, EndTick);
     }
 
     /// <summary>

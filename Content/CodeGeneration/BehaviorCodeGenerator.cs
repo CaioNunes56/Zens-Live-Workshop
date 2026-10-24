@@ -11,13 +11,13 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 {
     /// <summary>
     /// Writes the behaviour graph (WorkshopValues.Behavior) into the generated ModProjectile: the per-projectile state
-    /// fields, the parts of AI() (spawn-time flow nodes, delay timers, timeline actions with what is chained after
-    /// them), OnTileCollide, OnHitNPC and OnKill. It walks the graph exactly like the previewer
-    /// (SimulatorProjectile.RunNode): an action's statements then what follows it; a delay sets its timer (counted
-    /// down at the start of AI()); a repeat runs what follows it and sets its timer (and count), counted down with the
-    /// delays; a branch becomes if/else. Draft nodes (not reached from an event) are skipped.
+    /// fields, the parts of AI() (spawn-time flow nodes, delay and repeat checks, timeline actions with what is chained
+    /// after them), OnTileCollide, OnHitNPC and OnKill. It walks the graph exactly like the previewer
+    /// (SimulatorProjectile.RunNode): an action's statements then what follows it; a delay stores the tick it fires on
+    /// (checked at the start of AI()); a repeat runs what follows it and stores its next run's tick (and count), checked
+    /// with the delays; a branch becomes if/else. Draft nodes (not reached from an event) are skipped.
     /// <para>Per-projectile state is one instance field per (owner, slot) that the graph's links, nodes and the nodes'
-    /// conditions declare (<see cref="GeneratedStateFields"/>, allocated in BehaviorGraph.LinksInRunOrder): Delay timers,
+    /// conditions declare (<see cref="GeneratedStateFields"/>, allocated in BehaviorGraph.LinksInRunOrder): Delay and Repeat fire ticks,
     /// Branch condition state ("first N" counters), trigger-limit counters and blocks' own slots. Synced slots also get
     /// SendExtraAI / ReceiveExtraAI.</para>
     /// </summary>
@@ -104,9 +104,10 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         }
 
         /// <summary>
-        /// Start of AI(), after the launch setup: the flow nodes linked straight from Spawn (once, on the first tick),
-        /// then every delay and repeat timer counted down, running what follows one when it reaches 0. Same order as
-        /// SimulatorProjectile.AI (TickDelays). Writes nothing without flow nodes.
+        /// Start of AI(), after the launch setup and the elapsedTicks local: the flow nodes linked straight from Spawn
+        /// (once, on the first tick), then every delay and repeat whose fire tick is this tick runs what follows it
+        /// (TickRule: reached on tick T, a wait of N fires on T + N). Same order as SimulatorProjectile.AI
+        /// (RunDueWaits). Writes nothing without flow nodes.
         /// </summary>
         public void AppendAIFlow(StringBuilder builder)
         {
@@ -125,46 +126,46 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 builder.AppendLine();
             }
 
-            // In run order, like SimulatorProjectile.TickDelays.
+            // In run order, like SimulatorProjectile.RunDueWaits.
             foreach (GraphLink link in _graph.LinksInRunOrder())
             {
                 switch (link.To)
                 {
-                    case DelayNode delay when _state.TryGetName(delay, DelayNode.TimerSlot, out string timer):
+                    case DelayNode delay when _state.TryGetName(delay, DelayNode.FireTickSlot, out string fireTick):
                         builder.AppendLine($"{Indent3}// Delay: {Seconds(delay.DelaySeconds)} later");
-                        builder.AppendLine($"{Indent3}if ({timer} > 0 && --{timer} == 0)");
+                        builder.AppendLine($"{Indent3}if ({fireTick} == {WeaponCompiler.ElapsedTimeVariable})");
                         builder.AppendLine($"{Indent3}{{");
                         builder.Append(GeneratedCodeFormat.Indent(EmitChildren(delay, GraphNode.ThenPin, RootOf(delay), inImpact: false)));
                         builder.AppendLine($"{Indent3}}}");
                         builder.AppendLine();
                         break;
 
-                    case RepeatNode repeat when _state.TryGetName(repeat, RepeatNode.TimerSlot, out string repeatTimer):
-                        AppendRepeatCountdown(builder, repeat, repeatTimer);
+                    case RepeatNode repeat when _state.TryGetName(repeat, RepeatNode.NextRunTickSlot, out string nextRunTick):
+                        AppendRepeatRun(builder, repeat, nextRunTick);
                         break;
                 }
             }
         }
 
         /// <summary>
-        /// One running repeat's countdown in AI(), like SimulatorProjectile.TickRepeat: when its timer reaches 0 it
-        /// re-arms (until death, or while runs are left) and runs what follows it.
+        /// One running repeat's later run in AI(), like SimulatorProjectile.RunRepeatIfDue: on its next run's tick it
+        /// re-arms for one interval later (until death, or while runs are left) and runs what follows it.
         /// </summary>
-        private void AppendRepeatCountdown(StringBuilder builder, RepeatNode repeat, string timer)
+        private void AppendRepeatRun(StringBuilder builder, RepeatNode repeat, string nextRunTick)
         {
-            string interval = repeat.IntervalTicks.ToString(CultureInfo.InvariantCulture);
+            string rearm = $"{nextRunTick} = {WeaponCompiler.ElapsedTimeVariable} + {repeat.IntervalTicks.ToString(CultureInfo.InvariantCulture)};";
             builder.AppendLine($"{Indent3}// Repeat: every {Seconds(repeat.IntervalSeconds)}, {RepeatExtent(repeat)}");
-            builder.AppendLine($"{Indent3}if ({timer} > 0 && --{timer} == 0)");
+            builder.AppendLine($"{Indent3}if ({nextRunTick} == {WeaponCompiler.ElapsedTimeVariable})");
             builder.AppendLine($"{Indent3}{{");
             if (repeat.UntilDeath)
             {
-                builder.AppendLine($"{Indent3}\t{timer} = {interval};");
+                builder.AppendLine($"{Indent3}\t{rearm}");
             }
             else
             {
                 builder.AppendLine($"{Indent3}\tif (--{_state.Name(repeat, RepeatNode.RunsLeftSlot)} > 0)");
                 builder.AppendLine($"{Indent3}\t{{");
-                builder.AppendLine($"{Indent3}\t\t{timer} = {interval};");
+                builder.AppendLine($"{Indent3}\t\t{rearm}");
                 builder.AppendLine($"{Indent3}\t}}");
             }
             builder.Append(GeneratedCodeFormat.Indent(EmitChildren(repeat, GraphNode.ThenPin, RootOf(repeat), inImpact: false)));
@@ -173,8 +174,9 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         }
 
         /// <summary>
-        /// Where a repeat is reached (again): its timer and runs left start over, like SimulatorProjectile.StartRepeat;
-        /// what follows it is written right after (its first run).
+        /// Where a repeat is reached (again): its next run (one interval from this tick) and runs left start over, like
+        /// SimulatorProjectile.StartRepeat; what follows it is written right after (its first run). Any hook can reach
+        /// it, so the tick is <see cref="GeneratedCodeConstants.ElapsedTicksInAnyHook"/>.
         /// </summary>
         private string RepeatStart(RepeatNode repeat)
         {
@@ -185,19 +187,22 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 return builder.ToString();
             }
 
-            string interval = repeat.IntervalTicks.ToString(CultureInfo.InvariantCulture);
-            string timer = _state.Name(repeat, RepeatNode.TimerSlot);
+            string nextRun = $"{_state.Name(repeat, RepeatNode.NextRunTickSlot)} = {FireTickExpression(repeat.IntervalTicks)};";
             if (repeat.UntilDeath)
             {
-                builder.AppendLine($"{Indent3}{timer} = {interval}; // now, then every {Seconds(repeat.IntervalSeconds)} {RepeatExtent(repeat)}");
+                builder.AppendLine($"{Indent3}{nextRun} // now, then every {Seconds(repeat.IntervalSeconds)} {RepeatExtent(repeat)}");
                 return builder.ToString();
             }
 
             string runsLeft = (repeat.Times - 1).ToString(CultureInfo.InvariantCulture);
             builder.AppendLine($"{Indent3}{_state.Name(repeat, RepeatNode.RunsLeftSlot)} = {runsLeft}; // now, then every {Seconds(repeat.IntervalSeconds)}, {RepeatExtent(repeat)}");
-            builder.AppendLine($"{Indent3}{timer} = {interval};");
+            builder.AppendLine($"{Indent3}{nextRun}");
             return builder.ToString();
         }
+
+        /// <summary>TickRule.FireTick in generated code, valid in every hook: <c>(LifeTime - Projectile.timeLeft) + waitTicks</c>.</summary>
+        private static string FireTickExpression(int waitTicks) =>
+            $"{GeneratedCodeConstants.ElapsedTicksInAnyHook} + {waitTicks.ToString(CultureInfo.InvariantCulture)}";
 
         private static string RepeatExtent(RepeatNode repeat) =>
             repeat.UntilDeath ? "until the projectile dies" : $"{repeat.Times.ToString(CultureInfo.InvariantCulture)} time(s) in all";
@@ -364,8 +369,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                     break;
 
                 case DelayNode delayNode:
-                    if (_state.TryGetName(delayNode, DelayNode.TimerSlot, out string timer))
-                        builder.AppendLine($"{Indent3}{timer} = {delayNode.DelayTicks.ToString(CultureInfo.InvariantCulture)}; // {Seconds(delayNode.DelaySeconds)}");
+                    if (_state.TryGetName(delayNode, DelayNode.FireTickSlot, out string fireTick))
+                        builder.AppendLine($"{Indent3}{fireTick} = {FireTickExpression(delayNode.DelayTicks)}; // {Seconds(delayNode.DelaySeconds)} later");
                     break;
 
                 case RepeatNode repeatNode:

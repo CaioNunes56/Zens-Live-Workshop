@@ -123,13 +123,15 @@ namespace ZensLiveWorkshop.Content.Behavior
         private static readonly Parameter[] Declared = { DelaySecondsParameter };
 
         /// <summary>
-        /// Per projectile: ticks left before what follows runs (0 = not waiting). Local: a delay can only follow events
-        /// that run on every machine (GraphEventInfo.AllowsDelay: timeline, tile impact), and it is counted down in AI,
-        /// which also runs everywhere. Written inside generated expressions, so not simply switchable to Synced.
+        /// Per projectile: the tick what follows runs on (<see cref="TickRule.FireTick"/>: the tick the delay was reached
+        /// + <see cref="DelayTicks"/>; <see cref="TickRule.NotScheduled"/> = not waiting), checked once per AI tick.
+        /// Local: a delay can only follow events that run on every machine (GraphEventInfo.AllowsDelay: timeline, tile
+        /// impact) and is checked in AI, which also runs everywhere. It is a tick of this machine's elapsedTicks (other
+        /// machines count from when they received the projectile), so it must never be synced as is.
         /// </summary>
-        public static readonly StateSlot<int> TimerSlot = new("Timer");
+        public static readonly StateSlot<int> FireTickSlot = new("FireTick", TickRule.NotScheduled);
 
-        private static readonly StateSlot[] Slots = { TimerSlot };
+        private static readonly StateSlot[] Slots = { FireTickSlot };
 
         public override IReadOnlyList<StateSlot> StateSlots => Slots;
 
@@ -139,8 +141,8 @@ namespace ZensLiveWorkshop.Content.Behavior
             set => Settings.Set(DelaySecondsParameter, value);
         }
 
-        /// <summary>The wait in ticks (at least 1): the previewer counts these down, the generated code writes the same number.</summary>
-        public int DelayTicks => System.Math.Max(1, (int)System.MathF.Round(DelaySeconds * CodeGeneration.WeaponCompiler.TicksPerSecond));
+        /// <summary>The wait in ticks (<see cref="TickRule.WaitTicks"/>, at least 1): reached on tick T, what follows runs on tick T + DelayTicks, in the previewer and the generated code.</summary>
+        public int DelayTicks => TickRule.WaitTicks(DelaySeconds);
 
         public override bool RunsFollowingNodesLater => true;
 
@@ -154,7 +156,7 @@ namespace ZensLiveWorkshop.Content.Behavior
     /// <summary>
     /// Runs what follows it right away, then again every <see cref="IntervalSeconds"/>: <see cref="Times"/> runs in all,
     /// or until the projectile dies (<see cref="UntilDeath"/>). The graph stays free of cycles: the node restarts its own
-    /// timer instead of looping back. Like a Delay, the later runs come from AI() (counted down with the delays, in
+    /// timer instead of looping back. Like a Delay, the later runs come from AI() (checked with the delays, in
     /// BehaviorGraph.LinksInRunOrder order), so it may only follow events AI keeps running after
     /// (GraphEventInfo.AllowsDelay) and impact blocks can't follow it; reaching it again restarts it (runs now, the count
     /// and the interval start over).
@@ -173,19 +175,21 @@ namespace ZensLiveWorkshop.Content.Behavior
         private static readonly Parameter[] Declared = { IntervalSecondsParameter, UntilDeathParameter, TimesParameter };
 
         /// <summary>
-        /// Per projectile: ticks until the next run (0 = not running). Local, like the Delay timer: a repeat can only
-        /// follow events that run on every machine (timeline, tile impact), and it is counted down in AI, which also runs
-        /// everywhere. Written inside generated expressions (<c>--repeat0Timer == 0</c>), so not simply switchable to Synced.
+        /// Per projectile: the tick of the next run (<see cref="TickRule.FireTick"/>; <see cref="TickRule.NotScheduled"/>
+        /// = not running), checked once per AI tick. Local, like the Delay's fire tick: a repeat can only follow events
+        /// that run on every machine (timeline, tile impact) and is checked in AI, which also runs everywhere; and it is a
+        /// tick of this machine's elapsedTicks. The runs left are written inside a generated expression
+        /// (<c>--repeat0RunsLeft &gt; 0</c>), so neither is simply switchable to Synced.
         /// </summary>
-        public static readonly StateSlot<int> TimerSlot = new("Timer");
+        public static readonly StateSlot<int> NextRunTickSlot = new("NextRunTick", TickRule.NotScheduled);
 
-        /// <summary>Per projectile, with a count only: runs still to come. Local, for the same reason as <see cref="TimerSlot"/>.</summary>
+        /// <summary>Per projectile, with a count only: runs still to come. Local, for the same reason as <see cref="NextRunTickSlot"/>.</summary>
         public static readonly StateSlot<int> RunsLeftSlot = new("RunsLeft");
 
-        private static readonly StateSlot[] UntilDeathSlots = { TimerSlot };
-        private static readonly StateSlot[] CountedSlots = { TimerSlot, RunsLeftSlot };
+        private static readonly StateSlot[] UntilDeathSlots = { NextRunTickSlot };
+        private static readonly StateSlot[] CountedSlots = { NextRunTickSlot, RunsLeftSlot };
 
-        /// <summary>Until death: the timer only. Counted: timer and runs left. A single run needs no state (it is a pass-through).</summary>
+        /// <summary>Until death: the next run's tick only. Counted: that and the runs left. A single run needs no state (it is a pass-through).</summary>
         public override IReadOnlyList<StateSlot> StateSlots =>
             UntilDeath ? UntilDeathSlots : Times > 1 ? CountedSlots : Array.Empty<StateSlot>();
 
@@ -209,8 +213,8 @@ namespace ZensLiveWorkshop.Content.Behavior
             set => Settings.Set(TimesParameter, value);
         }
 
-        /// <summary>The interval in ticks (at least 1): the previewer counts these down, the generated code writes the same number.</summary>
-        public int IntervalTicks => System.Math.Max(1, (int)System.MathF.Round(IntervalSeconds * CodeGeneration.WeaponCompiler.TicksPerSecond));
+        /// <summary>The interval in ticks (<see cref="TickRule.WaitTicks"/>, at least 1): reached on tick T, the later runs are on T + IntervalTicks, T + 2 * IntervalTicks...</summary>
+        public int IntervalTicks => TickRule.WaitTicks(IntervalSeconds);
 
         /// <summary>Whether reaching the node starts a timer: false for a single counted run.</summary>
         public bool HasLaterRuns => UntilDeath || Times > 1;

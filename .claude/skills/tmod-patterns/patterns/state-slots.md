@@ -21,17 +21,17 @@ scenario through the compiled `SendExtraAI` -> `ReceiveExtraAI`.
 ## Code
 ```csharp
 // 1. Declare (Content/State/StateSlot.cs): static, shared descriptors; key = end of the generated field name.
-public static readonly StateSlot<int> TimerSlot = new("Timer");                                   // Local, initial 0
+public static readonly StateSlot<int> CountSlot = new("Count");                                   // Local, initial 0
 public static readonly StateSlot<Vector2> AnchorSlot = new("Anchor", new Vector2(0f, -8f), StateSync.Synced); // <KEY>, <INITIAL>, <SYNC>
-private static readonly StateSlot[] Slots = { TimerSlot, AnchorSlot };   // order = field order = sync order
+private static readonly StateSlot[] Slots = { CountSlot, AnchorSlot };   // order = field order = sync order
 
 // 2. Own it (IStateOwner): ActionBlock, FlowNode and BehaviorCondition have a virtual StateSlots (empty); GraphLink
 //    declares its limit's counter.
 public override IReadOnlyList<StateSlot> StateSlots => Slots;           // may depend on settings (RepeatNode: none for 1 run)
 
 // 3. Previewer / any IBehaviorProjectile: owner = this (the shared block), the projectile keeps the value.
-int left = projectile.GetState(this, TimerSlot);
-projectile.SetState(this, TimerSlot, left - 1);
+int count = projectile.GetState(this, CountSlot);
+projectile.SetState(this, CountSlot, count + 1);
 
 // 4. Generated code (blocks): field name and assignments; StateAssignment adds netUpdate for Synced slots.
 protected override string ActionStatements() =>
@@ -41,7 +41,7 @@ protected override string ActionStatements() =>
 What the generator writes for the graph above (fields in `BehaviorGraph.LinksInRunOrder()` order; methods only when
 something is Synced):
 ```csharp
-private int myBlock0Timer;
+private int myBlock0Count;
 private Vector2 myBlock0Anchor = new Vector2(0f, -8f);
 ...
 // Multiplayer: the owner's synced state, in this order on both sides.
@@ -69,7 +69,7 @@ public override void ReceiveExtraAI(BinaryReader reader)
   (`branch0Count`). Editing a block replaces the instance, so flying previewer projectiles restart that block's slots;
   editing a flow node copies values into the same node and condition instances, so their state carries on.
 - **Field names:** `GeneratedStateFields.Allocate(owner, baseName)` -> `{camelCase base}{n}{Key}`, numbered per base
-  name over owners that have slots (`delay0Timer`, `branch0Count`, `repeat0Timer` + `repeat0RunsLeft`,
+  name over owners that have slots (`delay0FireTick`, `branch0Count`, `repeat0NextRunTick` + `repeat0RunsLeft`,
   `tileImpactLink0Triggers`, `bounceBlock0Hits`),
   never clashing with the generator's reserved names. Allocation walks `BehaviorGraph.LinksInRunOrder()` (events in
   `GraphEventType` order, pins in order, links in run order, depth first); the same order counts Delay timers down on
@@ -95,10 +95,12 @@ public override void ReceiveExtraAI(BinaryReader reader)
     `if (owner == Main.myPlayer)`); `OnTileCollide` is called from `HandleMovement` under `if (tileCollide)` with no
     owner check, so it runs wherever the projectile updates.
 - **Which slots are Synced (decision, step 7):** every built-in slot is **Local**:
-  - Delay timer: delays can only follow Spawn and TileImpact (`GraphEventInfo.AllowsDelay`), and count down in AI:
-    every machine computes it.
-  - Repeat timer and runs left (step 8, same reasoning as the Delay timer): a repeat only follows Spawn and TileImpact
-    (both run on every machine), restarts there, and counts down and re-arms in AI, everywhere.
+  - Delay fire tick: delays can only follow Spawn and TileImpact (`GraphEventInfo.AllowsDelay`), and are checked in
+    AI: every machine computes it. It is a tick of that machine's own `elapsedTicks` (other machines count from when they
+    received the projectile, since `timeLeft` isn't in the message), so syncing it as is would be wrong: send a
+    relative wait instead if one ever has to be synced.
+  - Repeat next-run tick and runs left (step 8, same reasoning as the Delay fire tick): a repeat only follows Spawn and TileImpact
+    (both run on every machine), restarts there, and is checked and re-armed in AI, everywhere.
   - Trigger counter: OnTileCollide runs on every machine; each counts its own impacts, as ExampleMod's ExampleBullet
     counts bounces with `Projectile.penetrate--` in OnTileCollide without any sync.
   - Branch "first N" (`FirstTimesCondition.TimesReachedSlot`): a node is reached from one event only, so its counter
@@ -109,7 +111,7 @@ public override void ReceiveExtraAI(BinaryReader reader)
   - Synced is for values the **owner decides** and every machine reads: a target picked in OnHitNPC (ExampleMod's
     ExampleJavelinProjectile sets `ai[0]`/`ai[1]` in OnHitNPC and `Projectile.netUpdate = true`), a random or
     cursor-based choice, a spawn-time random value (ExampleBobber syncs its colour index with SendExtraAI).
-- The built-in counters are written inside generated expressions (`branch0Count++ < 3`, `--delay0Timer == 0`,
+- The built-in counters are written inside generated expressions (`branch0Count++ < 3`,
   `--repeat0RunsLeft > 0`), so
   switching one to Synced would also need `netUpdate` at those write sites; `StateAssignment` only covers statement
   writes. Revisit them if a design ever needs them synced.
@@ -123,14 +125,14 @@ public override void ReceiveExtraAI(BinaryReader reader)
 - Changing a slot's type, key or order between versions: the generated field name and the packet layout change.
 - A slot list that changes mid-flight in the previewer (a Repeat switched to 1 run, a Branch switched to another
   condition): `GetState` still works (initial value), but the generated file only has fields for the slots declared
-  when it was generated. Code that reads a slot must not depend on it existing (TickRepeat checks `HasLaterRuns`).
+  when it was generated. Code that reads a slot must not depend on it existing (RunRepeatIfDue checks `HasLaterRuns`).
 
 ## Real examples in this repo
 - Content/State/StateSlot.cs, IStateOwner.cs, StateStore.cs
-- Content/Behavior/GraphNodes.cs (`DelayNode.TimerSlot`, `RepeatNode.TimerSlot` / `RunsLeftSlot`), GraphLink.cs
+- Content/Behavior/GraphNodes.cs (`DelayNode.FireTickSlot`, `RepeatNode.NextRunTickSlot` / `RunsLeftSlot`, initial -1 = `TickRule.NotScheduled`), GraphLink.cs
   (`StateSlots`), TriggerLimit.cs (`TriggerCountSlot`), BehaviorGraph.cs (`LinksInRunOrder`),
   Conditions/FirstTimesCondition.cs (`TimesReachedSlot`, owned by the condition instance)
 - Content/ActionBlocks/ActionBlock.cs (`StateSlots`, `StateField`, `StateAssignment`)
-- Content/Previewer/SimulatorProjectile.cs (`_state`, `GetState`/`SetState`, `TickDelays`, `StartRepeat`, `TickRepeat`, `HandleImpact`)
+- Content/Previewer/SimulatorProjectile.cs (`_state`, `GetState`/`SetState`, `RunDueWaits`, `StartRepeat`, `RunRepeatIfDue`, `HandleImpact`)
 - Content/CodeGeneration/GeneratedStateFields.cs, BehaviorCodeGenerator.cs (allocation incl. `ActiveCondition`),
   GeneratedCodeConstants.cs (SendExtraAI / ReceiveExtraAI signatures)

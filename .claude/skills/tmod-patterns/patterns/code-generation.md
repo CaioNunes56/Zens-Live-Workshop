@@ -77,7 +77,7 @@ public override bool PreDraw(ref Color lightColor)
   ModProjectile per projectile (`ModType.NewInstance`: `Activator.CreateInstance(GetType(), true)`, ModType.cs), so
   plain instance fields with initializers work. The graph's state is declared as state slots and
   `BehaviorCodeGenerator` allocates its fields generically (`GeneratedStateFields`: `{base}{n}{Key}`, e.g.
-  `delay0Timer`, `branch0Count`, `repeat0Timer`, `tileImpactLink0Triggers`, in `BehaviorGraph.LinksInRunOrder()` order), and writes
+  `delay0FireTick`, `branch0Count`, `repeat0NextRunTick`, `tileImpactLink0Triggers`, in `BehaviorGraph.LinksInRunOrder()` order), and writes
   `SendExtraAI` / `ReceiveExtraAI` after OnKill when a slot is Synced (state-slots.md).
 - **Ticks:** the timeline's numbers come from the block (`ActionBlock.StartTick`, `TimedActionBlock.EndTick`,
   `ActiveFromTicks` / `ActiveToTicks`), the lifetime from `WeaponCompiler.LifetimeTicks`, the "after N seconds"

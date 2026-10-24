@@ -10,7 +10,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 {
     /// <summary>
     /// The generated ModProjectile's per-projectile state: one private instance field per (owner, slot), named
-    /// <c>{base}{index}{Key}</c> (e.g. delay0Timer, tileImpactLink0Triggers) and declared once, in allocation order.
+    /// <c>{base}{index}{Key}</c> (e.g. delay0FireTick, tileImpactLink0Triggers) and declared once, in allocation order.
     /// The same order is the multiplayer order: SendExtraAI writes the <see cref="StateSync.Synced"/> fields in it and
     /// ReceiveExtraAI reads them in it, so writer and reader always match. Instance fields are per projectile:
     /// tModLoader creates a new ModProjectile for every projectile (ModType.NewInstance: Activator.CreateInstance),

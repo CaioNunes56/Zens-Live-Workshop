@@ -98,9 +98,10 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
   checked too.
 - One walk, two implementations kept identical: `SimulatorProjectile.RunNode` (previewer) and
   `BehaviorCodeGenerator.EmitNode` (codegen). Action: statements (`ActionBlock.GenerateStatements(event)`, no time
-  guard), then its chain. Delay: set its per-projectile timer slot (`DelayNode.TimerSlot` = `DelayNode.DelayTicks`;
-  generated `delay<n>Timer`), counted down at the start of AI() after the spawn-time flow nodes and before the
-  timeline, every delay and repeat in `BehaviorGraph.LinksInRunOrder()` order on both sides (`TickDelays` /
+  guard), then its chain. Delay: store the tick it fires on in its per-projectile slot (`DelayNode.FireTickSlot` =
+  this tick + `DelayNode.DelayTicks`, `TickRule.FireTick`; generated `delay<n>FireTick = (LifeTime - Projectile.timeLeft) + N`),
+  checked at the start of AI() after the spawn-time flow nodes and before the timeline, every delay and repeat in
+  `BehaviorGraph.LinksInRunOrder()` order on both sides (`RunDueWaits` /
   `AppendAIFlow`). Repeat: set its slots, then its chain (the first run; see "Repeat"). Branch: if/else on
   `branch.Condition.Evaluate(this)` (previewer) / `branch.Condition.GenerateExpression()` (codegen); each condition
   writes both, reads the projectile only through `IBehaviorProjectile` and keeps its state in its own slots
@@ -121,18 +122,23 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
   `IntervalTicks` (`max(1, round(IntervalSeconds * 60))`) from AI(): `Times` runs in all, or until the projectile dies.
   "Every 0.5 s starting 1 s in" = Delay 1 s -> Repeat (a Delay in front gives the "first run after one interval" form).
   Reaching it again **restarts** it (runs now, the count and the interval start over), like a Delay restarting its wait.
-- State (Local, state-slots.md): `RepeatNode.TimerSlot` (`repeat<n>Timer`, ticks to the next run, 0 = idle) and, with a
-  count, `RunsLeftSlot` (`repeat<n>RunsLeft`, runs still to come). `Times = 1` has no slots and no countdown (a
+- State (Local, state-slots.md): `RepeatNode.NextRunTickSlot` (`repeat<n>NextRunTick`, the tick of the next run,
+  -1 = `TickRule.NotScheduled`) and, with a count, `RunsLeftSlot` (`repeat<n>RunsLeft`, runs still to come).
+  `Times = 1` has no slots and no check (a
   pass-through; generated: a comment).
-- Reached: `repeat0RunsLeft = Times - 1; repeat0Timer = N;` (until death: only the timer), then the chain.
-  Countdown in AI(): `if (repeat0Timer > 0 && --repeat0Timer == 0) { if (--repeat0RunsLeft > 0) { repeat0Timer = N; } <chain> }`
-  (until death: `repeat0Timer = N;` unconditionally). Previewer: `SimulatorProjectile.StartRepeat` / `TickRepeat`.
+- Reached: `repeat0RunsLeft = Times - 1; repeat0NextRunTick = (LifeTime - Projectile.timeLeft) + N;` (until death:
+  only the next run's tick), then the chain. Check in AI():
+  `if (repeat0NextRunTick == elapsedTicks) { if (--repeat0RunsLeft > 0) { repeat0NextRunTick = elapsedTicks + N; } <chain> }`
+  (until death: `repeat0NextRunTick = elapsedTicks + N;` unconditionally). Previewer: `SimulatorProjectile.StartRepeat` /
+  `RunRepeatIfDue`.
 - It lights up (`BehaviorActivity.Report`) when reached and on every later run.
 - No cycle: the node re-arms its own timer, the graph never links back.
-- Tick quirk shared with Delay (kept for parity, see TODOS.md): a timer set before its own countdown in the same tick
-  (by the spawn-time flow, or by a delay/repeat earlier in `LinksInRunOrder` that fired that tick) is counted down that
-  tick too, so that wait is one tick short: a Repeat on Spawn every 15 ticks runs on ticks 0, 14, 29, 44. Reached
-  from the timeline or an impact the waits are exact (every 6 ticks from tick 30: 30, 36, 42).
+- Tick rule shared with Delay (step 9, `TickRule`; it replaced the step 8 countdown, which made a wait set before its
+  own countdown in the same tick one tick short): a wait of N ticks reached on tick T runs what follows on tick T + N,
+  whoever reached it (the spawn-time flow, the timeline, another delay or repeat earlier or later in
+  `LinksInRunOrder`, an impact). The slot stores that tick and AI() compares it with `elapsedTicks`, so the order things
+  run in within a tick can't shorten a wait. A Repeat on Spawn every 15 ticks runs on ticks 0, 15, 30, 45; reached from
+  the timeline on tick 30 every 6 ticks: 30, 36, 42.
 
 ## Checking codegen (before/after a refactor)
 A console harness (net8.0, no compile-time references) loads a given `ZensLiveWorkshop.dll` with
@@ -189,6 +195,7 @@ before step 7: pick the overload by parameter count), and print
 ## Real examples in this repo
 - Content/Behavior/*.cs
 - Content/UI/ControlPanels/TimelineControlPanel.cs (owner of graph edits), Content/UI/EventStrips/EventActionStrip.cs
-- Content/Previewer/SimulatorProjectile.cs (RunTimeline, HandleImpact, TickDelays, StartRepeat, TickRepeat),
+- Content/Previewer/SimulatorProjectile.cs (RunTimeline, HandleImpact, RunDueWaits, StartRepeat, RunRepeatIfDue),
   Content/CodeGeneration/WeaponCompiler.cs, Content/CodeGeneration/BehaviorCodeGenerator.cs (EmitNode, AppendAIFlow,
-  RepeatStart, AppendRepeatCountdown), Content/State/ (slots), Content/Behavior/Conditions/ (conditions.md)
+  RepeatStart, AppendRepeatRun, FireTickExpression), Content/Behavior/TickRule.cs (every seconds -> ticks conversion
+  and the wait rule), Content/State/ (slots), Content/Behavior/Conditions/ (conditions.md)

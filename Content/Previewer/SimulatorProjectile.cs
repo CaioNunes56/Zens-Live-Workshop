@@ -124,7 +124,7 @@ namespace ZensLiveWorkshop.Content.Previewer
         public int ElapsedTicks => _elapsedTicks;
 
         /// <summary>Time alive in seconds, from <see cref="ElapsedTicks"/> (never accumulated, so it doesn't drift).</summary>
-        public float ElapsedSeconds => _elapsedTicks / (float)WeaponCompiler.TicksPerSecond;
+        public float ElapsedSeconds => _elapsedTicks / (float)TickRule.TicksPerSecond;
 
         public Texture2D Texture { get; private set; }
 
@@ -178,13 +178,14 @@ namespace ZensLiveWorkshop.Content.Previewer
 
             AdvanceAnimation();
 
-            // Same order as the generated AI(): spawn-time flow nodes (first tick), then the delays, then the timeline.
+            // Same order as the generated AI(): spawn-time flow nodes (first tick), then the delays and repeats due this
+            // tick, then the timeline.
             if (!_spawnFlowRan)
             {
                 _spawnFlowRan = true;
                 RunSpawnFlowNodes();
             }
-            TickDelays();
+            RunDueWaits();
 
             if (RunTimeline())
             {
@@ -489,7 +490,7 @@ namespace ZensLiveWorkshop.Content.Previewer
                     break;
 
                 case DelayNode delayNode:
-                    _state.Set(delayNode, DelayNode.TimerSlot, delayNode.DelayTicks);
+                    _state.Set(delayNode, DelayNode.FireTickSlot, TickRule.FireTick(_elapsedTicks, delayNode.DelayTicks));
                     break;
 
                 case RepeatNode repeatNode:
@@ -518,45 +519,39 @@ namespace ZensLiveWorkshop.Content.Previewer
         }
 
         /// <summary>
-        /// Counts every waiting delay and running repeat down by one tick, in the graph's run order
-        /// (BehaviorGraph.LinksInRunOrder, the order of the generated countdowns); one reaching 0 runs what follows it.
-        /// A timer started by an earlier one's actions is counted down in the same tick when it comes later in that
-        /// order, as in the generated AI().
+        /// Runs what follows every delay and repeat whose fire tick is this tick (<see cref="TickRule.IsDue"/>), in the
+        /// graph's run order (BehaviorGraph.LinksInRunOrder, the order of the generated checks). Each wait stores the
+        /// tick it fires on, so a wait started earlier in this tick (by the spawn-time flow, or by a delay or repeat
+        /// that fired before it in that order) is never shortened: reached on tick T, it fires on T + N.
         /// </summary>
-        private void TickDelays()
+        private void RunDueWaits()
         {
             foreach (GraphLink link in WorkshopValues.Behavior.LinksInRunOrder())
             {
                 switch (link.To)
                 {
                     case DelayNode delay:
-                        TickDelay(delay);
+                        RunDelayIfDue(delay);
                         break;
                     case RepeatNode repeat:
-                        TickRepeat(repeat);
+                        RunRepeatIfDue(repeat);
                         break;
                 }
             }
         }
 
-        /// <summary>Generated: <c>if (delay0Timer &gt; 0 &amp;&amp; --delay0Timer == 0) { ... }</c>.</summary>
-        private void TickDelay(DelayNode delay)
+        /// <summary>Generated: <c>if (delay0FireTick == elapsedTicks) { ... }</c>.</summary>
+        private void RunDelayIfDue(DelayNode delay)
         {
-            int ticksLeft = _state.Get(delay, DelayNode.TimerSlot);
-            if (ticksLeft <= 0)
-                return;
-
-            ticksLeft--;
-            _state.Set(delay, DelayNode.TimerSlot, ticksLeft);
-            if (ticksLeft == 0)
+            if (TickRule.IsDue(_state.Get(delay, DelayNode.FireTickSlot), _elapsedTicks))
             {
                 RunChildren(delay, GraphNode.ThenPin, null);
             }
         }
 
         /// <summary>
-        /// Reaching a repeat (again) restarts it: the caller runs what follows it now, and the timer (and the runs left,
-        /// with a count) start over. Same as the generated statements written where the repeat is reached.
+        /// Reaching a repeat (again) restarts it: the caller runs what follows it now, and the next run (and the runs
+        /// left, with a count) start over from this tick. Same as the generated statements written where the repeat is reached.
         /// </summary>
         private void StartRepeat(RepeatNode repeat)
         {
@@ -565,46 +560,31 @@ namespace ZensLiveWorkshop.Content.Previewer
 
             if (!repeat.UntilDeath)
                 _state.Set(repeat, RepeatNode.RunsLeftSlot, repeat.Times - 1);
-            _state.Set(repeat, RepeatNode.TimerSlot, repeat.IntervalTicks);
+            _state.Set(repeat, RepeatNode.NextRunTickSlot, TickRule.FireTick(_elapsedTicks, repeat.IntervalTicks));
         }
 
         /// <summary>
-        /// One tick of a running repeat. Generated:
-        /// <c>if (repeat0Timer &gt; 0 &amp;&amp; --repeat0Timer == 0) { if (--repeat0RunsLeft &gt; 0) { repeat0Timer = N; } ... }</c>
-        /// (until death: <c>repeat0Timer = N;</c> unconditionally), then what follows it.
+        /// A later run of a running repeat, when it is due. Generated:
+        /// <c>if (repeat0NextRunTick == elapsedTicks) { if (--repeat0RunsLeft &gt; 0) { repeat0NextRunTick = elapsedTicks + N; } ... }</c>
+        /// (until death: <c>repeat0NextRunTick = elapsedTicks + N;</c> unconditionally), then what follows it.
         /// </summary>
-        private void TickRepeat(RepeatNode repeat)
+        private void RunRepeatIfDue(RepeatNode repeat)
         {
-            if (!repeat.HasLaterRuns)
+            if (!repeat.HasLaterRuns || !TickRule.IsDue(_state.Get(repeat, RepeatNode.NextRunTickSlot), _elapsedTicks))
                 return;
 
-            int ticksLeft = _state.Get(repeat, RepeatNode.TimerSlot);
-            if (ticksLeft <= 0)
-                return;
-
-            ticksLeft--;
-            bool runsNow = ticksLeft == 0;
-            if (runsNow)
+            bool runsAgain = repeat.UntilDeath;
+            if (!repeat.UntilDeath)
             {
-                if (repeat.UntilDeath)
-                {
-                    ticksLeft = repeat.IntervalTicks;
-                }
-                else
-                {
-                    int runsLeft = _state.Get(repeat, RepeatNode.RunsLeftSlot) - 1;
-                    _state.Set(repeat, RepeatNode.RunsLeftSlot, runsLeft);
-                    if (runsLeft > 0)
-                        ticksLeft = repeat.IntervalTicks;
-                }
+                int runsLeft = _state.Get(repeat, RepeatNode.RunsLeftSlot) - 1;
+                _state.Set(repeat, RepeatNode.RunsLeftSlot, runsLeft);
+                runsAgain = runsLeft > 0;
             }
-            _state.Set(repeat, RepeatNode.TimerSlot, ticksLeft);
+            if (runsAgain)
+                _state.Set(repeat, RepeatNode.NextRunTickSlot, TickRule.FireTick(_elapsedTicks, repeat.IntervalTicks));
 
-            if (runsNow)
-            {
-                BehaviorActivity.Report(repeat);
-                RunChildren(repeat, GraphNode.ThenPin, null);
-            }
+            BehaviorActivity.Report(repeat);
+            RunChildren(repeat, GraphNode.ThenPin, null);
         }
 
         /// <inheritdoc/>

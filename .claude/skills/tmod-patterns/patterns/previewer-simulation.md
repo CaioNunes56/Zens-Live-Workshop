@@ -45,8 +45,9 @@ spriteBatch.Draw(proj.Texture, _projectileSpawnPoint + proj.Center * _zoom, proj
 generated `AI()` has the same order). `ElapsedTicks` is the generated `elapsedTicks` (`LifeTime - Projectile.timeLeft`):
 0 during the first call.
 1. Advance the animation frame.
-2. First tick only: flow nodes straight on Spawn. Then count the delays and repeats down (`TickDelays`, in
-   `BehaviorGraph.LinksInRunOrder()` order; a repeat reaching 0 re-arms and runs its chain).
+2. First tick only: flow nodes straight on Spawn. Then the delays and repeats due this tick (`RunDueWaits`, in
+   `BehaviorGraph.LinksInRunOrder()` order; each stores the tick it fires on, `TickRule`: reached on tick T, a wait of
+   N fires on T + N; a repeat re-arms and runs its chain).
 3. Timeline (`RunTimeline`, stateless, in timeline order): each Spawn action with `RunsOnTimelineTick(ElapsedTicks)`
    runs `ExecuteBehavior(this)` (instant: `ElapsedTicks == StartTick`, then its chain; timed: `StartTick..EndTick`).
    These are the numbers the generated guards write (`ActionBlock.StartTick` / `TimedActionBlock.EndTick`).
@@ -105,7 +106,7 @@ generated `AI()` has the same order). `ElapsedTicks` is the generated `elapsedTi
   (projectile-facade.md).
 
 ## Real examples in this repo
-- Content/Previewer/SimulatorProjectile.cs (AI, RunTimeline, TickDelays/TickRepeat, HandleImpact, ClipToWalls, StepRigidBody, SwitchSprite, RunNode)
+- Content/Previewer/SimulatorProjectile.cs (AI, RunTimeline, RunDueWaits/RunRepeatIfDue, HandleImpact, ClipToWalls, StepRigidBody, SwitchSprite, RunNode)
 - Content/ActionBlocks/ActionBlock.cs (StartTick, EndTick, ActiveFromTicks/ActiveToTicks, RunsOnTimelineTick, OwnsMotionOnTick)
 - Content/Previewer/PlayerPreviewer.cs (DrawProjectile, ToScreenPosition, ToSimulationBounds, DrawPlayerSwinging: spawn point)
 - Content/Previewer/MenuTimeTracker.cs, Content/Previewer/PlayerPreviewerBox.cs (resizeable wrapper)

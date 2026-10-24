@@ -31,7 +31,7 @@ namespace ZensLiveWorkshop.Content.State
     /// </summary>
     public abstract class StateSlot
     {
-        /// <summary>Stable identifier, unique within its owner; also the end of the generated field's name (e.g. delay0Timer).</summary>
+        /// <summary>Stable identifier, unique within its owner; also the end of the generated field's name (e.g. delay0FireTick).</summary>
         public string Key { get; }
 
         public StateSync Sync { get; }
