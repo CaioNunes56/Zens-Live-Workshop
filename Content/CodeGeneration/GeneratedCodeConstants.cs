@@ -25,6 +25,12 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const string ModItemRarity = "Item.rare";
         public const string ModItemUseSound = "Item.UseSound";
         public const string ModItemUseShoot = "Item.shoot";
+        /// <summary>
+        /// Launch speed of the shot, in pixels per tick. Terraria builds the projectile's starting velocity from it
+        /// (tModLoader's Player.ItemCheck_Shoot: <c>float speed = sItem.shootSpeed;</c>, divided by inverseMeleeSpeed for
+        /// melee items); ExampleMod's ExampleGun sets it the same way ("measured in pixels per frame").
+        /// </summary>
+        public const string ModItemShootSpeed = "Item.shootSpeed";
 
         public const string ProjectileCenter = "Projectile.Center";
         public const string ProjectilePosition = "Projectile.position";

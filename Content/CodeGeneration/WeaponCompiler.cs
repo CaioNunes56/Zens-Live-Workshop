@@ -55,6 +55,11 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemRarity} = ItemRarityID.Green;\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseSound} = SoundID.Item1;\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseShoot} = ModContent.ProjectileType<{WorkshopValues.RuntimeProjectileName}>();\n");
+            // Same launch speed as the previewer: PlayerPreviewer.DrawProjectile launches at PreviewerShootingAngle (a unit
+            // vector, set from the angle slider by PreviewerControlPanel.Update) * SpeedMultiplier, in pixels per tick.
+            // Only the speed is exported: the previewer's shooting angle is a preview-only aim; in-game Terraria aims the
+            // shot. Melee items also scale it by the player's melee speed (Player.ItemCheck_Shoot).
+            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemShootSpeed} = {GeneratedCodeFormat.Float(WorkshopValues.SpeedMultiplier)};\n");
             codeBuilder.Append($"\t\t}}\n"); // end SetDefaults
             codeBuilder.Append($"\t}}\n"); // end class
             codeBuilder.Append($"}}\n"); // end namespace

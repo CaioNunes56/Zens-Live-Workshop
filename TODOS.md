@@ -15,7 +15,6 @@
 
 - Custom UI doesn't respond until the game is unfocused and refocused (happens on school computers)
 - Double registration of action blocks: ActionBlock calls ActionBlockLoader.Register from both Register() and SetupContent(), so every block is registered twice (IDs doubled)
-- Projectile speed comes from the item's shootSpeed instead of the workshop's velocity (not strictly a bug, but needs addressing)
 - Some button hitboxes are shifted from where the button is drawn
 
 # UI / UX
