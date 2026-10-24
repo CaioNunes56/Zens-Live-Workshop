@@ -6,9 +6,6 @@ namespace ZensLiveWorkshop.Content.UI.GraphView
     /// <summary>User-facing texts for flow nodes, shared by the graph view and the flow-node settings popup.</summary>
     internal static class FlowNodeText
     {
-        /// <summary>Labels of the branch conditions, in <see cref="BranchCondition"/> order.</summary>
-        public static readonly string[] ConditionLabels = { "First N times", "After N seconds", "Speed at least N" };
-
         /// <summary>Short summary of a branch's condition, e.g. "first 3 times".</summary>
         public static string Describe(BranchNode branch) => branch.Condition switch
         {

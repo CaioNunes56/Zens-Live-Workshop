@@ -39,8 +39,6 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
         /// <summary>Fixed height of the timing area, so switching events doesn't move the rest of the menu: room for two sliders.</summary>
         private const float TimingAreaHeight = (2f * (LinearSlider.TotalHeight + SliderGap)) + SliderGap;
         private static readonly Color HintColor = Color.Orange;
-        private const string MaxTriggersLabel = "Max triggers (0 = unlimited)";
-        private const string DespawnLabel = "Despawn after max";
         /// <summary>Gap between the max-triggers slider and the despawn checkbox.</summary>
         private const float TriggerRowGap = 12f;
 
@@ -216,24 +214,19 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
 
         /// <summary>
         /// The link's trigger limit (event-run actions such as impact blocks): how many times the event runs the block
-        /// (0 = unlimited) and, next to it, whether the projectile despawns on the last one. Both write straight into
-        /// the limit draft, like the block's own options.
+        /// (0 = unlimited) and, next to it, whether the projectile despawns on the last one. The standard controls of
+        /// its two parameters, side by side; both write straight into the limit draft, like the block's own options.
         /// </summary>
         private static Row BuildTriggerLimitRow(TriggerLimit limitDraft)
         {
             Row row = new Row(TriggerRowGap);
 
-            LinearSlider triggersSlider = new LinearSlider(0f, 0f, TriggerLimit.Unlimited, TriggerLimit.MaxLimit, MaxTriggersLabel);
-            triggersSlider.Decimals = 0;
-            triggersSlider.Value = limitDraft.MaxTriggers;
-            triggersSlider.ValueChanged += value => limitDraft.MaxTriggers = (int)MathF.Round(value);
-            row.InsertChild(triggersSlider);
+            row.InsertChild(ParameterControls.Create(TriggerLimit.MaxTriggersParameter, limitDraft.Settings));
 
             // Centered on the slider's bar (the slider's label line sits above the bar). Row only sets Left/Width.
             float barCenter = LinearSlider.LabelLineHeight + LinearSlider.KnobOverhang + (LinearSlider.BarHeight / 2f);
-            Checkbox despawnCheckbox = new Checkbox(DespawnLabel, limitDraft.DespawnAfterMaxTriggers)
+            UIElement despawnCheckbox = ParameterControls.Create(TriggerLimit.DespawnParameter, limitDraft.Settings)
                 .WithTop(Dim.Px(barCenter - (Checkbox.DefaultHeight / 2f)));
-            despawnCheckbox.CheckedChanged += isChecked => limitDraft.DespawnAfterMaxTriggers = isChecked;
             row.InsertFillingChild(despawnCheckbox);
 
             return row;

@@ -13,10 +13,13 @@ namespace ZensLiveWorkshop.Content.Parameters
 
         public float Min { get; }
 
-        /// <summary>Upper bound: <see cref="DynamicMax"/> when set (e.g. the projectile's lifetime), else the declared maximum.</summary>
-        public float Max => DynamicMax != null ? Math.Max(Min, DynamicMax()) : _max;
+        /// <summary>Upper bound: the declared maximum, or <see cref="DynamicMax"/> when that is larger.</summary>
+        public float Max => DynamicMax != null ? Math.Max(_max, DynamicMax()) : _max;
 
-        /// <summary>Upper bound that depends on other workshop settings, read each time a value is stored or a control is built.</summary>
+        /// <summary>
+        /// Upper bound that follows other workshop settings (e.g. the projectile's lifetime), read each time a value is
+        /// stored or a control is built. The declared maximum stays the smallest upper bound.
+        /// </summary>
         public Func<float> DynamicMax { get; init; }
 
         /// <summary>Decimals the stored value is rounded to (0 = whole numbers); null = not rounded.</summary>
