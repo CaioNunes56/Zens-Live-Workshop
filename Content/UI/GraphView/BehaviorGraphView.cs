@@ -21,11 +21,11 @@ namespace ZensLiveWorkshop.Content.UI.GraphView
     /// <summary>
     /// The behaviour graph drawn and edited as nodes and wires on a pan/zoom canvas: an advanced view of the same data
     /// as the timeline lanes and event strips (WorkshopValues.Behavior). Event nodes (the "when", with the hook they
-    /// generate into) are wired to actions and flow nodes (Delay, Branch). Nodes light up while the previewer runs them
+    /// generate into) are wired to actions and flow nodes (Delay, Branch, Repeat). Nodes light up while the previewer runs them
     /// (BehaviorActivity).
     /// <para>Editing: drag from an output pin onto a node to wire it (nodes that can't take the wire are greyed, and the
     /// reason is shown); drag a node to move it; click a node to edit it; right-click a node to delete it; right-click an
-    /// input pin to disconnect it; "+ Delay" / "+ Branch" add flow nodes. Changes to actions and flow-node settings are
+    /// input pin to disconnect it; "+ Delay" / "+ Branch" / "+ Repeat" add flow nodes. Changes to actions and flow-node settings are
     /// only requested (events below); wiring, moving and adding flow nodes change the graph directly and raise
     /// <see cref="GraphChanged"/>, so the owner refreshes its other views.</para>
     /// <para>The frame clips (OverflowHidden); the canvas is a child, because UIElement.Draw only scissor-clips the
@@ -38,6 +38,8 @@ namespace ZensLiveWorkshop.Content.UI.GraphView
         private const float ToolbarTextScale = 0.75f;
         private const float ToolbarGap = 6f;
         private const float ToolbarMargin = 8f;
+        private const int ToolbarButtonCount = 3;
+        private const float ToolbarWidth = (ToolbarButtonCount * ToolbarButtonWidth) + ((ToolbarButtonCount - 1) * ToolbarGap);
 
         private readonly GraphCanvas _canvas;
 
@@ -65,14 +67,17 @@ namespace ZensLiveWorkshop.Content.UI.GraphView
             Append(_canvas);
 
             // Appended after the canvas: drawn on top and hit first by the mouse.
-            Row toolbar = new Row(ToolbarGap).WithWidth(Dim.Px((2f * ToolbarButtonWidth) + ToolbarGap))
-                .WithPosition(Dim.Of(-((2f * ToolbarButtonWidth) + ToolbarGap + ToolbarMargin), 1f), Dim.Px(ToolbarMargin));
+            Row toolbar = new Row(ToolbarGap).WithWidth(Dim.Px(ToolbarWidth))
+                .WithPosition(Dim.Of(-(ToolbarWidth + ToolbarMargin), 1f), Dim.Px(ToolbarMargin));
             LabeledButton addDelay = new LabeledButton("+ Delay", ToolbarButtonWidth, ToolbarButtonHeight, ToolbarTextScale);
             addDelay.OnLeftClick += (evt, element) => AddFlowNode(new DelayNode());
             LabeledButton addBranch = new LabeledButton("+ Branch", ToolbarButtonWidth, ToolbarButtonHeight, ToolbarTextScale);
             addBranch.OnLeftClick += (evt, element) => AddFlowNode(new BranchNode());
+            LabeledButton addRepeat = new LabeledButton("+ Repeat", ToolbarButtonWidth, ToolbarButtonHeight, ToolbarTextScale);
+            addRepeat.OnLeftClick += (evt, element) => AddFlowNode(new RepeatNode());
             toolbar.InsertChild(addDelay);
             toolbar.InsertChild(addBranch);
+            toolbar.InsertChild(addRepeat);
             Append(toolbar);
         }
 
@@ -124,7 +129,7 @@ namespace ZensLiveWorkshop.Content.UI.GraphView
             private const string NoActionsText = "no actions";
             private const string DraftsTitle = "Not connected (never runs): wire these to an event";
             private const string ConnectHint = "Release to connect";
-            private const string EmptyGraphText = "Nothing happens yet: pick a block on the left to add an action, or add a Delay / Branch and wire it from an event.";
+            private const string EmptyGraphText = "Nothing happens yet: pick a block on the left to add an action, or add a Delay / Branch / Repeat and wire it from an event.";
             private const float EmptyGraphTextScale = 0.8f;
             private const string HelpText = "Drag from a pin to wire. Click a node to edit, right-click to delete, right-click an input pin to disconnect. Drag empty space to pan, scroll to zoom.";
             private static readonly Vector2 HelpTextOffset = new Vector2(8f, 10f);
@@ -134,6 +139,8 @@ namespace ZensLiveWorkshop.Content.UI.GraphView
             private static readonly Color WireColor = new Color(170, 170, 190);
             private static readonly Color DraftColor = Color.Gray;
             private static readonly Color FlowNodeColor = new Color(70, 70, 130);
+            /// <summary>Repeat nodes stand out from the other flow nodes: they are the only ones that run things more than once.</summary>
+            private static readonly Color RepeatNodeColor = new Color(50, 110, 105);
             private static readonly Color TextColor = Color.White;
             private static readonly Color SubtitleColor = new Color(200, 200, 200);
             private static readonly Color HintColor = Color.Gray;
@@ -432,6 +439,7 @@ namespace ZensLiveWorkshop.Content.UI.GraphView
                 {
                     EventNode eventNode => Color.Lerp(EventColor(eventNode.EventType), Color.Black, 0.45f),
                     ActionNode actionNode => ActionBlockButton.BorderColorFor(actionNode.Action.UseType),
+                    RepeatNode => RepeatNodeColor,
                     _ => FlowNodeColor,
                 };
                 Utils.DrawInvBG(spriteBatch, rectangle, Color.Lerp(fill, HighlightColor, intensity * 0.5f) * alpha);
@@ -573,6 +581,9 @@ namespace ZensLiveWorkshop.Content.UI.GraphView
 
                     case BranchNode branch:
                         return FlowNodeText.Describe(branch);
+
+                    case RepeatNode repeat:
+                        return FlowNodeText.Describe(repeat);
 
                     case ActionNode actionNode:
                         return ActionSubtitle(actionNode);

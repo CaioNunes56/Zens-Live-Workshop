@@ -468,7 +468,8 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         /// <summary>
         /// One node reached through a link: an action runs and then what follows it; a delay starts (or restarts) its
-        /// wait; a branch continues on its true or false output. <paramref name="votes"/> is set while handling an
+        /// wait; a repeat runs what follows it now and starts (or restarts) its timer and count; a branch continues on
+        /// its true or false output. <paramref name="votes"/> is set while handling an
         /// impact (impact blocks need it), null otherwise.
         /// </summary>
         private void RunNode(GraphNode node, ImpactVotes votes)
@@ -491,6 +492,11 @@ namespace ZensLiveWorkshop.Content.Previewer
                     _state.Set(delayNode, DelayNode.TimerSlot, delayNode.DelayTicks);
                     break;
 
+                case RepeatNode repeatNode:
+                    StartRepeat(repeatNode);
+                    RunChildren(repeatNode, GraphNode.ThenPin, votes);
+                    break;
+
                 case BranchNode branchNode:
                     // The condition reads this projectile only through IBehaviorProjectile, like its generated expression.
                     RunChildren(branchNode, branchNode.Condition.Evaluate(this) ? BranchNode.TruePin : BranchNode.FalsePin, votes);
@@ -498,7 +504,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             }
         }
 
-        /// <summary>The flow nodes (delays, branches) linked straight from the Spawn event: they run when the projectile spawns.</summary>
+        /// <summary>The flow nodes (delays, branches, repeats) linked straight from the Spawn event: they run when the projectile spawns.</summary>
         private void RunSpawnFlowNodes()
         {
             EventNode spawnEvent = WorkshopValues.Behavior.Event(GraphEventType.Spawn);
@@ -512,27 +518,92 @@ namespace ZensLiveWorkshop.Content.Previewer
         }
 
         /// <summary>
-        /// Counts every waiting delay down by one tick, in the graph's run order (BehaviorGraph.LinksInRunOrder, the
-        /// order of the generated countdowns); a delay reaching 0 runs what follows it. A delay started by an earlier
-        /// one's actions is counted down in the same tick when it comes later in that order, as in the generated AI().
+        /// Counts every waiting delay and running repeat down by one tick, in the graph's run order
+        /// (BehaviorGraph.LinksInRunOrder, the order of the generated countdowns); one reaching 0 runs what follows it.
+        /// A timer started by an earlier one's actions is counted down in the same tick when it comes later in that
+        /// order, as in the generated AI().
         /// </summary>
         private void TickDelays()
         {
             foreach (GraphLink link in WorkshopValues.Behavior.LinksInRunOrder())
             {
-                if (link.To is not DelayNode delay)
-                    continue;
-
-                int ticksLeft = _state.Get(delay, DelayNode.TimerSlot);
-                if (ticksLeft <= 0)
-                    continue;
-
-                ticksLeft--;
-                _state.Set(delay, DelayNode.TimerSlot, ticksLeft);
-                if (ticksLeft == 0)
+                switch (link.To)
                 {
-                    RunChildren(delay, GraphNode.ThenPin, null);
+                    case DelayNode delay:
+                        TickDelay(delay);
+                        break;
+                    case RepeatNode repeat:
+                        TickRepeat(repeat);
+                        break;
                 }
+            }
+        }
+
+        /// <summary>Generated: <c>if (delay0Timer &gt; 0 &amp;&amp; --delay0Timer == 0) { ... }</c>.</summary>
+        private void TickDelay(DelayNode delay)
+        {
+            int ticksLeft = _state.Get(delay, DelayNode.TimerSlot);
+            if (ticksLeft <= 0)
+                return;
+
+            ticksLeft--;
+            _state.Set(delay, DelayNode.TimerSlot, ticksLeft);
+            if (ticksLeft == 0)
+            {
+                RunChildren(delay, GraphNode.ThenPin, null);
+            }
+        }
+
+        /// <summary>
+        /// Reaching a repeat (again) restarts it: the caller runs what follows it now, and the timer (and the runs left,
+        /// with a count) start over. Same as the generated statements written where the repeat is reached.
+        /// </summary>
+        private void StartRepeat(RepeatNode repeat)
+        {
+            if (!repeat.HasLaterRuns)
+                return;
+
+            if (!repeat.UntilDeath)
+                _state.Set(repeat, RepeatNode.RunsLeftSlot, repeat.Times - 1);
+            _state.Set(repeat, RepeatNode.TimerSlot, repeat.IntervalTicks);
+        }
+
+        /// <summary>
+        /// One tick of a running repeat. Generated:
+        /// <c>if (repeat0Timer &gt; 0 &amp;&amp; --repeat0Timer == 0) { if (--repeat0RunsLeft &gt; 0) { repeat0Timer = N; } ... }</c>
+        /// (until death: <c>repeat0Timer = N;</c> unconditionally), then what follows it.
+        /// </summary>
+        private void TickRepeat(RepeatNode repeat)
+        {
+            if (!repeat.HasLaterRuns)
+                return;
+
+            int ticksLeft = _state.Get(repeat, RepeatNode.TimerSlot);
+            if (ticksLeft <= 0)
+                return;
+
+            ticksLeft--;
+            bool runsNow = ticksLeft == 0;
+            if (runsNow)
+            {
+                if (repeat.UntilDeath)
+                {
+                    ticksLeft = repeat.IntervalTicks;
+                }
+                else
+                {
+                    int runsLeft = _state.Get(repeat, RepeatNode.RunsLeftSlot) - 1;
+                    _state.Set(repeat, RepeatNode.RunsLeftSlot, runsLeft);
+                    if (runsLeft > 0)
+                        ticksLeft = repeat.IntervalTicks;
+                }
+            }
+            _state.Set(repeat, RepeatNode.TimerSlot, ticksLeft);
+
+            if (runsNow)
+            {
+                BehaviorActivity.Report(repeat);
+                RunChildren(repeat, GraphNode.ThenPin, null);
             }
         }
 

@@ -42,8 +42,9 @@
         public const string NotSimulatedHint = "Not shown in the previewer (it has no NPCs); runs in-game";
 
         /// <summary>
-        /// Whether a Delay may follow the event: delays are counted down in AI(), which stops when the projectile dies,
-        /// so not after OnKill or OnHitNPC (the projectile pierces 1 NPC and dies on that hit).
+        /// Whether a Delay or a Repeat (FlowNode.RunsFollowingNodesLater) may follow the event: their timers are counted
+        /// down in AI(), which stops when the projectile dies, so not after OnKill or OnHitNPC (the projectile pierces 1
+        /// NPC and dies on that hit).
         /// </summary>
         public static bool AllowsDelay(GraphEventType eventType) =>
             eventType == GraphEventType.Spawn || eventType == GraphEventType.TileImpact;

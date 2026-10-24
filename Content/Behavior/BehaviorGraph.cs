@@ -7,7 +7,7 @@ namespace ZensLiveWorkshop.Content.Behavior
 {
     /// <summary>
     /// The projectile's behaviour, as a graph: event nodes (roots, the "when") linked to action nodes (the "what"),
-    /// optionally through flow nodes (Delay, Branch) and chains (an action's "then" output). It is the single source
+    /// optionally through flow nodes (Delay, Branch, Repeat) and chains (an action's "then" output). It is the single source
     /// of truth: the timeline lanes, the event strips and the graph view are views of it, and the previewer
     /// (SimulatorProjectile) and the code generator (WeaponCompiler) both run from it.
     /// <para>Rules, enforced by <see cref="CanConnect"/> so invalid graphs can't be built: every node has at most one
@@ -58,7 +58,7 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// Every link reached from an event, depth first: the events in <see cref="GraphEventType"/> order, each node's
         /// output pins in order, the links of a pin in run order, a link before what follows its target. Drafts are
         /// left out. The one order both sides use for per-projectile state: the generated fields (and their multiplayer
-        /// sync) are declared in it, and Delay timers are counted down in it, in the previewer and in the generated AI().
+        /// sync) are declared in it, and Delay and Repeat timers are counted down in it, in the previewer and in the generated AI().
         /// Events that were never created are skipped (this doesn't create them).
         /// </summary>
         public IEnumerable<GraphLink> LinksInRunOrder()
@@ -119,13 +119,16 @@ namespace ZensLiveWorkshop.Content.Behavior
             return node == null ? null : RootEvent(node);
         }
 
-        /// <summary>True when a Delay node lies between <paramref name="node"/> and its event (it runs later, from AI()).</summary>
+        /// <summary>
+        /// True when a node that runs what follows it later (Delay, Repeat: <see cref="FlowNode.RunsFollowingNodesLater"/>)
+        /// lies between <paramref name="node"/> and its event, so it (also) runs later, from AI().
+        /// </summary>
         public bool IsDelayed(GraphNode node)
         {
             GraphNode current = LinkInto(node)?.From;
             for (int guard = 0; guard <= _nodes.Count && current != null; guard++)
             {
-                if (current is DelayNode)
+                if (RunsFollowingLater(current))
                     return true;
                 current = LinkInto(current)?.From;
             }
@@ -230,9 +233,9 @@ namespace ZensLiveWorkshop.Content.Behavior
                 return false;
             }
 
-            bool delayed = from is DelayNode || IsDelayed(from);
+            bool delayed = RunsFollowingLater(from) || IsDelayed(from);
             return SuitsContext(to, from, root.Value, delayed, out reason)
-                && SubtreeSuits(to, root.Value, delayed || to is DelayNode, out reason);
+                && SubtreeSuits(to, root.Value, delayed || RunsFollowingLater(to), out reason);
         }
 
         /// <summary>Links <paramref name="to"/> from <paramref name="from"/>'s <paramref name="pin"/> (replacing its incoming link) when allowed.</summary>
@@ -284,6 +287,8 @@ namespace ZensLiveWorkshop.Content.Behavior
             _links.Clear();
         }
 
+        private static bool RunsFollowingLater(GraphNode node) => node is FlowNode flowNode && flowNode.RunsFollowingNodesLater;
+
         /// <summary>True when <paramref name="target"/> can be reached from <paramref name="start"/> by following links.</summary>
         private bool IsReachable(GraphNode start, GraphNode target)
         {
@@ -325,15 +330,15 @@ namespace ZensLiveWorkshop.Content.Behavior
                     }
                     if (action is ImpactActionBlock && delayed)
                     {
-                        reason = $"{action.BlockName} needs the impact itself: it can't come after a delay";
+                        reason = $"{action.BlockName} needs the impact itself: it can't come after a delay or a repeat";
                         return false;
                     }
                     return true;
 
-                case DelayNode:
+                case FlowNode flowNode when flowNode.RunsFollowingNodesLater:
                     if (!GraphEventInfo.AllowsDelay(root))
                     {
-                        reason = $"A delay can't follow {GraphEventInfo.DisplayName(root).ToLowerInvariant()}: the projectile is gone by then";
+                        reason = $"A {flowNode.DisplayName.ToLowerInvariant()} can't follow {GraphEventInfo.DisplayName(root).ToLowerInvariant()}: the projectile is gone by then";
                         return false;
                     }
                     return true;
@@ -349,7 +354,7 @@ namespace ZensLiveWorkshop.Content.Behavior
             reason = null;
             foreach (GraphLink link in _links.Where(link => link.From == node).ToList())
             {
-                bool childDelayed = delayed || link.To is DelayNode;
+                bool childDelayed = delayed || RunsFollowingLater(link.To);
                 if (!SuitsContext(link.To, node, root, delayed, out reason) || !SubtreeSuits(link.To, root, childDelayed, out reason))
                     return false;
             }
@@ -363,10 +368,10 @@ namespace ZensLiveWorkshop.Content.Behavior
             if (root == null)
                 return;
 
-            bool delayed = node is DelayNode || IsDelayed(node);
+            bool delayed = RunsFollowingLater(node) || IsDelayed(node);
             foreach (GraphLink link in _links.Where(link => link.From == node).ToList())
             {
-                bool childDelayed = delayed || link.To is DelayNode;
+                bool childDelayed = delayed || RunsFollowingLater(link.To);
                 if (!SuitsContext(link.To, node, root.Value, delayed, out _) || !SubtreeSuits(link.To, root.Value, childDelayed, out _))
                 {
                     _links.Remove(link);

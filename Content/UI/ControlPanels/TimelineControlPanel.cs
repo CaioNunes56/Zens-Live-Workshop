@@ -268,7 +268,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             RebuildLanes();
         }
 
-        /// <summary>Opens a flow node's settings (Delay length, Branch condition) as a popup over the window.</summary>
+        /// <summary>Opens a flow node's settings (Delay length, Branch condition, Repeat interval and count) as a popup over the window.</summary>
         private void OpenFlowNodeConfig(FlowNode node)
         {
             if (PopupHost == null)

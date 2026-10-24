@@ -57,7 +57,7 @@ namespace ZensLiveWorkshop.Content.Behavior
         }
     }
 
-    /// <summary>A node that only steers the flow (no effect of its own): <see cref="DelayNode"/>, <see cref="BranchNode"/>.</summary>
+    /// <summary>A node that only steers the flow (no effect of its own): <see cref="DelayNode"/>, <see cref="BranchNode"/>, <see cref="RepeatNode"/>.</summary>
     public abstract class FlowNode : GraphNode, IConfigurable, IStateOwner
     {
         private ParameterSet _settings;
@@ -72,6 +72,12 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// generator allocates its fields under the node's name, and the config menu shows its settings under the node's.
         /// </summary>
         public virtual BehaviorCondition ActiveCondition => null;
+
+        /// <summary>
+        /// True when what follows the node runs (also) later, from AI(): Delay, Repeat. Such a node may only follow events
+        /// after which AI keeps running (GraphEventInfo.AllowsDelay), and impact blocks can't follow it (BehaviorGraph.CanConnect).
+        /// </summary>
+        public virtual bool RunsFollowingNodesLater => false;
 
         /// <summary>The node's settings, declared once as <c>static readonly</c> parameters (like an action block's), in menu order.</summary>
         protected abstract IReadOnlyList<Parameter> DeclaredParameters { get; }
@@ -136,9 +142,84 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// <summary>The wait in ticks (at least 1): the previewer counts these down, the generated code writes the same number.</summary>
         public int DelayTicks => System.Math.Max(1, (int)System.MathF.Round(DelaySeconds * CodeGeneration.WeaponCompiler.TicksPerSecond));
 
+        public override bool RunsFollowingNodesLater => true;
+
         public override int OutputPinCount => 1;
 
         public override string DisplayName => "Delay";
+
+        protected override IReadOnlyList<Parameter> DeclaredParameters => Declared;
+    }
+
+    /// <summary>
+    /// Runs what follows it right away, then again every <see cref="IntervalSeconds"/>: <see cref="Times"/> runs in all,
+    /// or until the projectile dies (<see cref="UntilDeath"/>). The graph stays free of cycles: the node restarts its own
+    /// timer instead of looping back. Like a Delay, the later runs come from AI() (counted down with the delays, in
+    /// BehaviorGraph.LinksInRunOrder order), so it may only follow events AI keeps running after
+    /// (GraphEventInfo.AllowsDelay) and impact blocks can't follow it; reaching it again restarts it (runs now, the count
+    /// and the interval start over).
+    /// </summary>
+    public sealed class RepeatNode : FlowNode
+    {
+        private static readonly FloatParameter IntervalSecondsParameter = new("IntervalSeconds", "Every (s)", defaultValue: 0.5f, min: 0.05f, max: 10f);
+
+        private static readonly BoolParameter UntilDeathParameter = new("UntilDeath", "Until the projectile dies", defaultValue: false);
+
+        private static readonly IntParameter TimesParameter = new("Times", "Times in all", defaultValue: 3, min: 1, max: 100)
+        {
+            VisibleWhen = values => !values.Get(UntilDeathParameter),
+        };
+
+        private static readonly Parameter[] Declared = { IntervalSecondsParameter, UntilDeathParameter, TimesParameter };
+
+        /// <summary>
+        /// Per projectile: ticks until the next run (0 = not running). Local, like the Delay timer: a repeat can only
+        /// follow events that run on every machine (timeline, tile impact), and it is counted down in AI, which also runs
+        /// everywhere. Written inside generated expressions (<c>--repeat0Timer == 0</c>), so not simply switchable to Synced.
+        /// </summary>
+        public static readonly StateSlot<int> TimerSlot = new("Timer");
+
+        /// <summary>Per projectile, with a count only: runs still to come. Local, for the same reason as <see cref="TimerSlot"/>.</summary>
+        public static readonly StateSlot<int> RunsLeftSlot = new("RunsLeft");
+
+        private static readonly StateSlot[] UntilDeathSlots = { TimerSlot };
+        private static readonly StateSlot[] CountedSlots = { TimerSlot, RunsLeftSlot };
+
+        /// <summary>Until death: the timer only. Counted: timer and runs left. A single run needs no state (it is a pass-through).</summary>
+        public override IReadOnlyList<StateSlot> StateSlots =>
+            UntilDeath ? UntilDeathSlots : Times > 1 ? CountedSlots : Array.Empty<StateSlot>();
+
+        public float IntervalSeconds
+        {
+            get => Settings.Get(IntervalSecondsParameter);
+            set => Settings.Set(IntervalSecondsParameter, value);
+        }
+
+        /// <summary>Keeps repeating until the projectile dies (no count).</summary>
+        public bool UntilDeath
+        {
+            get => Settings.Get(UntilDeathParameter);
+            set => Settings.Set(UntilDeathParameter, value);
+        }
+
+        /// <summary>How many runs in all, the first one included (ignored with <see cref="UntilDeath"/>).</summary>
+        public int Times
+        {
+            get => Settings.Get(TimesParameter);
+            set => Settings.Set(TimesParameter, value);
+        }
+
+        /// <summary>The interval in ticks (at least 1): the previewer counts these down, the generated code writes the same number.</summary>
+        public int IntervalTicks => System.Math.Max(1, (int)System.MathF.Round(IntervalSeconds * CodeGeneration.WeaponCompiler.TicksPerSecond));
+
+        /// <summary>Whether reaching the node starts a timer: false for a single counted run.</summary>
+        public bool HasLaterRuns => UntilDeath || Times > 1;
+
+        public override bool RunsFollowingNodesLater => true;
+
+        public override int OutputPinCount => 1;
+
+        public override string DisplayName => "Repeat";
 
         protected override IReadOnlyList<Parameter> DeclaredParameters => Declared;
     }

@@ -14,7 +14,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
     /// fields, the parts of AI() (spawn-time flow nodes, delay timers, timeline actions with what is chained after
     /// them), OnTileCollide, OnHitNPC and OnKill. It walks the graph exactly like the previewer
     /// (SimulatorProjectile.RunNode): an action's statements then what follows it; a delay sets its timer (counted
-    /// down at the start of AI()); a branch becomes if/else. Draft nodes (not reached from an event) are skipped.
+    /// down at the start of AI()); a repeat runs what follows it and sets its timer (and count), counted down with the
+    /// delays; a branch becomes if/else. Draft nodes (not reached from an event) are skipped.
     /// <para>Per-projectile state is one instance field per (owner, slot) that the graph's links, nodes and the nodes'
     /// conditions declare (<see cref="GeneratedStateFields"/>, allocated in BehaviorGraph.LinksInRunOrder): Delay timers,
     /// Branch condition state ("first N" counters), trigger-limit counters and blocks' own slots. Synced slots also get
@@ -104,8 +105,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
         /// <summary>
         /// Start of AI(), after the launch setup: the flow nodes linked straight from Spawn (once, on the first tick),
-        /// then every delay timer counted down, running what follows a delay when it reaches 0. Same order as
-        /// SimulatorProjectile.AI. Writes nothing without flow nodes.
+        /// then every delay and repeat timer counted down, running what follows one when it reaches 0. Same order as
+        /// SimulatorProjectile.AI (TickDelays). Writes nothing without flow nodes.
         /// </summary>
         public void AppendAIFlow(StringBuilder builder)
         {
@@ -127,18 +128,81 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             // In run order, like SimulatorProjectile.TickDelays.
             foreach (GraphLink link in _graph.LinksInRunOrder())
             {
-                if (link.To is not DelayNode delay || !_state.TryGetName(delay, DelayNode.TimerSlot, out string timer))
-                    continue;
+                switch (link.To)
+                {
+                    case DelayNode delay when _state.TryGetName(delay, DelayNode.TimerSlot, out string timer):
+                        builder.AppendLine($"{Indent3}// Delay: {Seconds(delay.DelaySeconds)} later");
+                        builder.AppendLine($"{Indent3}if ({timer} > 0 && --{timer} == 0)");
+                        builder.AppendLine($"{Indent3}{{");
+                        builder.Append(GeneratedCodeFormat.Indent(EmitChildren(delay, GraphNode.ThenPin, RootOf(delay), inImpact: false)));
+                        builder.AppendLine($"{Indent3}}}");
+                        builder.AppendLine();
+                        break;
 
-                GraphEventType root = _graph.RootEvent(delay) ?? GraphEventType.Spawn;
-                builder.AppendLine($"{Indent3}// Delay: {Seconds(delay.DelaySeconds)} later");
-                builder.AppendLine($"{Indent3}if ({timer} > 0 && --{timer} == 0)");
-                builder.AppendLine($"{Indent3}{{");
-                builder.Append(GeneratedCodeFormat.Indent(EmitChildren(delay, GraphNode.ThenPin, root, inImpact: false)));
-                builder.AppendLine($"{Indent3}}}");
-                builder.AppendLine();
+                    case RepeatNode repeat when _state.TryGetName(repeat, RepeatNode.TimerSlot, out string repeatTimer):
+                        AppendRepeatCountdown(builder, repeat, repeatTimer);
+                        break;
+                }
             }
         }
+
+        /// <summary>
+        /// One running repeat's countdown in AI(), like SimulatorProjectile.TickRepeat: when its timer reaches 0 it
+        /// re-arms (until death, or while runs are left) and runs what follows it.
+        /// </summary>
+        private void AppendRepeatCountdown(StringBuilder builder, RepeatNode repeat, string timer)
+        {
+            string interval = repeat.IntervalTicks.ToString(CultureInfo.InvariantCulture);
+            builder.AppendLine($"{Indent3}// Repeat: every {Seconds(repeat.IntervalSeconds)}, {RepeatExtent(repeat)}");
+            builder.AppendLine($"{Indent3}if ({timer} > 0 && --{timer} == 0)");
+            builder.AppendLine($"{Indent3}{{");
+            if (repeat.UntilDeath)
+            {
+                builder.AppendLine($"{Indent3}\t{timer} = {interval};");
+            }
+            else
+            {
+                builder.AppendLine($"{Indent3}\tif (--{_state.Name(repeat, RepeatNode.RunsLeftSlot)} > 0)");
+                builder.AppendLine($"{Indent3}\t{{");
+                builder.AppendLine($"{Indent3}\t\t{timer} = {interval};");
+                builder.AppendLine($"{Indent3}\t}}");
+            }
+            builder.Append(GeneratedCodeFormat.Indent(EmitChildren(repeat, GraphNode.ThenPin, RootOf(repeat), inImpact: false)));
+            builder.AppendLine($"{Indent3}}}");
+            builder.AppendLine();
+        }
+
+        /// <summary>
+        /// Where a repeat is reached (again): its timer and runs left start over, like SimulatorProjectile.StartRepeat;
+        /// what follows it is written right after (its first run).
+        /// </summary>
+        private string RepeatStart(RepeatNode repeat)
+        {
+            StringBuilder builder = new StringBuilder();
+            if (!repeat.HasLaterRuns)
+            {
+                builder.AppendLine($"{Indent3}// Repeat: once (1 time in all, nothing to repeat)");
+                return builder.ToString();
+            }
+
+            string interval = repeat.IntervalTicks.ToString(CultureInfo.InvariantCulture);
+            string timer = _state.Name(repeat, RepeatNode.TimerSlot);
+            if (repeat.UntilDeath)
+            {
+                builder.AppendLine($"{Indent3}{timer} = {interval}; // now, then every {Seconds(repeat.IntervalSeconds)} {RepeatExtent(repeat)}");
+                return builder.ToString();
+            }
+
+            string runsLeft = (repeat.Times - 1).ToString(CultureInfo.InvariantCulture);
+            builder.AppendLine($"{Indent3}{_state.Name(repeat, RepeatNode.RunsLeftSlot)} = {runsLeft}; // now, then every {Seconds(repeat.IntervalSeconds)}, {RepeatExtent(repeat)}");
+            builder.AppendLine($"{Indent3}{timer} = {interval};");
+            return builder.ToString();
+        }
+
+        private static string RepeatExtent(RepeatNode repeat) =>
+            repeat.UntilDeath ? "until the projectile dies" : $"{repeat.Times.ToString(CultureInfo.InvariantCulture)} time(s) in all";
+
+        private GraphEventType RootOf(GraphNode node) => _graph.RootEvent(node) ?? GraphEventType.Spawn;
 
         /// <summary>
         /// Code of one action sitting straight on the timeline. Instant actions: their tick guard, with what is chained
@@ -280,8 +344,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
         /// <summary>
         /// One reached node, like SimulatorProjectile.RunNode: an action's statements then what follows it (inside
-        /// OnTileCollide an impact block also sets impactBlockRan / killProjectile); a delay sets its timer; a branch
-        /// becomes if/else.
+        /// OnTileCollide an impact block also sets impactBlockRan / killProjectile); a delay sets its timer; a repeat
+        /// sets its timer and count, then what follows it (the first run); a branch becomes if/else.
         /// </summary>
         private string EmitNode(GraphNode node, GraphEventType eventType, bool inImpact)
         {
@@ -302,6 +366,11 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 case DelayNode delayNode:
                     if (_state.TryGetName(delayNode, DelayNode.TimerSlot, out string timer))
                         builder.AppendLine($"{Indent3}{timer} = {delayNode.DelayTicks.ToString(CultureInfo.InvariantCulture)}; // {Seconds(delayNode.DelaySeconds)}");
+                    break;
+
+                case RepeatNode repeatNode:
+                    builder.Append(RepeatStart(repeatNode));
+                    builder.Append(EmitChildren(repeatNode, GraphNode.ThenPin, eventType, inImpact));
                     break;
 
                 case BranchNode branchNode:
