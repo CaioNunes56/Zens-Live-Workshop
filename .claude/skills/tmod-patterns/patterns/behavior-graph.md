@@ -4,7 +4,7 @@ Status: DRAFT
 Verified on: not yet tested in-game. Compiles on tModLoader TML_2026_08 (2026-10-22). Phase 1 code generation was
 checked byte-for-byte against the pre-graph version with a reflection harness (see "Checking codegen" below).
 Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration;
-Phase 1 step 5: Y-down simulation, `IBehaviorProjectile`).
+Phase 1 step 5: Y-down simulation, `IBehaviorProjectile`; step 6: flow-node and trigger-limit settings as parameters).
 
 ## Use when
 Anything that reads or changes *what the projectile does and when*: adding/removing/editing actions, the timeline
@@ -64,13 +64,19 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
   impact (a sound) run and the projectile still dies, as with tModLoader's default.
 - Trigger limits are per link and per projectile. Previewer: `SimulatorProjectile._triggerCounts` keyed by
   `GraphLink`. Generated code: one `impactTriggers<i>` field per limited link (i = index among the event's links).
-  Rule in `TriggerLimit.TryTrigger`.
+  Rule in `TriggerLimit.TryTrigger`. Its two settings are parameters (`TriggerLimit.Settings`, keys `MaxTriggers`,
+  `DespawnAfterMaxTriggers`; parameters.md); `Clone()` copies them.
 - Graph view (Content/UI/GraphView): `GraphLayout.Build` lays out every event (empty ones too) with its actions in
   run order, and `BehaviorGraphView` draws it (ui-graph-canvas.md). The previewer reports what runs to
   `BehaviorActivity` (spawn, each timeline tick of an active action, impact, death), and the view lights those nodes.
 - Chains and flow nodes (phase 4): instant and impact actions have a "then" output (timed actions none: "after" is
   ambiguous for something that lasts). `DelayNode` (runs what follows N seconds later; reaching it again restarts the
-  wait) and `BranchNode` (first N times / after N seconds / speed at least N; "yes" and "no" outputs). Each node has at
+  wait) and `BranchNode` (first N times / after N seconds / speed at least N; "yes" and "no" outputs). Their settings
+  are parameters declared on the node (parameters.md): Delay `DelaySeconds`; Branch `Condition` plus one number per
+  condition (`Times` 1..20, `Seconds` up to the lifetime via `DynamicMax`, `Speed` 0..30), shown by `VisibleWhen`;
+  `BranchNode.Threshold` reads/writes the active condition's number, so the walk and codegen are unchanged. The popup
+  (`FlowNodeConfigMenu`) edits `CloneSettings()` (a copy with its own `Settings`) through `ParameterEditor`; Confirm
+  calls `CopyFrom`. A new flow node declares `DeclaredParameters`; no clone/copy code. Each node has at
   most one incoming link, so it traces back to exactly one event (`RootEvent`). Nodes with no path from an event are
   drafts: greyed in the graph view, never run, never generated.
 - Validation (`BehaviorGraph.CanConnect`, the same check greys targets while wiring): no loops (reachability), the
@@ -113,6 +119,8 @@ and `SetOwnerCenter` (emulating `PlayerPreviewer.DrawProjectile` / `ToSimulation
 `Center`, `Velocity`, `CurrentAdjustedRotation`, `_spin`, `Active` and the nodes that ran (clear the private static
 `BehaviorActivity.LastRun` before the tick, read its keys after). Diff the traces of the two DLLs.
 - Use exact float printing (`ToString("R")`, normalize `-0` to `0`).
+- Settings are parameters (parameters.md), so a harness can set them through the properties (key = property name)
+  or with `Settings.TrySetValue(key, value, out error)`; run both and diff (scratchpad `codegen3 ... bykey`).
 - Rigid body without an image: build a `SpriteSilhouette` through its private `(byte[] rgba, int sheetWidth,
   Rectangle frame)` constructor and set the projectile's private `_silhouette` field after construction.
 - Skip `SoundBlock` (SoundEngine needs the game); it doesn't touch the projectile.

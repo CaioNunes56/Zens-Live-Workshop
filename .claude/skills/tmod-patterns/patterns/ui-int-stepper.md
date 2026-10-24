@@ -30,3 +30,5 @@ columns.SetValue(3);                                // clamped; raises ValueChan
 
 ## Real examples in this repo
 - Content/UI/Components/IntStepper.cs, used in Content/UI/SpriteCutter/SpriteCutterWindow.cs (DRAFT)
+- Content/UI/Components/ParameterControls.cs: the control of an `IntParameter` declared with `UseStepper = true`
+  (parameters.md; no current parameter uses it, they all keep sliders)

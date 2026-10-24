@@ -3,7 +3,7 @@
 Status: DRAFT
 Verified on: not yet tested in-game (hook signature checked in tModLoader source; compiles on tModLoader TML_2026_08, 2026-10-22)
 Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration;
-Phase 1 step 5: Y-down simulation, `IBehaviorProjectile`).
+Phase 1 step 5: Y-down simulation, `IBehaviorProjectile`; step 6: settings as parameters).
 
 ## Use when
 A block should react to the projectile hitting a tile (bounce, stop, explode, stick) instead of running at a time.
@@ -34,7 +34,7 @@ internal class <NAME>Block : ImpactActionBlock
         projectile.Velocity = velocity;
     }
 
-    public override void BuildConfigSection(StackPanel section) => AddNoOptionsText(section);
+    // Settings: declared parameters as in action-blocks.md (none here: the menu shows "No options").
 
     // Statements for the body of OnTileCollide. NO time guard and NO return: the generator adds the return.
     // Reached through ActionBlock.GenerateStatements(GraphEventType.TileImpact), whose default is this ToString().
@@ -82,8 +82,10 @@ An unlimited block is emitted without the `if` (just `impactBlockRan = true;` + 
 
 ### Trigger limits (on the event -> action link, see behavior-graph.md)
 - `TriggerLimit` on the `GraphLink` from the TileImpact event: `MaxTriggers` (0 = `TriggerLimit.Unlimited`, the
-  default; slider 0..`TriggerLimit.MaxLimit` = 20) and `DespawnAfterMaxTriggers`. These are the slider and checkbox
-  of ActionBlockConfigMenu.BuildTriggerLimitRow, which edits a clone passed in `BlockConfigRequest.LimitDraft`.
+  default; 0..`TriggerLimit.MaxLimit` = 20) and `DespawnAfterMaxTriggers`, declared as parameters
+  (`TriggerLimit.MaxTriggersParameter`, `DespawnParameter`; parameters.md). ActionBlockConfigMenu.BuildTriggerLimitRow
+  puts their standard controls side by side (`ParameterControls.Create`) and edits a clone passed in
+  `BlockConfigRequest.LimitDraft`.
 - Counts are **per projectile, per link**: `SimulatorProjectile._triggerCounts` (keyed by `GraphLink`) in the
   previewer, and ModProjectile instance fields in the generated code.
 - Rule (`TriggerLimit.TryTrigger`, mirrored by the generated code), per impact:
@@ -124,8 +126,8 @@ An unlimited block is emitted without the `if` (just `impactBlockRan = true;` + 
     back. The old out-of-box cull stays as a safety net for that case.
   - Resting on an edge (low speed, 0% energy) re-triggers the impact about every tick as gravity pushes it into
     the floor. Vanilla does the same for a projectile resting on tiles: harmless, and the projectile just sits there.
-- **Options on an impact block** work like any block option (see action-blocks.md): a property written by a
-  `LinearSlider` in `BuildConfigSection`, read by both `ExecuteBehavior` and `ToString`. Example: BounceBlock's
+- **Options on an impact block** work like any block option (see action-blocks.md): a declared parameter behind a
+  property, read by both `ExecuteBehavior` and `ToString`. Example: BounceBlock's
   `EnergyConservedPercent` (0..200, default 100) is a SPEED multiplier (value / 100) on the whole velocity after
   the reflection (not kinetic energy, which would make 200% about 1.41x speed). Generated as
   `Projectile.velocity *= 0.5f;` after the reflection, and left out at 100% (a no-op in both).

@@ -62,8 +62,8 @@ spriteBatch.Draw(proj.Texture, _projectileSpawnPoint + proj.Center * _zoom, proj
   world-anchored position would break that.
 - **User-facing directions** are counter-clockwise, Y up (CircularSlider, `WorkshopValues.PreviewerShootingAngle`).
   They are converted once with `UserDirection.ToScreen`: at launch here, and in the block that computes the vector
-  (SpeedBlock.GetVelocity, TeleportBlock.GetOffset). `TransformBlock` facing negates the slider angle (facing is
-  already a Y-down angle).
+  (`DirectionParameter.ToScreenVector`, used by SpeedBlock.GetVelocity and TeleportBlock.GetOffset). `TransformBlock`
+  facing negates the slider angle (facing is already a Y-down angle).
 - **Rotation:** Simple mode draws `atan2(v.Y, v.X) - Facing` (recomputed in `CurrentAdjustedRotation` while
   `RotationFollowsMotion`); rigid body uses the body angle that `RigidBodyPhysics.Step` integrates (`_spin`,
   radians/tick, positive = clockwise). Both start at `atan2 - Facing` in the constructor; rigid body adds `LaunchSpin`.

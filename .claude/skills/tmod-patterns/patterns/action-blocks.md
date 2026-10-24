@@ -3,7 +3,7 @@
 Status: DRAFT
 Verified on: not yet tested in-game as a pattern (written from the repo's working blocks; compiles on tModLoader TML_2026_08, 2026-10-22)
 Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration;
-Phase 1 step 5: Y-down simulation, `ExecuteBehavior(IBehaviorProjectile)`).
+Phase 1 step 5: Y-down simulation, `ExecuteBehavior(IBehaviorProjectile)`; step 6: settings as parameters).
 
 ## Use when
 Adding a new behaviour the modder can place on the timeline: one class in `Content/ActionBlocks/Blocks/`
@@ -27,15 +27,31 @@ Pick the base class by *when* the block runs:
 ## Code
 ```csharp
 // Content/ActionBlocks/Blocks/<NAME>Block.cs  + <NAME>Block.png (16x16) in the SAME folder
-using System.Text;
+using System.Collections.Generic;
 using ZensLiveWorkshop.Content.Behavior;              // IBehaviorProjectile
 using ZensLiveWorkshop.Content.CodeGeneration;
-using ZensLiveWorkshop.Content.UI.Components.Layout;
+using ZensLiveWorkshop.Content.Parameters;            // FloatParameter, Parameter
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks   // must match the folder: the texture path comes from it
 {
     internal class <NAME>Block : InstantActionBlock        // or TimedActionBlock / ImpactActionBlock
     {
+        // Settings: each one declared ONCE (parameters.md). The config menu builds a control per parameter, Clone
+        // copies the values, save/load / Tween / AI reach them by key. No settings = leave all of this out
+        // (the menu shows "No options").
+        private static readonly FloatParameter MultiplierParameter =
+            new("Multiplier", "Multiplier", defaultValue: 2f, min: 0f, max: 5f) { StoredDecimals = 4 };   // <SETTING>
+        private static readonly Parameter[] Declared = { MultiplierParameter };
+
+        protected override IReadOnlyList<Parameter> DeclaredParameters => Declared;
+
+        // Key = property name. The setter normalizes (clamp + round), so previewer and codegen read the same number.
+        public float Multiplier
+        {
+            get => Settings.Get(MultiplierParameter);
+            set => Settings.Set(MultiplierParameter, value);
+        }
+
         public override string InfoTag => "<one-line description shown in the config menu>";
         public override string BlockName => "<NAME> Block"; // picker hover text + config menu title
 
@@ -49,21 +65,17 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks   // must match the folde
         // (Y down, px/tick): projectile.Velocity is Projectile.velocity, Center is Projectile.Center, etc. No Y flips.
         public override void ExecuteBehavior(IBehaviorProjectile projectile)
         {
-            projectile.Velocity *= 2f;                       // <BEHAVIOUR>
+            projectile.Velocity *= Multiplier;               // <BEHAVIOUR>
         }
 
-        // Options in the config menu. Write straight into this instance (the menu edits a clone).
-        public override void BuildConfigSection(StackPanel section)
-        {
-            AddNoOptionsText(section);
-        }
+        // No BuildConfigSection: the default builds the controls from DeclaredParameters.
 
         // Generated code: the SAME behaviour, as statements indented with 3 tabs, each ending in "\n".
         // Instant blocks: no time guard here. InstantActionBlock's sealed ToString() wraps this in TimelineGuard
         // (`if (elapsedTicks == <start tick>)`) for the timeline, and its sealed GenerateStatements(eventType)
         // returns it bare for other events, chains and delays. Numbers through GeneratedCodeFormat.Float.
         protected override string ActionStatements() =>
-            $"\t\t\t{WeaponCompiler.ProjectileVelocityVariable} *= {GeneratedCodeFormat.Float(2f)};\n";
+            $"\t\t\t{WeaponCompiler.ProjectileVelocityVariable} *= {GeneratedCodeFormat.Float(Multiplier)};\n";
     }
 }
 ```
@@ -106,8 +118,8 @@ shows it automatically.
 - `ActionBlock.Texture` (from `ModTexturedType`) is built from the namespace + class name, so the `.png` must sit
   next to the `.cs` and the namespace must match the folder. A missing texture silently falls back to
   `Assets/Textures/DefaultIcon` (ActionBlockLoader.Register).
-- `ActionBlockLoader.CreateFreshInstance` uses `Clone()` (MemberwiseClone), so config properties are copied
-  automatically. Override `OnCloned` only for mutable reference-type fields.
+- `ActionBlockLoader.CreateFreshInstance` uses `Clone()`: MemberwiseClone plus a copy of `Settings` (the parameter
+  values), so the clone's settings are independent. Override `OnCloned` only for other mutable reference-type fields.
 - Placed blocks live in the behaviour graph `WorkshopValues.Behavior` (each wrapped in an `ActionNode`, see
   behavior-graph.md); there is no separate block list. The previewer runs them on these shared instances: keep
   per-projectile state on `SimulatorProjectile`, not on the block.
@@ -116,10 +128,10 @@ shows it automatically.
   RotationFollowsMotion, MoveBy, SwitchSprite, Kill. Everything is Y down, px/tick, as in Terraria, so the previewer
   logic and the generated code use the same numbers. A block that needs more adds a member to the facade (with its
   Terraria meaning) and implements it in `SimulatorProjectile`; never cast to `SimulatorProjectile`.
-- Directions the user enters with a `CircularSlider` are counter-clockwise (Y up, as seen on screen). Convert them
-  once when the block computes its vector, with `UserDirection.ToScreen` (Content/Workshop/UserDirection.cs), and
-  use that one vector in both `ExecuteBehavior` and the generated code (SpeedBlock.GetVelocity,
-  TeleportBlock.GetOffset). Round before converting, as those do.
+- Directions the user enters with a `CircularSlider` are counter-clockwise (Y up, as seen on screen). Declare them
+  as a `DirectionParameter` and compute the vector once with `directionParameter.ToScreenVector(radians, length)`
+  (rounds each component, then `UserDirection.ToScreen`); use that one vector in both `ExecuteBehavior` and the
+  generated code (SpeedBlock.GetVelocity, TeleportBlock.GetOffset).
 - Code generation (`WeaponCompiler.GenerateProjectileCode` + `BehaviorCodeGenerator`): for each timeline (Spawn)
   action, `WeaponCompiler` first writes a `blockIsActiveThisFrame` window check that turns off the default
   gravity/drag (mirrors `SimulatorProjectile.AI`, which skips them while a block is current), then
@@ -129,16 +141,18 @@ shows it automatically.
   `ToString()` (the default) for impact blocks.
 - `InstantActionBlock.TimelineGuard` truncates the start tick (`(int)(StartTime * 60)`), while the
   `blockIsActiveThisFrame` window in `WeaponCompiler` is written as the unrounded `StartTime * 60` (a double literal).
-- Options: a public property with a constant default, edited in `BuildConfigSection` with `LinearSlider`
-  (`new LinearSlider(0f, 0f, min, max, label)`, set `Value`, subscribe `ValueChanged`, `Decimals = 0` for whole
-  numbers). Round the value when storing it so the previewer and generated code see the same number.
-  Booleans: `Checkbox` (Content/UI/Components/Checkbox.cs: `new Checkbox(label, isChecked)` + `CheckedChanged`).
-  Put related controls side by side in a `Row` (Row only sets Left/Width, so a child's Top still applies).
-  Options too big for the config menu (e.g. a list + the sprite cutter) override
+- Options: declared parameters (see [parameters.md](parameters.md) for the types): `FloatParameter` (slider; set
+  `StoredDecimals` so the stored value is rounded and the previewer and generated code see the same number,
+  `DisplayDecimals` for the slider text), `IntParameter`, `BoolParameter` (checkbox), `OptionParameter<TEnum>` (a
+  mode: option buttons, optional per-option description line), `DirectionParameter` (dial). Mode-dependent settings
+  get `VisibleWhen = ModeParameter.IsAnyOf(...)`: the menu shows/hides them when the mode changes (Speed, Teleport).
+  The default `BuildConfigSection` lays them out in declaration order. To react to an edit (SoundBlock plays the
+  sound), override it and subscribe: `BuildParameterControls(section).UserChanged += ...`.
+  Options too big for the config menu (e.g. a list + the sprite cutter) declare a `CustomParameter<T>`, override
   `BuildConfigSection(StackPanel, IPopupHost)` and open a popup with `popupHost.ShowPopup(content)` (WorkshopWindow
-  stacks it above the menu and closes it with the menu); see TransformBlock.
-  Clone/CreateFreshInstance copy it automatically (MemberwiseClone). Examples: SpeedBlock, BounceBlock, and the
-  impact trigger-limit row (ActionBlockConfigMenu.BuildTriggerLimitRow).
+  stacks it above the menu and closes it with the menu); see TransformBlock. Custom layouts of standard controls
+  (side by side in a `Row`) use `ParameterControls.Create(parameter, settings)` per parameter, like the impact
+  trigger-limit row (ActionBlockConfigMenu.BuildTriggerLimitRow).
 - Numbers in generated code are never interpolated with the current culture (a pt-BR locale writes `1,5f`, which
   doesn't compile). Float literals: `GeneratedCodeFormat.Float(value)` (invariant, shortest round-trip form, `f`
   suffix, never `-0f`); don't write a private copy in the block. Ints such as tick counts:
@@ -146,6 +160,10 @@ shows it automatically.
   Turn percentages into multipliers with `/ 100f`, not `* 0.01f` (0.01f is not exact in binary, so the product can print as a long literal; dividing gives the float nearest to the intended value).
 
 ## Common mistakes (compile but fail in-game)
+- Hand-building sliders/checkboxes in `BuildConfigSection` or keeping a setting in a plain auto-property: the menu,
+  Clone and save/load/Tween/AI by key then miss it, and rounding drifts between previewer and codegen. Declare it.
+- A `VisibleWhen` that refers to the mode parameter declared below it: the block's static initializer throws. Declare
+  the option first (parameters.md).
 - Changing `ExecuteBehavior` without the matching change in the generated code (`ActionStatements()` /
   `ToString()`), or the reverse: the previewer lies.
 - Flipping Y in a block: the simulation is already Y down like Terraria. The only conversion is a user-entered
@@ -163,12 +181,13 @@ shows it automatically.
 ## Real examples in this repo
 - Content/ActionBlocks/ActionBlock.cs (base classes, BlockUseType)
 - Content/ActionBlocks/ActionBlockLoader.cs (registration + textures, CreateFreshInstance)
-- Content/ActionBlocks/Blocks/SpeedBlock.cs (instant, with options)
+- Content/ActionBlocks/Blocks/SpeedBlock.cs (instant; mode option + visibility rules + DirectionParameter)
+- Content/ActionBlocks/Blocks/RecallBlock.cs (timed; float + bool parameters)
 - Content/ActionBlocks/Blocks/FreezeBlock.cs (timed)
-- Content/ActionBlocks/Blocks/TransformBlock.cs (instant; options open a popup through `IPopupHost`; its generated
+- Content/ActionBlocks/Blocks/TransformBlock.cs (instant; CustomParameter + own UI opening a popup through `IPopupHost`; its generated
   code calls a method the code generator writes, using an index the generator assigns before `ToString`)
-- Content/ActionBlocks/Blocks/BounceBlock.cs (impact, with a slider option)
-- Content/ActionBlocks/Blocks/SoundBlock.cs (instant, widens SupportedEvents to all events, RequiredUsings)
+- Content/ActionBlocks/Blocks/BounceBlock.cs (impact, one FloatParameter)
+- Content/ActionBlocks/Blocks/SoundBlock.cs (instant, widens SupportedEvents to all events, RequiredUsings, reacts to edits via UserChanged)
 - Content/ActionBlocks/Blocks/TeleportBlock.cs (instant, written against the current `ActionStatements()` API)
 - Content/CodeGeneration/WeaponCompiler.cs (GenerateProjectileCode), BehaviorCodeGenerator.cs (TimelineActionCode,
   GenerateOnTileCollide, GenerateEventMethod), GeneratedCodeFormat.cs (Float)

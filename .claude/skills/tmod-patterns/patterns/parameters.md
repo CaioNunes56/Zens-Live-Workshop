@@ -1,0 +1,172 @@
+# Pattern: Settings as parameters (blocks, flow nodes, trigger limits)
+
+Status: DRAFT
+Verified on: not yet tested in-game. Compiles on tModLoader TML_2026_08 (2026-10-23). Checked headless: generated
+code byte-identical to the hand-written settings (en-US and pt-BR, values set through the properties and by key),
+previewer trace identical, and 158 checks of the mechanics (scratchpad `paramtest`, see "Checking" below). The config
+menus built from parameters have NOT been looked at in-game yet.
+
+## Use when
+Something the modder configures has settings: an action block's options, a flow node's numbers, a link's trigger
+limit, and later weapon stats, physics, class profiles, conditions. Declare each setting once as a parameter; the
+config menu, cloning, and access by key (save/load, Tween, AI tuning, undo) all come from that declaration.
+
+## Don't use when
+- State that changes while the projectile flies (counters, timers, targets): that is per-projectile state on
+  `SimulatorProjectile` / generated fields (behavior-graph.md; state slots are step 7 of ARCHITECTURE_REVIEW.md).
+- Values the code generator computes (`TransformBlock.ExportSpriteIndex`): plain properties.
+- The timeline timing (`ActionBlock.StartTime`, `TimedActionBlock.Duration`) and `DisplayColor`: still plain
+  properties with the menu's own coupled start/end sliders (not parameters yet; see "Not covered").
+
+## Code
+```csharp
+using System.Collections.Generic;
+using ZensLiveWorkshop.Content.Parameters;
+
+internal class TeleportBlock : InstantActionBlock
+{
+    public enum TeleportMode { BlinkForward, ByOffset, ToOwner }   // member names = stable stored values
+
+    // 1. Descriptors: static readonly, in menu order. The option comes FIRST: the VisibleWhen rules below call
+    //    ModeParameter.IsAnyOf(...) while the static fields initialize (in textual order).
+    private static readonly OptionParameter<TeleportMode> ModeParameter =
+        new("Mode", "Mode", TeleportMode.BlinkForward, "Blink forward", "By offset", "To owner")   // one label per member
+        {
+            OptionWidth = 125f,                                                        // layout hint: one button's width
+            OptionDescriptions = new[] { "Jumps ahead along its direction of travel", null, "Jumps to the center of the player" },
+        };
+
+    private static readonly FloatParameter DistanceParameter =
+        new("Distance", "Distance (pixels)", defaultValue: 80f, min: 0f, max: 400f)
+        {
+            StoredDecimals = 0,          // rounding applied when stored: previewer and codegen read the same number
+            DisplayDecimals = 0,         // slider text only
+            VisibleWhen = ModeParameter.IsAnyOf(TeleportMode.BlinkForward, TeleportMode.ByOffset),
+        };
+
+    private static readonly DirectionParameter DirectionRadiansParameter =
+        new("DirectionRadians", "Direction", defaultRadians: 0f) { VisibleWhen = ModeParameter.IsAnyOf(TeleportMode.ByOffset) };
+
+    private static readonly Parameter[] Declared = { ModeParameter, DistanceParameter, DirectionRadiansParameter };
+
+    // 2. Hand them to the base class.
+    protected override IReadOnlyList<Parameter> DeclaredParameters => Declared;
+
+    // 3. Properties backed by the block's Settings: ExecuteBehavior and the generated code read these as before.
+    //    Key = the property name.
+    public float Distance
+    {
+        get => Settings.Get(DistanceParameter);
+        set => Settings.Set(DistanceParameter, value);              // normalized: clamped + rounded
+    }
+    // ... Mode, DirectionRadians the same way
+
+    // User direction -> Y-down vector, rounded the same way everywhere (no private Round/UserDirection copy).
+    private Vector2 GetOffset() => DirectionRadiansParameter.ToScreenVector(DirectionRadians, Distance);
+
+    // 4. No BuildConfigSection: ActionBlock's default builds one control per visible parameter (ParameterEditor).
+}
+```
+
+Flow nodes declare the same way (`protected override IReadOnlyList<Parameter> DeclaredParameters => Declared;`
+on `FlowNode`); `TriggerLimit` keeps its descriptors `public static` so the config menu's side-by-side row can call
+`ParameterControls.Create(TriggerLimit.MaxTriggersParameter, limit.Settings)`.
+
+Generic access (any `IConfigurable`: ActionBlock, FlowNode, TriggerLimit):
+```csharp
+ParameterSet settings = block.Settings;
+foreach (Parameter p in settings.Parameters) { p.Key; p.Label; settings.GetValue(p); settings.IsVisible(p); }
+if (!settings.TrySetValue("Distance", 120.0, out string error)) Log(error);   // double/int/string/enum name accepted
+settings.Changed += change => undo.Push(change);   // change.Set, .Parameter, .OldValue, .NewValue
+ParameterSet draft = settings.Clone();             // values only, no subscribers
+settings.CopyFrom(draft);                          // same declaration only; raises Changed per differing value
+```
+
+Reacting to edits in the menu (SoundBlock plays the chosen sound):
+```csharp
+public override void BuildConfigSection(StackPanel section)
+{
+    BuildParameterControls(section).UserChanged += parameter => ExecuteBehavior(null);
+}
+```
+
+Custom UI (TransformBlock): declare a `CustomParameter<T>` for values without a standard control (it still gets a
+key, copying and set-by-key) and override `BuildConfigSection(StackPanel, IPopupHost)` as before, writing through the
+properties. Reuse `ParameterControls.DialRadius` / `DialLabelSpace` and `ParameterEditor.ControlGap` / `NoteTextScale`
+so custom sections look like generated ones.
+
+## Types (Content/Parameters/)
+| Parameter | Value | Normalization (every write) | Control (UI.Components.ParameterControls) |
+|---|---|---|---|
+| `FloatParameter(key, label, default, min, max)` | float | NaN/inf -> default; clamp [Min, Max]; round to `StoredDecimals` (-0 -> 0) | `LinearSlider` (`DisplayDecimals`) |
+| `IntParameter(key, label, default, min, max)` | int | clamp; fractional input rounded | `LinearSlider` with 0 decimals, or `IntStepper` (`UseStepper`) |
+| `BoolParameter(key, label, default)` | bool | - ("true"/"false" text accepted) | `Checkbox` |
+| `OptionParameter<TEnum>(key, label, default, labels...)` | enum | undefined -> default; name (any case) or member number accepted | `OptionToggle` (`OptionWidth`), + description line |
+| `DirectionParameter(key, label, defaultRadians)` | float radians, user view (CCW, Y up) | wrapped into [0, 2pi] | `CircularSlider` (24 px label space above) |
+| `CustomParameter<T>(key, label, default)` | any immutable T | none (T or null) | none: the owner builds it |
+
+- `FloatParameter.DynamicMax` (`Func<float>`): upper bound that follows another setting (Branch "Seconds" uses the
+  lifetime); the declared max stays the smallest upper bound.
+- `ParameterSet` (one per owner, created lazily with the defaults): `Get/Set<T>` (typed, for properties),
+  `GetValue/TrySetValue` (by descriptor or key), `IsVisible`, `Changed`, `Clone`, `CopyFrom`, `ResetToDefaults`.
+- `ParameterEditor` (UI.Components): fills a StackPanel in declaration order. Spacing: `ControlGap` (6 px) between
+  two value controls, nothing after an option toggle unless the owner passes `optionGap` (FlowNodeConfigMenu: 10),
+  24 px label space before a dial. "No options" when nothing is shown. Rebuilds the panel (deferred, see below) when a
+  change alters which parameters are visible or an option description.
+
+## Why it works / undocumented details
+- Plain C#, no tModLoader API involved (the UI side uses the repo's own widgets).
+- Descriptors are static and immutable, values are per owner. So `ActionBlock.Clone()` (MemberwiseClone) only has to
+  replace `_settings` with `Settings.Clone()`; `FlowNode.CloneSettings()` does the same. The clone gets no `Changed`
+  subscribers, so a draft never notifies the original's listeners.
+- Validation happens in the declaration: `new ParameterSet(...)` throws for a duplicate key or a default that its own
+  rule would change, and keys must be identifiers. A descriptor from another declaration is refused even with the
+  same key (`ReferenceEquals` check), so a typo'd field can't read someone else's slot.
+- `Changed` only fires when the stored (normalized) value differs, also for writes from properties, by key and
+  through `CopyFrom`. `ParameterChange.OldValue` is enough to undo (`change.Set.TrySetValue(change.Parameter, change.OldValue, ...)`).
+- The editor's rebuild goes through `DeferredUIActions.Enqueue` (ui-child-events.md): the change may come from a
+  slider's `Update` or from the toggle whose click is still being handled, and removing elements there breaks the
+  update loop. The old blocks rebuilt a separate "mode area"; one deferred rebuild of the whole panel replaces that.
+- Flattening the old fixed-height "mode areas" into one panel keeps every control at the same position: StackPanel
+  is a UIList, and a nested list started at the same y with the same ListPadding.
+- Localization (later, ARCHITECTURE_REVIEW 5.7): the key is the stable part. Planned keys:
+  `Mods.ZensLiveWorkshop.{OwnerType}.{Key}.Label`, `.Options.{EnumMember}.Label` / `.Description`. `Label` and the
+  option texts stay as the English fallback. Nothing in code builds these keys yet.
+- Save/load (later): write `Key -> GetValue(...)` per owner (enums by member name), read back with `TrySetValue`,
+  which clamps old values into the current ranges. `CustomParameter` values (Transform's `ProjectileSprite`) need
+  their own serialization.
+
+## Common mistakes (compile but fail in-game)
+- Declaring a parameter whose `VisibleWhen` uses `ModeParameter.IsAnyOf(...)` ABOVE `ModeParameter`: the static
+  initializer calls `IsAnyOf` on null, so the block's type initializer throws (TypeInitializationException) the first
+  time its parameters are used. Put the option first.
+- Renaming a key (or an enum member of an option) after release: saved projects and AI prompts lose that value.
+  Keys are the property names today; keep them when renaming the property.
+- A default that isn't normalized (e.g. 1.25 with `StoredDecimals = 1`, or outside [min, max]): `ParameterSet`
+  throws on first use of the block.
+- Storing a mutable object in a `CustomParameter`: clones share it. Store immutable values (ProjectileSprite is).
+- Writing a property directly in a custom control without going through the setter (e.g. a private field): the value
+  skips normalization and `Changed`.
+- Expecting the editor to refresh when code (not the user) changes a value while the menu is open: it only reacts to
+  its own controls.
+- Two derived values that must agree (Transform's sprite facing and `Facing`): derive one from the other in the
+  property getter (TransformBlock.Sprite), so a set by key can't leave them out of step.
+
+## Not covered yet
+- `StartTime` / `Duration` / `DisplayColor` (timeline timing has coupled start/end sliders in ActionBlockConfigMenu).
+- Weapon stats, physics and class settings (`WorkshopValues`) are not parameters yet.
+
+## Checking (scratchpad harnesses, see behavior-graph.md "Checking codegen")
+- `codegen3 <dll> <culture> bykey` sets every block, flow-node and trigger-limit setting through
+  `Settings.TrySetValue(key, ...)` instead of the properties: its output must equal the property run.
+- `paramtest <dll>` (compiles against a copy of the mod DLL; public API + reflection for internal block types):
+  defaults, clamping/rounding/conversion by key, Clone independence, Changed, visibility rules, flow nodes, limits.
+
+## Real examples in this repo
+- Content/Parameters/*.cs (descriptors, ParameterSet, IConfigurable)
+- Content/UI/Components/ParameterControls.cs, ParameterEditor.cs
+- Content/ActionBlocks/ActionBlock.cs (DeclaredParameters, Settings, default BuildConfigSection, Clone)
+- Content/ActionBlocks/Blocks/TeleportBlock.cs, SpeedBlock.cs (options + visibility + DirectionParameter),
+  RecallBlock.cs (float + bool), SoundBlock.cs (UserChanged), TransformBlock.cs (CustomParameter + own UI)
+- Content/Behavior/GraphNodes.cs (DelayNode, BranchNode: one number per condition, DynamicMax), TriggerLimit.cs
+- Content/UI/GraphView/FlowNodeConfigMenu.cs, Content/UI/BlockConfig/ActionBlockConfigMenu.cs (BuildTriggerLimitRow)
