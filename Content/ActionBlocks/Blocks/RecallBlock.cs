@@ -1,11 +1,11 @@
 using Microsoft.Xna.Framework;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Behavior;
-using ZensLiveWorkshop.Content.UI.Components;
-using ZensLiveWorkshop.Content.UI.Components.Layout;
+using ZensLiveWorkshop.Content.Parameters;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 {
@@ -20,13 +20,6 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         private const float DefaultStartTime = 1f;
         private const float DefaultDuration = 3f;
 
-        private const float DefaultReturnSpeed = 10f;
-        private const float MinReturnSpeed = 1f;
-        private const float MaxReturnSpeed = 30f;
-
-        private const float DefaultTurnPercent = 15f;
-        private const float MinTurnPercent = 1f;
-        private const float MaxTurnPercent = 100f;
         /// <summary>Divide (not multiply by 0.01f) so e.g. 50% gives exactly 0.5f, as in BounceBlock.</summary>
         private const float PercentPerUnit = 100f;
 
@@ -38,23 +31,42 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         /// <summary>Closer than this the direction to the owner is undefined (division by ~0): the velocity is left alone.</summary>
         private const float MinSteerDistance = 0.001f;
 
-        private const float RowGap = 6f;
-        private const string SpeedSliderLabel = "Return speed";
-        private const string TurnSliderLabel = "Turn sharpness (%)";
-        private const string CatchLabel = "Disappear when caught";
+        /// <summary>Speed of the return trip, in pixels per tick (whole numbers).</summary>
+        private static readonly FloatParameter ReturnSpeedParameter =
+            new("ReturnSpeed", "Return speed", defaultValue: 10f, min: 1f, max: 30f) { StoredDecimals = 0, DisplayDecimals = 0 };
+
+        /// <summary>How much of the way the velocity turns towards the owner each tick, in percent (whole numbers).</summary>
+        private static readonly FloatParameter TurnPercentParameter =
+            new("TurnPercent", "Turn sharpness (%)", defaultValue: 15f, min: 1f, max: 100f) { StoredDecimals = 0, DisplayDecimals = 0 };
+
+        /// <summary>When true the projectile dies on reaching the owner; otherwise it keeps circling them.</summary>
+        private static readonly BoolParameter CatchParameter = new("CatchOnReturn", "Disappear when caught", defaultValue: true);
+
+        private static readonly Parameter[] Declared = { ReturnSpeedParameter, TurnPercentParameter, CatchParameter };
 
         public override string InfoTag => "Comes back to you, like a boomerang.";
 
         public override string BlockName => "Recall Block";
 
-        /// <summary>Speed of the return trip, in pixels per tick.</summary>
-        public float ReturnSpeed { get; set; } = DefaultReturnSpeed;
+        public float ReturnSpeed
+        {
+            get => Settings.Get(ReturnSpeedParameter);
+            set => Settings.Set(ReturnSpeedParameter, value);
+        }
 
-        /// <summary>How much of the way the velocity turns towards the owner each tick, in percent (whole numbers).</summary>
-        public float TurnPercent { get; set; } = DefaultTurnPercent;
+        public float TurnPercent
+        {
+            get => Settings.Get(TurnPercentParameter);
+            set => Settings.Set(TurnPercentParameter, value);
+        }
 
-        /// <summary>When true the projectile dies on reaching the owner; otherwise it keeps circling them.</summary>
-        public bool CatchOnReturn { get; set; } = true;
+        public bool CatchOnReturn
+        {
+            get => Settings.Get(CatchParameter);
+            set => Settings.Set(CatchParameter, value);
+        }
+
+        protected override IReadOnlyList<Parameter> DeclaredParameters => Declared;
 
         private float TurnAmount => TurnPercent / PercentPerUnit;
 
@@ -83,27 +95,6 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
             Vector2 desiredVelocity = toOwner / distance * ReturnSpeed;
             projectile.Velocity = Vector2.Lerp(projectile.Velocity, desiredVelocity, TurnAmount);
-        }
-
-        public override void BuildConfigSection(StackPanel section)
-        {
-            LinearSlider speedSlider = new LinearSlider(0f, 0f, MinReturnSpeed, MaxReturnSpeed, SpeedSliderLabel);
-            speedSlider.Decimals = 0;
-            speedSlider.Value = ReturnSpeed;
-            speedSlider.ValueChanged += value => ReturnSpeed = MathF.Round(value);
-            section.InsertChild(speedSlider);
-
-            section.InsertSpace(RowGap);
-            LinearSlider turnSlider = new LinearSlider(0f, 0f, MinTurnPercent, MaxTurnPercent, TurnSliderLabel);
-            turnSlider.Decimals = 0;
-            turnSlider.Value = TurnPercent;
-            turnSlider.ValueChanged += value => TurnPercent = MathF.Round(value);
-            section.InsertChild(turnSlider);
-
-            section.InsertSpace(RowGap);
-            Checkbox catchCheckbox = new Checkbox(CatchLabel, CatchOnReturn);
-            catchCheckbox.CheckedChanged += isChecked => CatchOnReturn = isChecked;
-            section.InsertChild(catchCheckbox);
         }
 
         public override string ToString()

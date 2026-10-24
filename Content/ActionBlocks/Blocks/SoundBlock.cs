@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Terraria.Audio;
 using Terraria.ID;
 using ZensLiveWorkshop.Content.Behavior;
-using ZensLiveWorkshop.Content.UI.Components;
+using ZensLiveWorkshop.Content.Parameters;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
@@ -25,10 +25,11 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         }
 
         private const float DefaultStartTime = 1f;
-        private const float OptionWidth = 76f;
-        private const float ToggleHeight = 30f;
 
-        private static readonly string[] SoundLabels = { "Bounce", "Explosion", "Magic", "Dig", "Swing" };
+        private static readonly OptionParameter<SoundChoice> SoundParameter =
+            new("Sound", "Sound", SoundChoice.Item10, "Bounce", "Explosion", "Magic", "Dig", "Swing") { OptionWidth = 76f };
+
+        private static readonly Parameter[] Declared = { SoundParameter };
 
         private static readonly GraphEventType[] Events =
         {
@@ -48,7 +49,13 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         public override IEnumerable<string> RequiredUsings => Usings;
 
-        public SoundChoice Sound { get; set; } = SoundChoice.Item10;
+        public SoundChoice Sound
+        {
+            get => Settings.Get(SoundParameter);
+            set => Settings.Set(SoundParameter, value);
+        }
+
+        protected override IReadOnlyList<Parameter> DeclaredParameters => Declared;
 
         public override void SetStaticDefaults()
         {
@@ -80,14 +87,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         public override void BuildConfigSection(StackPanel section)
         {
-            OptionToggle soundToggle = new OptionToggle(SoundLabels, (int)Sound, OptionWidth, ToggleHeight);
-            soundToggle.SelectionChanged += index =>
-            {
-                Sound = (SoundChoice)index;
-                // Let the user hear the choice right away.
-                ExecuteBehavior(null);
-            };
-            section.InsertChild(soundToggle);
+            // Let the user hear the choice right away.
+            BuildParameterControls(section).UserChanged += parameter => ExecuteBehavior(null);
         }
 
         protected override string ActionStatements() =>

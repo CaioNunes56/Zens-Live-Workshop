@@ -1,11 +1,11 @@
 using Microsoft.Xna.Framework;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Behavior;
-using ZensLiveWorkshop.Content.UI.Components;
-using ZensLiveWorkshop.Content.UI.Components.Layout;
+using ZensLiveWorkshop.Content.Parameters;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 {
@@ -17,13 +17,14 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
     /// </summary>
     internal class BounceBlock : ImpactActionBlock
     {
-        /// <summary>100% = the bounce keeps the speed it hit with (the original Bounce Block behaviour).</summary>
-        private const float DefaultEnergyConservedPercent = 100f;
-        private const float MinEnergyConservedPercent = 0f;
-        private const float MaxEnergyConservedPercent = 200f;
         /// <summary>Divide (not multiply by 0.01f) so e.g. 50% gives exactly 0.5f and prints as "0.5f".</summary>
         private const float PercentPerUnit = 100f;
-        private const string EnergySliderLabel = "Energy conserved (%)";
+
+        /// <summary>Whole percent, 0..200. The default 100% keeps the speed it hit with (the original Bounce Block behaviour).</summary>
+        private static readonly FloatParameter EnergyParameter =
+            new("EnergyConservedPercent", "Energy conserved (%)", defaultValue: 100f, min: 0f, max: 200f) { StoredDecimals = 0, DisplayDecimals = 0 };
+
+        private static readonly Parameter[] Declared = { EnergyParameter };
 
         public override string InfoTag => "Bounces off whatever it hits instead of breaking.";
 
@@ -37,7 +38,13 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         /// 200 = twice the speed after every bounce (as kinetic energy, 200% would only give about 1.41x speed).
         /// It scales the whole velocity after the reflection, not only the reflected component.
         /// </summary>
-        public float EnergyConservedPercent { get; set; } = DefaultEnergyConservedPercent;
+        public float EnergyConservedPercent
+        {
+            get => Settings.Get(EnergyParameter);
+            set => Settings.Set(EnergyParameter, value);
+        }
+
+        protected override IReadOnlyList<Parameter> DeclaredParameters => Declared;
 
         private float SpeedMultiplier => EnergyConservedPercent / PercentPerUnit;
 
@@ -61,15 +68,6 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             projectile.Velocity = velocity * SpeedMultiplier;
         }
 
-        public override void BuildConfigSection(StackPanel section)
-        {
-            LinearSlider energySlider = new LinearSlider(0f, 0f, MinEnergyConservedPercent, MaxEnergyConservedPercent, EnergySliderLabel);
-            energySlider.Decimals = 0;
-            energySlider.Value = EnergyConservedPercent;
-            energySlider.ValueChanged += value => EnergyConservedPercent = MathF.Round(value);
-            section.InsertChild(energySlider);
-        }
-
         /// <summary>Statements for the body of the generated OnTileCollide (the compiler adds the return).</summary>
         public override string ToString()
         {
@@ -85,7 +83,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             builder.Append($"\t\t\t}}\n");
 
             // At 100% the multiplication is a no-op in the previewer too, so leaving it out keeps them in sync.
-            if (EnergyConservedPercent != DefaultEnergyConservedPercent)
+            if (EnergyConservedPercent != EnergyParameter.Default)
             {
                 builder.Append($"\t\t\t{velocity} *= {GeneratedCodeFormat.Float(SpeedMultiplier)}; // {EnergyConservedPercent.ToString(CultureInfo.InvariantCulture)}% of the speed is kept\n");
             }
