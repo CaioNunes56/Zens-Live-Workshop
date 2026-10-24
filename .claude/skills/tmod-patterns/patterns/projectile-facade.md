@@ -1,0 +1,90 @@
+# Pattern: Projectile facade (IBehaviorProjectile): what blocks and conditions act on
+
+Status: DRAFT
+Verified on: not yet tested in-game. Introduced in Phase 1 step 5 (2026-10-23), compiles on tModLoader TML_2026_08;
+the 8 existing blocks use it and a headless previewer trace is identical to the pre-facade build.
+
+## Use when
+- Writing a block's previewer logic (`ActionBlock.ExecuteBehavior(IBehaviorProjectile projectile)`).
+- Writing a flow condition that reads the projectile (`SimulatorProjectile.EvaluateBranch` takes the facade).
+- A block needs something the facade doesn't have yet: add the member here (see "Adding a member").
+
+## Don't use when
+- Drawing, collision bounds, spawning, lifetime bookkeeping: those are the previewer's own business
+  (`SimulatorProjectile` / `PlayerPreviewer`, previewer-simulation.md), not part of the facade.
+- Per-projectile counters for the graph (trigger counts, delay timers, branch counts): today on
+  `SimulatorProjectile`; they become state slots (ARCHITECTURE_REVIEW.md 4.2), not facade members.
+
+## Code
+```csharp
+// Content/Behavior/IBehaviorProjectile.cs (namespace ZensLiveWorkshop.Content.Behavior)
+public interface IBehaviorProjectile
+{
+    Vector2 Velocity { get; set; }          // Projectile.velocity (px/tick, Y down)
+    Vector2 Center { get; }                 // Projectile.Center (hitbox center; previewer: from the spawn point)
+    Vector2 OwnerCenter { get; }            // Main.player[Projectile.owner].Center, same space as Center
+    Vector2 ImpactOldVelocity { get; }      // OnTileCollide's oldVelocity (only while impact actions run)
+    float ElapsedSeconds { get; }           // time alive; real projectile: elapsedTicks / 60
+    bool RotationFollowsMotion { get; set; }// false = keep the rotation this tick (Freeze)
+    void MoveBy(Vector2 offset);            // Projectile.position += offset (+ netUpdate in a real wrapper)
+    void SwitchSprite(ProjectileSprite sprite); // the generated SetSprite(index)
+    void Kill();                            // Projectile.Kill() -> Death event (OnKill)
+}
+
+// A block (previewer side) reads like the Terraria code it generates (RecallBlock):
+public override void ExecuteBehavior(IBehaviorProjectile projectile)
+{
+    Vector2 toOwner = projectile.OwnerCenter - projectile.Center;   // generated: Main.player[Projectile.owner].Center - Projectile.Center
+    float distance = toOwner.Length();
+    if (CatchOnReturn && distance <= CatchRadius) { projectile.Kill(); return; }   // generated: Projectile.Kill()
+    if (distance <= MinSteerDistance) return;
+    projectile.Velocity = Vector2.Lerp(projectile.Velocity, toOwner / distance * ReturnSpeed, TurnAmount); // <BEHAVIOUR>
+}
+```
+
+### Adding a member
+1. Only when a block or condition needs it now (no speculative members). Name it after the Terraria member and give
+   it that member's meaning and units (Y down, px/tick, radians clockwise) in its `<summary>`.
+2. Implement it in `SimulatorProjectile` (public, `/// <inheritdoc/>` or a summary saying how the previewer gets it).
+3. Write down how a real-`Projectile` wrapper would implement it (table below). If it can't be done with a real
+   projectile, it doesn't belong in the facade.
+4. Update this file's table and the block's generated code to use the same Terraria member.
+
+| Member | SimulatorProjectile | Real `Projectile` wrapper (future, UNVERIFIED) | Used by |
+|---|---|---|---|
+| `Velocity` | `_currentVelocity` | `Projectile.velocity` | Speed, Freeze, Recall, Bounce, Teleport (blink), SpeedAtLeast branch |
+| `Center` | `_center`, offset from the spawn point | `Projectile.Center` | Recall, Teleport (to owner) |
+| `OwnerCenter` | set each frame by `PlayerPreviewer` (`SetOwnerCenter`) | `Main.player[Projectile.owner].Center` | Recall, Teleport (to owner) |
+| `ImpactOldVelocity` | velocity before `HandleImpact` cut it | the `oldVelocity` passed to `OnTileCollide`, stored before running impact actions | Bounce |
+| `ElapsedSeconds` | sum of `AI` steps | `(LifeTime - Projectile.timeLeft) / 60f` | ElapsedAtLeast branch |
+| `RotationFollowsMotion` | read by `CurrentAdjustedRotation` / rigid body; reset to true on ticks without an active timeline block | a field the interpreter's rotation step reads (generated code: "velocity is zero" stand-in) | Freeze |
+| `MoveBy` | `_center += offset`, then clamp into the box | `Projectile.position += offset; Projectile.netUpdate = true;` | Teleport |
+| `SwitchSprite` | `ApplySprite` + clamp | the generated `SetSprite` logic (frame reset, `Projectile.Resize`) | Transform |
+| `Kill` | `Active = false`, Death event once | `Projectile.Kill()` | Recall (catch) |
+
+## Why it works / undocumented details
+- Blocks are shared, stateless templates run on every projectile; the facade is the only projectile they see, so a
+  future in-world interpreter (ARCHITECTURE_REVIEW.md section 6, Path B) can run the same `ExecuteBehavior` on a real
+  projectile by passing a wrapper. Nothing in Content/ActionBlocks references Content/Previewer any more.
+- The facade lives in Content/Behavior (the graph's namespace), which depends only on Content/Workshop domain types
+  (`ProjectileSprite`), not on the previewer or UI.
+- Everything is Terraria's convention because the simulation itself is (previewer-simulation.md). A wrapper needs no
+  conversion; only user-entered counter-clockwise directions are converted, by the block, with `UserDirection`.
+- `MoveBy` instead of a `Center` setter: the previewer must clamp after a move, a real projectile must set
+  `netUpdate`; a method makes that side effect explicit. Teleport-to-owner uses `MoveBy(OwnerCenter - Center)`.
+- `SoundBlock` calls `ExecuteBehavior(null)` from its config menu to preview the sound: a block that doesn't read the
+  projectile must tolerate null.
+- Multiplayer (ARCHITECTURE_REVIEW.md decision 3): the facade makes no promise about sync; a real wrapper decides
+  where `netUpdate` is needed (MoveBy today). State sync belongs to state slots.
+
+## Common mistakes (compile but fail in-game)
+- Casting `IBehaviorProjectile` to `SimulatorProjectile` in a block: works in the menu, breaks with a real projectile.
+- Adding a previewer-only member (screen position, zoom, texture) to the facade: a wrapper can't implement it.
+- Reading `ImpactOldVelocity` outside an impact action: it holds the last impact's value.
+- Giving a member a non-Terraria convention (Y up, seconds where Terraria uses ticks without saying so): blocks then
+  need flips again. State the unit in the summary.
+
+## Real examples in this repo
+- Content/Behavior/IBehaviorProjectile.cs
+- Content/Previewer/SimulatorProjectile.cs (implementation, EvaluateBranch)
+- Content/ActionBlocks/ActionBlock.cs (ExecuteBehavior signature), every block in Content/ActionBlocks/Blocks/

@@ -3,7 +3,8 @@
 Status: DRAFT
 Verified on: not yet tested in-game. A hand-rendered sample of the generated projectile compiled cleanly against
 tModLoader TML_2026_08 (2026-10-22). Hook signatures were checked in local tModLoader source.
-Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration).
+Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration;
+Phase 1 step 5: Y-down simulation, `IBehaviorProjectile`).
 
 ## Use when
 Changing what `WeaponCompiler.GenerateProjectileCode` (or `GenerateWeaponCode`, the ModItem) writes, especially
@@ -46,10 +47,12 @@ public override bool PreDraw(ref Color lightColor)
 ```
 
 ## Why it works / undocumented details
-- **Units:** the previewer works in px/tick at a fixed 1/60 s step with Y up; Terraria uses px/tick at 60 ticks/s
-  with Y down. Values carry over unchanged. Gravity flips sign: the previewer subtracts it from Y-up velocity, the
-  generated code adds it. Angles are screen/world space (Y down, clockwise) in both, the same as SpriteBatch
-  rotation and `Projectile.rotation`.
+- **Units:** the previewer simulation uses Terraria's conventions: px/tick at a fixed 1/60 s step, Y down
+  (Terraria: px/tick at 60 ticks/s, Y down). Values carry over unchanged, gravity included (`velocity.Y += Gravity`
+  in both), with no Y flips anywhere. Angles are screen/world space (Y down, clockwise) in both, the same as
+  SpriteBatch rotation and `Projectile.rotation`. The only conversion is a direction the user enters as a
+  counter-clockwise angle (CircularSlider: Speed/Teleport direction, the previewer's shooting angle): it goes through
+  `UserDirection.ToScreen` once, where the block computes its vector, and that vector is written as is.
 - **Rotation:** both use `velocityAngle - WorkshopValues.SpriteFacing`, both at launch and every tick in Simple mode.
   The old hard-coded `+ MathHelper.PiOver2` was only right for the default facing (-pi/2, art pointing up).
 - **Simple mode:** the previewer drags only X (it saves the falling speed before the drag) and then adds gravity.
@@ -118,7 +121,7 @@ public override bool PreDraw(ref Color lightColor)
 - Removing `return false` from PreDraw: the sprite is drawn twice, once around the wrong origin.
 - UNVERIFIED approximations:
   - While a timed/instant block is active, the previewer only skips rotation updates when Freeze cleared
-    `DynamicRotation`. The generated code uses "velocity is zero" as a stand-in.
+    `RotationFollowsMotion`. The generated code uses "velocity is zero" as a stand-in.
   - The launch direction in-game comes from Terraria's aiming (towards the cursor for a normal shooting item; the
     vanilla direction code isn't in the local checkout), not from the previewer's angle. Only the speed matches.
 

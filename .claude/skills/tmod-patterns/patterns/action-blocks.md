@@ -2,7 +2,8 @@
 
 Status: DRAFT
 Verified on: not yet tested in-game as a pattern (written from the repo's working blocks; compiles on tModLoader TML_2026_08, 2026-10-22)
-Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration).
+Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration;
+Phase 1 step 5: Y-down simulation, `ExecuteBehavior(IBehaviorProjectile)`).
 
 ## Use when
 Adding a new behaviour the modder can place on the timeline: one class in `Content/ActionBlocks/Blocks/`
@@ -13,7 +14,7 @@ Pick the base class by *when* the block runs:
 
 | Base class | `UseType` | Runs in the previewer | Generated code | Guard written by |
 |---|---|---|---|---|
-| `InstantActionBlock` | `Instant` | once, the first tick `TimeElapsed >= StartTime` (on the timeline), or each time another event / chain reaches it | override `protected string ActionStatements()` (the `ToString()` is **sealed**) | the base class: `InstantActionBlock.TimelineGuard` (`elapsedTicks == start`) on the timeline, nothing elsewhere |
+| `InstantActionBlock` | `Instant` | once, the first tick `ElapsedSeconds >= StartTime` (on the timeline), or each time another event / chain reaches it | override `protected string ActionStatements()` (the `ToString()` is **sealed**) | the base class: `InstantActionBlock.TimelineGuard` (`elapsedTicks == start`) on the timeline, nothing elsewhere |
 | `TimedActionBlock` | `Timed` | every tick from `StartTime` to `StartTime + Duration` (Spawn / timeline only) | override `ToString()` | the block itself: `elapsedTicks >= start && <= end` |
 | `ImpactActionBlock` | `Impact` | every time the projectile hits an edge of the previewer box | override `ToString()`: statements for `OnTileCollide(Vector2 oldVelocity)`, see [action-blocks-impact.md](action-blocks-impact.md) | none (the event is the guard) |
 
@@ -27,8 +28,8 @@ Pick the base class by *when* the block runs:
 ```csharp
 // Content/ActionBlocks/Blocks/<NAME>Block.cs  + <NAME>Block.png (16x16) in the SAME folder
 using System.Text;
+using ZensLiveWorkshop.Content.Behavior;              // IBehaviorProjectile
 using ZensLiveWorkshop.Content.CodeGeneration;
-using ZensLiveWorkshop.Content.Previewer;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks   // must match the folder: the texture path comes from it
@@ -44,10 +45,11 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks   // must match the folde
             StartTime = 1.5f;                                // default when picked (Timed: also Duration)
         }
 
-        // Previewer. Simulation convention: Y points UP (generated code: Y down, flip Y when writing it).
-        public override void ExecuteBehavior(SimulatorProjectile projectile)
+        // Previewer: the same rule as the generated code, against the projectile facade, in Terraria's conventions
+        // (Y down, px/tick): projectile.Velocity is Projectile.velocity, Center is Projectile.Center, etc. No Y flips.
+        public override void ExecuteBehavior(IBehaviorProjectile projectile)
         {
-            projectile.CurrentVelocity *= 2f;                // <BEHAVIOUR>
+            projectile.Velocity *= 2f;                       // <BEHAVIOUR>
         }
 
         // Options in the config menu. Write straight into this instance (the menu edits a clone).
@@ -109,6 +111,15 @@ shows it automatically.
 - Placed blocks live in the behaviour graph `WorkshopValues.Behavior` (each wrapped in an `ActionNode`, see
   behavior-graph.md); there is no separate block list. The previewer runs them on these shared instances: keep
   per-projectile state on `SimulatorProjectile`, not on the block.
+- `ExecuteBehavior` only sees `IBehaviorProjectile` (Content/Behavior, see
+  [projectile-facade.md](projectile-facade.md)): Velocity, Center, OwnerCenter, ImpactOldVelocity, ElapsedSeconds,
+  RotationFollowsMotion, MoveBy, SwitchSprite, Kill. Everything is Y down, px/tick, as in Terraria, so the previewer
+  logic and the generated code use the same numbers. A block that needs more adds a member to the facade (with its
+  Terraria meaning) and implements it in `SimulatorProjectile`; never cast to `SimulatorProjectile`.
+- Directions the user enters with a `CircularSlider` are counter-clockwise (Y up, as seen on screen). Convert them
+  once when the block computes its vector, with `UserDirection.ToScreen` (Content/Workshop/UserDirection.cs), and
+  use that one vector in both `ExecuteBehavior` and the generated code (SpeedBlock.GetVelocity,
+  TeleportBlock.GetOffset). Round before converting, as those do.
 - Code generation (`WeaponCompiler.GenerateProjectileCode` + `BehaviorCodeGenerator`): for each timeline (Spawn)
   action, `WeaponCompiler` first writes a `blockIsActiveThisFrame` window check that turns off the default
   gravity/drag (mirrors `SimulatorProjectile.AI`, which skips them while a block is current), then
@@ -137,7 +148,11 @@ shows it automatically.
 ## Common mistakes (compile but fail in-game)
 - Changing `ExecuteBehavior` without the matching change in the generated code (`ActionStatements()` /
   `ToString()`), or the reverse: the previewer lies.
-- Forgetting the Y flip: the simulation's Y is up, Terraria's is down.
+- Flipping Y in a block: the simulation is already Y down like Terraria. The only conversion is a user-entered
+  counter-clockwise direction (`UserDirection.ToScreen`), done once where the vector is computed, not in
+  `ExecuteBehavior` and again in the generated code.
+- Casting the `IBehaviorProjectile` to `SimulatorProjectile`: works in the menu previewer, breaks once a real
+  projectile implements the facade.
 - Timed / impact block not overriding `ToString()`: the base prints `ActionBlock: <name>, ...` into the generated
   file. (Instant blocks can't: their `ToString()` is sealed; they implement `ActionStatements()`.)
 - Instant block writing its own `elapsedTicks` guard in `ActionStatements()`: it is then guarded twice on the

@@ -3,7 +3,8 @@
 Status: DRAFT
 Verified on: not yet tested in-game. Compiles on tModLoader TML_2026_08 (2026-10-22). Phase 1 code generation was
 checked byte-for-byte against the pre-graph version with a reflection harness (see "Checking codegen" below).
-Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration).
+Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration;
+Phase 1 step 5: Y-down simulation, `IBehaviorProjectile`).
 
 ## Use when
 Anything that reads or changes *what the projectile does and when*: adding/removing/editing actions, the timeline
@@ -80,7 +81,9 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
   `BehaviorCodeGenerator.EmitNode` (codegen). Action: statements (`ActionBlock.GenerateStatements(event)`, no time
   guard), then its chain. Delay: set a per-projectile timer (`delayTimer<k>` = `DelayNode.DelayTicks`), counted down
   at the start of AI() after the spawn-time flow nodes and before the timeline. Branch: if/else (`branchCount<k>` field
-  for "first N times"; elapsed time is `(LifeTime - Projectile.timeLeft)` so it works in every hook). Timeline
+  for "first N times"; elapsed time is `(LifeTime - Projectile.timeLeft)` so it works in every hook). The previewer's
+  `SimulatorProjectile.EvaluateBranch` reads the projectile only through `IBehaviorProjectile` (`ElapsedSeconds`,
+  `Velocity`; projectile-facade.md), so a new condition reads Terraria-meaning values. Timeline
   actions keep their `elapsedTicks ==` guard (`InstantActionBlock.TimelineGuard`) with the chain nested inside;
   flow nodes straight on Spawn run once on the first tick (`spawnFlowRan`).
 - Lanes and strips only show actions straight on an event; chained and flow nodes only appear in the graph view.
@@ -102,6 +105,19 @@ mod source). Use a sprite path that doesn't exist, so no image decoding (FNA) is
 - Run it under a comma-decimal culture too (set `CultureInfo.CurrentCulture = new CultureInfo("pt-BR")` before
   generating) and diff against en-US: any difference is a number written with the current culture.
 - Private fields can be set by reflection (e.g. `WeaponState._knockback`) to get non-integer values into the output.
+
+## Checking previewer behaviour (before/after a refactor)
+Same loading trick, but it runs the simulation instead of the generator (no UI, no textures): set `WorkshopValues`
+and the graph by reflection, `new SimulatorProjectile(velocity, lifetime)`, then per tick call `SetCollisionBounds`
+and `SetOwnerCenter` (emulating `PlayerPreviewer.DrawProjectile` / `ToSimulationBounds`) and `AI(1f / 60f)`, and print
+`Center`, `Velocity`, `CurrentAdjustedRotation`, `_spin`, `Active` and the nodes that ran (clear the private static
+`BehaviorActivity.LastRun` before the tick, read its keys after). Diff the traces of the two DLLs.
+- Use exact float printing (`ToString("R")`, normalize `-0` to `0`).
+- Rigid body without an image: build a `SpriteSilhouette` through its private `(byte[] rgba, int sheetWidth,
+  Rectangle frame)` constructor and set the projectile's private `_silhouette` field after construction.
+- Skip `SoundBlock` (SoundEngine needs the game); it doesn't touch the projectile.
+- When a refactor changes a convention (as the Y-down switch did), normalize one build's output in the harness and
+  detect the build by a type that only exists in one of them.
 
 ## Common mistakes (compile but fail in-game)
 - Keeping per-projectile state on the block or link objects: they are shared by every projectile. Key it by link on

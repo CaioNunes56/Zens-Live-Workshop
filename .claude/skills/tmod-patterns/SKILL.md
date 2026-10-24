@@ -45,7 +45,8 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 | UI: pan/zoom canvas drawing boxes, wires and text with SpriteBatch; node editing gestures (graph view) | [patterns/ui-graph-canvas.md](patterns/ui-graph-canvas.md) | DRAFT |
 | UI: double-click on a draggable element | [patterns/ui-double-click.md](patterns/ui-double-click.md) | DRAFT |
 | UI: icon button with left click = settings, right click = delete | [patterns/ui-item-button-clicks.md](patterns/ui-item-button-clicks.md) | DRAFT |
-| Previewer simulation (SimulatorProjectile, timing, drawing) | [patterns/previewer-simulation.md](patterns/previewer-simulation.md) | EMPTY |
+| Previewer simulation (SimulatorProjectile, Y-down conventions, fixed timestep, collision box, drawing) | [patterns/previewer-simulation.md](patterns/previewer-simulation.md) | DRAFT |
+| Projectile facade: what blocks' ExecuteBehavior and flow conditions act on (IBehaviorProjectile), adding a member | [patterns/projectile-facade.md](patterns/projectile-facade.md) | DRAFT |
 | Generating mod source code (WeaponCompiler: physics, rotation, hitbox, PreDraw) | [patterns/code-generation.md](patterns/code-generation.md) | DRAFT |
 | Extra textures for a generated ModProjectile (Texture + suffix, Load/Unload) | [patterns/extra-textures.md](patterns/extra-textures.md) | DRAFT |
 | Loading/injecting textures and assets at runtime | [patterns/assets-textures.md](patterns/assets-textures.md) | EMPTY |

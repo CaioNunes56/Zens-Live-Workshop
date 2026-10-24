@@ -2,7 +2,8 @@
 
 Status: DRAFT
 Verified on: not yet tested in-game (hook signature checked in tModLoader source; compiles on tModLoader TML_2026_08, 2026-10-22)
-Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration).
+Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration;
+Phase 1 step 5: Y-down simulation, `IBehaviorProjectile`).
 
 ## Use when
 A block should react to the projectile hitting a tile (bounce, stop, explode, stick) instead of running at a time.
@@ -22,15 +23,15 @@ internal class <NAME>Block : ImpactActionBlock
     // Vote for OnTileCollide's return value: true = dies on impact (vanilla default), false = survives.
     public override bool KillsProjectile => false;
 
-    // Previewer. CurrentVelocity = velocity AFTER the collision cut it (Projectile.velocity),
-    // ImpactOldVelocity = velocity BEFORE (OnTileCollide's oldVelocity). Both Y up.
-    public override void ExecuteBehavior(SimulatorProjectile projectile)
+    // Previewer (IBehaviorProjectile, Y down like Terraria). Velocity = velocity AFTER the collision cut it
+    // (Projectile.velocity), ImpactOldVelocity = velocity BEFORE (OnTileCollide's oldVelocity).
+    public override void ExecuteBehavior(IBehaviorProjectile projectile)
     {
         Vector2 oldVelocity = projectile.ImpactOldVelocity;
-        Vector2 velocity = projectile.CurrentVelocity;
+        Vector2 velocity = projectile.Velocity;
         if (Math.Abs(velocity.Y - oldVelocity.Y) > float.Epsilon)
             velocity.Y = -oldVelocity.Y;                   // <BEHAVIOUR>
-        projectile.CurrentVelocity = velocity;
+        projectile.Velocity = velocity;
     }
 
     public override void BuildConfigSection(StackPanel section) => AddNoOptionsText(section);
@@ -111,8 +112,8 @@ An unlimited block is emitted without the `if` (just `impactBlockRan = true;` + 
 - **Previewer collision:** the four edges of the previewer box (`PlayerPreviewer.GetDimensions()`, the same
   rectangle that used to cull projectiles) are the solid tiles. The player's feet line is NOT a floor any more.
   - Every frame `PlayerPreviewer` reads the box, converts it to simulation units (`ToSimulationBounds`, the inverse
-    of `ToScreenPosition`: offset from the spawn point, divided by zoom, Y flipped) and hands it to every projectile
-    with `SimulatorProjectile.SetCollisionBounds`. Projectiles in flight follow moves, resizes and zoom.
+    of `ToScreenPosition`: offset from the spawn point, divided by zoom; top-left = min, bottom-right = max, Y down
+    like the screen) and hands it to every projectile with `SimulatorProjectile.SetCollisionBounds`. Projectiles in flight follow moves, resizes and zoom.
   - `SimulatorProjectile.HandleImpact` runs after the block/gravity step and before the move. Like
     `Collision.TileCollision` it works per axis (`ClipToWalls`): a component that would carry the hitbox
     (`ProjectileHitbox`: a square, side = the drawn frame's smaller dimension, also the generated

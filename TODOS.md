@@ -17,7 +17,7 @@
 - Some button hitboxes are shifted from where the button is drawn
 - `WeaponState.UseSpeed` is a float written into the int `Item.useTime`: a non-whole value makes the generated item fail to compile
 - Generated class names lose their inner capitals: `ToPascalCase` lowercases the rest of each word ("MyWeapon" -> `Myweapon`)
-- Small cleanups: CLAUDE.md line 10 still says every block uses `ToString()`; a doc comment in `GeneratedCodeConstants.cs` sits above the wrong constant; `ActionBlockPicker` logs every button it builds; unused usings in `WeaponCompiler.cs`; `WorkshopValues.ResetValues` is never called (so `SpeedMultiplier` starts at 0 until the motion panel writes it)
+- Small cleanups: a doc comment in `GeneratedCodeConstants.cs` sits above the wrong constant; `ActionBlockPicker` logs every button it builds; unused usings in `WeaponCompiler.cs`; `WorkshopValues.ResetValues` is never called (so `SpeedMultiplier` starts at 0 until the motion panel writes it)
 
 # UI / UX
 
