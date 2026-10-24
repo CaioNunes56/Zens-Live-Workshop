@@ -63,14 +63,15 @@ namespace ZensLiveWorkshop.Content.Previewer
         private int _hitboxSize;
 
         /// <summary>
-        /// Draw rotation, in screen space. In Simple mode it follows the velocity (facing side first); with rigid-body
-        /// physics it is the body's own angle, set in <see cref="AI"/>.
+        /// Draw rotation, in screen space. In Simple mode it follows the velocity (facing side first) while
+        /// <see cref="RotationFollowsVelocity"/>, and keeps its last angle otherwise; with rigid-body physics it is the
+        /// body's own angle, set in <see cref="AI"/>.
         /// </summary>
         public float CurrentAdjustedRotation
         {
             get
             {
-                if (RotationFollowsMotion && !UsesRigidBody)
+                if (RotationFollowsVelocity && !UsesRigidBody)
                 {
                     _currentRotation = VelocityScreenAngle - Facing;
                 }
@@ -90,6 +91,14 @@ namespace ZensLiveWorkshop.Content.Previewer
         }
 
         private bool UsesRigidBody => WorkshopValues.PhysicsMode == ProjectilePhysicsMode.RigidBody && _silhouette != null;
+
+        /// <summary>
+        /// The motion pipeline's rotation rule (stage 4): the rotation follows the motion only while the projectile
+        /// moves and no block (Freeze) cleared <see cref="RotationFollowsMotion"/> this tick. The generated code tests
+        /// <c>Projectile.velocity != Vector2.Zero</c> alone, which is the same rule: Freeze is an override, the last word
+        /// on the velocity, so a frozen projectile always ends its stages at zero velocity.
+        /// </summary>
+        private bool RotationFollowsVelocity => RotationFollowsMotion && Velocity != Vector2.Zero;
 
         /// <summary>Direction the current sprite's art points (the generated code keeps one per sprite).</summary>
         private float Facing => _transformSprite?.Facing ?? WorkshopValues.SpriteFacing;
@@ -324,8 +333,9 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// The motion pipeline's stages for this tick, after the graph walk (MotionPipeline; the generated AI() writes the
         /// same stages, CodeGeneration.MotionPipelineCodeGenerator): 1. default forces, unless the tick is claimed or a
         /// timed action replacing them runs; 2. steering timed actions (not on a claimed tick); 3. override timed actions;
-        /// 4. rotation: a rigid body that got no default forces still turns in the airflow, unless frozen (Simple mode's
-        /// rotation follows the velocity in <see cref="CurrentAdjustedRotation"/>). Then the caller collides and moves.
+        /// 4. rotation: a rigid body that got no default forces still turns in the airflow while
+        /// <see cref="RotationFollowsVelocity"/> (Simple mode's rotation follows the velocity in
+        /// <see cref="CurrentAdjustedRotation"/>, same rule). Then the caller collides and moves.
         /// </summary>
         private void RunMotionPipeline()
         {
@@ -344,7 +354,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             }
             RunMotionStage(graph, MotionStage.Override);
 
-            if (!applyDefaultForces && UsesRigidBody && RotationFollowsMotion)
+            if (!applyDefaultForces && UsesRigidBody && RotationFollowsVelocity)
             {
                 StepRigidBody(applyLinear: false, gravityOn: false);
             }
