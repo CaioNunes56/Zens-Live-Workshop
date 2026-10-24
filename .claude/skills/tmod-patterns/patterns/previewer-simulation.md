@@ -41,17 +41,25 @@ spriteBatch.Draw(proj.Texture, _projectileSpawnPoint + proj.Center * _zoom, proj
                  proj.CurrentAdjustedRotation, proj.DrawOrigin, _zoom, SpriteEffects.None, 0f);
 ```
 
-`SimulatorProjectile.AI(deltaTime)`, in this order (the generated `AI()` has the same order):
-1. `ElapsedSeconds += deltaTime`; advance the animation frame.
-2. First tick only: flow nodes straight on Spawn. Then count the delays down (`TickDelays`).
-3. Timeline: every Spawn action with `ElapsedSeconds >= StartTime` that isn't used up runs `ExecuteBehavior(this)`
-   (instant: once, then its chain; timed: every tick until `StartTime + Duration`).
-4. While a timeline block is active it owns the velocity (rigid body still turns the body unless
-   `RotationFollowsMotion` is false). Otherwise: `RotationFollowsMotion = true`, then Simple mode
+`SimulatorProjectile.AI()` (one tick; `PlayerPreviewer` calls it at a fixed 1/60 s step), in this order (the
+generated `AI()` has the same order). `ElapsedTicks` is the generated `elapsedTicks` (`LifeTime - Projectile.timeLeft`):
+0 during the first call.
+1. Advance the animation frame.
+2. First tick only: flow nodes straight on Spawn. Then count the delays down (`TickDelays`, in
+   `BehaviorGraph.LinksInRunOrder()` order).
+3. Timeline (`RunTimeline`, stateless, in timeline order): each Spawn action with `RunsOnTimelineTick(ElapsedTicks)`
+   runs `ExecuteBehavior(this)` (instant: `ElapsedTicks == StartTick`, then its chain; timed: `StartTick..EndTick`).
+   These are the numbers the generated guards write (`ActionBlock.StartTick` / `TimedActionBlock.EndTick`).
+4. If a timeline action `OwnsMotionOnTick(ElapsedTicks)` (the generated `blockIsActiveThisFrame` window,
+   `ActiveFromTicks..ActiveToTicks`, not rounded: an instant action at a fractional tick never owns it) it owns the
+   velocity (rigid body still turns the body unless `RotationFollowsMotion` is false). Otherwise:
+   `RotationFollowsMotion = true`, then Simple mode
    (`velocity.X`-only drag: `v *= AirDrag` but `v.Y` keeps its pre-drag value, then `v.Y += Gravity`) or
    `RigidBodyPhysics.Step(ref velocity, ...)`.
 5. `HandleImpact`: per-axis clip against the box (`ClipToWalls`), impact actions on a change (action-blocks-impact.md).
-6. `Center += Velocity`; lifetime over: `Kill()` (Death event).
+6. `Center += Velocity`; then `ElapsedTicks++` (Terraria's `Projectile.Update` runs `AI()`, then `HandleMovement`
+   with the tile collision / `OnTileCollide`, then `timeLeft--`: decompiled tModLoader.dll, `Projectile.Update`);
+   `ElapsedTicks >= LifetimeTicks` (`WeaponCompiler.LifetimeTicks`, the generated `timeLeft`): `Kill()` (Death event).
 
 ## Why it works / undocumented details
 - **Conventions (Terraria's):** pixels, **Y down**, velocities in px/tick, angles clockwise (SpriteBatch rotation,
@@ -75,10 +83,14 @@ spriteBatch.Draw(proj.Texture, _projectileSpawnPoint + proj.Center * _zoom, proj
   snapshot from spawn.
 - **Previewer-only corrections:** `MoveBy` and `SwitchSprite` clamp the hitbox back inside the box
   (`KeepHitboxInsideBounds`), because the per-axis clip never reverses a move. In-game a teleport can land in tiles.
-- **Removal:** `PlayerPreviewer` drops a projectile when it is dead, its lifetime is over, or its screen position is
+- **Removal:** `PlayerPreviewer` drops a projectile when it is dead (the lifetime kills it) or its screen position is
   outside the box (safety net for a box that shrank or a bounce that overshot).
-- **Per-projectile state** (trigger counts, delay timers, branch counts, consumed blocks) lives on
-  `SimulatorProjectile` keyed by graph object, never on the shared block instances.
+- **Time is an integer tick count**, never accumulated seconds (adding 1/60f drifts: 66 additions stay below 1.1, so
+  a block at 1.1 s ran a tick late). `ElapsedSeconds` is derived (`ElapsedTicks / 60f`). Compare ticks with the tick
+  numbers the generator writes, not seconds.
+- **Per-projectile state** (trigger counts, delay timers, branch counts, blocks' own slots) lives in the projectile's
+  `StateStore`, keyed by (owner, slot), never on the shared block instances (state-slots.md). `_spawnFlowRan` is the
+  one plain flag left (see behavior-graph.md).
 - `MenuTimeTracker.GetDeltaTime` is a Stopwatch delta, clamped to 1/60 s after a hitch (> 0.1 s), so a pause doesn't
   make the accumulator run hundreds of ticks.
 
@@ -93,7 +105,8 @@ spriteBatch.Draw(proj.Texture, _projectileSpawnPoint + proj.Center * _zoom, proj
   (projectile-facade.md).
 
 ## Real examples in this repo
-- Content/Previewer/SimulatorProjectile.cs (AI, HandleImpact, ClipToWalls, StepRigidBody, SwitchSprite, RunNode)
+- Content/Previewer/SimulatorProjectile.cs (AI, RunTimeline, TickDelays, HandleImpact, ClipToWalls, StepRigidBody, SwitchSprite, RunNode)
+- Content/ActionBlocks/ActionBlock.cs (StartTick, EndTick, ActiveFromTicks/ActiveToTicks, RunsOnTimelineTick, OwnsMotionOnTick)
 - Content/Previewer/PlayerPreviewer.cs (DrawProjectile, ToScreenPosition, ToSimulationBounds, DrawPlayerSwinging: spawn point)
 - Content/Previewer/MenuTimeTracker.cs, Content/Previewer/PlayerPreviewerBox.cs (resizeable wrapper)
 - Content/Workshop/RigidBodyPhysics.cs, SpriteSilhouette.cs, ProjectileHitbox.cs, UserDirection.cs

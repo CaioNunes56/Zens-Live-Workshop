@@ -73,12 +73,19 @@ public override bool PreDraw(ref Color lightColor)
   - The PreDraw body follows ExampleMod's `ExampleAdvancedAnimatedProjectile.PreDraw`.
   - The signature `public virtual bool PreDraw(ref Color lightColor)` is in `ModProjectile.cs` ("Return false to
     stop the vanilla projectile drawing code").
-- **Per-projectile state** (`_spin`, `_motionInitialized`, impact counters): tModLoader creates a new ModProjectile
-  per projectile (`ModType.NewInstance`, default constructor), so plain instance fields work.
+- **Per-projectile state** (`_spin`, `_motionInitialized`, the graph's counters and timers): tModLoader creates a new
+  ModProjectile per projectile (`ModType.NewInstance`: `Activator.CreateInstance(GetType(), true)`, ModType.cs), so
+  plain instance fields with initializers work. The graph's state is declared as state slots and
+  `BehaviorCodeGenerator` allocates its fields generically (`GeneratedStateFields`: `{base}{n}{Key}`, e.g.
+  `delay0Timer`, `branch0Count`, `tileImpactLink0Triggers`, in `BehaviorGraph.LinksInRunOrder()` order), and writes
+  `SendExtraAI` / `ReceiveExtraAI` after OnKill when a slot is Synced (state-slots.md).
+- **Ticks:** the timeline's numbers come from the block (`ActionBlock.StartTick`, `TimedActionBlock.EndTick`,
+  `ActiveFromTicks` / `ActiveToTicks`), the lifetime from `WeaponCompiler.LifetimeTicks`, the branch threshold from
+  `BranchNode.ElapsedThresholdTicks`; the previewer compares its `ElapsedTicks` with the same members.
 - **Numbers:** never interpolate a number with the current culture. Floats: `GeneratedCodeFormat.Float` (invariant
   culture, shortest round-trip form, `f` suffix, no `-0f`). Ints (tick counts, sizes):
   `value.ToString(CultureInfo.InvariantCulture)`. The timeline's `blockIsActiveThisFrame` bounds in
-  `GenerateProjectileCode` are unrounded `StartTime * 60` values written with `ToString(CultureInfo.InvariantCulture)`
+  `GenerateProjectileCode` are unrounded `ActiveFromTicks` / `ActiveToTicks` values written with `ToString(CultureInfo.InvariantCulture)`
   and no suffix (double literals), to keep the output as it was.
 - **Launch speed (ModItem):** the previewer launches at `PreviewerShootingAngle * SpeedMultiplier`
   (`PlayerPreviewer.DrawProjectile`), and `PreviewerShootingAngle` is a unit vector (`PreviewerControlPanel.Update`

@@ -1,0 +1,126 @@
+# Pattern: Per-projectile state slots and multiplayer sync
+
+Status: DRAFT
+Verified on: not yet tested in-game (and not in multiplayer). Introduced in Phase 1 step 7 (2026-10-24), compiles on
+tModLoader TML_2026_08. Headless: previewer trace and generated code checked against the previous build; a test
+harness (scratchpad `statetest`) compiles generated files against tModLoader.dll with Roslyn and round-trips a synced
+scenario through the compiled `SendExtraAI` -> `ReceiveExtraAI`.
+
+## Use when
+- A block, flow node or link needs to remember something **per projectile** between ticks or events: a counter, a
+  timer, a flag, a stored position or angle, an NPC index (Delay timer, Branch "first N", trigger limits today;
+  Repeater, Homing target, Orbit angle, Sticky target, Tween start value later).
+- That state must reach other machines in multiplayer (declare it `StateSync.Synced`).
+
+## Don't use when
+- The value is a **setting** the user edits (same for every projectile): that is a parameter (parameters.md).
+- The value is the projectile's own Terraria state (velocity, position, rotation): use the facade member
+  (projectile-facade.md), which a real `Projectile` already syncs.
+- Previewer-only bookkeeping with no generated counterpart (drawing, the collision box).
+
+## Code
+```csharp
+// 1. Declare (Content/State/StateSlot.cs): static, shared descriptors; key = end of the generated field name.
+public static readonly StateSlot<int> TimerSlot = new("Timer");                                   // Local, initial 0
+public static readonly StateSlot<Vector2> AnchorSlot = new("Anchor", new Vector2(0f, -8f), StateSync.Synced); // <KEY>, <INITIAL>, <SYNC>
+private static readonly StateSlot[] Slots = { TimerSlot, AnchorSlot };   // order = field order = sync order
+
+// 2. Own it (IStateOwner): ActionBlock and FlowNode have a virtual StateSlots (empty); GraphLink declares its limit's counter.
+public override IReadOnlyList<StateSlot> StateSlots => Slots;           // may depend on settings (BranchNode: FirstTimes only)
+
+// 3. Previewer / any IBehaviorProjectile: owner = this (the shared block), the projectile keeps the value.
+int left = projectile.GetState(this, TimerSlot);
+projectile.SetState(this, TimerSlot, left - 1);
+
+// 4. Generated code (blocks): field name and assignments; StateAssignment adds netUpdate for Synced slots.
+protected override string ActionStatements() =>
+    StateAssignment(AnchorSlot, GeneratedCodeConstants.ProjectileCenter);   // "\t\t\tmyBlock0Anchor = Projectile.Center;\n\t\t\tProjectile.netUpdate = true;\n"
+// read it with StateField(AnchorSlot) -> "myBlock0Anchor" (block named "My Block")
+```
+What the generator writes for the graph above (fields in `BehaviorGraph.LinksInRunOrder()` order; methods only when
+something is Synced):
+```csharp
+private int myBlock0Timer;
+private Vector2 myBlock0Anchor = new Vector2(0f, -8f);
+...
+// Multiplayer: the owner's synced state, in this order on both sides.
+public override void SendExtraAI(BinaryWriter writer)      // needs using System.IO; (added automatically)
+{
+    writer.Write(myBlock0Anchor.X);
+    writer.Write(myBlock0Anchor.Y);
+}
+
+public override void ReceiveExtraAI(BinaryReader reader)
+{
+    myBlock0Anchor = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+}
+```
+
+## Why it works / undocumented details
+- **Keys:** the store keys values by (owner, slot) with reference equality, so one descriptor serves every instance of
+  a block and every projectile has its own value. A new projectile has a new `StateStore` (previewer) or a new
+  ModProjectile instance (generated: `ModType.NewInstance` = `Activator.CreateInstance(GetType(), true)`,
+  TmodRepo `patches/tModLoader/Terraria/ModLoader/ModType.cs`), so every slot starts at its initial value; the
+  generator writes non-default initial values as field initializers.
+- **Owners:** blocks own their own slots (`this`); a trigger counter is owned by the `GraphLink`, not the
+  `TriggerLimit` (the config menu replaces the limit object). Editing a block replaces the instance, so flying
+  previewer projectiles restart that block's slots.
+- **Field names:** `GeneratedStateFields.Allocate(owner, baseName)` -> `{camelCase base}{n}{Key}`, numbered per base
+  name over owners that have slots (`delay0Timer`, `branch0Count`, `tileImpactLink0Triggers`, `bounceBlock0Hits`),
+  never clashing with the generator's reserved names. Allocation walks `BehaviorGraph.LinksInRunOrder()` (events in
+  `GraphEventType` order, pins in order, links in run order, depth first); the same order counts Delay timers down on
+  both sides.
+- **Supported types:** int, float, bool, Vector2 (`StateSlot.IsSupportedType`); each has a C# type name, literal,
+  `BinaryWriter.Write` and `BinaryReader.Read*` mapping in `GeneratedStateFields`. Add a type in both places.
+- **Multiplayer facts (all from tModLoader source):**
+  - `ModProjectile.SendExtraAI(BinaryWriter)` / `ReceiveExtraAI(BinaryReader)`
+    (`patches/tModLoader/Terraria/ModLoader/ModProjectile.cs`): "Called whenever MessageID.SyncProjectile is
+    successfully sent, for example on projectile creation, or whenever Projectile.netUpdate is set to true".
+    `ProjectileLoader.ReceiveExtraAI` throws (and logs) a read underflow if the reader doesn't consume exactly what was
+    written, so write and read in the same order: the generator emits both from one list.
+  - `Projectile.netUpdate` "only has effect for the Projectile owner" (Projectile.cs.patch docs). Decompiled
+    `Projectile.Update`: after AI, movement and `timeLeft--`, `if (!active || owner != Main.myPlayer) continue;` then
+    `if (netUpdate) NetMessage.SendData(27, ...)` (rate-limited by `netSpam`). Setting it on a non-owner is harmless.
+  - Receiving (decompiled `MessageBuffer.GetData`, case 27): a projectile not yet known is created with
+    `SetDefaults(type)` (fresh ModProjectile), then position, velocity, `ai[]` and `ReceiveExtraAI`; the server relays
+    to the other clients. `timeLeft` is not in the message, so other machines count elapsed ticks from when they
+    received the projectile.
+  - Hooks: `AI()` runs on every client and the server (Projectile.cs.patch docs: "AI runs simultaneously on all
+    Clients and the Server"); `OnKill` on all clients and the server (ModProjectile.cs docs); `OnHitNPC` "only called
+    for the owner of the projectile" (ModProjectile.cs docs; decompiled `Projectile.Damage`: the NPC part is inside
+    `if (owner == Main.myPlayer)`); `OnTileCollide` is called from `HandleMovement` under `if (tileCollide)` with no
+    owner check, so it runs wherever the projectile updates.
+- **Which slots are Synced (decision, step 7):** every built-in slot is **Local**:
+  - Delay timer: delays can only follow Spawn and TileImpact (`GraphEventInfo.AllowsDelay`), and count down in AI:
+    every machine computes it.
+  - Trigger counter: OnTileCollide runs on every machine; each counts its own impacts, as ExampleMod's ExampleBullet
+    counts bounces with `Projectile.penetrate--` in OnTileCollide without any sync.
+  - Branch "first N": a node is reached from one event only, so its counter is written and read in the same hook
+    (everywhere, or only on the owner for OnHitNPC, where only the owner needs it).
+  - Syncing them would be worse: a SyncProjectile message arrives late with the owner's older value, so a counter or
+    timer that each machine also updates would be set back and re-run what it gates (an extra bounce, a delay firing
+    twice).
+  - Synced is for values the **owner decides** and every machine reads: a target picked in OnHitNPC (ExampleMod's
+    ExampleJavelinProjectile sets `ai[0]`/`ai[1]` in OnHitNPC and `Projectile.netUpdate = true`), a random or
+    cursor-based choice, a spawn-time random value (ExampleBobber syncs its colour index with SendExtraAI).
+- The built-in counters are written inside generated expressions (`branch0Count++ < 3`, `--delay0Timer == 0`), so
+  switching one to Synced would also need `netUpdate` at those write sites; `StateAssignment` only covers statement
+  writes. Revisit them if a design ever needs them synced.
+
+## Common mistakes (compile but fail in-game)
+- A field on the block for per-projectile state: the block is shared by every projectile (and the generated field
+  is per projectile, so previewer and export disagree).
+- Writing a Synced slot without `netUpdate` (raw `StateField(...) + " = ..."`): other machines only see the value at
+  the next unrelated sync. Use `StateAssignment`.
+- Marking a counter that every machine increments as Synced: late packets set it back (see above).
+- Changing a slot's type, key or order between versions: the generated field name and the packet layout change.
+- A slot list that changes mid-flight in the previewer (BranchNode switching condition): `GetState` still works
+  (initial value), but the generated file only has fields for the slots declared when it was generated.
+
+## Real examples in this repo
+- Content/State/StateSlot.cs, IStateOwner.cs, StateStore.cs
+- Content/Behavior/GraphNodes.cs (`DelayNode.TimerSlot`, `BranchNode.TimesReachedSlot`), GraphLink.cs (`StateSlots`),
+  TriggerLimit.cs (`TriggerCountSlot`), BehaviorGraph.cs (`LinksInRunOrder`)
+- Content/ActionBlocks/ActionBlock.cs (`StateSlots`, `StateField`, `StateAssignment`)
+- Content/Previewer/SimulatorProjectile.cs (`_state`, `GetState`/`SetState`, `TickDelays`, `HandleImpact`, `EvaluateBranch`)
+- Content/CodeGeneration/GeneratedStateFields.cs, BehaviorCodeGenerator.cs, GeneratedCodeConstants.cs (SendExtraAI / ReceiveExtraAI signatures)

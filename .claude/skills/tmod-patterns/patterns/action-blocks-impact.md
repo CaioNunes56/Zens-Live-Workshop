@@ -54,7 +54,7 @@ only when at least one node is linked from the TileImpact event). Example: Bounc
 despawn on. A counter field is emitted per *limited* link (index = position among the TileImpact event's action
 links, `BehaviorGraph.ActionLinks`), declared right after `LifeTime`:
 ```csharp
-		private int impactTriggers0;
+		private int tileImpactLink0Triggers;
 
 		public override bool OnTileCollide(Vector2 oldVelocity)
 		{
@@ -62,12 +62,12 @@ links, `BehaviorGraph.ActionLinks`), declared right after `LifeTime`:
 			bool killProjectile = false;
 
 			// Bounce Block: first 3 impacts, then the projectile despawns
-			if (impactTriggers0 < 3)
+			if (tileImpactLink0Triggers < 3)
 			{
 				impactBlockRan = true;
 				<block.GenerateStatements(TileImpact) (= its ToString()), indented one extra tab>
-				impactTriggers0++;
-				if (impactTriggers0 >= 3)
+				tileImpactLink0Triggers++;
+				if (tileImpactLink0Triggers >= 3)
 				{
 					killProjectile = true;
 				}
@@ -86,8 +86,9 @@ An unlimited block is emitted without the `if` (just `impactBlockRan = true;` + 
   (`TriggerLimit.MaxTriggersParameter`, `DespawnParameter`; parameters.md). ActionBlockConfigMenu.BuildTriggerLimitRow
   puts their standard controls side by side (`ParameterControls.Create`) and edits a clone passed in
   `BlockConfigRequest.LimitDraft`.
-- Counts are **per projectile, per link**: `SimulatorProjectile._triggerCounts` (keyed by `GraphLink`) in the
-  previewer, and ModProjectile instance fields in the generated code.
+- Counts are **per projectile, per link**: a state slot owned by the link (`TriggerLimit.TriggerCountSlot`, declared
+  by `GraphLink.StateSlots`), kept in the projectile's `StateStore` in the previewer and as a generated instance field
+  (`tileImpactLink<n>Triggers`). Local in multiplayer: OnTileCollide runs on every machine (state-slots.md).
 - Rule (`TriggerLimit.TryTrigger`, mirrored by the generated code), per impact:
   - Limit used up: the action does nothing and has no vote.
   - Otherwise: the action runs, the count goes up, and it votes kill if `KillsProjectile`, or if this was the last

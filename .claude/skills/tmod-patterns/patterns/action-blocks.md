@@ -14,8 +14,8 @@ Pick the base class by *when* the block runs:
 
 | Base class | `UseType` | Runs in the previewer | Generated code | Guard written by |
 |---|---|---|---|---|
-| `InstantActionBlock` | `Instant` | once, the first tick `ElapsedSeconds >= StartTime` (on the timeline), or each time another event / chain reaches it | override `protected string ActionStatements()` (the `ToString()` is **sealed**) | the base class: `InstantActionBlock.TimelineGuard` (`elapsedTicks == start`) on the timeline, nothing elsewhere |
-| `TimedActionBlock` | `Timed` | every tick from `StartTime` to `StartTime + Duration` (Spawn / timeline only) | override `ToString()` | the block itself: `elapsedTicks >= start && <= end` |
+| `InstantActionBlock` | `Instant` | once, on the tick `ElapsedTicks == StartTick` (on the timeline), or each time another event / chain reaches it | override `protected string ActionStatements()` (the `ToString()` is **sealed**) | the base class: `InstantActionBlock.TimelineGuard` (`elapsedTicks == start`) on the timeline, nothing elsewhere |
+| `TimedActionBlock` | `Timed` | every tick from `StartTick` to `EndTick` (Spawn / timeline only) | override `ToString()` | the block itself, with `TimelineWindowGuard` (`elapsedTicks >= StartTick && <= EndTick`) |
 | `ImpactActionBlock` | `Impact` | every time the projectile hits an edge of the previewer box | override `ToString()`: statements for `OnTileCollide(Vector2 oldVelocity)`, see [action-blocks-impact.md](action-blocks-impact.md) | none (the event is the guard) |
 
 ## Don't use when
@@ -80,17 +80,30 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks   // must match the folde
 }
 ```
 
-Timed block (`TimedActionBlock`, Spawn only): override `ToString()` instead and write the window guard yourself,
-with invariant tick numbers (FreezeBlock):
+Timed block (`TimedActionBlock`, Spawn only): override `ToString()` instead and start it with the base class's
+window guard, so the previewer (`RunsOnTimelineTick`) and the generated code use the same ticks (FreezeBlock):
 ```csharp
 public override string ToString()
 {
-    string startTick = ((int)(StartTime * WeaponCompiler.TicksPerSecond)).ToString(CultureInfo.InvariantCulture);
-    string endTick = ((int)((StartTime + Duration) * WeaponCompiler.TicksPerSecond)).ToString(CultureInfo.InvariantCulture);
-    return $"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} >= {startTick} && {WeaponCompiler.ElapsedTimeVariable} <= {endTick})\n\t\t\t{{\n"
+    return TimelineWindowGuard   // "\t\t\tif (elapsedTicks >= StartTick && elapsedTicks <= EndTick)\n"
+         + "\t\t\t{\n"
          + $"\t\t\t\t{WeaponCompiler.ProjectileVelocityVariable} = Vector2.Zero;\n"
          + "\t\t\t}\n";
 }
+```
+
+Block with per-projectile state (none of the current blocks yet): declare `static readonly` slots, override
+`StateSlots`, use the facade in the previewer and `StateField` / `StateAssignment` in the generated code
+(state-slots.md):
+```csharp
+public static readonly StateSlot<int> HitsSlot = new("Hits");                 // <KEY>, initial value, StateSync
+private static readonly StateSlot[] Slots = { HitsSlot };
+public override IReadOnlyList<StateSlot> StateSlots => Slots;
+
+public override void ExecuteBehavior(IBehaviorProjectile projectile) =>
+    projectile.SetState(this, HitsSlot, projectile.GetState(this, HitsSlot) + 1);
+protected override string ActionStatements() =>
+    StateAssignment(HitsSlot, StateField(HitsSlot) + " + 1");                 // "\t\t\thitCounterBlock0Hits = hitCounterBlock0Hits + 1;\n"
 ```
 
 No registration call is needed: `ActionBlock` is a `ModTexturedType`, so tModLoader autoloads every concrete
@@ -121,11 +134,11 @@ shows it automatically.
 - `ActionBlockLoader.CreateFreshInstance` uses `Clone()`: MemberwiseClone plus a copy of `Settings` (the parameter
   values), so the clone's settings are independent. Override `OnCloned` only for other mutable reference-type fields.
 - Placed blocks live in the behaviour graph `WorkshopValues.Behavior` (each wrapped in an `ActionNode`, see
-  behavior-graph.md); there is no separate block list. The previewer runs them on these shared instances: keep
-  per-projectile state on `SimulatorProjectile`, not on the block.
+  behavior-graph.md); there is no separate block list. The previewer runs them on these shared instances: never keep
+  per-projectile state in a block field; declare a state slot (state-slots.md).
 - `ExecuteBehavior` only sees `IBehaviorProjectile` (Content/Behavior, see
-  [projectile-facade.md](projectile-facade.md)): Velocity, Center, OwnerCenter, ImpactOldVelocity, ElapsedSeconds,
-  RotationFollowsMotion, MoveBy, SwitchSprite, Kill. Everything is Y down, px/tick, as in Terraria, so the previewer
+  [projectile-facade.md](projectile-facade.md)): Velocity, Center, OwnerCenter, ImpactOldVelocity, ElapsedTicks /
+  ElapsedSeconds, RotationFollowsMotion, MoveBy, SwitchSprite, Kill, GetState / SetState. Everything is Y down, px/tick, as in Terraria, so the previewer
   logic and the generated code use the same numbers. A block that needs more adds a member to the facade (with its
   Terraria meaning) and implements it in `SimulatorProjectile`; never cast to `SimulatorProjectile`.
 - Directions the user enters with a `CircularSlider` are counter-clockwise (Y up, as seen on screen). Declare them
@@ -139,8 +152,10 @@ shows it automatically.
   whatever is chained after them nested inside; timed blocks get their `ToString()`. On other events, chains and
   delays the generator calls `ActionBlock.GenerateStatements(eventType)`: `ActionStatements()` for instant blocks,
   `ToString()` (the default) for impact blocks.
-- `InstantActionBlock.TimelineGuard` truncates the start tick (`(int)(StartTime * 60)`), while the
-  `blockIsActiveThisFrame` window in `WeaponCompiler` is written as the unrounded `StartTime * 60` (a double literal).
+- `InstantActionBlock.TimelineGuard` truncates the start tick (`StartTick` = `(int)(StartTime * 60)`), while the
+  `blockIsActiveThisFrame` window in `WeaponCompiler` is written as the unrounded `ActiveFromTicks` (a double literal).
+  So an instant action at a fractional tick (0.333 s = 19.98) runs on tick 19 but never owns the motion: drag and
+  gravity still apply that tick. The previewer applies both rules as written (`RunsOnTimelineTick`, `OwnsMotionOnTick`).
 - Options: declared parameters (see [parameters.md](parameters.md) for the types): `FloatParameter` (slider; set
   `StoredDecimals` so the stored value is rounded and the previewer and generated code see the same number,
   `DisplayDecimals` for the slider text), `IntParameter`, `BoolParameter` (checkbox), `OptionParameter<TEnum>` (a

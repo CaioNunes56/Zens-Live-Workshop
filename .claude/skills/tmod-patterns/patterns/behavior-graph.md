@@ -62,8 +62,9 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
   so "despawn after N hits" is left out until that's verified.
 - Impact kill rule: only impact blocks (Bounce) can keep the projectile alive (`impactBlockRan`). Other actions on
   impact (a sound) run and the projectile still dies, as with tModLoader's default.
-- Trigger limits are per link and per projectile. Previewer: `SimulatorProjectile._triggerCounts` keyed by
-  `GraphLink`. Generated code: one `impactTriggers<i>` field per limited link (i = index among the event's links).
+- Trigger limits are per link and per projectile: the link owns a state slot (`GraphLink.StateSlots` =
+  `TriggerLimit.TriggerCountSlot` when limited on a repeating event; state-slots.md). Previewer: the projectile's
+  `StateStore`, keyed (link, slot). Generated code: one field per limited link (`tileImpactLink<n>Triggers`).
   Rule in `TriggerLimit.TryTrigger`. Its two settings are parameters (`TriggerLimit.Settings`, keys `MaxTriggers`,
   `DespawnAfterMaxTriggers`; parameters.md); `Clone()` copies them.
 - Graph view (Content/UI/GraphView): `GraphLayout.Build` lays out every event (empty ones too) with its actions in
@@ -85,13 +86,19 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
   AI() stops when the projectile dies). The whole subtree being re-parented is checked too.
 - One walk, two implementations kept identical: `SimulatorProjectile.RunNode` (previewer) and
   `BehaviorCodeGenerator.EmitNode` (codegen). Action: statements (`ActionBlock.GenerateStatements(event)`, no time
-  guard), then its chain. Delay: set a per-projectile timer (`delayTimer<k>` = `DelayNode.DelayTicks`), counted down
-  at the start of AI() after the spawn-time flow nodes and before the timeline. Branch: if/else (`branchCount<k>` field
-  for "first N times"; elapsed time is `(LifeTime - Projectile.timeLeft)` so it works in every hook). The previewer's
-  `SimulatorProjectile.EvaluateBranch` reads the projectile only through `IBehaviorProjectile` (`ElapsedSeconds`,
-  `Velocity`; projectile-facade.md), so a new condition reads Terraria-meaning values. Timeline
+  guard), then its chain. Delay: set its per-projectile timer slot (`DelayNode.TimerSlot` = `DelayNode.DelayTicks`;
+  generated `delay<n>Timer`), counted down at the start of AI() after the spawn-time flow nodes and before the
+  timeline, every delay in `BehaviorGraph.LinksInRunOrder()` order on both sides. Branch: if/else
+  (`BranchNode.TimesReachedSlot`, generated `branch<n>Count`, for "first N times"; "after N seconds" compares ticks
+  with `BranchNode.ElapsedThresholdTicks`, generated `(LifeTime - Projectile.timeLeft)` so it works in every hook).
+  The previewer's `SimulatorProjectile.EvaluateBranch` reads the projectile only through `IBehaviorProjectile`
+  (`ElapsedTicks`, `Velocity`, `GetState`/`SetState`; projectile-facade.md), so a new condition reads Terraria-meaning
+  values. All per-projectile state of nodes and links goes through state slots (state-slots.md). Timeline
   actions keep their `elapsedTicks ==` guard (`InstantActionBlock.TimelineGuard`) with the chain nested inside;
-  flow nodes straight on Spawn run once on the first tick (`spawnFlowRan`).
+  flow nodes straight on Spawn run once on the first tick (`spawnFlowRan`: a plain bool on both sides, not a slot,
+  because it exists only when the Spawn event has flow links, a property of the graph rather than of one node).
+  Timeline actions run on the ticks of `ActionBlock.RunsOnTimelineTick` / own the motion on `OwnsMotionOnTick`, the
+  same numbers the generated guards write (previewer-simulation.md).
 - Lanes and strips only show actions straight on an event; chained and flow nodes only appear in the graph view.
   Editing a chained/draft action in the config menu replaces it in place (`ReplaceActionInPlace`,
   `BlockConfigRequest.RunsFromGraphWiring` hides the event choice, timing and limit).
@@ -115,7 +122,8 @@ mod source). Use a sprite path that doesn't exist, so no image decoding (FNA) is
 ## Checking previewer behaviour (before/after a refactor)
 Same loading trick, but it runs the simulation instead of the generator (no UI, no textures): set `WorkshopValues`
 and the graph by reflection, `new SimulatorProjectile(velocity, lifetime)`, then per tick call `SetCollisionBounds`
-and `SetOwnerCenter` (emulating `PlayerPreviewer.DrawProjectile` / `ToSimulationBounds`) and `AI(1f / 60f)`, and print
+and `SetOwnerCenter` (emulating `PlayerPreviewer.DrawProjectile` / `ToSimulationBounds`) and `AI()` (`AI(1f / 60f)`
+before step 7: pick the overload by parameter count), and print
 `Center`, `Velocity`, `CurrentAdjustedRotation`, `_spin`, `Active` and the nodes that ran (clear the private static
 `BehaviorActivity.LastRun` before the tick, read its keys after). Diff the traces of the two DLLs.
 - Use exact float printing (`ToString("R")`, normalize `-0` to `0`).
@@ -126,13 +134,22 @@ and `SetOwnerCenter` (emulating `PlayerPreviewer.DrawProjectile` / `ToSimulation
 - Skip `SoundBlock` (SoundEngine needs the game); it doesn't touch the projectile.
 - When a refactor changes a convention (as the Y-down switch did), normalize one build's output in the harness and
   detect the build by a type that only exists in one of them.
+- When timing changes, compare *when* each node fires per scenario rather than the raw lines (one shifted tick moves
+  every later position): scratchpad `edits/firings.py before.txt after.txt` lists each node's firing ticks, the
+  death tick and the first differing tick.
+- Compile-checking generated code: a harness with the NuGet `Microsoft.CodeAnalysis.CSharp` package compiles each
+  PROJECTILE section against `tModLoader.dll`, `FNA.dll`, `ReLogic.dll` plus the runtime's trusted platform
+  assemblies, and can load the result and call its methods (scratchpad `statetest`: SendExtraAI -> ReceiveExtraAI
+  round trip). A harness that subclasses mod types must keep them out of the class holding `Main` (the type loads
+  before the `Resolving` handler exists).
 
 ## Common mistakes (compile but fail in-game)
-- Keeping per-projectile state on the block or link objects: they are shared by every projectile. Key it by link on
-  `SimulatorProjectile`, and use instance fields in generated code.
+- Keeping per-projectile state on the block or link objects: they are shared by every projectile. Declare a state
+  slot instead (state-slots.md): the previewer keys it by (owner, slot), the generator gives it a field.
 - Iterating `graph.Actions(...)` while the handler changes the graph: materialize with `.ToList()` first.
 
 ## Real examples in this repo
 - Content/Behavior/*.cs
 - Content/UI/ControlPanels/TimelineControlPanel.cs (owner of graph edits), Content/UI/EventStrips/EventActionStrip.cs
-- Content/Previewer/SimulatorProjectile.cs (FetchNextBlock, HandleImpact), Content/CodeGeneration/WeaponCompiler.cs
+- Content/Previewer/SimulatorProjectile.cs (RunTimeline, HandleImpact, TickDelays), Content/CodeGeneration/WeaponCompiler.cs,
+  Content/CodeGeneration/BehaviorCodeGenerator.cs, Content/State/ (slots)
