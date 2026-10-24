@@ -117,7 +117,8 @@ An unlimited block is emitted without the `if` (just `impactBlockRan = true;` + 
   - Every frame `PlayerPreviewer` reads the box, converts it to simulation units (`ToSimulationBounds`, the inverse
     of `ToScreenPosition`: offset from the spawn point, divided by zoom; top-left = min, bottom-right = max, Y down
     like the screen) and hands it to every projectile with `SimulatorProjectile.SetCollisionBounds`. Projectiles in flight follow moves, resizes and zoom.
-  - `SimulatorProjectile.HandleImpact` runs after the block/gravity step and before the move. Like
+  - `SimulatorProjectile.HandleImpact` runs after the motion pipeline's stages (motion-pipeline.md; impact blocks are
+    its `Collision` stage) and before the move. Like
     `Collision.TileCollision` it works per axis (`ClipToWalls`): a component that would carry the hitbox
     (`ProjectileHitbox`: a square, side = the drawn frame's smaller dimension, also the generated
     `Projectile.width/height`) through an edge is cut so

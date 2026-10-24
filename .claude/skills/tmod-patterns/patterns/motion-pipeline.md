@@ -1,0 +1,111 @@
+# Pattern: The per-tick motion pipeline (motion stages)
+
+Status: DRAFT
+Verified on: not yet tested in-game. Introduced in Phase 1 step 9 (2026-10-24, ARCHITECTURE_REVIEW 4.4), compiles on
+tModLoader TML_2026_08. Headless (scratchpad `motioncheck`): in 15 scenarios (gravity + steering, override + gravity,
+Freeze, Recall, Bounce on impact, rigid body, fractional-time instant block, Delay/Repeat in the same tick, Gravity
+switch, zero velocity) the previewer and the generated code, compiled with tModLoader's Roslyn 4.12
+(`LanguageVersion.Preview`) and run in `Projectile.Update` order, give the same position, velocity, rotation and spin
+on every tick (float `==`).
+
+## Use when
+- A block changes the projectile's velocity (Homing, Orbit, Magnet, a new Speed-like block): declare its stage.
+- A block changes the default forces (a Gravity switch): stage `DefaultForces` + `MotionPipeline.GravityOnSlot`.
+- Changing gravity, drag, the rigid-body step or the rotation rule: both sides run the same stages.
+
+## Don't use when
+- Moving the position without touching the velocity (Teleport): stage `None` (the default).
+- When something runs (timeline ticks, delays, repeats): that is the graph walk and the tick rule (behavior-graph.md).
+- What happens on a tile hit: impact blocks (action-blocks-impact.md); they are the `Collision` stage.
+
+## Code
+```csharp
+// A movement block declares where its velocity change goes (ActionBlock.MotionStage, Content/Behavior/Motion).
+internal class <NAME>Block : TimedActionBlock
+{
+    public override MotionStage MotionStage => MotionStage.Steering;   // <None | DefaultForces | Steering | Override>
+    // Only when it must fly on its own (no gravity/drag on the ticks it runs). Default: true for Override blocks.
+    public override bool ReplacesDefaultForces => true;                // Recall
+
+    public override void ExecuteBehavior(IBehaviorProjectile projectile) =>
+        projectile.Velocity = Vector2.Lerp(projectile.Velocity, <TARGET_VELOCITY>, <AMOUNT>);
+    public override string ToString() => TimelineWindowGuard + "\t\t\t{\n" + <SAME STATEMENT> + "\t\t\t}\n";
+}
+
+// A Gravity switch is one instant class: stage DefaultForces, writes the pipeline's shared slot (proved by a test
+// block in scratchpad motioncheck; not shipped yet: it needs an icon).
+public override MotionStage MotionStage => MotionStage.DefaultForces;
+public override void ExecuteBehavior(IBehaviorProjectile projectile) =>
+    projectile.SetState(MotionPipeline.DefaultForces, MotionPipeline.GravityOnSlot, <ON>);
+protected override string ActionStatements() =>
+    StateAssignment(MotionPipeline.DefaultForces, MotionPipeline.GravityOnSlot, <ON> ? "true" : "false");
+```
+
+One AI tick, identical in `SimulatorProjectile.AI` and the generated `AI()` (`MotionPipelineCodeGenerator`):
+```
+graph walk   spawn-time flow (1st tick), due delays/repeats, timeline pass (instant actions + timed actions
+             outside the stages); instant actions run where they are reached; an instant Override (Speed) run in
+             AI claims the tick (previewer _velocityClaimed / generated `bool velocitySet`)
+1. default   if not claimed and no timed ReplacesDefaultForces action runs this tick (`applyDefaultForces`):
+   forces    Simple: v.X *= AirDrag; v.Y += Gravity (if GravityOn) | rigid body: Step(applyLinear: true)
+2. steering  timed Steering actions running this tick, timeline order (skipped on a claimed tick)
+3. overrides timed Override actions running this tick, timeline order: the last word (Freeze)
+4. rotation  Simple: face the velocity while it moves; rigid body: if no default forces ran, Step(applyLinear:
+             false) while it moves (the body still turns in the airflow)
+then         Terraria: tile collision + OnTileCollide (Collision stage: Bounce), position += velocity, timeLeft--
+```
+
+| Block | Stage | Replaces default forces | Notes |
+|---|---|---|---|
+| Speed (instant) | Override | yes: claims its tick wherever AI reaches it (timeline, chain, delay, repeat) | no gravity, drag or steering after it that tick; a timed override still wins |
+| Freeze (timed) | Override | yes | always after the steering, whatever the timeline order; clears `RotationFollowsMotion` |
+| Recall (timed) | Steering | yes (overridden) | its turn sharpness and speed are the whole motion while it runs |
+| Teleport, Sound, Transform (instant) | None | no | gravity and drag apply on their tick |
+| Bounce (impact) | Collision (sealed for `ImpactActionBlock`) | no | runs in OnTileCollide, after the move's collision |
+| Gravity switch (future) | DefaultForces | no | runs before stage 1, so it applies that tick |
+
+## Why it works / undocumented details
+- **One set of rules:** `MotionPipeline` (static, `Content/Behavior/Motion/MotionPipeline.cs`) answers every question
+  both sides ask: `TimelinePassActions`, `StageActions(graph, stage)`, `DefaultForcesReplacers`, `DefaultForcesApply`,
+  `ClaimsVelocity`, `HasVelocityClaims`, `ChangesDefaultForces`. The previewer calls them every tick; the generator
+  writes their result as code. A block's stage applies on exactly the ticks it runs (`RunsOnTimelineTick`,
+  `TimelineWindowCondition`, TickRule in behavior-graph.md): there is no separate "owns the motion" window.
+- **Instant vs timed:** an instant action runs in the graph walk (where it is reached), before stage 1. An instant
+  Steering action is therefore an impulse the default forces still act on; an instant Override claims the tick. Timed
+  Steering / Override actions only sit straight on the timeline (`BehaviorGraph.CanConnect`), so the generator can
+  move their whole `ToString()` (window guard included) into the stage.
+- **Claims only exist in AI():** the generated `velocitySet` is a local of AI() (`HookContext.AI` in
+  `BehaviorCodeGenerator`); the previewer resets `_velocityClaimed` at the start of every tick and reads it once, when
+  the pipeline starts, so a Speed run from OnTileCollide / OnKill changes nothing either side.
+- **Gravity on/off:** `MotionPipeline.GravityOnSlot` (owner `MotionPipeline.DefaultForces`, initial true, Local:
+  written from AI or OnTileCollide, which run on every machine; a switch run from OnHitNPC, owner only, would need it
+  Synced, state-slots.md). The generated field (`defaultForces0GravityOn`) and its tests exist only when a connected
+  block is in the DefaultForces stage, so projectiles without one generate the same forces code as before. The rigid
+  body gets `gravity 0` (previewer) / `applyLinear && gravityOn` (generated StepRigidBody).
+- **Rotation (RotationFollowsMotion):** reset to true every tick; Freeze clears it. The rotation follows the motion
+  while `RotationFollowsMotion && velocity != 0` (`SimulatorProjectile.RotationFollowsVelocity`). The generated code
+  tests `velocity != Vector2.Zero` alone, the same rule because Freeze is an override: the last word, so a frozen
+  projectile always ends its stages at zero velocity. Simple mode computes the angle at draw time from the velocity
+  after the collision (previewer) or at the end of AI() (generated): they differ only on impact ticks (pre-existing).
+- **Mirroring (ARCHITECTURE_REVIEW 4.4) hook point, not built:** one direction multiplier applied in
+  `MotionPipeline` to what stages 2-3 compute (and to the generated stage code), not in every block.
+- **Multiplayer:** every stage reads only per-projectile state that every machine computes the same way in AI(), so
+  nothing new needs syncing.
+
+## Common mistakes (compile but fail in-game)
+- A velocity-changing block left at `MotionStage.None`: gravity and drag run after it on its tick, and Freeze no longer
+  has the last word over it.
+- Writing a steering/override block's generated code with its own gravity handling, or reading gravity from
+  `WorkshopValues` in a block: the default forces belong to stage 1 only.
+- Testing `velocitySet` outside AI() (OnTileCollide, OnHitNPC, OnKill): the local doesn't exist there (compile error
+  in the user's mod), and it would mean nothing in the previewer.
+- Changing a stage rule in `SimulatorProjectile` only: put the rule in `MotionPipeline` and let both sides call it.
+
+## Real examples in this repo
+- Content/Behavior/Motion/MotionPipeline.cs, MotionStage.cs
+- Content/Previewer/SimulatorProjectile.cs (AI, RunAction, RunMotionPipeline, ApplyDefaultForces, RunMotionStage, RotationFollowsVelocity)
+- Content/CodeGeneration/MotionPipelineCodeGenerator.cs (AppendTickStart, AppendTimelinePass, AppendStages),
+  ProjectileMotionCodeGenerator.cs (AppendDefaultForces, AppendRotation), BehaviorCodeGenerator.cs (VelocityClaim,
+  GravityOnField), WeaponCompiler.cs (GenerateProjectileCode: AI order)
+- Content/ActionBlocks/ActionBlock.cs (MotionStage, ReplacesDefaultForces, StateField/StateAssignment(owner, slot));
+  Blocks/SpeedBlock.cs, FreezeBlock.cs, RecallBlock.cs, TeleportBlock.cs

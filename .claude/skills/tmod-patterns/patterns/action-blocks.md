@@ -3,7 +3,8 @@
 Status: DRAFT
 Verified on: not yet tested in-game as a pattern (written from the repo's working blocks; compiles on tModLoader TML_2026_08, 2026-10-22)
 Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration;
-Phase 1 step 5: Y-down simulation, `ExecuteBehavior(IBehaviorProjectile)`; step 6: settings as parameters).
+Phase 1 step 5: Y-down simulation, `ExecuteBehavior(IBehaviorProjectile)`; step 6: settings as parameters; step 9,
+2026-10-24: each block declares its motion stage, motion-pipeline.md).
 
 ## Use when
 Adding a new behaviour the modder can place on the timeline: one class in `Content/ActionBlocks/Blocks/`
@@ -29,6 +30,7 @@ Pick the base class by *when* the block runs:
 // Content/ActionBlocks/Blocks/<NAME>Block.cs  + <NAME>Block.png (16x16) in the SAME folder
 using System.Collections.Generic;
 using ZensLiveWorkshop.Content.Behavior;              // IBehaviorProjectile
+using ZensLiveWorkshop.Content.Behavior.Motion;       // MotionStage
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Parameters;            // FloatParameter, Parameter
 
@@ -54,6 +56,11 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks   // must match the folde
 
         public override string InfoTag => "<one-line description shown in the config menu>";
         public override string BlockName => "<NAME> Block"; // picker hover text + config menu title
+
+        // Where the velocity change goes in the per-tick motion pipeline (motion-pipeline.md). Leave it out (None) when
+        // the block doesn't change the velocity (Sound, Transform, Teleport). Override = sets it (last word; an instant
+        // override claims its tick: no gravity/drag/steering after it). Steering = adds to / blends it, after gravity.
+        public override MotionStage MotionStage => MotionStage.Override;                              // <STAGE>
 
         public override void SetStaticDefaults()
         {
@@ -81,8 +88,13 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks   // must match the folde
 ```
 
 Timed block (`TimedActionBlock`, Spawn only): override `ToString()` instead and start it with the base class's
-window guard, so the previewer (`RunsOnTimelineTick`) and the generated code use the same ticks (FreezeBlock):
+window guard, so the previewer (`RunsOnTimelineTick`) and the generated code use the same ticks (FreezeBlock). A timed
+Steering / Override block runs in its pipeline stage (after the timeline pass and the default forces), on exactly
+those ticks; the generator moves its `ToString()` there, so write it the same way:
 ```csharp
+public override MotionStage MotionStage => MotionStage.Override;   // Freeze: the last word, every tick of its window
+// public override bool ReplacesDefaultForces => true;             // a Steering block that flies on its own (Recall)
+
 public override string ToString()
 {
     return TimelineWindowGuard   // "\t\t\tif (elapsedTicks >= StartTick && elapsedTicks <= EndTick)\n"
@@ -117,7 +129,7 @@ shows it automatically.
 1. `Content/ActionBlocks/ActionBlock.cs`: add a `BlockUseType` value and an abstract subclass that seals `UseType`.
 2. Give it its `SupportedEvents` (Content/Behavior/GraphEventType.cs; a new event also needs a hook, see
    behavior-graph.md). The previewer and the compiler run actions per event from `WorkshopValues.Behavior`, so an
-   action on a non-Spawn event never runs on the timeline (which would switch gravity/drag off while "active").
+   action on a non-Spawn event never runs on the timeline.
 3. `Content/CodeGeneration/WeaponCompiler.cs` (`GenerateProjectileCode`): emit the event's hook through
    `BehaviorCodeGenerator` (`behavior.GenerateEventMethod(signature, eventType)`, which writes nothing when the event
    has no links; OnTileCollide has its own `GenerateOnTileCollide` for the return-value votes). Put the hook
@@ -145,17 +157,21 @@ shows it automatically.
   as a `DirectionParameter` and compute the vector once with `directionParameter.ToScreenVector(radians, length)`
   (rounds each component, then `UserDirection.ToScreen`); use that one vector in both `ExecuteBehavior` and the
   generated code (SpeedBlock.GetVelocity, TeleportBlock.GetOffset).
-- Code generation (`WeaponCompiler.GenerateProjectileCode` + `BehaviorCodeGenerator`): for each timeline (Spawn)
-  action, `WeaponCompiler` first writes a `blockIsActiveThisFrame` window check that turns off the default
-  gravity/drag (mirrors `SimulatorProjectile.AI`, which skips them while a block is current), then
-  `BehaviorCodeGenerator.TimelineActionCode(block)`: instant blocks get `TimelineGuard` with `ActionStatements()` and
-  whatever is chained after them nested inside; timed blocks get their `ToString()`. On other events, chains and
-  delays the generator calls `ActionBlock.GenerateStatements(eventType)`: `ActionStatements()` for instant blocks,
-  `ToString()` (the default) for impact blocks.
-- `InstantActionBlock.TimelineGuard` truncates the start tick (`StartTick` = `(int)(StartTime * 60)`), while the
-  `blockIsActiveThisFrame` window in `WeaponCompiler` is written as the unrounded `ActiveFromTicks` (a double literal).
-  So an instant action at a fractional tick (0.333 s = 19.98) runs on tick 19 but never owns the motion: drag and
-  gravity still apply that tick. The previewer applies both rules as written (`RunsOnTimelineTick`, `OwnsMotionOnTick`).
+- Code generation (`WeaponCompiler.GenerateProjectileCode` + `BehaviorCodeGenerator` + `MotionPipelineCodeGenerator`):
+  `BehaviorCodeGenerator.TimelineActionCode(block)` writes each timeline (Spawn) action: instant blocks get
+  `TimelineGuard` with `ActionStatements()` and whatever is chained after them nested inside; timed blocks get their
+  `ToString()`. The timeline pass writes the instant actions and the timed actions outside the motion stages; timed
+  Steering / Override actions are written in their stage, after the default forces (motion-pipeline.md). On other
+  events, chains and delays the generator calls `ActionBlock.GenerateStatements(eventType)`: `ActionStatements()` for
+  instant blocks, `ToString()` (the default) for impact blocks; in AI() an instant override (Speed) is followed by
+  `velocitySet = true;` (`MotionPipeline.ClaimsVelocity`), the previewer's `RunAction` records the same claim.
+- **Motion stage** (`ActionBlock.MotionStage`, motion-pipeline.md): `None` (default: doesn't change the velocity; gravity
+  and drag still apply on its tick: Sound, Transform, Teleport), `DefaultForces` (changes gravity/drag themselves:
+  writes `MotionPipeline.GravityOnSlot`; the future Gravity switch), `Steering` (adds/blends: Recall), `Override` (sets:
+  Speed, Freeze), `Collision` (sealed for impact blocks: Bounce). `ReplacesDefaultForces` (default: Override blocks)
+  turns gravity and drag off on the ticks the block runs; Recall sets it to keep its old "flies on its own" feel.
+  A block's stage applies on exactly the ticks it runs (`TickRule`): an instant block at 0.333 s (tick 19.98) runs and
+  owns tick 19, both sides.
 - Options: declared parameters (see [parameters.md](parameters.md) for the types): `FloatParameter` (slider; set
   `StoredDecimals` so the stored value is rounded and the previewer and generated code see the same number,
   `DisplayDecimals` for the slider text), `IntParameter`, `BoolParameter` (checkbox), `OptionParameter<TEnum>` (a
@@ -181,6 +197,8 @@ shows it automatically.
   the option first (parameters.md).
 - Changing `ExecuteBehavior` without the matching change in the generated code (`ActionStatements()` /
   `ToString()`), or the reverse: the previewer lies.
+- A block that changes the velocity but keeps `MotionStage.None`: gravity and drag still apply after it on its tick,
+  and a Freeze no longer has the last word over it. Declare its stage.
 - Flipping Y in a block: the simulation is already Y down like Terraria. The only conversion is a user-entered
   counter-clockwise direction (`UserDirection.ToScreen`), done once where the vector is computed, not in
   `ExecuteBehavior` and again in the generated code.
@@ -196,9 +214,9 @@ shows it automatically.
 ## Real examples in this repo
 - Content/ActionBlocks/ActionBlock.cs (base classes, BlockUseType)
 - Content/ActionBlocks/ActionBlockLoader.cs (registration + textures, CreateFreshInstance)
-- Content/ActionBlocks/Blocks/SpeedBlock.cs (instant; mode option + visibility rules + DirectionParameter)
-- Content/ActionBlocks/Blocks/RecallBlock.cs (timed; float + bool parameters)
-- Content/ActionBlocks/Blocks/FreezeBlock.cs (timed)
+- Content/ActionBlocks/Blocks/SpeedBlock.cs (instant Override; mode option + visibility rules + DirectionParameter)
+- Content/ActionBlocks/Blocks/RecallBlock.cs (timed Steering that ReplacesDefaultForces; float + bool parameters)
+- Content/ActionBlocks/Blocks/FreezeBlock.cs (timed Override)
 - Content/ActionBlocks/Blocks/TransformBlock.cs (instant; CustomParameter + own UI opening a popup through `IPopupHost`; its generated
   code calls a method the code generator writes, using an index the generator assigns before `ToString`)
 - Content/ActionBlocks/Blocks/BounceBlock.cs (impact, one FloatParameter)

@@ -6,7 +6,9 @@ checked byte-for-byte against the pre-graph version with a reflection harness (s
 Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration;
 Phase 1 step 5: Y-down simulation, `IBehaviorProjectile`; step 6: flow-node and trigger-limit settings as parameters;
 step 7: state slots; step 8 (2026-10-24): Branch conditions as registered types (conditions.md) and the Repeat node,
-whose previewer firing ticks match the compiled generated code in 8 scenarios, scratchpad `repeatcheck`).
+whose previewer firing ticks match the compiled generated code in 8 scenarios, scratchpad `repeatcheck`; step 9: the
+shared tick rule and the motion pipeline (motion-pipeline.md), previewer = compiled generated code tick by tick in 15
+motion scenarios, scratchpad `motioncheck`).
 
 ## Use when
 Anything that reads or changes *what the projectile does and when*: adding/removing/editing actions, the timeline
@@ -109,13 +111,29 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
   actions keep their `elapsedTicks ==` guard (`InstantActionBlock.TimelineGuard`) with the chain nested inside;
   flow nodes straight on Spawn run once on the first tick (`spawnFlowRan`: a plain bool on both sides, not a slot,
   because it exists only when the Spawn event has flow links, a property of the graph rather than of one node).
-  Timeline actions run on the ticks of `ActionBlock.RunsOnTimelineTick` / own the motion on `OwnsMotionOnTick`, the
-  same numbers the generated guards write (previewer-simulation.md).
+  Timeline actions run on the ticks of `ActionBlock.RunsOnTimelineTick`, the same numbers the generated guards write
+  (previewer-simulation.md); what they do to the velocity goes through the motion pipeline after the walk
+  (motion-pipeline.md: the walk runs instant actions where reached, timed Steering / Override actions run in their stage).
 - Lanes and strips only show actions straight on an event; chained and flow nodes only appear in the graph view.
   Editing a chained/draft action in the config menu replaces it in place (`ReplaceActionInPlace`,
   `BlockConfigRequest.RunsFromGraphWiring` hides the event choice, timing and limit).
 - Views never change the graph themselves; they raise requests and the owner (TimelineControlPanel) changes the graph
   and rebuilds every view (`RebuildLanes`).
+
+### Tick rule (`Content/Behavior/TickRule.cs`, step 9)
+One rule for the previewer and the generated code. Time is a whole number of AI ticks, `elapsedTicks = LifeTime -
+Projectile.timeLeft` (0 during the first AI() call; the previewer's `ElapsedTicks`), never accumulated seconds; every
+seconds setting becomes ticks through `TickRule` and both sides compare those numbers:
+- A point on the timeline (an action's start, a timed action's end): `TickRule.TimelineTick` = `(int)(seconds * 60)`
+  (truncated). `ActionBlock.StartTick`, `TimedActionBlock.EndTick`; windows are inclusive (`TickRule.InWindow`).
+- A block's effect, its motion stage included, applies on exactly the ticks it runs: there is no second window
+  (the old unrounded `blockIsActiveThisFrame` window made a 0.333 s instant block run on tick 19 without owning it).
+- A wait (Delay, Repeat interval): `TickRule.WaitTicks` = `max(1, round(seconds * 60))`. Reached on tick T, what
+  follows runs on `TickRule.FireTick(T, N)` = T + N, whoever reached it; the slot stores that tick and AI() compares
+  it once per tick (`TickRule.IsDue`, generated `fireTick == elapsedTicks`).
+- A span or threshold (lifetime, "after N seconds"): `TickRule.RoundedTicks` = `round(seconds * 60)`.
+- Hooks: AI(), OnTileCollide and OnHitNPC all run before `timeLeft--` in `Projectile.Update`, so they see the same
+  tick; generated code outside AI() writes `GeneratedCodeConstants.ElapsedTicksInAnyHook`.
 
 ### Repeat (step 8; ARCHITECTURE_REVIEW 5.1: Repeater, timer-based code, continuous particles)
 - Semantics: reaching it runs what follows **right away** (in the hook that reached it), then again every
@@ -184,6 +202,13 @@ before step 7: pick the overload by parameter count), and print
   order: `AI()`, `OnTileCollide(oldVelocity)` on the ticks the previewer had an impact (true = `OnKill`), then
   `timeLeft--` and `OnKill` at 0. A plain `new Projectile()` works headless; set the ModProjectile's `Entity` by
   reflection (`ModType<Projectile, ModProjectile>.Entity` has an internal setter). Diff the two mark lists.
+- Motion, tick by tick (scratchpad `motioncheck`): same set-up as `repeatcheck`, plus a box clip standing in for
+  Terraria's tile collision, and it compares `Center`, `velocity`, rotation and spin after every tick with float `==`.
+  Give both sides a 0x0 hitbox (previewer `_hitboxSize`, generated `Projectile.width/height` after SetDefaults):
+  Terraria stores the top-left `position` and the previewer the center, so any other size rounds the two sums
+  differently (~1e-7 px). `Main.player` needs `Terraria.Program.SavePath` set (Main's static constructor combines paths
+  with it) and a `Player` from `RuntimeHelpers.GetUninitializedObject` (its constructor loads content). Test blocks
+  (a steering block that keeps gravity, a Gravity switch) can be declared in the harness itself.
 - Conditions are registered by tModLoader while loading, which a harness doesn't do: register the templates by
   reflection first (conditions.md, "Common mistakes").
 
@@ -195,7 +220,7 @@ before step 7: pick the overload by parameter count), and print
 ## Real examples in this repo
 - Content/Behavior/*.cs
 - Content/UI/ControlPanels/TimelineControlPanel.cs (owner of graph edits), Content/UI/EventStrips/EventActionStrip.cs
-- Content/Previewer/SimulatorProjectile.cs (RunTimeline, HandleImpact, RunDueWaits, StartRepeat, RunRepeatIfDue),
+- Content/Previewer/SimulatorProjectile.cs (RunTimeline, RunAction, HandleImpact, RunDueWaits, StartRepeat, RunRepeatIfDue),
   Content/CodeGeneration/WeaponCompiler.cs, Content/CodeGeneration/BehaviorCodeGenerator.cs (EmitNode, AppendAIFlow,
   RepeatStart, AppendRepeatRun, FireTickExpression), Content/Behavior/TickRule.cs (every seconds -> ticks conversion
   and the wait rule), Content/State/ (slots), Content/Behavior/Conditions/ (conditions.md)

@@ -4,6 +4,8 @@ Status: DRAFT
 Verified on: not yet tested in-game as a pattern. Written from the code after Phase 1 step 5 (Y-down simulation +
 `IBehaviorProjectile`), 2026-10-23; compiles on tModLoader TML_2026_08. Behaviour checked headless: a per-tick trace
 of 6 scenarios is identical before and after the Y-down switch (see behavior-graph.md "Checking previewer behaviour").
+Steps 3-4 re-written for the motion pipeline (Phase 1 step 9, 2026-10-24, motion-pipeline.md): previewer and compiled
+generated code match tick by tick (position, velocity, rotation, spin) in 15 motion scenarios (scratchpad `motioncheck`).
 
 ## Use when
 Changing how the menu previewer moves, collides, rotates, animates or draws its projectiles: `SimulatorProjectile`
@@ -34,7 +36,7 @@ foreach (SimulatorProjectile p in _displayProjectiles) { p.SetCollisionBounds(co
 
 // Fixed timestep: one AI() per 1/60 s, like one Terraria tick.
 _accumulatedTime += deltaTime;                                 // MenuTimeTracker.GetDeltaTime()
-while (_accumulatedTime >= FixedTimeStep) { foreach (var p in _displayProjectiles) p.AI(FixedTimeStep); _accumulatedTime -= FixedTimeStep; }
+while (_accumulatedTime >= FixedTimeStep) { foreach (var p in _displayProjectiles) p.AI(); _accumulatedTime -= FixedTimeStep; }
 
 // Draw: simulation offset -> screen, no Y flip (both Y down).
 spriteBatch.Draw(proj.Texture, _projectileSpawnPoint + proj.Center * _zoom, proj.SourceRectangle, Color.Azure,
@@ -44,19 +46,22 @@ spriteBatch.Draw(proj.Texture, _projectileSpawnPoint + proj.Center * _zoom, proj
 `SimulatorProjectile.AI()` (one tick; `PlayerPreviewer` calls it at a fixed 1/60 s step), in this order (the
 generated `AI()` has the same order). `ElapsedTicks` is the generated `elapsedTicks` (`LifeTime - Projectile.timeLeft`):
 0 during the first call.
-1. Advance the animation frame.
+1. Advance the animation frame. Reset the tick's flags: no velocity claim yet, `RotationFollowsMotion = true`.
 2. First tick only: flow nodes straight on Spawn. Then the delays and repeats due this tick (`RunDueWaits`, in
    `BehaviorGraph.LinksInRunOrder()` order; each stores the tick it fires on, `TickRule`: reached on tick T, a wait of
    N fires on T + N; a repeat re-arms and runs its chain).
-3. Timeline (`RunTimeline`, stateless, in timeline order): each Spawn action with `RunsOnTimelineTick(ElapsedTicks)`
-   runs `ExecuteBehavior(this)` (instant: `ElapsedTicks == StartTick`, then its chain; timed: `StartTick..EndTick`).
-   These are the numbers the generated guards write (`ActionBlock.StartTick` / `TimedActionBlock.EndTick`).
-4. If a timeline action `OwnsMotionOnTick(ElapsedTicks)` (the generated `blockIsActiveThisFrame` window,
-   `ActiveFromTicks..ActiveToTicks`, not rounded: an instant action at a fractional tick never owns it) it owns the
-   velocity (rigid body still turns the body unless `RotationFollowsMotion` is false). Otherwise:
-   `RotationFollowsMotion = true`, then Simple mode
-   (`velocity.X`-only drag: `v *= AirDrag` but `v.Y` keeps its pre-drag value, then `v.Y += Gravity`) or
-   `RigidBodyPhysics.Step(ref velocity, ...)`.
+3. Timeline pass (`RunTimeline`, stateless, in timeline order): each Spawn action in
+   `MotionPipeline.TimelinePassActions` (instant actions, and timed actions outside the Steering/Override stages) with
+   `RunsOnTimelineTick(ElapsedTicks)` runs (instant: `ElapsedTicks == StartTick`, then its chain; timed:
+   `StartTick..EndTick`). These are the numbers the generated guards write (`ActionBlock.StartTick` /
+   `TimedActionBlock.EndTick`). Every action run in AI goes through `RunAction`, which also records a velocity claim
+   (`MotionPipeline.ClaimsVelocity`: an instant override such as Speed).
+4. Motion pipeline (`RunMotionPipeline`, motion-pipeline.md): 1. default forces unless the tick is claimed or a timed
+   action that `ReplacesDefaultForces` runs this tick (`MotionPipeline.DefaultForcesApply`): Simple mode
+   (`velocity.X`-only drag: `v *= AirDrag` but `v.Y` keeps its pre-drag value, then `v.Y += Gravity` if the
+   `GravityOnSlot` is on) or `RigidBodyPhysics.Step(applyLinear: true)` (gravity 0 when off); 2. timed Steering actions
+   (not on a claimed tick); 3. timed Override actions; 4. a rigid body that got no default forces still turns in the
+   airflow (`Step(applyLinear: false)`) while `RotationFollowsVelocity`.
 5. `HandleImpact`: per-axis clip against the box (`ClipToWalls`), impact actions on a change (action-blocks-impact.md).
 6. `Center += Velocity`; then `ElapsedTicks++` (Terraria's `Projectile.Update` runs `AI()`, then `HandleMovement`
    with the tile collision / `OnTileCollide`, then `timeLeft--`: decompiled tModLoader.dll, `Projectile.Update`);
@@ -74,7 +79,9 @@ generated `AI()` has the same order). `ElapsedTicks` is the generated `elapsedTi
   (`DirectionParameter.ToScreenVector`, used by SpeedBlock.GetVelocity and TeleportBlock.GetOffset). `TransformBlock`
   facing negates the slider angle (facing is already a Y-down angle).
 - **Rotation:** Simple mode draws `atan2(v.Y, v.X) - Facing` (recomputed in `CurrentAdjustedRotation` while
-  `RotationFollowsMotion`); rigid body uses the body angle that `RigidBodyPhysics.Step` integrates (`_spin`,
+  `RotationFollowsVelocity` = `RotationFollowsMotion && Velocity != Vector2.Zero`, otherwise the last angle is kept;
+  the generated code tests `velocity != Vector2.Zero` alone, the same rule since Freeze is an override and always ends
+  at zero velocity); rigid body uses the body angle that `RigidBodyPhysics.Step` integrates (`_spin`,
   radians/tick, positive = clockwise). Both start at `atan2 - Facing` in the constructor; rigid body adds `LaunchSpin`.
 - **Rigid body needs a readable sprite:** `UsesRigidBody` is false when `SpriteSilhouette.Get` returned null (no
   file), and the projectile falls back to Simple.
@@ -106,8 +113,9 @@ generated `AI()` has the same order). `ElapsedTicks` is the generated `elapsedTi
   (projectile-facade.md).
 
 ## Real examples in this repo
-- Content/Previewer/SimulatorProjectile.cs (AI, RunTimeline, RunDueWaits/RunRepeatIfDue, HandleImpact, ClipToWalls, StepRigidBody, SwitchSprite, RunNode)
-- Content/ActionBlocks/ActionBlock.cs (StartTick, EndTick, ActiveFromTicks/ActiveToTicks, RunsOnTimelineTick, OwnsMotionOnTick)
+- Content/Previewer/SimulatorProjectile.cs (AI, RunTimeline, RunAction, RunMotionPipeline/ApplyDefaultForces/RunMotionStage, RunDueWaits/RunRepeatIfDue, HandleImpact, ClipToWalls, StepRigidBody, SwitchSprite, RunNode)
+- Content/ActionBlocks/ActionBlock.cs (StartTick, EndTick, RunsOnTimelineTick, MotionStage, ReplacesDefaultForces)
+- Content/Behavior/Motion/MotionPipeline.cs, MotionStage.cs (the stage rules both sides share; motion-pipeline.md)
 - Content/Previewer/PlayerPreviewer.cs (DrawProjectile, ToScreenPosition, ToSimulationBounds, DrawPlayerSwinging: spawn point)
 - Content/Previewer/MenuTimeTracker.cs, Content/Previewer/PlayerPreviewerBox.cs (resizeable wrapper)
 - Content/Workshop/RigidBodyPhysics.cs, SpriteSilhouette.cs, ProjectileHitbox.cs, UserDirection.cs

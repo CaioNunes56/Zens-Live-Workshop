@@ -4,7 +4,7 @@ Status: DRAFT
 Verified on: not yet tested in-game. A hand-rendered sample of the generated projectile compiled cleanly against
 tModLoader TML_2026_08 (2026-10-22). Hook signatures were checked in local tModLoader source.
 Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration;
-Phase 1 step 5: Y-down simulation, `IBehaviorProjectile`).
+Phase 1 step 5: Y-down simulation, `IBehaviorProjectile`; step 9, 2026-10-24: the motion pipeline, motion-pipeline.md).
 
 ## Use when
 Changing what `WeaponCompiler.GenerateProjectileCode` (or `GenerateWeaponCode`, the ModItem) writes, especially
@@ -20,12 +20,15 @@ weapon must behave like the previewer**, so every previewer formula gets a gener
 // WeaponCompiler.GenerateProjectileCode (order matters: members, SetDefaults, AI, hooks)
 BehaviorCodeGenerator behavior = new BehaviorCodeGenerator(WorkshopValues.Behavior);
 ProjectileExportPlan plan = ProjectileExportPlan.Build();                    // sprites, read from WorkshopValues once
-ProjectileMotionCodeGenerator motion = new ProjectileMotionCodeGenerator(plan);
-behavior.AppendFields(codeBuilder);         // trigger counters, delay/repeat timers, condition counters
+ProjectileMotionCodeGenerator motion = new ProjectileMotionCodeGenerator(plan, behavior.GravityOnField);
+MotionPipelineCodeGenerator pipeline = new MotionPipelineCodeGenerator(WorkshopValues.Behavior, behavior, motion);
+behavior.AppendFields(codeBuilder);         // trigger counters, delay/repeat fire ticks, condition counters, GravityOn
+
 motion.AppendMembers(codeBuilder);          // per-sprite tables, consts (Gravity, AirDrag | rigid-body values + tables), state fields
 // SetDefaults: Projectile.width/height = motion.InitialHitboxSize (ProjectileHitbox: square, side = smaller frame dimension)
-// AI(): animation, motion.AppendAIStart (launch rotation/spin once), behavior.AppendAIFlow, timeline actions
-//       (blockIsActiveThisFrame window + behavior.TimelineActionCode), motion.AppendAIEnd (default motion + rotation)
+// AI(): animation, motion.AppendAIStart (launch rotation/spin once), elapsedTicks, pipeline.AppendTickStart
+//       (velocitySet), behavior.AppendAIFlow, pipeline.AppendTimelinePass (behavior.TimelineActionCode per action),
+//       pipeline.AppendStages (1. motion.AppendDefaultForces, 2. steering, 3. overrides, 4. motion.AppendRotation)
 // behavior.GenerateOnTileCollide / GenerateEventMethod (OnHitNPC, OnKill), motion.AppendHelperMethods, motion.AppendPreDraw
 
 // WeaponCompiler.GenerateWeaponCode (the ModItem's SetDefaults): member names from GeneratedCodeConstants
@@ -53,7 +56,8 @@ public override bool PreDraw(ref Color lightColor)
   SpriteBatch rotation and `Projectile.rotation`. The only conversion is a direction the user enters as a
   counter-clockwise angle (CircularSlider: Speed/Teleport direction, the previewer's shooting angle): it goes through
   `UserDirection.ToScreen` once, where the block computes its vector, and that vector is written as is.
-- **Rotation:** both use `velocityAngle - WorkshopValues.SpriteFacing`, both at launch and every tick in Simple mode.
+- **Rotation:** both use `velocityAngle - WorkshopValues.SpriteFacing`, both at launch and every tick in Simple mode
+  while the projectile moves (`velocity != Vector2.Zero`; previewer: `RotationFollowsVelocity`, motion-pipeline.md).
   The old hard-coded `+ MathHelper.PiOver2` was only right for the default facing (-pi/2, art pointing up).
 - **Simple mode:** the previewer drags only X (it saves the falling speed before the drag) and then adds gravity.
   The generator matches that: `velocity.X *= AirDrag; velocity.Y += Gravity;`.
@@ -79,16 +83,15 @@ public override bool PreDraw(ref Color lightColor)
   `BehaviorCodeGenerator` allocates its fields generically (`GeneratedStateFields`: `{base}{n}{Key}`, e.g.
   `delay0FireTick`, `branch0Count`, `repeat0NextRunTick`, `tileImpactLink0Triggers`, in `BehaviorGraph.LinksInRunOrder()` order), and writes
   `SendExtraAI` / `ReceiveExtraAI` after OnKill when a slot is Synced (state-slots.md).
-- **Ticks:** the timeline's numbers come from the block (`ActionBlock.StartTick`, `TimedActionBlock.EndTick`,
-  `ActiveFromTicks` / `ActiveToTicks`), the lifetime from `WeaponCompiler.LifetimeTicks`, the "after N seconds"
+- **Ticks:** every seconds-to-ticks conversion is `TickRule` (behavior-graph.md "Tick rule"). The timeline's numbers
+  come from the block (`ActionBlock.StartTick`, `TimedActionBlock.EndTick`, `TimedActionBlock.TimelineWindowCondition`
+  for the window test, which the pipeline's default-forces check reuses), the lifetime from `WeaponCompiler.LifetimeTicks`, the "after N seconds"
   threshold from `ElapsedAtLeastCondition.ThresholdTicks`, Delay/Repeat waits from `DelayNode.DelayTicks` /
   `RepeatNode.IntervalTicks`; the previewer compares its `ElapsedTicks` with the same members. Elapsed ticks outside
   AI(): `GeneratedCodeConstants.ElapsedTicksInAnyHook`.
 - **Numbers:** never interpolate a number with the current culture. Floats: `GeneratedCodeFormat.Float` (invariant
   culture, shortest round-trip form, `f` suffix, no `-0f`). Ints (tick counts, sizes):
-  `value.ToString(CultureInfo.InvariantCulture)`. The timeline's `blockIsActiveThisFrame` bounds in
-  `GenerateProjectileCode` are unrounded `ActiveFromTicks` / `ActiveToTicks` values written with `ToString(CultureInfo.InvariantCulture)`
-  and no suffix (double literals), to keep the output as it was.
+  `value.ToString(CultureInfo.InvariantCulture)`.
 - **Launch speed (ModItem):** the previewer launches at `PreviewerShootingAngle * SpeedMultiplier`
   (`PlayerPreviewer.DrawProjectile`), and `PreviewerShootingAngle` is a unit vector (`PreviewerControlPanel.Update`
   sets it to `(cos, sin)` of the angle slider every frame), so the launch speed is `SpeedMultiplier` px/tick.
@@ -128,14 +131,14 @@ public override bool PreDraw(ref Color lightColor)
 - Adding a previewer physics tweak without the generated twin: the exported weapon flies differently.
 - Writing floats with `$"{value}f"`: on a pt-BR machine that is `0,99f`, which does not compile.
 - Removing `return false` from PreDraw: the sprite is drawn twice, once around the wrong origin.
+- Writing a block's velocity change outside its motion stage (e.g. a steering block whose generated code sits in the
+  timeline pass): the default forces then run after it in one place and before it in the other (motion-pipeline.md).
 - UNVERIFIED approximations:
-  - While a timed/instant block is active, the previewer only skips rotation updates when Freeze cleared
-    `RotationFollowsMotion`. The generated code uses "velocity is zero" as a stand-in.
   - The launch direction in-game comes from Terraria's aiming (towards the cursor for a normal shooting item; the
     vanilla direction code isn't in the local checkout), not from the previewer's angle. Only the speed matches.
 
 ## Real examples in this repo
-- Content/CodeGeneration/WeaponCompiler.cs, BehaviorCodeGenerator.cs, ProjectileMotionCodeGenerator.cs, ProjectileExportPlan.cs, GeneratedCodeFormat.cs, GeneratedCodeConstants.cs
+- Content/CodeGeneration/WeaponCompiler.cs, BehaviorCodeGenerator.cs, MotionPipelineCodeGenerator.cs, ProjectileMotionCodeGenerator.cs, ProjectileExportPlan.cs, GeneratedCodeFormat.cs, GeneratedCodeConstants.cs
 - Content/Workshop/RigidBodyPhysics.cs, SpriteSilhouette.cs, ProjectileHitbox.cs, ProjectileSprite.cs
 - Content/Previewer/SimulatorProjectile.cs (the formulas being mirrored), PlayerPreviewer.cs (DrawProjectile: launch)
 - Block code in Content/ActionBlocks/Blocks/ (`ActionStatements()` / `ToString()` overrides)

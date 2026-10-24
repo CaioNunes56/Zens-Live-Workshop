@@ -62,7 +62,7 @@ public override void ExecuteBehavior(IBehaviorProjectile projectile)
 | `ElapsedTicks` | integer counter, +1 after each `AI()` (after movement and collision, like `timeLeft--`) | `LifeTime - Projectile.timeLeft` | ElapsedAtLeastCondition (`ThresholdTicks`) |
 | `ElapsedSeconds` | `ElapsedTicks / 60f` | same | display |
 | `GetState` / `SetState` | the projectile's `StateStore`, keyed (owner, slot) | a `StateStore` (or fields) on the ModProjectile instance (one per projectile); `SetState` of a Synced slot also sets `Projectile.netUpdate = true`, and SendExtraAI/ReceiveExtraAI carry Synced slots in declaration order | FirstTimesCondition, any block or condition declaring slots |
-| `RotationFollowsMotion` | read by `CurrentAdjustedRotation` / rigid body; reset to true on ticks without an active timeline block | a field the interpreter's rotation step reads (generated code: "velocity is zero" stand-in) | Freeze |
+| `RotationFollowsMotion` | reset to true at the start of every tick; the rotation stage follows the motion while `RotationFollowsMotion && Velocity != Vector2.Zero` (motion-pipeline.md) | a field the interpreter's rotation step reads (generated code: `velocity != Vector2.Zero` alone, the same rule since Freeze is an override and ends at zero velocity) | Freeze |
 | `MoveBy` | `_center += offset`, then clamp into the box | `Projectile.position += offset; Projectile.netUpdate = true;` | Teleport |
 | `SwitchSprite` | `ApplySprite` + clamp | the generated `SetSprite` logic (frame reset, `Projectile.Resize`) | Transform |
 | `Kill` | `Active = false`, Death event once | `Projectile.Kill()` | Recall (catch) |

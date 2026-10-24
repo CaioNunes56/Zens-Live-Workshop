@@ -68,12 +68,17 @@ public override void ReceiveExtraAI(BinaryReader reader)
   instance of that condition (conditions.md), and its fields are allocated under the node's name right after the node
   (`branch0Count`). Editing a block replaces the instance, so flying previewer projectiles restart that block's slots;
   editing a flow node copies values into the same node and condition instances, so their state carries on.
+  A slot can also belong to a **shared owner** that is no graph node: the motion pipeline's `MotionPipeline.GravityOnSlot`
+  (owner `MotionPipeline.DefaultForces`, initially true, Local; motion-pipeline.md). Blocks reach it with
+  `projectile.GetState/SetState(MotionPipeline.DefaultForces, MotionPipeline.GravityOnSlot, ...)` and the
+  `StateField(owner, slot)` / `StateAssignment(owner, slot, value)` overloads; `BehaviorCodeGenerator` allocates its
+  field (`defaultForces0GravityOn`) after the graph's fields, only when a connected block is in the DefaultForces stage.
 - **Field names:** `GeneratedStateFields.Allocate(owner, baseName)` -> `{camelCase base}{n}{Key}`, numbered per base
   name over owners that have slots (`delay0FireTick`, `branch0Count`, `repeat0NextRunTick` + `repeat0RunsLeft`,
   `tileImpactLink0Triggers`, `bounceBlock0Hits`),
   never clashing with the generator's reserved names. Allocation walks `BehaviorGraph.LinksInRunOrder()` (events in
-  `GraphEventType` order, pins in order, links in run order, depth first); the same order counts Delay timers down on
-  both sides.
+  `GraphEventType` order, pins in order, links in run order, depth first); the same order checks the due delays and
+  repeats on both sides.
 - **Supported types:** int, float, bool, Vector2 (`StateSlot.IsSupportedType`); each has a C# type name, literal,
   `BinaryWriter.Write` and `BinaryReader.Read*` mapping in `GeneratedStateFields`. Add a type in both places.
 - **Multiplayer facts (all from tModLoader source):**
