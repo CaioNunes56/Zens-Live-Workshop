@@ -5,7 +5,10 @@
 
 	<!-- General -->
 	<PropertyGroup>
-		
+		<!-- tModLoader's in-game "Build + Reload" compiles with LanguageVersion.Preview (Core/ModCompile.cs), while
+		     tMLMod.targets sets 12.0 for dotnet build: match the in-game compiler so the build hook catches the same
+		     errors (e.g. C# 14's `field` keyword inside properties). -->
+		<LangVersion>preview</LangVersion>
 	</PropertyGroup>
 
 	<!-- References -->

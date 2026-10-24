@@ -33,5 +33,5 @@ Goal: remove the edit, rebuild, reload, test loop.
 - **Keep the `tmod-patterns` skill current:** any change to code a pattern describes updates that pattern in the same change; every new reusable mechanism (see ARCHITECTURE_REVIEW.md) gets a DRAFT pattern and an index row in SKILL.md.
 - Architecture direction and decisions: ARCHITECTURE_REVIEW.md (section 10 has the decisions).
 - No new magic numbers: put constants in a central place (see TODOS.md "Before 1st release").
-- Build: `dotnet build ZensLiveWorkshop.csproj` (a hook runs this after every .cs edit). `ZensLiveWorkshop.csproj` is the only project file (the one in the .sln).
+- Build: `dotnet build ZensLiveWorkshop.csproj` (a hook runs this after every .cs edit). The csproj sets `LangVersion` to `preview` to match tModLoader's in-game compiler (`LanguageVersion.Preview`): don't lower it, or code that passes `dotnet build` can fail on Build + Reload (e.g. a lambda parameter named `field` inside a property is the C# 14 `field` keyword). `ZensLiveWorkshop.csproj` is the only project file (the one in the .sln).
 - Roadmap: TODOS.md.

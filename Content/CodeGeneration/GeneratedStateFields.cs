@@ -42,7 +42,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             _usedNames = new HashSet<string>(reservedNames ?? Array.Empty<string>(), StringComparer.Ordinal);
         }
 
-        public bool HasSyncedFields => _fields.Any(field => field.Slot.IsSynced);
+        public bool HasSyncedFields => _fields.Any(stateField => stateField.Slot.IsSynced);
 
         /// <summary>The namespaces the fields need beyond the generated file's fixed usings (BinaryWriter/BinaryReader for sync).</summary>
         public IEnumerable<string> RequiredUsings => HasSyncedFields ? new[] { "System.IO" } : Array.Empty<string>();
@@ -120,7 +120,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// </summary>
         public string GenerateNetSyncMethods()
         {
-            List<Field> synced = _fields.Where(field => field.Slot.IsSynced).ToList();
+            List<Field> synced = _fields.Where(stateField => stateField.Slot.IsSynced).ToList();
             if (synced.Count == 0)
                 return string.Empty;
 
