@@ -1,11 +1,8 @@
 ﻿using Microsoft.Xna.Framework;
-using System;
-using System.Text;
+using System.Collections.Generic;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Behavior;
-using ZensLiveWorkshop.Content.UI.Components;
-using ZensLiveWorkshop.Content.UI.Components.Layout;
-using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.Parameters;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 {
@@ -22,43 +19,62 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             ScaleCurrent,
         }
 
+        // Mode comes first: the visibility rules below refer to it (static fields are initialized in order).
+        private static readonly OptionParameter<SpeedMode> ModeParameter =
+            new("Mode", "Mode", SpeedMode.SetVelocity, "Set velocity", "Scale current speed") { OptionWidth = 170f };
+
         // Defaults reproduce the original block: velocity = (8, 0).
-        private const float DefaultSpeed = 8f;
-        private const float DefaultDirectionRadians = 0f;
-        private const float DefaultSpeedMultiplier = 2f;
+        /// <summary>Set-velocity mode: speed in pixels per tick.</summary>
+        private static readonly FloatParameter SpeedParameter = new("Speed", "Speed", defaultValue: 8f, min: 0f, max: 30f)
+        {
+            StoredDecimals = 4,
+            VisibleWhen = ModeParameter.IsAnyOf(SpeedMode.SetVelocity),
+        };
 
-        private const float MinSpeed = 0f;
-        private const float MaxSpeed = 30f;
-        private const float MinSpeedMultiplier = 0f;
-        private const float MaxSpeedMultiplier = 5f;
+        /// <summary>Set-velocity mode: direction as the user sees it (CircularSlider): 0 = right, counter-clockwise.</summary>
+        private static readonly DirectionParameter DirectionRadiansParameter = new("DirectionRadians", "Direction", defaultRadians: 0f)
+        {
+            VisibleWhen = ModeParameter.IsAnyOf(SpeedMode.SetVelocity),
+        };
 
-        /// <summary>Velocity components are rounded to this many decimals, in the previewer and the generated code alike.</summary>
-        private const int ValueDecimals = 4;
+        /// <summary>Scale mode: the current velocity is multiplied by this.</summary>
+        private static readonly FloatParameter SpeedMultiplierParameter = new("SpeedMultiplier", "Multiplier", defaultValue: 2f, min: 0f, max: 5f)
+        {
+            StoredDecimals = 4,
+            VisibleWhen = ModeParameter.IsAnyOf(SpeedMode.ScaleCurrent),
+        };
 
-        private const float ModeOptionWidth = 170f;
-        private const float ModeToggleHeight = 30f;
-        /// <summary>Fixed height of the mode-dependent controls area, so switching modes doesn't move the rest of the menu.</summary>
-        private const float ModeAreaHeight = 150f;
-        /// <summary>Space above the CircularSlider, which draws its label above itself.</summary>
-        private const float DirectionLabelSpace = 24f;
-        private const float DirectionSliderRadius = 30f;
-
-        private static readonly string[] ModeLabels = { "Set velocity", "Scale current speed" };
+        private static readonly Parameter[] Declared = { ModeParameter, SpeedParameter, DirectionRadiansParameter, SpeedMultiplierParameter };
 
         public override string InfoTag => "ZOOM";
 
         public override string BlockName => "Speed Block";
 
-        public SpeedMode Mode { get; set; } = SpeedMode.SetVelocity;
+        public SpeedMode Mode
+        {
+            get => Settings.Get(ModeParameter);
+            set => Settings.Set(ModeParameter, value);
+        }
 
-        /// <summary>Set-velocity mode: speed in pixels per tick.</summary>
-        public float Speed { get; set; } = DefaultSpeed;
+        public float Speed
+        {
+            get => Settings.Get(SpeedParameter);
+            set => Settings.Set(SpeedParameter, value);
+        }
 
-        /// <summary>Set-velocity mode: direction in radians as the user sees it (CircularSlider): 0 = right, counter-clockwise.</summary>
-        public float DirectionRadians { get; set; } = DefaultDirectionRadians;
+        public float DirectionRadians
+        {
+            get => Settings.Get(DirectionRadiansParameter);
+            set => Settings.Set(DirectionRadiansParameter, value);
+        }
 
-        /// <summary>Scale mode: the current velocity is multiplied by this.</summary>
-        public float SpeedMultiplier { get; set; } = DefaultSpeedMultiplier;
+        public float SpeedMultiplier
+        {
+            get => Settings.Get(SpeedMultiplierParameter);
+            set => Settings.Set(SpeedMultiplierParameter, value);
+        }
+
+        protected override IReadOnlyList<Parameter> DeclaredParameters => Declared;
 
         public override void SetStaticDefaults()
         {
@@ -79,28 +95,6 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             }
         }
 
-        public override void BuildConfigSection(StackPanel section)
-        {
-            OptionToggle modeToggle = new OptionToggle(ModeLabels, (int)Mode, ModeOptionWidth, ModeToggleHeight);
-            section.InsertChild(modeToggle);
-
-            StackPanel modeArea = new StackPanel();
-            modeArea.Width.Set(0f, 1f);
-            modeArea.Height.Set(ModeAreaHeight, 0f);
-            section.InsertChild(modeArea);
-
-            BuildModeControls(modeArea);
-
-            modeToggle.SelectionChanged += index =>
-            {
-                Mode = (SpeedMode)index;
-                modeArea.Clear();
-                BuildModeControls(modeArea);
-                modeArea.Activate();
-                modeArea.Recalculate();
-            };
-        }
-
         protected override string ActionStatements()
         {
             switch (Mode)
@@ -114,47 +108,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             }
         }
 
-        /// <summary>
-        /// Velocity for set-velocity mode in Terraria's Y-down convention: the user's counter-clockwise direction is
-        /// rounded first, then turned into screen coordinates (<see cref="UserDirection"/>).
-        /// </summary>
-        private Vector2 GetVelocity()
-        {
-            return UserDirection.ToScreen(new Vector2(
-                Round(MathF.Cos(DirectionRadians) * Speed),
-                Round(MathF.Sin(DirectionRadians) * Speed)));
-        }
-
-        private void BuildModeControls(StackPanel modeArea)
-        {
-            switch (Mode)
-            {
-                case SpeedMode.SetVelocity:
-                    LinearSlider speedSlider = new LinearSlider(0f, 0f, MinSpeed, MaxSpeed, "Speed");
-                    speedSlider.Value = Speed;
-                    speedSlider.ValueChanged += value => Speed = Round(value);
-                    modeArea.InsertChild(speedSlider);
-
-                    modeArea.InsertSpace(DirectionLabelSpace);
-                    CircularSlider directionSlider = new CircularSlider(0f, 0f, DirectionSliderRadius, "Direction", DirectionRadians);
-                    directionSlider.AngleChanged += angle => DirectionRadians = angle;
-                    modeArea.InsertChild(directionSlider);
-                    break;
-
-                case SpeedMode.ScaleCurrent:
-                    LinearSlider multiplierSlider = new LinearSlider(0f, 0f, MinSpeedMultiplier, MaxSpeedMultiplier, "Multiplier");
-                    multiplierSlider.Value = SpeedMultiplier;
-                    multiplierSlider.ValueChanged += value => SpeedMultiplier = Round(value);
-                    modeArea.InsertChild(multiplierSlider);
-                    break;
-            }
-        }
-
-        private static float Round(float value)
-        {
-            float rounded = MathF.Round(value, ValueDecimals);
-            // Avoid "-0" in generated code.
-            return rounded == 0f ? 0f : rounded;
-        }
+        /// <summary>Velocity for set-velocity mode in Terraria's Y-down convention (rounded, then flipped: DirectionParameter.ToScreenVector).</summary>
+        private Vector2 GetVelocity() => DirectionRadiansParameter.ToScreenVector(DirectionRadians, Speed);
     }
 }

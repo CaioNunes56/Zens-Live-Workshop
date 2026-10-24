@@ -1,13 +1,9 @@
 using Microsoft.Xna.Framework;
-using System;
+using System.Collections.Generic;
 using System.Text;
-using Terraria.GameContent.UI.Elements;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Behavior;
-using ZensLiveWorkshop.Content.UI;
-using ZensLiveWorkshop.Content.UI.Components;
-using ZensLiveWorkshop.Content.UI.Components.Layout;
-using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.Parameters;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 {
@@ -26,41 +22,54 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         }
 
         private const float DefaultStartTime = 1f;
-        private const float DefaultDistance = 80f;
-        private const float DefaultDirectionRadians = 0f;
-        private const float MinDistance = 0f;
-        private const float MaxDistance = 400f;
 
-        /// <summary>Offset components are rounded to this many decimals, in the previewer and the generated code alike.</summary>
-        private const int ValueDecimals = 4;
+        // Mode comes first: the visibility rules below refer to it (static fields are initialized in order).
+        private static readonly OptionParameter<TeleportMode> ModeParameter =
+            new("Mode", "Mode", TeleportMode.BlinkForward, "Blink forward", "By offset", "To owner")
+            {
+                OptionWidth = 125f,
+                OptionDescriptions = new[] { "Jumps ahead along its direction of travel", null, "Jumps to the center of the player" },
+            };
 
-        private const float ModeOptionWidth = 125f;
-        private const float ModeToggleHeight = 30f;
-        /// <summary>Fixed height of the mode-dependent controls area, so switching modes doesn't move the rest of the menu.</summary>
-        private const float ModeAreaHeight = 150f;
-        /// <summary>Space above the CircularSlider, which draws its label above itself.</summary>
-        private const float DirectionLabelSpace = 24f;
-        private const float DirectionSliderRadius = 30f;
-        private const float InfoTextScale = 0.85f;
+        /// <summary>Blink forward and by-offset modes: how far it jumps, in pixels (whole numbers).</summary>
+        private static readonly FloatParameter DistanceParameter = new("Distance", "Distance (pixels)", defaultValue: 80f, min: 0f, max: 400f)
+        {
+            StoredDecimals = 0,
+            DisplayDecimals = 0,
+            VisibleWhen = ModeParameter.IsAnyOf(TeleportMode.BlinkForward, TeleportMode.ByOffset),
+        };
 
-        private const string DistanceLabel = "Distance (pixels)";
-        private const string DirectionLabel = "Direction";
-        private const string BlinkInfoText = "Jumps ahead along its direction of travel";
-        private const string ToOwnerInfoText = "Jumps to the center of the player";
+        /// <summary>By-offset mode: direction of the jump as the user sees it (CircularSlider): 0 = right, counter-clockwise.</summary>
+        private static readonly DirectionParameter DirectionRadiansParameter = new("DirectionRadians", "Direction", defaultRadians: 0f)
+        {
+            VisibleWhen = ModeParameter.IsAnyOf(TeleportMode.ByOffset),
+        };
 
-        private static readonly string[] ModeLabels = { "Blink forward", "By offset", "To owner" };
+        private static readonly Parameter[] Declared = { ModeParameter, DistanceParameter, DirectionRadiansParameter };
 
         public override string InfoTag => "Blinks forward or teleports, keeping its speed.";
 
         public override string BlockName => "Teleport Block";
 
-        public TeleportMode Mode { get; set; } = TeleportMode.BlinkForward;
+        public TeleportMode Mode
+        {
+            get => Settings.Get(ModeParameter);
+            set => Settings.Set(ModeParameter, value);
+        }
 
-        /// <summary>Blink forward and by-offset modes: how far it jumps, in pixels.</summary>
-        public float Distance { get; set; } = DefaultDistance;
+        public float Distance
+        {
+            get => Settings.Get(DistanceParameter);
+            set => Settings.Set(DistanceParameter, value);
+        }
 
-        /// <summary>By-offset mode: direction of the jump in radians as the user sees it (CircularSlider): 0 = right, counter-clockwise.</summary>
-        public float DirectionRadians { get; set; } = DefaultDirectionRadians;
+        public float DirectionRadians
+        {
+            get => Settings.Get(DirectionRadiansParameter);
+            set => Settings.Set(DirectionRadiansParameter, value);
+        }
+
+        protected override IReadOnlyList<Parameter> DeclaredParameters => Declared;
 
         public override void SetStaticDefaults()
         {
@@ -86,26 +95,6 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
                     projectile.MoveBy(projectile.OwnerCenter - projectile.Center);
                     break;
             }
-        }
-
-        public override void BuildConfigSection(StackPanel section)
-        {
-            OptionToggle modeToggle = new OptionToggle(ModeLabels, (int)Mode, ModeOptionWidth, ModeToggleHeight);
-            section.InsertChild(modeToggle);
-
-            StackPanel modeArea = new StackPanel().WithSize(Dim.Fill(), Dim.Px(ModeAreaHeight));
-            section.InsertChild(modeArea);
-
-            BuildModeControls(modeArea);
-
-            modeToggle.SelectionChanged += index =>
-            {
-                Mode = (TeleportMode)index;
-                modeArea.Clear();
-                BuildModeControls(modeArea);
-                modeArea.Activate();
-                modeArea.Recalculate();
-            };
         }
 
         protected override string ActionStatements()
@@ -134,54 +123,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             return builder.ToString();
         }
 
-        /// <summary>
-        /// Offset for by-offset mode in Terraria's Y-down convention: the user's counter-clockwise direction is
-        /// rounded first, then turned into screen coordinates (<see cref="UserDirection"/>).
-        /// </summary>
-        private Vector2 GetOffset()
-        {
-            return UserDirection.ToScreen(new Vector2(
-                Round(MathF.Cos(DirectionRadians) * Distance),
-                Round(MathF.Sin(DirectionRadians) * Distance)));
-        }
-
-        private void BuildModeControls(StackPanel modeArea)
-        {
-            switch (Mode)
-            {
-                case TeleportMode.BlinkForward:
-                    modeArea.InsertChild(new UIText(BlinkInfoText, InfoTextScale));
-                    AddDistanceSlider(modeArea);
-                    break;
-
-                case TeleportMode.ByOffset:
-                    AddDistanceSlider(modeArea);
-                    modeArea.InsertSpace(DirectionLabelSpace);
-                    CircularSlider directionSlider = new CircularSlider(0f, 0f, DirectionSliderRadius, DirectionLabel, DirectionRadians);
-                    directionSlider.AngleChanged += angle => DirectionRadians = angle;
-                    modeArea.InsertChild(directionSlider);
-                    break;
-
-                case TeleportMode.ToOwner:
-                    modeArea.InsertChild(new UIText(ToOwnerInfoText, InfoTextScale));
-                    break;
-            }
-        }
-
-        private void AddDistanceSlider(StackPanel modeArea)
-        {
-            LinearSlider distanceSlider = new LinearSlider(0f, 0f, MinDistance, MaxDistance, DistanceLabel);
-            distanceSlider.Decimals = 0;
-            distanceSlider.Value = Distance;
-            distanceSlider.ValueChanged += value => Distance = MathF.Round(value);
-            modeArea.InsertChild(distanceSlider);
-        }
-
-        private static float Round(float value)
-        {
-            float rounded = MathF.Round(value, ValueDecimals);
-            // Avoid "-0" in generated code.
-            return rounded == 0f ? 0f : rounded;
-        }
+        /// <summary>Offset for by-offset mode in Terraria's Y-down convention (rounded, then flipped: DirectionParameter.ToScreenVector).</summary>
+        private Vector2 GetOffset() => DirectionRadiansParameter.ToScreenVector(DirectionRadians, Distance);
     }
 }

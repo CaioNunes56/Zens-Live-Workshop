@@ -1,8 +1,10 @@
-﻿using System.Globalization;
-using System.Text;
+﻿using Microsoft.Xna.Framework;
+using System.Collections.Generic;
+using System.Globalization;
 using Terraria.GameContent.UI.Elements;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.Parameters;
 using ZensLiveWorkshop.Content.UI;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
@@ -25,14 +27,10 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         public const int NoExportSprite = -1;
 
         private const float DefaultStartTime = 3f;
-        private const float InfoTextScale = 0.85f;
+        private const float InfoTextScale = ParameterEditor.NoteTextScale;
         private const float ButtonWidth = 160f;
         private const float ButtonHeight = 32f;
         private const float ButtonTextScale = 0.85f;
-        private const float SectionGap = 6f;
-        /// <summary>Space above the CircularSlider, which draws its label above itself.</summary>
-        private const float FacingLabelSpace = 24f;
-        private const float FacingSliderRadius = 30f;
         /// <summary>Padding of the picker popup's panel. The picker inside must still fit the sprite cutter.</summary>
         private const float PickerPadding = 12f;
         private const float PickerWidth = SpriteCutterWindow.WindowWidth + (2f * PickerPadding);
@@ -41,17 +39,38 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         private const string PickerTitle = "Sprite to transform into";
         private const string NoSpriteText = "No sprite chosen yet";
         private const string NoHostText = "Open this block from the workshop to choose a sprite";
-        private const string FacingLabel = "Art points";
+
+        /// <summary>The sprite to switch to; null until the user chooses one (the block then does nothing). Chosen in a popup, so no standard control.</summary>
+        private static readonly CustomParameter<ProjectileSprite> SpriteParameter = new("Sprite", "Sprite", defaultValue: null);
+
+        /// <summary>Direction the new sprite's art points (radians, 0 = right, Y down), like WorkshopValues.SpriteFacing.</summary>
+        private static readonly FloatParameter FacingParameter =
+            new("Facing", "Art points", WorkshopValues.DefaultSpriteFacing, min: -MathHelper.TwoPi, max: MathHelper.TwoPi);
+
+        private static readonly Parameter[] Declared = { SpriteParameter, FacingParameter };
 
         public override string InfoTag => "Switches the projectile to another sprite";
 
         public override string BlockName => "Transform Block";
 
-        /// <summary>The sprite to switch to; null until the user chooses one (the block then does nothing).</summary>
-        public ProjectileSprite Sprite { get; set; }
+        /// <summary>The chosen sprite, always pointing in <see cref="Facing"/> (also when Facing was set by key).</summary>
+        public ProjectileSprite Sprite
+        {
+            get
+            {
+                ProjectileSprite sprite = Settings.Get(SpriteParameter);
+                return sprite == null || sprite.Facing == Facing ? sprite : sprite.WithFacing(Facing);
+            }
+            set => Settings.Set(SpriteParameter, value);
+        }
 
-        /// <summary>Direction the new sprite's art points (radians, 0 = right, Y down), like WorkshopValues.SpriteFacing.</summary>
-        public float Facing { get; set; } = WorkshopValues.DefaultSpriteFacing;
+        public float Facing
+        {
+            get => Settings.Get(FacingParameter);
+            set => Settings.Set(FacingParameter, value);
+        }
+
+        protected override IReadOnlyList<Parameter> DeclaredParameters => Declared;
 
         /// <summary>Index of <see cref="Sprite"/> among the exported sprites, set by the code generator before
         /// <see cref="ToString"/>; <see cref="NoExportSprite"/> when there is nothing to export.</summary>
@@ -85,15 +104,15 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
             UIText spriteText = new UIText(SpriteDescription, InfoTextScale);
             section.InsertChild(spriteText);
-            section.InsertSpace(SectionGap);
+            section.InsertSpace(ParameterEditor.ControlGap);
 
             LabeledButton chooseButton = new LabeledButton(ChooseSpriteText, ButtonWidth, ButtonHeight, ButtonTextScale);
             chooseButton.OnLeftClick += (evt, element) => OpenSpritePicker(popupHost, spriteText);
             section.InsertChild(chooseButton);
 
             // CircularSlider angles are Y up (as in SpeedBlock); facing is Y down, hence the sign flips.
-            section.InsertSpace(FacingLabelSpace);
-            CircularSlider facingSlider = new CircularSlider(0f, 0f, FacingSliderRadius, FacingLabel, -Facing);
+            section.InsertSpace(ParameterControls.DialLabelSpace);
+            CircularSlider facingSlider = new CircularSlider(0f, 0f, ParameterControls.DialRadius, FacingParameter.Label, -Facing);
             facingSlider.AngleChanged += angle =>
             {
                 Facing = -angle;
