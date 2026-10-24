@@ -4,10 +4,10 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using Terraria;
-using Terraria.GameContent.UI.Elements;
 using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.CodeGeneration;
+using ZensLiveWorkshop.Content.Parameters;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 
@@ -26,15 +26,14 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
     /// <summary>
     /// Base class for the action blocks. If a dev wants to add a new action block he needs to create a class that inherits for this and override the ExecuteBehavior method to define the effects of the block
     /// </summary>
-    public abstract class ActionBlock : ModTexturedType
+    public abstract class ActionBlock : ModTexturedType, IConfigurable
     {
 
-  
+
         /// <summary>Default <see cref="DisplayColor"/>: the colour lane markers had before blocks had a colour.</summary>
         public static readonly Color DefaultDisplayColor = Color.Red;
 
-        private const float NoOptionsTextScale = 0.8f;
-        private const string NoOptionsText = "No options";
+        private ParameterSet _settings;
 
         public abstract BlockUseType UseType { get; }
 
@@ -68,6 +67,16 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         public virtual string TexturePath => Texture;
 
         /// <summary>
+        /// The block's own settings, declared once as <c>static readonly</c> parameters, in menu order (none by default).
+        /// The config menu builds its controls from them, <see cref="Clone"/> copies their values, and generic code
+        /// reads and writes them by key through <see cref="Settings"/>. See the parameters pattern (DRAFT).
+        /// </summary>
+        protected virtual IReadOnlyList<Parameter> DeclaredParameters => System.Array.Empty<Parameter>();
+
+        /// <summary>This block's values of <see cref="DeclaredParameters"/> (created with the defaults on first use).</summary>
+        public ParameterSet Settings => _settings ??= new ParameterSet(DeclaredParameters);
+
+        /// <summary>
         /// Called once per block class by tModLoader while the mod loads (ModType's ILoadable.Load: Load() then
         /// Register()): the only place a block is added to <see cref="ActionBlockLoader"/>.
         /// </summary>
@@ -94,10 +103,14 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
 
         /// <summary>
         /// Adds this block's own controls to the configuration menu (the menu already shows name, description,
-        /// timing and colour). Controls should write straight into this instance: the menu edits a draft copy,
-        /// so Cancel simply discards it. Blocks without options call <see cref="AddNoOptionsText"/>.
+        /// timing and colour). By default one control per declared parameter (<see cref="BuildParameterControls"/>;
+        /// "No options" without any). Override only for controls a parameter can't describe. Controls write straight
+        /// into this instance: the menu edits a draft copy, so Cancel simply discards it.
         /// </summary>
-        public abstract void BuildConfigSection(StackPanel section);
+        public virtual void BuildConfigSection(StackPanel section)
+        {
+            BuildParameterControls(section);
+        }
 
         /// <summary>
         /// The config menu calls this one. Override it when the options need to open a popup larger than the menu
@@ -109,13 +122,18 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
             BuildConfigSection(section);
         }
 
+        /// <summary>The standard controls of <see cref="Settings"/>; subscribe to the editor's UserChanged to react to edits (SoundBlock).</summary>
+        private protected ParameterEditor BuildParameterControls(StackPanel section) => new ParameterEditor(section, Settings);
+
         /// <summary>
-        /// Copies every field (MemberwiseClone), so configuration fields added by blocks are copied too.
-        /// Blocks holding mutable reference-type fields override <see cref="OnCloned"/> to deep-copy them.
+        /// Copies every field (MemberwiseClone) and gives the copy its own <see cref="Settings"/> values (without the
+        /// original's Changed subscribers). Blocks holding other mutable reference-type fields override
+        /// <see cref="OnCloned"/> to deep-copy them.
         /// </summary>
         public ActionBlock Clone()
         {
             ActionBlock clone = (ActionBlock)MemberwiseClone();
+            clone._settings = _settings?.Clone();
             // A clone is a fresh block for the simulation, as with the previous Activator-based clone.
             clone.IsConsumed = false;
             clone.OnCloned();
@@ -125,11 +143,6 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         /// <summary>Called on the new copy right after <see cref="Clone"/>. Replace shared reference-type fields with copies here.</summary>
         protected virtual void OnCloned()
         {
-        }
-
-        protected static void AddNoOptionsText(StackPanel section)
-        {
-            section.InsertChild(new UIText(NoOptionsText, NoOptionsTextScale));
         }
 
         public override string ToString()

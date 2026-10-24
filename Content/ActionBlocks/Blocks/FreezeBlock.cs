@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 using Terraria.ID;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Behavior;
-using ZensLiveWorkshop.Content.UI.Components.Layout;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 {
@@ -32,10 +31,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             projectile.Velocity *= 0f;
         }
 
-        public override void BuildConfigSection(StackPanel section)
-        {
-            AddNoOptionsText(section);
-        }
+        // No parameters: the config menu shows "No options".
 
         public override string ToString()
         {

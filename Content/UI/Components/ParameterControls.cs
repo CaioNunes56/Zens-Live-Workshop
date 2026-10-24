@@ -1,0 +1,77 @@
+using System;
+using Terraria.UI;
+using ZensLiveWorkshop.Content.Parameters;
+
+namespace ZensLiveWorkshop.Content.UI.Components
+{
+    /// <summary>
+    /// Builds the standard control for one parameter, bound to a <see cref="ParameterSet"/>: FloatParameter =
+    /// LinearSlider, IntParameter = LinearSlider without decimals (or IntStepper), BoolParameter = Checkbox, option =
+    /// OptionToggle, DirectionParameter = CircularSlider. The control writes through the set, so every value is
+    /// normalized (clamped, rounded) the same way as a value set by key. <see cref="ParameterEditor"/> lays a whole set
+    /// out; custom layouts (e.g. the trigger-limit row) call <see cref="Create"/> per parameter.
+    /// </summary>
+    internal static class ParameterControls
+    {
+        public const float OptionToggleHeight = 30f;
+        public const float DialRadius = 30f;
+        /// <summary>Space above a CircularSlider, which draws its label above itself.</summary>
+        public const float DialLabelSpace = 24f;
+
+        /// <summary>
+        /// The control for <paramref name="parameter"/>, or null for parameters without a standard control
+        /// (<see cref="CustomParameter{T}"/>). <paramref name="userChanged"/> runs after the user changed the stored value.
+        /// </summary>
+        public static UIElement Create(Parameter parameter, ParameterSet values, Action<Parameter> userChanged = null)
+        {
+            switch (parameter)
+            {
+                case FloatParameter number:
+                    LinearSlider slider = new LinearSlider(0f, 0f, number.Min, number.Max, number.Label);
+                    if (number.DisplayDecimals.HasValue)
+                        slider.Decimals = number.DisplayDecimals.Value;
+                    slider.Value = values.Get(number);
+                    slider.ValueChanged += value => Write(values, parameter, () => values.Set(number, value), userChanged);
+                    return slider;
+
+                case IntParameter whole when whole.UseStepper:
+                    IntStepper stepper = new IntStepper(whole.Label, values.Get(whole), whole.Min, whole.Max);
+                    stepper.ValueChanged += value => Write(values, parameter, () => values.Set(whole, value), userChanged);
+                    return stepper;
+
+                case IntParameter whole:
+                    LinearSlider wholeSlider = new LinearSlider(0f, 0f, whole.Min, whole.Max, whole.Label);
+                    wholeSlider.Decimals = 0;
+                    wholeSlider.Value = values.Get(whole);
+                    wholeSlider.ValueChanged += value => Write(values, parameter, () => values.Set(whole, (int)MathF.Round(value)), userChanged);
+                    return wholeSlider;
+
+                case BoolParameter flag:
+                    Checkbox checkbox = new Checkbox(flag.Label, values.Get(flag));
+                    checkbox.CheckedChanged += isChecked => Write(values, parameter, () => values.Set(flag, isChecked), userChanged);
+                    return checkbox;
+
+                case IOptionParameter option:
+                    OptionToggle toggle = new OptionToggle(option.OptionLabels, option.IndexIn(values), option.OptionWidth, OptionToggleHeight);
+                    toggle.SelectionChanged += index => Write(values, parameter, () => option.SelectIndex(values, index), userChanged);
+                    return toggle;
+
+                case DirectionParameter direction:
+                    CircularSlider dial = new CircularSlider(0f, 0f, DialRadius, direction.Label, values.Get(direction));
+                    dial.AngleChanged += angle => Write(values, parameter, () => values.Set(direction, angle), userChanged);
+                    return dial;
+
+                default:
+                    return null;
+            }
+        }
+
+        private static void Write(ParameterSet values, Parameter parameter, Action write, Action<Parameter> userChanged)
+        {
+            object before = values.GetValue(parameter);
+            write();
+            if (!Equals(before, values.GetValue(parameter)))
+                userChanged?.Invoke(parameter);
+        }
+    }
+}
