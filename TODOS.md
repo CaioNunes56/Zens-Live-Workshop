@@ -17,7 +17,6 @@
 - Some button hitboxes are shifted from where the button is drawn
 - `WeaponState.UseSpeed` is a float written into the int `Item.useTime`: a non-whole value makes the generated item fail to compile
 - Generated class names lose their inner capitals: `ToPascalCase` lowercases the rest of each word ("MyWeapon" -> `Myweapon`)
-- "Block owns the motion" window uses unrounded `StartTime * 60`: an instant block at a fractional time (e.g. 0.333 s) fires on tick 19 but its `>= 19.98 && <= 19.98` window never matches, so gravity/drag still apply that tick. Since phase 1 step 7 the previewer copies this exactly (parity); fix it on both sides in the motion pipeline (phase 1 step 9)
 - Multiplayer: actions run from `OnHitNPC` (owner only, e.g. Speed) don't set `Projectile.netUpdate`, so other clients only see the change at the next sync
 - Generated projectiles without a Transform Block get compiler warnings CS0169 (`SpriteTextures` never used) and CS0649 (`_spriteIndex` never assigned): harmless, but they show in the user's build
 - Small cleanups: a doc comment in `GeneratedCodeConstants.cs` sits above the wrong constant; `ActionBlockPicker` logs every button it builds; unused usings in `WeaponCompiler.cs`; `WorkshopValues.ResetValues` is never called (so `SpeedMultiplier` starts at 0 until the motion panel writes it)
@@ -35,12 +34,12 @@
 
 # New action blocks
 
-Movement
-- Homing toward the nearest enemy
-- Home toward the cursor
-- Orbit a point or the owner
-- Magnet: pull every projectile onto a target
-- Gravity on/off switch at a point in the timeline (gravity is only a global slider today)
+Movement (since phase 1 step 9 each movement block declares its stage in the per-tick motion pipeline, pattern `motion-pipeline.md`)
+- Homing toward the nearest enemy: a timed Steering block (blends the velocity after gravity and drag, so a homing arrow can still drop; `ReplacesDefaultForces` for one that flies on its own); needs the target selector first (phase 2 step 10)
+- Home toward the cursor: same Steering block with the cursor as target (the cursor is per player: needs sync)
+- Orbit a point or the owner: Steering (or Override for an exact circle: the last word, Freeze still wins)
+- Magnet: pull every projectile onto a target: Steering, so several pulls and gravity add up instead of the last one winning
+- Gravity on/off switch at a point in the timeline (gravity is only a global slider today): one instant class in the `DefaultForces` stage writing `MotionPipeline.GravityOnSlot` (the pipeline and codegen already support it; it needs an icon)
 
 On hit / combat
 - Sticky: the projectile sticks instead of dying on collision
@@ -61,7 +60,7 @@ Generic
 # Physics and motion
 
 - Make the physics much more intuitive
-- Mirror rigid-body physics with the player's direction, so it behaves the same both ways
+- Mirror rigid-body physics with the player's direction, so it behaves the same both ways (hook point: one direction multiplier applied in `MotionPipeline` to what the steering and override stages compute, not in every block)
 - Setting to enable, disable or customize collision
 
 # Code generation
