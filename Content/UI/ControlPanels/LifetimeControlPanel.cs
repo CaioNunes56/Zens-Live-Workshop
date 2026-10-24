@@ -61,7 +61,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
         private void CreateWeapon()
         {
-            WeaponCompiler.SaveGeneratedWeaponCode(WorkshopValues.RuntimeProjectileName, WeaponCompiler.GenerateProjectileCode());
+            WeaponCompiler.ExportWeapon();
         }
     }
 }

@@ -50,6 +50,7 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 | Extra textures for a generated ModProjectile (Texture + suffix, Load/Unload) | [patterns/extra-textures.md](patterns/extra-textures.md) | DRAFT |
 | Loading/injecting textures and assets at runtime | [patterns/assets-textures.md](patterns/assets-textures.md) | EMPTY |
 | Image files on disk: load a Texture2D, read RGBA pixels, save a PNG | [patterns/texture-file-io.md](patterns/texture-file-io.md) | DRAFT |
+| Exporting one of this mod's own textures as a PNG (.rawimg in the .tmod) | [patterns/mod-asset-export.md](patterns/mod-asset-export.md) | DRAFT |
 | Mod lifecycle: Load/Unload, ModSystem, custom loaders | [patterns/mod-lifecycle.md](patterns/mod-lifecycle.md) | EMPTY |
 | IL edits, detours, On_/IL_ hooks | [patterns/hooks-detours.md](patterns/hooks-detours.md) | EMPTY |
 

@@ -85,6 +85,15 @@ public override bool PreDraw(ref Color lightColor)
   and divides it by `inverseMeleeSpeed` (= `1 / GetTotalAttackSpeed(DamageClass.Melee)`) for melee items, so melee
   speed bonuses make the in-game shot faster than the previewer. ExampleGun: "measured in pixels per frame". Only the
   speed is exported: the previewer's shooting angle is preview-only aim.
+- **Export (what the Create button writes):** `WeaponCompiler.ExportWeapon()` writes both classes into
+  `WorkshopValues.OutputPath` (the folder chosen in the file explorer), both in `PlaceholderNamespace` so the item's
+  `ModContent.ProjectileType<...>` resolves:
+  - the projectile: `<RuntimeProjectileName>.cs` + its texture(s) (`SaveGeneratedWeaponCode`);
+  - the item: `<ItemClassName>.cs` + `<ItemClassName>.png` (`SaveGeneratedItemCode`). tModLoader's default
+    `ModItem.Texture` is the namespace path + class name, so the PNG sits next to the .cs. For now the sprite is always
+    the previewer's sword, `RuntimeItem.png`, exported from the .tmod with [mod-asset-export.md](mod-asset-export.md);
+    sword creation isn't part of the workshop yet. Item stats come from `WorkshopValues.CurrentWeapon` (placeholder
+    `WeaponState`).
 
 ### Several sprites (Transform Block)
 - `ProjectileExportPlan.Build()` lists the sprites: index 0 is the projectile's own sprite, then one per

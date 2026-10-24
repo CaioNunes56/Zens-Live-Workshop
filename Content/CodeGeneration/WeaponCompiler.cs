@@ -9,8 +9,10 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Terraria;
+using Terraria.ModLoader;
 using Terraria.ModLoader.Default;
 using ZensLiveWorkshop.Content.ActionBlocks;
+using ZensLiveWorkshop.Content.Items;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Behavior;
 
@@ -32,9 +34,43 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const string PlaceholderNamespace = "ArsTest.Content.Items";
         public const string PlaceholderClassName = "TestWorkshopWeapon";
 
+        /// <summary>Name of the generated ModItem class (and of its .cs and .png files).</summary>
+        public static string ItemClassName(WeaponState weapon) => ToPascalCase(weapon.Name);
+
+        /// <summary>
+        /// Exports the whole weapon into <see cref="WorkshopValues.OutputPath"/>: the projectile (code and textures) and
+        /// the item that shoots it. Both use <see cref="PlaceholderNamespace"/>, so the item's ProjectileType reference resolves.
+        /// </summary>
+        public static void ExportWeapon()
+        {
+            SaveGeneratedWeaponCode(WorkshopValues.RuntimeProjectileName, GenerateProjectileCode());
+            SaveGeneratedItemCode(WorkshopValues.CurrentWeapon);
+        }
+
+        /// <summary>
+        /// Writes the generated ModItem as "&lt;class&gt;.cs" and its sprite as "&lt;class&gt;.png" next to it (tModLoader's
+        /// default ModItem.Texture is the class's namespace path + name). For now the sprite is always the previewer's
+        /// sword, RuntimeItem.png: creating the sword itself isn't part of the workshop yet.
+        /// </summary>
+        public static void SaveGeneratedItemCode(WeaponState weapon)
+        {
+            string targetFolder = WorkshopValues.OutputPath;
+            Directory.CreateDirectory(targetFolder);
+
+            string className = ItemClassName(weapon);
+            File.WriteAllText(Path.Combine(targetFolder, className + ".cs"), GenerateWeaponCode(weapon, PlaceholderNamespace));
+
+            string texturePath = Path.Combine(targetFolder, className + ".png");
+            RuntimeItem sword = ModContent.GetInstance<RuntimeItem>();
+            if (!ModAssetExporter.WriteTextureAsPng(sword.Mod, sword.Texture, texturePath))
+            {
+                ModContent.GetInstance<ZensLiveWorkshop>().Logger.Warn($"Couldn't export the item sprite: {nameof(RuntimeItem)}'s texture isn't in the mod file.");
+            }
+        }
+
         public static string GenerateWeaponCode(WeaponState weapon, string computedNameSpace)
         {
-            string className = ToPascalCase(weapon.Name);
+            string className = ItemClassName(weapon);
             StringBuilder codeBuilder = new StringBuilder();
             codeBuilder.Append(GenerateLibraryReferences());
 
