@@ -460,6 +460,12 @@ expression language don't meet it yet, so leave them out.
 3. **Multiplayer:** required. Some blocks interact with other players. State slots (4.2) include sync from the
    start, and targets (4.3) include players.
 4. **Save/load and undo/redo:** in scope for the 1st release, following the plan.
+5. **Multiplayer co-creation is a main goal (2026-11-08):** players build together in a hosted test world; each
+   client has its own UI, the server holds the one true project and broadcasts every change (TODOS.md "Future
+   plan"). Consequences: undo/redo and history are built on **edit operations** (not state snapshots) from the
+   start; the project document (section 7) replaces the `WorkshopValues` statics and is the one place edits enter;
+   save/load and the network share one serializer. The in-world spike stays singleplayer, but its interpreter reads
+   the project through that one object.
 
 Agreed process: phase 0 + phase 1, then the in-world spike. Pattern files are updated with every change
 (rule in CLAUDE.md, the tmod-expert agent and SKILL.md).

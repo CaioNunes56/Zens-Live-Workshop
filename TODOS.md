@@ -21,6 +21,9 @@
 - Generated projectiles without a Transform Block get compiler warnings CS0169 (`SpriteTextures` never used) and CS0649 (`_spriteIndex` never assigned): harmless, but they show in the user's build
 - Small cleanups: a doc comment in `GeneratedCodeConstants.cs` sits above the wrong constant; `ActionBlockPicker` logs every button it builds; unused usings in `WeaponCompiler.cs`; `WorkshopValues.ResetValues` is never called (so `SpeedMultiplier` starts at 0 until the motion panel writes it)
 
+- Any block with a range is applies the effect indefinietly instead of within the selected time frame
+- Sprite block has no options for orientation of the sprite so if i switch back to my original sprite it doesnt have the correct rotoation or center of mass
+
 # UI / UX
 
 - Improve sprites, UI icons and the overall look
@@ -79,7 +82,54 @@ Generic
 
 
 
+# In-world spike checklist (prove before building on it)
+
+- Two different `RuntimeItem` weapons held at once show their own sprites (the slot pool above, or custom drawing)
+- Changing item stats (e.g. `useTime`) in the middle of a swing: safe, or apply between uses
+- Per-type data Terraria keeps (`ItemID.Sets`, `ProjectileID.Sets`, `Main.projFrames`) and what it limits
+- User sounds (`AudioFileLoader`) playing inside a world
+- The workshop UI shown inside a world (in-game UI pattern not verified yet)
+- A `RuntimeItem` saved in an inventory remembers its project and definition
+- The same `ExecuteBehavior` behaves the same on a real projectile; impact blocks on real tiles (slopes, half blocks)
+
 ## Future plan
+
+- **Main goal: multiplayer co-creation.** Host a server in the custom test world; in edit mode every player gets
+  the workshop UI on their own client, and every change they make updates the server's state of the runtime item,
+  which then updates it for everyone else. Friends can design, test and build a mod together in real time.
+  What it needs (builds on the in-world spike, ARCHITECTURE_REVIEW.md section 6 Path B):
+  - Server-authoritative project state: the server holds the one true project (graph, parameters, sprites, physics);
+    clients send edits, the server validates them (`CanConnect`, parameter ranges) and broadcasts them.
+  - Edits as operations ("set parameter X on node Y to Z", "add link A -> B"), not whole-state copies. The same
+    operations drive undo/redo and the change history, so design undo/redo this way from the start.
+  - Stable ids for graph nodes and links (they have none today): an operation names "node 3", never an object
+    reference, because references mean nothing on another computer. Save/load needs the same ids.
+  - One serializer for save/load and the network: the versioned project JSON (section 7) is also what a player
+    joining mid-session receives.
+  - `WorkshopValues` statics -> a project document (section 7) that can be replaced from the network.
+  - User files (sprites, sounds) exist only on one player's disk: upload them to the server in chunks and send them
+    to every client (size limits of ModPacket: UNVERIFIED, research first).
+  - Conflicts: two players editing the same node (last write wins first; later maybe a "being edited by X" lock
+    shown in the UI), plus presence (who is editing what).
+  - The interpreter projectile reads the synced project, so every client simulates the same behaviour; state slots
+    already carry Synced values.
+  - Export: who receives the generated files (the host, or whoever clicks export).
+- **Several items and projectiles at once** (e.g. player A's weapon spawns a projectile player B is making):
+  - The project holds a list of definitions with stable ids and names (`ItemDefinition`, `ProjectileDefinition`):
+    stats, sprite, behaviour graph. A selector in the workshop UI picks the one you edit (local per player; the
+    server only shows who is editing what).
+  - A pool of pre-registered item types lends a slot to a definition: one `RuntimeItem(int slot)` class registered
+    N times (verified pattern: ExampleMod `ExampleTrap`, an `ILoadable` calling `mod.AddContent(new X(i))`, unique
+    `Name`, non-default constructor). Each slot is a real type with its own `TextureAssets.Item[type]`, so two
+    weapons can have different sprites. A cap of 16-32 slots; a slot costs little until a sprite is assigned.
+  - The definition -> slot binding is runtime-only, but it is saved with the project because players and worlds save
+    items by type name. Slot 0 keeps the name `RuntimeItem` (save identity, CLAUDE.md).
+  - Each item instance stores its definition id, so a reused slot doesn't turn an old item into someone else's weapon.
+  - Projectiles: probably one interpreter type carrying its definition id (passed through `ai[]` at spawn so other
+    clients get it); a pool only if per-type data matters (frame count, trail sets). The spike decides.
+  - A "Spawn projectile" block picks a definition (`ChoiceParameter`); export turns it into
+    `ModContent.ProjectileType<Name>()`.
+  - Unused slots probably show as blank items in item browsers (HEROsMod, Journey research): hiding them is UNVERIFIED.
 
 - The main idea is to have a full mod creator where you could theoretically be able to make anythign you need for a mod and to visualize it with accuracy with intuitive UIs and features.
 We have a starter for projectiles giving them full customizability and offering the service to directly create a ready to use file in their repo. The mod will therefore have to extend in the future to essentially have the features of a working "game engine" to allow boss animation, cross mod compaitbility (for example to create a boss for a specific mod as an addon), creation of new weapons, classes, maps biomes and dungeons (using tedit or something).
