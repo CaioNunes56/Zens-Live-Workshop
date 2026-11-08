@@ -2,6 +2,7 @@ using SubworldLibrary;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.Items;
+using ZensLiveWorkshop.Content.UI;
 using ZensLiveWorkshop.Content.World;
 
 namespace ZensLiveWorkshop.Content.Commands
@@ -14,6 +15,8 @@ namespace ZensLiveWorkshop.Content.Commands
     /// (CommandType.Chat, Player.QuickSpawnItem with an EntitySource_DebugCommand).</item>
     /// <item><c>/zlw arena</c> takes the player to the workshop arena (<see cref="WorkshopArena"/>, a SubworldLibrary
     /// subworld generated fresh every time), <c>/zlw leave</c> back to the world they came from.</item>
+    /// <item><c>/zlw ui</c> opens or closes the workshop UI inside the world (<see cref="WorkshopWorldUISystem"/>; later
+    /// the arena opens it by itself).</item>
     /// </list>
     /// Chat: runs on the machine that typed it, in singleplayer and multiplayer. In multiplayer the item would shoot with
     /// each machine's own workshop state until the project is synced (WorkshopProject), and SubworldSystem.Enter on a
@@ -25,20 +28,23 @@ namespace ZensLiveWorkshop.Content.Commands
         private const string ItemArgument = "item";
         private const string ArenaArgument = "arena";
         private const string LeaveArgument = "leave";
+        private const string UIArgument = "ui";
         private const int ItemStack = 1;
         private const string GivenText = "Gave you the workshop weapon: it shoots the projectile you designed in the workshop.";
         private const string AlreadyInArenaText = $"You are already in the workshop arena. Leave it with /{CommandName} {LeaveArgument}.";
         private const string NotInArenaText = $"You are not in the workshop arena. Enter it with /{CommandName} {ArenaArgument}.";
         private const string SwitchingText = "A world switch is already in progress.";
+        private const string OpenedText = $"Opened the workshop. Close it with Escape or /{CommandName} {UIArgument}.";
+        private const string ClosedText = "Closed the workshop.";
 
         public override CommandType Type => CommandType.Chat;
 
         public override string Command => CommandName;
 
-        public override string Usage => $"/{CommandName} {ItemArgument} | {ArenaArgument} | {LeaveArgument}";
+        public override string Usage => $"/{CommandName} {ItemArgument} | {ArenaArgument} | {LeaveArgument} | {UIArgument}";
 
         public override string Description =>
-            $"Zen's Live Workshop: {ItemArgument} = get the workshop weapon, {ArenaArgument} = go to the test arena, {LeaveArgument} = go back to your world";
+            $"Zen's Live Workshop: {ItemArgument} = get the workshop weapon, {ArenaArgument} = go to the test arena, {LeaveArgument} = go back to your world, {UIArgument} = open/close the workshop";
 
         public override void Action(CommandCaller caller, string input, string[] args)
         {
@@ -55,6 +61,10 @@ namespace ZensLiveWorkshop.Content.Commands
                     break;
                 case LeaveArgument:
                     LeaveArena(caller);
+                    break;
+                case UIArgument:
+                    WorkshopWorldUISystem.Toggle();
+                    caller.Reply(WorkshopWorldUISystem.IsOpen ? OpenedText : ClosedText);
                     break;
                 default:
                     throw new UsageException(Usage);

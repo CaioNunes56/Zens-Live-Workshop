@@ -34,6 +34,7 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 | Settings as parameters: declaring a block / flow node / condition / trigger-limit setting, run-time option lists (ChoiceParameter), generated config controls, visibility rules, clone, get/set by key, change notification | [patterns/parameters.md](patterns/parameters.md) | DRAFT |
 | Action block that runs on impact (ModProjectile.OnTileCollide, previewer floor) | [patterns/action-blocks-impact.md](patterns/action-blocks-impact.md) | DRAFT |
 | Custom UI elements, layout, UIState, input | [patterns/ui-elements.md](patterns/ui-elements.md) | EMPTY |
+| UI: a UIState shown inside a world (ModSystem.UpdateUI + ModifyInterfaceLayers, LegacyGameInterfaceLayer, mouseInterface so clicks don't use the item), the workshop UI in a world (`/zlw ui`) | [patterns/in-game-ui.md](patterns/in-game-ui.md) | DRAFT |
 | UI: creating and laying out elements (UIFactory + Dim: size, offsets, alignment, padding) | [patterns/ui-factory-layout.md](patterns/ui-factory-layout.md) | DRAFT |
 | UI: draw a texture scaled to fit with an overlay (grid, tints, nearest-neighbour) | [patterns/ui-texture-fit-overlay.md](patterns/ui-texture-fit-overlay.md) | DRAFT |
 | UI: integer input with - / + buttons (IntStepper) | [patterns/ui-int-stepper.md](patterns/ui-int-stepper.md) | DRAFT |

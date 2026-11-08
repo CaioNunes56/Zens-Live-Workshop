@@ -87,15 +87,15 @@ Generic
 # In-world spike checklist (prove before building on it)
 
 Where the spike stands (2026-11-08, branch `spike/in-world`):
-- Done in code: step 1 (shared `BehaviorRunner`), step 2 (`InterpreterProjectile` fired by `RuntimeItem` in a world, `/zlw item`), step 3a (workshop arena, `/zlw arena` / `/zlw leave`)
-- Next, in order: 1. test steps 2 + 3a in-game (Build + Reload, `/zlw item`, `/zlw arena`; impacts on the slopes, half blocks and platforms; check client.log for SubworldLibrary `FAILED:` lines), 2. step 3b (workshop UI inside a world), 3. write the design for step 3c (real-player stage mode)
+- Done in code: step 1 (shared `BehaviorRunner`), step 2 (`InterpreterProjectile` fired by `RuntimeItem` in a world, `/zlw item`), step 3a (workshop arena, `/zlw arena` / `/zlw leave`), step 3b first cut (workshop UI in a world, `/zlw ui`)
+- Next, in order: 1. test steps 2, 3a and 3b in-game (Build + Reload, `/zlw item`, `/zlw arena`, `/zlw ui`; impacts on the slopes, half blocks and platforms; check client.log for SubworldLibrary `FAILED:` lines), 2. step 3b follow-ups (arena forces the UI open, fixes from the test), 3. write the design for step 3c (real-player stage mode)
 - Nothing tested in-game yet: everything below marked "verified in IL" still needs a real run
 
 - Two different `RuntimeItem` weapons held at once show their own sprites (the slot pool above, or custom drawing)
 - Changing item stats (e.g. `useTime`) in the middle of a swing: safe, or apply between uses. Spike step 2: applied between uses, in `RuntimeItem.CanUseItem`, which `Player.ItemCheck_Inner` only reaches when `itemAnimation == 0`, before the use starts (useAnimation, UseSound) and before the shot (shoot, shootSpeed): verified in tModLoader's IL, not tested in-game. Changing stats mid-swing itself is still untested
 - Per-type data Terraria keeps (`ItemID.Sets`, `ProjectileID.Sets`, `Main.projFrames`) and what it limits
 - User sounds (`AudioFileLoader`) playing inside a world
-- The workshop UI shown inside a world (in-game UI pattern not verified yet). Spike step 3b
+- The workshop UI shown inside a world. Spike step 3b: `WorkshopWorldUISystem` (interface layer before vanilla mouse text, pattern `in-game-ui.md`), `/zlw ui` toggles it, Escape closes it. Not tested in-game: check the previewer player draws in the right place (`Main.PlayerRenderer.DrawPlayer` inside a UI layer), clicks on the UI don't swing the weapon, Escape vs the inventory, movement keys while typing, edits applying on the next shot. Later: the arena opens it by force on entry and closes it on exit
 - A `RuntimeItem` saved in an inventory remembers its project and definition
 - The same `ExecuteBehavior` behaves the same on a real projectile; impact blocks on real tiles (slopes, half blocks). Spike steps 1 + 2: hook order verified in tModLoader's IL (pattern `in-world-interpreter.md`); headless, without tiles, a real `Projectile` + `InterpreterProjectile` matches the previewer in all 9 harness scenarios (same ticks, deaths, flags; motion to float rounding). Real tiles, slopes and half blocks: still to test in-game: the workshop arena (step 3a) has each of them next to the stage
 - A world to test in. Spike step 3a: the workshop arena, a SubworldLibrary subworld (`Content/World/`, pattern `subworld-arena.md`), `/zlw arena` from any world, `/zlw leave` back; generated fresh on every entry by our own pass only (floor, walls, ceiling with sloped corners, platforms, slope hill, half-block steps, pillar, water pool, a stage the player spawns on), fully lit, no enemy spawns, the player saved normally. Verified in SubworldLibrary's IL, not tested in-game (also check client.log for SubworldLibrary `FAILED:` lines on tML 2026.9: it targets 2025.9)
