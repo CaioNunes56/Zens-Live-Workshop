@@ -5,8 +5,8 @@ using ZensLiveWorkshop.Content.Workshop;
 namespace ZensLiveWorkshop.Content.Behavior
 {
     /// <summary>
-    /// The projectile a behaviour runs on: what action blocks (<see cref="ActionBlocks.ActionBlock.ExecuteBehavior"/>)
-    /// and the flow nodes' conditions read and change. Every member has the meaning of the Terraria member named in its
+    /// The projectile a behaviour runs on: what action blocks (<see cref="ActionBlocks.ActionBlock.ExecuteBehavior"/>),
+    /// the flow nodes' conditions and the <see cref="BehaviorRunner"/> (state, ticks) read and change. Every member has the meaning of the Terraria member named in its
     /// summary, in Terraria's units: pixels, Y down, velocities in pixels per tick, angles clockwise.
     /// <para>
     /// Implemented by the previewer's SimulatorProjectile. Shaped so a wrapper around a real Terraria

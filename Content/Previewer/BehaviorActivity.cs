@@ -17,6 +17,12 @@ namespace ZensLiveWorkshop.Content.Previewer
         private static readonly Stopwatch Clock = Stopwatch.StartNew();
         private static readonly Dictionary<GraphNode, double> LastRun = new();
 
+        /// <summary>
+        /// What the previewer gives each projectile's BehaviorRunner: every node the runner runs is reported here
+        /// (<see cref="Report"/>), so the graph view lights it.
+        /// </summary>
+        public static readonly IBehaviorRunListener Listener = new ReportingListener();
+
         /// <summary>Records that <paramref name="node"/> ran now (null is ignored).</summary>
         public static void Report(GraphNode node)
         {
@@ -34,6 +40,11 @@ namespace ZensLiveWorkshop.Content.Previewer
 
             double age = Clock.Elapsed.TotalSeconds - lastRun;
             return age >= HighlightSeconds ? 0f : (float)(1.0 - (age / HighlightSeconds));
+        }
+
+        private sealed class ReportingListener : IBehaviorRunListener
+        {
+            public void NodeRan(GraphNode node) => Report(node);
         }
     }
 }

@@ -117,13 +117,15 @@ An unlimited block is emitted without the `if` (just `impactBlockRan = true;` + 
   - Every frame `PlayerPreviewer` reads the box, converts it to simulation units (`ToSimulationBounds`, the inverse
     of `ToScreenPosition`: offset from the spawn point, divided by zoom; top-left = min, bottom-right = max, Y down
     like the screen) and hands it to every projectile with `SimulatorProjectile.SetCollisionBounds`. Projectiles in flight follow moves, resizes and zoom.
-  - `SimulatorProjectile.HandleImpact` runs after the motion pipeline's stages (motion-pipeline.md; impact blocks are
-    its `Collision` stage) and before the move. Like
+  - `SimulatorProjectile.HandleImpact` runs after the runner's AI tick (the motion pipeline's stages, motion-pipeline.md;
+    impact blocks are its `Collision` stage) and before the move. Like
     `Collision.TileCollision` it works per axis (`ClipToWalls`): a component that would carry the hitbox
     (`ProjectileHitbox`: a square, side = the drawn frame's smaller dimension, also the generated
     `Projectile.width/height`) through an edge is cut so
     the hitbox stops on it. X is cut for the side walls, Y for the floor/ceiling, both in a corner. If the velocity
-    changed, the impact blocks run. With no impact blocks the projectile dies, the same as the default `OnTileCollide`.
+    changed, it sets `ImpactOldVelocity` and calls `BehaviorRunner.OnTileCollide()` (behavior-runner.md), which runs the
+    TileImpact links (limits, votes) and returns true to kill. With no impact blocks the projectile dies, the same as
+    the default `OnTileCollide`.
   - The cut never reverses direction, so a projectile left outside after the box shrank is stopped, not thrown
     back. The old out-of-box cull stays as a safety net for that case.
   - Resting on an edge (low speed, 0% energy) re-triggers the impact about every tick as gravity pushes it into
@@ -150,6 +152,7 @@ An unlimited block is emitted without the `if` (just `impactBlockRan = true;` + 
 - Content/Behavior/TriggerLimit.cs, GraphLink.cs, BehaviorGraph.cs
 - Content/ActionBlocks/Blocks/BounceBlock.cs
 - Content/Previewer/SimulatorProjectile.cs (HandleImpact, ClipToWalls, SetCollisionBounds, ImpactOldVelocity)
+- Content/Behavior/BehaviorRunner.cs (OnTileCollide: links, trigger limits, ImpactVotes, the kill rule)
 - Content/Previewer/PlayerPreviewer.cs (DrawProjectile, ToSimulationBounds)
 - Content/CodeGeneration/BehaviorCodeGenerator.cs (GenerateOnTileCollide), WeaponCompiler.cs (calls it),
   GeneratedCodeConstants.cs

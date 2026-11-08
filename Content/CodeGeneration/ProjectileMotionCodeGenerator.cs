@@ -175,7 +175,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         }
 
         /// <summary>
-        /// Motion pipeline stage 1 (SimulatorProjectile.ApplyDefaultForces): when <paramref name="applyVariable"/> is
+        /// Motion pipeline stage 1 (BehaviorRunner.RunMotionPipeline calls IMotionBody.ApplyDefaultForces; previewer:
+        /// SimulatorProjectile's implementation): when <paramref name="applyVariable"/> is
         /// true, Simple mode drags X only (the previewer keeps the falling speed out of the drag) and then adds gravity;
         /// rigid body runs the full step (drag, airflow torque, gravity). Gravity is tested against the
         /// MotionPipeline.GravityOnSlot field only when there is one (a block that changes the default forces).
@@ -221,7 +222,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         }
 
         /// <summary>
-        /// Motion pipeline stage 4 (end of SimulatorProjectile.RunMotionPipeline, and its CurrentAdjustedRotation): Simple
+        /// Motion pipeline stage 4 (end of BehaviorRunner.RunMotionPipeline: IMotionBody.ApplyRotation; previewer:
+        /// SimulatorProjectile's implementation, and its CurrentAdjustedRotation): Simple
         /// mode faces the velocity, facing side first; a rigid body that got no default forces (<paramref name="applyVariable"/>
         /// false) still turns in the airflow. "The projectile stands still" stands in for the previewer's
         /// RotationFollowsMotion flag (only the Freeze block clears it, and it also zeroes the velocity).

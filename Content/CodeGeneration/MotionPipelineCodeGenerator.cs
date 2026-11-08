@@ -9,7 +9,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 {
     /// <summary>
     /// Writes the motion pipeline (Behavior.Motion.MotionPipeline) into the generated AI(), in the same order as the
-    /// previewer's SimulatorProjectile.AI / RunMotionPipeline: the tick's velocity claim local, the timeline pass (instant
+    /// shared runner's BehaviorRunner.AI / RunMotionPipeline (what the previewer runs): the tick's velocity claim local, the timeline pass (instant
     /// actions and timed actions outside the motion stages), then 1. default forces, 2. steering, 3. overrides,
     /// 4. rotation. Terraria then moves the projectile and runs the tile collision (OnTileCollide) itself.
     /// </summary>
@@ -17,7 +17,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
     {
         /// <summary>
         /// Generated AI() local: an instant override (Speed) ran this tick, so no default forces and no steering
-        /// (previewer: SimulatorProjectile._velocityClaimed). Only declared when a connected action can claim.
+        /// (runner: BehaviorRunner._velocityClaimed). Only declared when a connected action can claim.
         /// </summary>
         public const string VelocitySetVariable = "velocitySet";
 
@@ -47,7 +47,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         }
 
         /// <summary>
-        /// The timeline pass (SimulatorProjectile.RunTimeline): each timeline action outside the motion stages at its
+        /// The timeline pass (BehaviorRunner.RunTimeline): each timeline action outside the motion stages at its
         /// time, with what is chained after an instant action inside the same guard.
         /// </summary>
         public void AppendTimelinePass(StringBuilder builder)
@@ -58,7 +58,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             }
         }
 
-        /// <summary>The four stages, after the timeline pass (SimulatorProjectile.RunMotionPipeline).</summary>
+        /// <summary>The four stages, after the timeline pass (BehaviorRunner.RunMotionPipeline).</summary>
         public void AppendStages(StringBuilder builder)
         {
             builder.AppendLine($"{Indent3}// Motion, in the previewer's stages (MotionPipeline): 1. default forces, 2. steering, 3. overrides,");
@@ -85,7 +85,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         }
 
         /// <summary>
-        /// Stage 2 or 3 (SimulatorProjectile.RunMotionStage): the stage's timed timeline actions, each in its own window
+        /// Stage 2 or 3 (BehaviorRunner.RunMotionStage): the stage's timed timeline actions, each in its own window
         /// guard, in timeline order. Nothing is written for an empty stage.
         /// </summary>
         private void AppendStage(StringBuilder builder, MotionStage stage, string title, bool skippedWhenClaimed)

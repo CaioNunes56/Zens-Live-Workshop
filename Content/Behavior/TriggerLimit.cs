@@ -66,8 +66,8 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// <summary>
         /// One firing of the event for a projectile that already triggered this link <paramref name="triggerCount"/>
         /// times (updated in place). False when the limit is used up (the action must not run). Otherwise true, with
-        /// <paramref name="despawnNow"/> set when this was the last trigger and despawn is on. The previewer
-        /// (SimulatorProjectile) and the generated code (WeaponCompiler) apply the same rule.
+        /// <paramref name="despawnNow"/> set when this was the last trigger and despawn is on. The runner
+        /// (BehaviorRunner.OnTileCollide, used by the previewer) and the generated code (WeaponCompiler) apply the same rule.
         /// </summary>
         public bool TryTrigger(ref int triggerCount, out bool despawnNow)
         {

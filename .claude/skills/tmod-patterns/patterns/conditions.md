@@ -151,5 +151,5 @@ BehaviorConditionLoader.Templates;                            // every registere
   SpeedAtLeastCondition.cs (facade velocity)
 - Content/Behavior/GraphNodes.cs (`BranchNode`: instances per key, Clone/CopyFrom; `FlowNode.ActiveCondition`)
 - Content/Parameters/ChoiceParameter.cs; Content/UI/GraphView/FlowNodeConfigMenu.cs (two panels), FlowNodeText.cs
-- Content/Previewer/SimulatorProjectile.cs (`RunNode`: `Condition.Evaluate(this)`),
+- Content/Behavior/BehaviorRunner.cs (`RunNode`: `Condition.Evaluate(projectile)`),
   Content/CodeGeneration/BehaviorCodeGenerator.cs (allocation, `GenerateExpression()`)

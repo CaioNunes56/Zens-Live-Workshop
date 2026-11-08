@@ -1,9 +1,6 @@
 ﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Behavior;
@@ -14,11 +11,14 @@ namespace ZensLiveWorkshop.Content.Previewer
 {
     /// <summary>
     /// The "fake" projectile spawned in the previewer: re-simulates a Terraria projectile in the main menu, in
-    /// Terraria's conventions (pixels, Y down, px/tick, one <see cref="AI"/> call per 1/60 s tick). Blocks only see it
-    /// through <see cref="IBehaviorProjectile"/>; the previewer (PlayerPreviewer) also gives it the box and the owner,
-    /// and reads what it needs to draw it.
+    /// Terraria's conventions (pixels, Y down, px/tick, one <see cref="AI"/> call per 1/60 s tick). What it does comes
+    /// from the shared <see cref="BehaviorRunner"/> (graph walk + motion pipeline), which it drives like Projectile.Update
+    /// drives a ModProjectile's hooks; this class only adds the previewer's own world: the box as solid tiles, the
+    /// spawn-relative position, the sprite, animation and drawing, and the physics of the motion pipeline's stages 1 and
+    /// 4 (<see cref="IMotionBody"/>). Blocks only see it through <see cref="IBehaviorProjectile"/>; the previewer
+    /// (PlayerPreviewer) also gives it the box and the owner, and reads what it needs to draw it.
     /// </summary>
-    public class SimulatorProjectile : IBehaviorProjectile
+    public class SimulatorProjectile : IBehaviorProjectile, IMotionBody
     {
         /// <inheritdoc/>
         public bool RotationFollowsMotion { get; set; } = true;
@@ -30,14 +30,8 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// starts with a new, empty store.
         /// </summary>
         private readonly StateStore _state = new();
-        /// <summary>Whether the flow nodes linked straight from the Spawn event already ran (once, on the first tick).</summary>
-        private bool _spawnFlowRan;
-        /// <summary>
-        /// This tick only: an instant action that replaces the default forces (Speed) ran, so the motion pipeline skips
-        /// the default forces and the steering (MotionPipeline.ClaimsVelocity; generated: the velocitySet local). Reset at
-        /// the start of every AI tick and read once, when the pipeline starts.
-        /// </summary>
-        private bool _velocityClaimed;
+        /// <summary>Runs the behaviour graph on this projectile (one runner per projectile, like its state).</summary>
+        private readonly BehaviorRunner _runner;
         private Vector2 _center;
         private Vector2 _currentVelocity;
         /// <summary>AI ticks run so far (see <see cref="ElapsedTicks"/>).</summary>
@@ -64,8 +58,8 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         /// <summary>
         /// Draw rotation, in screen space. In Simple mode it follows the velocity (facing side first) while
-        /// <see cref="RotationFollowsVelocity"/>, and keeps its last angle otherwise; with rigid-body physics it is the
-        /// body's own angle, set in <see cref="AI"/>.
+        /// <see cref="MotionPipeline.RotationFollowsVelocity"/>, and keeps its last angle otherwise; with rigid-body
+        /// physics it is the body's own angle, set in <see cref="AI"/>.
         /// </summary>
         public float CurrentAdjustedRotation
         {
@@ -92,13 +86,8 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         private bool UsesRigidBody => WorkshopValues.PhysicsMode == ProjectilePhysicsMode.RigidBody && _silhouette != null;
 
-        /// <summary>
-        /// The motion pipeline's rotation rule (stage 4): the rotation follows the motion only while the projectile
-        /// moves and no block (Freeze) cleared <see cref="RotationFollowsMotion"/> this tick. The generated code tests
-        /// <c>Projectile.velocity != Vector2.Zero</c> alone, which is the same rule: Freeze is an override, the last word
-        /// on the velocity, so a frozen projectile always ends its stages at zero velocity.
-        /// </summary>
-        private bool RotationFollowsVelocity => RotationFollowsMotion && Velocity != Vector2.Zero;
+        /// <summary>The motion pipeline's rotation rule (stage 4, <see cref="MotionPipeline.RotationFollowsVelocity"/>).</summary>
+        private bool RotationFollowsVelocity => MotionPipeline.RotationFollowsVelocity(this);
 
         /// <summary>Direction the current sprite's art points (the generated code keeps one per sprite).</summary>
         private float Facing => _transformSprite?.Facing ?? WorkshopValues.SpriteFacing;
@@ -178,14 +167,19 @@ namespace ZensLiveWorkshop.Content.Previewer
             LifeTime = lifeTime;
             LifetimeTicks = WeaponCompiler.LifetimeTicks(lifeTime);
             ApplySprite(WorkshopValues.RuntimeProjectileTexturePath, WorkshopValues.ProjectileSpriteCut);
-            BehaviorActivity.Report(WorkshopValues.Behavior.Event(GraphEventType.Spawn));
+            _runner = new BehaviorRunner(WorkshopValues.Behavior, this, this, BehaviorActivity.Listener);
+            _runner.OnSpawn();
 
             // Launched facing side first, with the chosen spin.
             _currentRotation = VelocityScreenAngle - Facing;
             _spin = WorkshopValues.LaunchSpin;
         }
 
-        /// <summary>One tick of the simulation (the previewer calls it at a fixed 1/60 s step).</summary>
+        /// <summary>
+        /// One tick of the simulation (the previewer calls it at a fixed 1/60 s step), in Projectile.Update's order:
+        /// the animation frame, the runner's AI tick (graph walk + motion stages), the tile collision with the box
+        /// (OnTileCollide on an impact), the move, then the tick counts as elapsed and the lifetime is checked.
+        /// </summary>
         public void AI()
         {
             // A dead projectile stays in the list until the previewer removes it; it no longer moves.
@@ -194,21 +188,8 @@ namespace ZensLiveWorkshop.Content.Previewer
 
             AdvanceAnimation();
 
-            // A new tick: nothing has claimed the velocity yet, and the rotation follows the motion unless a block (Freeze)
-            // says otherwise during this tick.
-            _velocityClaimed = false;
-            RotationFollowsMotion = true;
-
-            // Same order as the generated AI(): the graph walk (spawn-time flow nodes on the first tick, the delays and
-            // repeats due this tick, the timeline pass), then the motion pipeline's stages.
-            if (!_spawnFlowRan)
-            {
-                _spawnFlowRan = true;
-                RunSpawnFlowNodes();
-            }
-            RunDueWaits();
-            RunTimeline();
-            RunMotionPipeline();
+            // Same order as the generated AI(): the graph walk, then the motion pipeline's stages (BehaviorRunner.AI).
+            _runner.AI();
 
             HandleImpact();
 
@@ -262,9 +243,8 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// the previewer box as the solid tiles. Like Collision.TileCollision it works per axis: a velocity component
         /// that would carry the hitbox through a wall this tick is cut so the hitbox stops on it (X for the side
         /// walls, Y for floor and ceiling, both in a corner). When that changed the velocity it is an impact: the
-        /// impact blocks run (oldVelocity = <see cref="ImpactOldVelocity"/>, the cut velocity in
-        /// <see cref="Velocity"/>) and the projectile dies if any of them returns true. Without impact blocks it
-        /// dies, as with tModLoader's default OnTileCollide.
+        /// runner's OnTileCollide runs the impact actions (oldVelocity = <see cref="ImpactOldVelocity"/>, the cut
+        /// velocity in <see cref="Velocity"/>) and the projectile dies when it returns true, as in tModLoader.
         /// </summary>
         private void HandleImpact()
         {
@@ -284,30 +264,7 @@ namespace ZensLiveWorkshop.Content.Previewer
                 return;
 
             ImpactOldVelocity = oldVelocity;
-            BehaviorActivity.Report(WorkshopValues.Behavior.Event(GraphEventType.TileImpact));
-
-            // Same rule as the generated OnTileCollide: only impact blocks (Bounce) can keep the projectile alive.
-            // It dies if an action that ran voted to kill, or if no impact block ran (none placed, all used up their
-            // triggers, or only other actions such as a sound): then tModLoader's default applies.
-            ImpactVotes votes = new ImpactVotes();
-            EventNode impactEvent = WorkshopValues.Behavior.Event(GraphEventType.TileImpact);
-            foreach (GraphLink link in WorkshopValues.Behavior.LinksFrom(impactEvent, GraphNode.ThenPin).ToList())
-            {
-                if (link.Limit != null)
-                {
-                    int triggerCount = _state.Get(link, TriggerLimit.TriggerCountSlot);
-                    if (!link.Limit.TryTrigger(ref triggerCount, out bool despawnNow))
-                        continue;
-                    _state.Set(link, TriggerLimit.TriggerCountSlot, triggerCount);
-                    votes.Kill |= despawnNow;
-                }
-
-                RunNode(link.To, votes);
-            }
-
-            bool anyBlockRan = votes.KeepAlive;
-            bool killsProjectile = votes.Kill;
-            if (killsProjectile || !anyBlockRan)
+            if (_runner.OnTileCollide())
             {
                 Kill();
             }
@@ -330,44 +287,13 @@ namespace ZensLiveWorkshop.Content.Previewer
         }
 
         /// <summary>
-        /// The motion pipeline's stages for this tick, after the graph walk (MotionPipeline; the generated AI() writes the
-        /// same stages, CodeGeneration.MotionPipelineCodeGenerator): 1. default forces, unless the tick is claimed or a
-        /// timed action replacing them runs; 2. steering timed actions (not on a claimed tick); 3. override timed actions;
-        /// 4. rotation: a rigid body that got no default forces still turns in the airflow while
-        /// <see cref="RotationFollowsVelocity"/> (Simple mode's rotation follows the velocity in
-        /// <see cref="CurrentAdjustedRotation"/>, same rule). Then the caller collides and moves.
-        /// </summary>
-        private void RunMotionPipeline()
-        {
-            BehaviorGraph graph = WorkshopValues.Behavior;
-            bool velocityClaimed = _velocityClaimed;
-            bool applyDefaultForces = MotionPipeline.DefaultForcesApply(graph, _elapsedTicks, velocityClaimed);
-
-            if (applyDefaultForces)
-            {
-                ApplyDefaultForces();
-            }
-
-            if (!velocityClaimed)
-            {
-                RunMotionStage(graph, MotionStage.Steering);
-            }
-            RunMotionStage(graph, MotionStage.Override);
-
-            if (!applyDefaultForces && UsesRigidBody && RotationFollowsVelocity)
-            {
-                StepRigidBody(applyLinear: false, gravityOn: false);
-            }
-        }
-
-        /// <summary>
-        /// Stage 1: gravity (when this projectile's <see cref="MotionPipeline.GravityOnSlot"/> is on) and drag. Simple mode
-        /// drags only X (the falling speed is kept out of the drag) and then adds gravity, as the generated
+        /// Motion pipeline stage 1 (called by the runner on a tick the default forces apply): gravity (when
+        /// <paramref name="gravityOn"/>, this projectile's <see cref="MotionPipeline.GravityOnSlot"/>) and drag. Simple
+        /// mode drags only X (the falling speed is kept out of the drag) and then adds gravity, as the generated
         /// <c>velocity.X *= AirDrag; velocity.Y += Gravity;</c>; rigid body runs the full step (drag, torque, gravity).
         /// </summary>
-        private void ApplyDefaultForces()
+        void IMotionBody.ApplyDefaultForces(bool gravityOn)
         {
-            bool gravityOn = _state.Get(MotionPipeline.DefaultForces, MotionPipeline.GravityOnSlot);
             if (UsesRigidBody)
             {
                 StepRigidBody(applyLinear: true, gravityOn);
@@ -381,26 +307,16 @@ namespace ZensLiveWorkshop.Content.Previewer
             _currentVelocity.Y = gravityOn ? currentFallingSpeed + WorkshopValues.Gravity : currentFallingSpeed;
         }
 
-        /// <summary>Stage 2 or 3: the stage's timed timeline actions that run this tick, in timeline order.</summary>
-        private void RunMotionStage(BehaviorGraph graph, MotionStage stage)
+        /// <summary>
+        /// Motion pipeline stage 4 (called by the runner every tick, after the overrides): a rigid body that got no
+        /// default forces still turns in the airflow while <see cref="RotationFollowsVelocity"/>. Simple mode's rotation
+        /// follows the velocity in <see cref="CurrentAdjustedRotation"/> (same rule, computed when drawn).
+        /// </summary>
+        void IMotionBody.ApplyRotation(bool defaultForcesRan)
         {
-            foreach (TimedActionBlock block in MotionPipeline.StageActions(graph, stage).ToList())
+            if (!defaultForcesRan && UsesRigidBody && RotationFollowsVelocity)
             {
-                if (!block.RunsOnTimelineTick(_elapsedTicks))
-                    continue;
-
-                RunAction(block);
-                BehaviorActivity.Report(graph.NodeOf(block));
-            }
-        }
-
-        /// <summary>Runs one action's previewer behaviour; an instant override (Speed) also claims this tick's velocity.</summary>
-        private void RunAction(ActionBlock action)
-        {
-            action.ExecuteBehavior(this);
-            if (MotionPipeline.ClaimsVelocity(action))
-            {
-                _velocityClaimed = true;
+                StepRigidBody(applyLinear: false, gravityOn: false);
             }
         }
 
@@ -416,16 +332,14 @@ namespace ZensLiveWorkshop.Content.Previewer
                 applyLinear);
         }
 
-        /// <summary>The projectile dies (once): the Death event's actions run, as in the generated OnKill.</summary>
+        /// <summary>The projectile dies (once): the Death event's actions run (the runner's OnKill), as in the generated OnKill.</summary>
         public void Kill()
         {
             if (!Active)
                 return;
 
             Active = false;
-            EventNode deathEvent = WorkshopValues.Behavior.Event(GraphEventType.Death);
-            BehaviorActivity.Report(deathEvent);
-            RunChildren(deathEvent, GraphNode.ThenPin, null);
+            _runner.OnKill();
         }
 
         /// <summary>
@@ -517,177 +431,10 @@ namespace ZensLiveWorkshop.Content.Previewer
             _center = Vector2.Clamp(_center, contactMin, contactMax);
         }
 
-        /// <summary>
-        /// What an impact's actions decided, as in the generated OnTileCollide: an impact block that ran keeps the
-        /// projectile alive (impactBlockRan) unless it kills it; a used-up limit with despawn kills it.
-        /// </summary>
-        private sealed class ImpactVotes
-        {
-            public bool KeepAlive;
-            public bool Kill;
-        }
-
-        /// <summary>Runs what is linked from <paramref name="node"/>'s <paramref name="pin"/>, in order (the generated code nests the same way).</summary>
-        private void RunChildren(GraphNode node, int pin, ImpactVotes votes)
-        {
-            if (node == null)
-                return;
-
-            foreach (GraphLink link in WorkshopValues.Behavior.LinksFrom(node, pin).ToList())
-            {
-                RunNode(link.To, votes);
-            }
-        }
-
-        /// <summary>
-        /// One node reached through a link: an action runs and then what follows it; a delay starts (or restarts) its
-        /// wait; a repeat runs what follows it now and starts (or restarts) its timer and count; a branch continues on
-        /// its true or false output. <paramref name="votes"/> is set while handling an
-        /// impact (impact blocks need it), null otherwise.
-        /// </summary>
-        private void RunNode(GraphNode node, ImpactVotes votes)
-        {
-            BehaviorActivity.Report(node);
-            switch (node)
-            {
-                case ActionNode actionNode:
-                    ActionBlock action = actionNode.Action;
-                    RunAction(action);
-                    if (votes != null && action is ImpactActionBlock impactAction)
-                    {
-                        votes.KeepAlive = true;
-                        votes.Kill |= impactAction.KillsProjectile;
-                    }
-                    RunChildren(actionNode, GraphNode.ThenPin, votes);
-                    break;
-
-                case DelayNode delayNode:
-                    _state.Set(delayNode, DelayNode.FireTickSlot, TickRule.FireTick(_elapsedTicks, delayNode.DelayTicks));
-                    break;
-
-                case RepeatNode repeatNode:
-                    StartRepeat(repeatNode);
-                    RunChildren(repeatNode, GraphNode.ThenPin, votes);
-                    break;
-
-                case BranchNode branchNode:
-                    // The condition reads this projectile only through IBehaviorProjectile, like its generated expression.
-                    RunChildren(branchNode, branchNode.Condition.Evaluate(this) ? BranchNode.TruePin : BranchNode.FalsePin, votes);
-                    break;
-            }
-        }
-
-        /// <summary>The flow nodes (delays, branches, repeats) linked straight from the Spawn event: they run when the projectile spawns.</summary>
-        private void RunSpawnFlowNodes()
-        {
-            EventNode spawnEvent = WorkshopValues.Behavior.Event(GraphEventType.Spawn);
-            foreach (GraphLink link in WorkshopValues.Behavior.LinksFrom(spawnEvent, GraphNode.ThenPin).ToList())
-            {
-                if (link.To is FlowNode)
-                {
-                    RunNode(link.To, null);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Runs what follows every delay and repeat whose fire tick is this tick (<see cref="TickRule.IsDue"/>), in the
-        /// graph's run order (BehaviorGraph.LinksInRunOrder, the order of the generated checks). Each wait stores the
-        /// tick it fires on, so a wait started earlier in this tick (by the spawn-time flow, or by a delay or repeat
-        /// that fired before it in that order) is never shortened: reached on tick T, it fires on T + N.
-        /// </summary>
-        private void RunDueWaits()
-        {
-            foreach (GraphLink link in WorkshopValues.Behavior.LinksInRunOrder())
-            {
-                switch (link.To)
-                {
-                    case DelayNode delay:
-                        RunDelayIfDue(delay);
-                        break;
-                    case RepeatNode repeat:
-                        RunRepeatIfDue(repeat);
-                        break;
-                }
-            }
-        }
-
-        /// <summary>Generated: <c>if (delay0FireTick == elapsedTicks) { ... }</c>.</summary>
-        private void RunDelayIfDue(DelayNode delay)
-        {
-            if (TickRule.IsDue(_state.Get(delay, DelayNode.FireTickSlot), _elapsedTicks))
-            {
-                RunChildren(delay, GraphNode.ThenPin, null);
-            }
-        }
-
-        /// <summary>
-        /// Reaching a repeat (again) restarts it: the caller runs what follows it now, and the next run (and the runs
-        /// left, with a count) start over from this tick. Same as the generated statements written where the repeat is reached.
-        /// </summary>
-        private void StartRepeat(RepeatNode repeat)
-        {
-            if (!repeat.HasLaterRuns)
-                return;
-
-            if (!repeat.UntilDeath)
-                _state.Set(repeat, RepeatNode.RunsLeftSlot, repeat.Times - 1);
-            _state.Set(repeat, RepeatNode.NextRunTickSlot, TickRule.FireTick(_elapsedTicks, repeat.IntervalTicks));
-        }
-
-        /// <summary>
-        /// A later run of a running repeat, when it is due. Generated:
-        /// <c>if (repeat0NextRunTick == elapsedTicks) { if (--repeat0RunsLeft &gt; 0) { repeat0NextRunTick = elapsedTicks + N; } ... }</c>
-        /// (until death: <c>repeat0NextRunTick = elapsedTicks + N;</c> unconditionally), then what follows it.
-        /// </summary>
-        private void RunRepeatIfDue(RepeatNode repeat)
-        {
-            if (!repeat.HasLaterRuns || !TickRule.IsDue(_state.Get(repeat, RepeatNode.NextRunTickSlot), _elapsedTicks))
-                return;
-
-            bool runsAgain = repeat.UntilDeath;
-            if (!repeat.UntilDeath)
-            {
-                int runsLeft = _state.Get(repeat, RepeatNode.RunsLeftSlot) - 1;
-                _state.Set(repeat, RepeatNode.RunsLeftSlot, runsLeft);
-                runsAgain = runsLeft > 0;
-            }
-            if (runsAgain)
-                _state.Set(repeat, RepeatNode.NextRunTickSlot, TickRule.FireTick(_elapsedTicks, repeat.IntervalTicks));
-
-            BehaviorActivity.Report(repeat);
-            RunChildren(repeat, GraphNode.ThenPin, null);
-        }
-
         /// <inheritdoc/>
         public T GetState<T>(IStateOwner owner, StateSlot<T> slot) where T : struct => _state.Get(owner, slot);
 
         /// <inheritdoc/>
         public void SetState<T>(IStateOwner owner, StateSlot<T> slot, T value) where T : struct => _state.Set(owner, slot, value);
-
-        /// <summary>
-        /// The timeline pass: the timeline (Spawn event) actions outside the motion stages for this tick, in timeline
-        /// order, exactly as the generated AI() checks them against elapsedTicks (MotionPipeline.TimelinePassActions): an
-        /// instant action runs on its <see cref="ActionBlock.StartTick"/> (with what is chained after it), a timed one on
-        /// every tick of its window. Timed Steering / Override actions run later, in <see cref="RunMotionPipeline"/>.
-        /// Stateless: the tick alone decides, so nothing is remembered between ticks.
-        /// </summary>
-        private void RunTimeline()
-        {
-            BehaviorGraph graph = WorkshopValues.Behavior;
-            foreach (ActionBlock block in MotionPipeline.TimelinePassActions(graph).ToList())
-            {
-                if (!block.RunsOnTimelineTick(_elapsedTicks))
-                    continue;
-
-                RunAction(block);
-                ActionNode node = graph.NodeOf(block);
-                BehaviorActivity.Report(node);
-
-                // What is chained after an instant action runs once, right after it (same tick).
-                if (block is InstantActionBlock)
-                    RunChildren(node, GraphNode.ThenPin, null);
-            }
-        }
     }
 }

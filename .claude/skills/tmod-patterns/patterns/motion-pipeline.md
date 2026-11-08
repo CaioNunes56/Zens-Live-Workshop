@@ -6,7 +6,8 @@ tModLoader TML_2026_08. Headless (scratchpad `motioncheck`): in 15 scenarios (gr
 Freeze, Recall, Bounce on impact, rigid body, fractional-time instant block, Delay/Repeat in the same tick, Gravity
 switch, zero velocity) the previewer and the generated code, compiled with tModLoader's Roslyn 4.12
 (`LanguageVersion.Preview`) and run in `Projectile.Update` order, give the same position, velocity, rotation and spin
-on every tick (float `==`).
+on every tick (float `==`). 2026-11-08: the previewer's stages moved from `SimulatorProjectile` into the shared
+`BehaviorRunner` (behavior-runner.md), byte-identical traces and generated code (scratchpad `harness`).
 
 ## Use when
 - A block changes the projectile's velocity (Homing, Orbit, Magnet, a new Speed-like block): declare its stage.
@@ -41,17 +42,19 @@ protected override string ActionStatements() =>
     StateAssignment(MotionPipeline.DefaultForces, MotionPipeline.GravityOnSlot, <ON> ? "true" : "false");
 ```
 
-One AI tick, identical in `SimulatorProjectile.AI` and the generated `AI()` (`MotionPipelineCodeGenerator`):
+One AI tick, identical in `BehaviorRunner.AI` (what the previewer runs; behavior-runner.md) and the generated `AI()`
+(`MotionPipelineCodeGenerator`):
 ```
 graph walk   spawn-time flow (1st tick), due delays/repeats, timeline pass (instant actions + timed actions
              outside the stages); instant actions run where they are reached; an instant Override (Speed) run in
-             AI claims the tick (previewer _velocityClaimed / generated `bool velocitySet`)
+             AI claims the tick (runner _velocityClaimed / generated `bool velocitySet`)
 1. default   if not claimed and no timed ReplacesDefaultForces action runs this tick (`applyDefaultForces`):
-   forces    Simple: v.X *= AirDrag; v.Y += Gravity (if GravityOn) | rigid body: Step(applyLinear: true)
+   forces    IMotionBody.ApplyDefaultForces(gravityOn): Simple: v.X *= AirDrag; v.Y += Gravity (if GravityOn) |
+             rigid body: Step(applyLinear: true)
 2. steering  timed Steering actions running this tick, timeline order (skipped on a claimed tick)
 3. overrides timed Override actions running this tick, timeline order: the last word (Freeze)
-4. rotation  Simple: face the velocity while it moves; rigid body: if no default forces ran, Step(applyLinear:
-             false) while it moves (the body still turns in the airflow)
+4. rotation  IMotionBody.ApplyRotation(defaultForcesRan): Simple: face the velocity while it moves; rigid body: if
+             no default forces ran, Step(applyLinear: false) while it moves (the body still turns in the airflow)
 then         Terraria: tile collision + OnTileCollide (Collision stage: Bounce), position += velocity, timeLeft--
 ```
 
@@ -75,7 +78,7 @@ then         Terraria: tile collision + OnTileCollide (Collision stage: Bounce),
   Steering / Override actions only sit straight on the timeline (`BehaviorGraph.CanConnect`), so the generator can
   move their whole `ToString()` (window guard included) into the stage.
 - **Claims only exist in AI():** the generated `velocitySet` is a local of AI() (`HookContext.AI` in
-  `BehaviorCodeGenerator`); the previewer resets `_velocityClaimed` at the start of every tick and reads it once, when
+  `BehaviorCodeGenerator`); the runner (`BehaviorRunner`) resets `_velocityClaimed` at the start of every tick and reads it once, when
   the pipeline starts, so a Speed run from OnTileCollide / OnKill changes nothing either side.
 - **Gravity on/off:** `MotionPipeline.GravityOnSlot` (owner `MotionPipeline.DefaultForces`, initial true, Local:
   written from AI or OnTileCollide, which run on every machine; a switch run from OnHitNPC, owner only, would need it
@@ -83,7 +86,7 @@ then         Terraria: tile collision + OnTileCollide (Collision stage: Bounce),
   block is in the DefaultForces stage, so projectiles without one generate the same forces code as before. The rigid
   body gets `gravity 0` (previewer) / `applyLinear && gravityOn` (generated StepRigidBody).
 - **Rotation (RotationFollowsMotion):** reset to true every tick; Freeze clears it. The rotation follows the motion
-  while `RotationFollowsMotion && velocity != 0` (`SimulatorProjectile.RotationFollowsVelocity`). The generated code
+  while `RotationFollowsMotion && velocity != 0` (`MotionPipeline.RotationFollowsVelocity`). The generated code
   tests `velocity != Vector2.Zero` alone, the same rule because Freeze is an override: the last word, so a frozen
   projectile always ends its stages at zero velocity. Simple mode computes the angle at draw time from the velocity
   after the collision (previewer) or at the end of AI() (generated): they differ only on impact ticks (pre-existing).
@@ -99,11 +102,13 @@ then         Terraria: tile collision + OnTileCollide (Collision stage: Bounce),
   `WorkshopValues` in a block: the default forces belong to stage 1 only.
 - Testing `velocitySet` outside AI() (OnTileCollide, OnHitNPC, OnKill): the local doesn't exist there (compile error
   in the user's mod), and it would mean nothing in the previewer.
-- Changing a stage rule in `SimulatorProjectile` only: put the rule in `MotionPipeline` and let both sides call it.
+- Changing a stage rule in `BehaviorRunner` or `SimulatorProjectile` only: put the rule in `MotionPipeline` and let
+  both sides call it. The runner decides when a stage runs; the host's `IMotionBody` only applies the physics.
 
 ## Real examples in this repo
 - Content/Behavior/Motion/MotionPipeline.cs, MotionStage.cs
-- Content/Previewer/SimulatorProjectile.cs (AI, RunAction, RunMotionPipeline, ApplyDefaultForces, RunMotionStage, RotationFollowsVelocity)
+- Content/Behavior/BehaviorRunner.cs (AI, RunAction, RunMotionPipeline, RunMotionStage), Content/Behavior/Motion/IMotionBody.cs
+- Content/Previewer/SimulatorProjectile.cs (IMotionBody.ApplyDefaultForces / ApplyRotation, StepRigidBody, CurrentAdjustedRotation)
 - Content/CodeGeneration/MotionPipelineCodeGenerator.cs (AppendTickStart, AppendTimelinePass, AppendStages),
   ProjectileMotionCodeGenerator.cs (AppendDefaultForces, AppendRotation), BehaviorCodeGenerator.cs (VelocityClaim,
   GravityOnField), WeaponCompiler.cs (GenerateProjectileCode: AI order)

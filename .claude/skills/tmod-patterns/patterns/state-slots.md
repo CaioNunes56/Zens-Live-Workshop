@@ -138,6 +138,8 @@ public override void ReceiveExtraAI(BinaryReader reader)
   (`StateSlots`), TriggerLimit.cs (`TriggerCountSlot`), BehaviorGraph.cs (`LinksInRunOrder`),
   Conditions/FirstTimesCondition.cs (`TimesReachedSlot`, owned by the condition instance)
 - Content/ActionBlocks/ActionBlock.cs (`StateSlots`, `StateField`, `StateAssignment`)
-- Content/Previewer/SimulatorProjectile.cs (`_state`, `GetState`/`SetState`, `RunDueWaits`, `StartRepeat`, `RunRepeatIfDue`, `HandleImpact`)
+- Content/Previewer/SimulatorProjectile.cs (`_state`, `GetState`/`SetState`: the store); Content/Behavior/BehaviorRunner.cs
+  (reads/writes slots only through the facade: `RunNode` (Delay), `RunDueWaits`, `StartRepeat`, `RunRepeatIfDue`,
+  `OnTileCollide` (trigger counts), `RunMotionPipeline` (`GravityOnSlot`))
 - Content/CodeGeneration/GeneratedStateFields.cs, BehaviorCodeGenerator.cs (allocation incl. `ActiveCondition`),
   GeneratedCodeConstants.cs (SendExtraAI / ReceiveExtraAI signatures)

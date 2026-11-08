@@ -164,7 +164,7 @@ shows it automatically.
   Steering / Override actions are written in their stage, after the default forces (motion-pipeline.md). On other
   events, chains and delays the generator calls `ActionBlock.GenerateStatements(eventType)`: `ActionStatements()` for
   instant blocks, `ToString()` (the default) for impact blocks; in AI() an instant override (Speed) is followed by
-  `velocitySet = true;` (`MotionPipeline.ClaimsVelocity`), the previewer's `RunAction` records the same claim.
+  `velocitySet = true;` (`MotionPipeline.ClaimsVelocity`), the runner's `BehaviorRunner.RunAction` records the same claim.
 - **Motion stage** (`ActionBlock.MotionStage`, motion-pipeline.md): `None` (default: doesn't change the velocity; gravity
   and drag still apply on its tick: Sound, Transform, Teleport), `DefaultForces` (changes gravity/drag themselves:
   writes `MotionPipeline.GravityOnSlot`; the future Gravity switch), `Steering` (adds/blends: Recall), `Override` (sets:

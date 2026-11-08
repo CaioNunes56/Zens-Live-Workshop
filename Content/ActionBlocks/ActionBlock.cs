@@ -296,8 +296,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
     /// <summary>
     /// A block that runs every time the projectile hits a tile, instead of at a time. In the generated mod its
     /// <see cref="ActionBlock.ToString"/> output goes into <c>public override bool OnTileCollide(Vector2 oldVelocity)</c>
-    /// (see <see cref="CodeGeneration.WeaponCompiler"/>); in the previewer SimulatorProjectile runs
-    /// <see cref="ActionBlock.ExecuteBehavior"/> when it hits an edge of the previewer box, with
+    /// (see <see cref="CodeGeneration.WeaponCompiler"/>); in the previewer SimulatorProjectile's runner
+    /// (BehaviorRunner.OnTileCollide) runs <see cref="ActionBlock.ExecuteBehavior"/> when it hits an edge of the previewer box, with
     /// <see cref="IBehaviorProjectile.ImpactOldVelocity"/> holding the velocity from before the collision.
     /// <see cref="ActionBlock.StartTime"/> is not used.
     /// </summary>

@@ -7,11 +7,16 @@ the 8 existing blocks use it and a headless previewer trace is identical to the 
 ## Use when
 - Writing a block's previewer logic (`ActionBlock.ExecuteBehavior(IBehaviorProjectile projectile)`).
 - Writing a condition that reads the projectile (`BehaviorCondition.Evaluate(IBehaviorProjectile)`, conditions.md).
+- The shared `BehaviorRunner` (behavior-runner.md) also reads the projectile only through this facade (state slots,
+  `ElapsedTicks`, `RotationFollowsMotion`, `ImpactOldVelocity`), plus `IMotionBody` for the physics.
 - A block needs something the facade doesn't have yet: add the member here (see "Adding a member").
 
 ## Don't use when
 - Drawing, collision bounds, spawning, lifetime bookkeeping: those are the previewer's own business
   (`SimulatorProjectile` / `PlayerPreviewer`, previewer-simulation.md), not part of the facade.
+- The physics of the motion stages (default forces, rotation step): `Behavior.Motion.IMotionBody`, called only by the
+  runner (behavior-runner.md). Kept off the facade so blocks can't apply gravity/drag themselves.
+- Node highlighting and other display-only hooks: `IBehaviorRunListener` (behavior-runner.md), never the facade.
 - Defining per-projectile state: declare a `StateSlot` on the owner (state-slots.md); the facade only reads and
   writes it (`GetState` / `SetState`), it gets no member per piece of state.
 
@@ -58,14 +63,14 @@ public override void ExecuteBehavior(IBehaviorProjectile projectile)
 | `Velocity` | `_currentVelocity` | `Projectile.velocity` | Speed, Freeze, Recall, Bounce, Teleport (blink), SpeedAtLeastCondition |
 | `Center` | `_center`, offset from the spawn point | `Projectile.Center` | Recall, Teleport (to owner) |
 | `OwnerCenter` | set each frame by `PlayerPreviewer` (`SetOwnerCenter`) | `Main.player[Projectile.owner].Center` | Recall, Teleport (to owner) |
-| `ImpactOldVelocity` | velocity before `HandleImpact` cut it | the `oldVelocity` passed to `OnTileCollide`, stored before running impact actions | Bounce |
-| `ElapsedTicks` | integer counter, +1 after each `AI()` (after movement and collision, like `timeLeft--`) | `LifeTime - Projectile.timeLeft` | ElapsedAtLeastCondition (`ThresholdTicks`) |
+| `ImpactOldVelocity` | velocity before `HandleImpact` cut it, set before `BehaviorRunner.OnTileCollide()` | the `oldVelocity` passed to `OnTileCollide`, stored before calling `BehaviorRunner.OnTileCollide()` | Bounce |
+| `ElapsedTicks` | integer counter, +1 after each `AI()` (after movement and collision, like `timeLeft--`) | `LifeTime - Projectile.timeLeft` | ElapsedAtLeastCondition (`ThresholdTicks`); the runner (timeline, waits) |
 | `ElapsedSeconds` | `ElapsedTicks / 60f` | same | display |
-| `GetState` / `SetState` | the projectile's `StateStore`, keyed (owner, slot) | a `StateStore` (or fields) on the ModProjectile instance (one per projectile); `SetState` of a Synced slot also sets `Projectile.netUpdate = true`, and SendExtraAI/ReceiveExtraAI carry Synced slots in declaration order | FirstTimesCondition, any block or condition declaring slots |
-| `RotationFollowsMotion` | reset to true at the start of every tick; the rotation stage follows the motion while `RotationFollowsMotion && Velocity != Vector2.Zero` (motion-pipeline.md) | a field the interpreter's rotation step reads (generated code: `velocity != Vector2.Zero` alone, the same rule since Freeze is an override and ends at zero velocity) | Freeze |
+| `GetState` / `SetState` | the projectile's `StateStore`, keyed (owner, slot) | a `StateStore` (or fields) on the ModProjectile instance (one per projectile); `SetState` of a Synced slot also sets `Projectile.netUpdate = true`, and SendExtraAI/ReceiveExtraAI carry Synced slots in declaration order | FirstTimesCondition, any block or condition declaring slots; the runner (Delay/Repeat ticks, trigger counts, `GravityOnSlot`) |
+| `RotationFollowsMotion` | reset to true by `BehaviorRunner.AI()` at the start of every tick; the rotation stage follows the motion while `RotationFollowsMotion && Velocity != Vector2.Zero` (motion-pipeline.md) | a field the interpreter's rotation step reads (generated code: `velocity != Vector2.Zero` alone, the same rule since Freeze is an override and ends at zero velocity) | Freeze; the runner (reset), `MotionPipeline.RotationFollowsVelocity` |
 | `MoveBy` | `_center += offset`, then clamp into the box | `Projectile.position += offset; Projectile.netUpdate = true;` | Teleport |
 | `SwitchSprite` | `ApplySprite` + clamp | the generated `SetSprite` logic (frame reset, `Projectile.Resize`) | Transform |
-| `Kill` | `Active = false`, Death event once | `Projectile.Kill()` | Recall (catch) |
+| `Kill` | `Active = false`, then `BehaviorRunner.OnKill()` (Death event), once | `Projectile.Kill()` (its `OnKill` calls `BehaviorRunner.OnKill()`) | Recall (catch) |
 
 ## Why it works / undocumented details
 - Blocks are shared, stateless templates run on every projectile; the facade is the only projectile they see, so a
@@ -94,6 +99,7 @@ public override void ExecuteBehavior(IBehaviorProjectile projectile)
 
 ## Real examples in this repo
 - Content/Behavior/IBehaviorProjectile.cs
-- Content/Previewer/SimulatorProjectile.cs (implementation; RunNode passes itself to `Condition.Evaluate`)
+- Content/Previewer/SimulatorProjectile.cs (implementation)
+- Content/Behavior/BehaviorRunner.cs (passes the facade to `ExecuteBehavior` and `Condition.Evaluate`; behavior-runner.md)
 - Content/Behavior/Conditions/*.cs (conditions reading the facade)
 - Content/ActionBlocks/ActionBlock.cs (ExecuteBehavior signature), every block in Content/ActionBlocks/Blocks/

@@ -1,3 +1,4 @@
+using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,8 +9,8 @@ namespace ZensLiveWorkshop.Content.Behavior.Motion
 {
     /// <summary>
     /// The per-tick motion pipeline: which action blocks change the velocity, when, and whether the default forces
-    /// (gravity, drag) apply. One set of rules for the previewer (SimulatorProjectile.RunMotionPipeline) and the
-    /// generated AI() (CodeGeneration.MotionPipelineCodeGenerator), so both run the same stages in the same order:
+    /// (gravity, drag) apply. One set of rules for the runner (BehaviorRunner.RunMotionPipeline, used by the previewer)
+    /// and the generated AI() (CodeGeneration.MotionPipelineCodeGenerator), so both run the same stages in the same order:
     /// <list type="number">
     /// <item>Before the stages, in the graph walk of the tick (spawn-time flow, due delays and repeats, the timeline
     /// pass): instant actions and timed actions outside the motion stages run where they are reached. An instant
@@ -76,6 +77,15 @@ namespace ZensLiveWorkshop.Content.Behavior.Motion
         /// </summary>
         public static bool DefaultForcesApply(BehaviorGraph graph, int elapsedTicks, bool velocityClaimed) =>
             !velocityClaimed && !DefaultForcesReplacers(graph).Any(action => action.RunsOnTimelineTick(elapsedTicks));
+
+        /// <summary>
+        /// Stage 4's rule: the rotation follows the motion only while the projectile moves and no block (Freeze) cleared
+        /// <see cref="IBehaviorProjectile.RotationFollowsMotion"/> this tick. The generated code tests
+        /// <c>Projectile.velocity != Vector2.Zero</c> alone, which is the same rule: Freeze is an override, the last word
+        /// on the velocity, so a frozen projectile always ends its stages at zero velocity.
+        /// </summary>
+        public static bool RotationFollowsVelocity(IBehaviorProjectile projectile) =>
+            projectile.RotationFollowsMotion && projectile.Velocity != Vector2.Zero;
 
         /// <summary>Whether a connected action can claim a tick's velocity (the generated AI() then declares its velocitySet local).</summary>
         public static bool HasVelocityClaims(BehaviorGraph graph) => ConnectedActions(graph).Any(ClaimsVelocity);

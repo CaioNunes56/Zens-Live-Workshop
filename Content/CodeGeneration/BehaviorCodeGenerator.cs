@@ -13,8 +13,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
     /// <summary>
     /// Writes the behaviour graph (WorkshopValues.Behavior) into the generated ModProjectile: the per-projectile state
     /// fields, the parts of AI() (spawn-time flow nodes, delay and repeat checks, timeline actions with what is chained
-    /// after them), OnTileCollide, OnHitNPC and OnKill. It walks the graph exactly like the previewer
-    /// (SimulatorProjectile.RunNode): an action's statements then what follows it; a delay stores the tick it fires on
+    /// after them), OnTileCollide, OnHitNPC and OnKill. It walks the graph exactly like the shared runner the previewer
+    /// uses (Behavior.BehaviorRunner.RunNode): an action's statements then what follows it; a delay stores the tick it fires on
     /// (checked at the start of AI()); a repeat runs what follows it and stores its next run's tick (and count), checked
     /// with the delays; a branch becomes if/else. Draft nodes (not reached from an event) are skipped.
     /// <para>Per-projectile state is one instance field per (owner, slot) that the graph's links, nodes and the nodes'
@@ -130,7 +130,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// <summary>
         /// Start of AI(), after the launch setup and the elapsedTicks local: the flow nodes linked straight from Spawn
         /// (once, on the first tick), then every delay and repeat whose fire tick is this tick runs what follows it
-        /// (TickRule: reached on tick T, a wait of N fires on T + N). Same order as SimulatorProjectile.AI
+        /// (TickRule: reached on tick T, a wait of N fires on T + N). Same order as BehaviorRunner.AI
         /// (RunDueWaits). Writes nothing without flow nodes.
         /// </summary>
         public void AppendAIFlow(StringBuilder builder)
@@ -150,7 +150,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 builder.AppendLine();
             }
 
-            // In run order, like SimulatorProjectile.RunDueWaits.
+            // In run order, like BehaviorRunner.RunDueWaits.
             foreach (GraphLink link in _graph.LinksInRunOrder())
             {
                 switch (link.To)
@@ -172,7 +172,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         }
 
         /// <summary>
-        /// One running repeat's later run in AI(), like SimulatorProjectile.RunRepeatIfDue: on its next run's tick it
+        /// One running repeat's later run in AI(), like BehaviorRunner.RunRepeatIfDue: on its next run's tick it
         /// re-arms for one interval later (until death, or while runs are left) and runs what follows it.
         /// </summary>
         private void AppendRepeatRun(StringBuilder builder, RepeatNode repeat, string nextRunTick)
@@ -199,7 +199,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
         /// <summary>
         /// Where a repeat is reached (again): its next run (one interval from this tick) and runs left start over, like
-        /// SimulatorProjectile.StartRepeat; what follows it is written right after (its first run). Any hook can reach
+        /// BehaviorRunner.StartRepeat; what follows it is written right after (its first run). Any hook can reach
         /// it, so the tick is <see cref="GeneratedCodeConstants.ElapsedTicksInAnyHook"/>.
         /// </summary>
         private string RepeatStart(RepeatNode repeat)
@@ -249,7 +249,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
         /// <summary>
         /// The OnTileCollide override running the TileImpact event's links in order. Mirrors
-        /// SimulatorProjectile.HandleImpact and TriggerLimit.TryTrigger: an action whose link limit is used up is
+        /// BehaviorRunner.OnTileCollide and TriggerLimit.TryTrigger: an action whose link limit is used up is
         /// skipped; only impact blocks (Bounce) can keep the projectile alive (<c>impactBlockRan</c>); it dies when an
         /// action that ran votes to kill (KillsProjectile, or the link's last trigger with despawn on), or when no
         /// impact block ran (tModLoader's default). Empty string when nothing is linked from the event.
@@ -372,7 +372,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         }
 
         /// <summary>
-        /// One reached node, like SimulatorProjectile.RunNode: an action's statements then what follows it (inside
+        /// One reached node, like BehaviorRunner.RunNode: an action's statements then what follows it (inside
         /// OnTileCollide an impact block also sets impactBlockRan / killProjectile); a delay sets its timer; a repeat
         /// sets its timer and count, then what follows it (the first run); a branch becomes if/else.
         /// </summary>
@@ -425,7 +425,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
         /// <summary>
         /// Inside AI(), after an instant override (Speed): <c>velocitySet = true;</c>, so the motion pipeline skips the
-        /// default forces and the steering this tick (MotionPipeline.ClaimsVelocity; previewer: SimulatorProjectile.RunAction).
+        /// default forces and the steering this tick (MotionPipeline.ClaimsVelocity; runner: BehaviorRunner.RunAction).
         /// Empty for other actions. Other hooks never write it: the local only exists in AI(), and the previewer resets
         /// its flag at the start of every tick, so a claim made outside AI() has no effect there either.
         /// </summary>

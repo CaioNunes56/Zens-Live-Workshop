@@ -9,7 +9,7 @@ namespace ZensLiveWorkshop.Content.Behavior
     /// The projectile's behaviour, as a graph: event nodes (roots, the "when") linked to action nodes (the "what"),
     /// optionally through flow nodes (Delay, Branch, Repeat) and chains (an action's "then" output). It is the single source
     /// of truth: the timeline lanes, the event strips and the graph view are views of it, and the previewer
-    /// (SimulatorProjectile) and the code generator (WeaponCompiler) both run from it.
+    /// (SimulatorProjectile, through BehaviorRunner) and the code generator (WeaponCompiler) both run from it.
     /// <para>Rules, enforced by <see cref="CanConnect"/> so invalid graphs can't be built: every node has at most one
     /// incoming link (so it traces back to exactly one event), no cycles, and every node must suit the event it is
     /// reached from. Nodes without a path from an event are drafts: shown greyed in the graph view, never run, never

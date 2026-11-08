@@ -8,7 +8,8 @@ Phase 1 step 5: Y-down simulation, `IBehaviorProjectile`; step 6: flow-node and 
 step 7: state slots; step 8 (2026-10-24): Branch conditions as registered types (conditions.md) and the Repeat node,
 whose previewer firing ticks match the compiled generated code in 8 scenarios, scratchpad `repeatcheck`; step 9: the
 shared tick rule and the motion pipeline (motion-pipeline.md), previewer = compiled generated code tick by tick in 15
-motion scenarios, scratchpad `motioncheck`).
+motion scenarios, scratchpad `motioncheck`; 2026-11-08: the previewer's walk moved into `BehaviorRunner`,
+behavior-runner.md, byte-identical traces and generated code, scratchpad `harness`).
 
 ## Use when
 Anything that reads or changes *what the projectile does and when*: adding/removing/editing actions, the timeline
@@ -54,7 +55,7 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
   | Spawn | `AI()`, guarded by `elapsedTicks` (timing still on the block: StartTime/Duration) | yes |
   | TileImpact | `public override bool OnTileCollide(Vector2 oldVelocity)` | yes (box edges) |
   | HitNPC | `public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)` (only on the owner's side) | **no**: no NPCs; the strip, menu and tooltips say "not previewed" |
-  | Death | `public override void OnKill(int timeLeft)` (ExampleBullet overrides it the same way) | yes: lifetime over or killed on impact (`SimulatorProjectile.Kill` runs it once) |
+  | Death | `public override void OnKill(int timeLeft)` (ExampleBullet overrides it the same way) | yes: lifetime over or killed on impact (`SimulatorProjectile.Kill` calls `BehaviorRunner.OnKill` once) |
 - Code per event: `ActionBlock.GenerateStatements(eventType)` (virtual; by default the block's `ToString()`).
   Instant blocks implement `protected abstract string ActionStatements()`: `InstantActionBlock` seals both
   `GenerateStatements` (returns `ActionStatements()` bare: other events, chains, delays) and `ToString()` (wraps it in
@@ -72,8 +73,8 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
   Rule in `TriggerLimit.TryTrigger`. Its two settings are parameters (`TriggerLimit.Settings`, keys `MaxTriggers`,
   `DespawnAfterMaxTriggers`; parameters.md); `Clone()` copies them.
 - Graph view (Content/UI/GraphView): `GraphLayout.Build` lays out every event (empty ones too) with its actions in
-  run order, and `BehaviorGraphView` draws it (ui-graph-canvas.md). The previewer reports what runs to
-  `BehaviorActivity` (spawn, each timeline tick of an active action, impact, death, every node reached, every later
+  run order, and `BehaviorGraphView` draws it (ui-graph-canvas.md). The previewer's runners report what runs to
+  `BehaviorActivity` through `IBehaviorRunListener` (`BehaviorActivity.Listener`, behavior-runner.md) (spawn, each timeline tick of an active action, impact, death, every node reached, every later
   run of a Repeat), and the view lights those nodes. Flow nodes get their subtitle and explanation from `FlowNodeText`
   (a Branch's from its condition); Repeat has its own colour.
 - Chains and flow nodes (phase 4): instant and impact actions have a "then" output (timed actions none: "after" is
@@ -98,7 +99,8 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
   later) only on Spawn/TileImpact chains (`GraphEventInfo.AllowsDelay`: AI() stops when the projectile dies), and
   impact blocks never after one (`IsDelayed`; oldVelocity is gone by then). The whole subtree being re-parented is
   checked too.
-- One walk, two implementations kept identical: `SimulatorProjectile.RunNode` (previewer) and
+- One walk, two implementations kept identical: `BehaviorRunner.RunNode` (the runner the previewer hosts,
+  behavior-runner.md) and
   `BehaviorCodeGenerator.EmitNode` (codegen). Action: statements (`ActionBlock.GenerateStatements(event)`, no time
   guard), then its chain. Delay: store the tick it fires on in its per-projectile slot (`DelayNode.FireTickSlot` =
   this tick + `DelayNode.DelayTicks`, `TickRule.FireTick`; generated `delay<n>FireTick = (LifeTime - Projectile.timeLeft) + N`),
@@ -147,7 +149,7 @@ seconds setting becomes ticks through `TickRule` and both sides compare those nu
 - Reached: `repeat0RunsLeft = Times - 1; repeat0NextRunTick = (LifeTime - Projectile.timeLeft) + N;` (until death:
   only the next run's tick), then the chain. Check in AI():
   `if (repeat0NextRunTick == elapsedTicks) { if (--repeat0RunsLeft > 0) { repeat0NextRunTick = elapsedTicks + N; } <chain> }`
-  (until death: `repeat0NextRunTick = elapsedTicks + N;` unconditionally). Previewer: `SimulatorProjectile.StartRepeat` /
+  (until death: `repeat0NextRunTick = elapsedTicks + N;` unconditionally). Runner: `BehaviorRunner.StartRepeat` /
   `RunRepeatIfDue`.
 - It lights up (`BehaviorActivity.Report`) when reached and on every later run.
 - No cycle: the node re-arms its own timer, the graph never links back.
@@ -176,9 +178,13 @@ mod source). Use a sprite path that doesn't exist, so no image decoding (FNA) is
 Same loading trick, but it runs the simulation instead of the generator (no UI, no textures): set `WorkshopValues`
 and the graph by reflection, `new SimulatorProjectile(velocity, lifetime)`, then per tick call `SetCollisionBounds`
 and `SetOwnerCenter` (emulating `PlayerPreviewer.DrawProjectile` / `ToSimulationBounds`) and `AI()` (`AI(1f / 60f)`
-before step 7: pick the overload by parameter count), and print
+before step 7: pick the overload by parameter count; create instances with `Instance | Public | NonPublic` binding
+flags only: adding `Static` makes `Activator.CreateInstance` see the static constructor too and throw
+`AmbiguousMatchException`), and print
 `Center`, `Velocity`, `CurrentAdjustedRotation`, `_spin`, `Active` and the nodes that ran (clear the private static
-`BehaviorActivity.LastRun` before the tick, read its keys after). Diff the traces of the two DLLs.
+`BehaviorActivity.LastRun` before the tick, read its keys after). Diff the traces of the two DLLs. Scratchpad
+`harness` (2026-11-08) does this for 9 scenarios through `SimulatorProjectile`'s public API only (works on builds
+before and after the runner refactor) and, with a third argument, also dumps `GenerateProjectileCode()` per scenario.
 - Use exact float printing (`ToString("R")`, normalize `-0` to `0`).
 - Settings are parameters (parameters.md), so a harness can set them through the properties (key = property name)
   or with `Settings.TrySetValue(key, value, out error)`; run both and diff (scratchpad `codegen3 ... bykey`).
@@ -220,7 +226,8 @@ before step 7: pick the overload by parameter count), and print
 ## Real examples in this repo
 - Content/Behavior/*.cs
 - Content/UI/ControlPanels/TimelineControlPanel.cs (owner of graph edits), Content/UI/EventStrips/EventActionStrip.cs
-- Content/Previewer/SimulatorProjectile.cs (RunTimeline, RunAction, HandleImpact, RunDueWaits, StartRepeat, RunRepeatIfDue),
+- Content/Behavior/BehaviorRunner.cs (RunNode, RunTimeline, RunAction, OnTileCollide, RunDueWaits, StartRepeat, RunRepeatIfDue;
+  behavior-runner.md), Content/Previewer/SimulatorProjectile.cs (HandleImpact, Kill: the host),
   Content/CodeGeneration/WeaponCompiler.cs, Content/CodeGeneration/BehaviorCodeGenerator.cs (EmitNode, AppendAIFlow,
   RepeatStart, AppendRepeatRun, FireTickExpression), Content/Behavior/TickRule.cs (every seconds -> ticks conversion
   and the wait rule), Content/State/ (slots), Content/Behavior/Conditions/ (conditions.md)

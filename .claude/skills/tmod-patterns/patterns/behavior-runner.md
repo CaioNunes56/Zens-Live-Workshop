@@ -1,0 +1,126 @@
+# Pattern: Behaviour runner (running the graph on one projectile from its hooks)
+
+Status: DRAFT
+Verified on: not yet tested in-game. Introduced 2026-11-08 ("step 0" of the in-world spike: the graph walk and the
+motion pipeline moved out of `SimulatorProjectile`, a pure refactor). Compiles on tModLoader TML_2026_09. Headless
+(scratchpad `harness`): in 9 previewer scenarios (gravity, timeline + chain + claim, Recall/Freeze overlap, Recall
+catch, limited Bounce with despawn, Branch/Repeat/Delay on impact, spawn-time flow with every condition and two
+projectiles, rigid body, flow-only impact) the per-tick trace (center, velocity, rotation, spin, active,
+RotationFollowsMotion, every node `BehaviorActivity` lit) and `WeaponCompiler.GenerateProjectileCode()` are
+byte-identical before and after. The only caller today is the previewer.
+
+## Use when
+- Hosting a behaviour on a projectile: the previewer's `SimulatorProjectile` today, the in-world interpreter
+  (a `ModProjectile` wrapping a real `Projectile`, ARCHITECTURE_REVIEW.md section 6) next.
+- Changing *how the graph runs* (order of the walk, Delay/Repeat/Branch, trigger limits, impact votes, the motion
+  stages): change `BehaviorRunner`, and its generated twin (`BehaviorCodeGenerator`, `MotionPipelineCodeGenerator`).
+
+## Don't use when
+- Writing what a block does: `ExecuteBehavior(IBehaviorProjectile)` (action-blocks.md, projectile-facade.md).
+- Changing a motion *rule* (who claims, which stage, rotation rule): put it in `MotionPipeline` (motion-pipeline.md),
+  which the runner and the generator both call.
+- Box collision, drawing, sprites, spawn-relative position, fixed timestep: the host's own business
+  (`SimulatorProjectile` / `PlayerPreviewer`, previewer-simulation.md).
+
+## Code
+```csharp
+// Content/Behavior/BehaviorRunner.cs (namespace ZensLiveWorkshop.Content.Behavior). One runner per projectile,
+// created with it; it holds the two walk flags (spawnFlowRan, the tick's velocity claim), the rest is in state slots.
+public sealed class BehaviorRunner
+{
+    public BehaviorRunner(BehaviorGraph graph, IBehaviorProjectile projectile, IMotionBody body, IBehaviorRunListener listener = null);
+    public void OnSpawn();        // ModProjectile.OnSpawn: reports the Spawn event (nothing else runs here)
+    public void AI();             // ModProjectile.AI: reset tick flags, spawn-time flow (1st tick), due waits, timeline, motion stages
+    public bool OnTileCollide();  // ModProjectile.OnTileCollide: TileImpact links + limits + votes; true = the projectile dies
+    public void OnHitNPC();       // ModProjectile.OnHitNPC: HitNPC links (not previewed: nothing calls it yet)
+    public void OnKill();         // ModProjectile.OnKill: Death links; the host guarantees "once"
+}
+
+// Content/Behavior/Motion/IMotionBody.cs: the physics of stages 1 and 4 (NOT on the facade: blocks must never apply
+// the default forces). The runner decides WHEN, the body decides HOW (Simple / rigid body, drag, gravity settings).
+public interface IMotionBody
+{
+    void ApplyDefaultForces(bool gravityOn);   // stage 1, only on ticks MotionPipeline.DefaultForcesApply
+    void ApplyRotation(bool defaultForcesRan); // stage 4, every AI tick (MotionPipeline.RotationFollowsVelocity is the rule)
+}
+
+// Content/Behavior/IBehaviorRunListener.cs: display only (previewer: BehaviorActivity.Listener lights the graph view).
+public interface IBehaviorRunListener { void NodeRan(GraphNode node); }
+
+// Host = the previewer (SimulatorProjectile), in Projectile.Update's order:
+public SimulatorProjectile(Vector2 initialVelocity, float lifeTime)
+{
+    // ... velocity, lifetime, ApplySprite ...
+    _runner = new BehaviorRunner(WorkshopValues.Behavior, this, this, BehaviorActivity.Listener);  // the HOST picks the graph
+    _runner.OnSpawn();
+}
+public void AI()                        // one tick
+{
+    if (!Active) return;
+    AdvanceAnimation();                 // host-only
+    _runner.AI();                       // graph walk + motion stages; ElapsedTicks is still this tick
+    if (<the move hits a tile>)         // previewer: per-axis clip against the box (HandleImpact)
+    {
+        ImpactOldVelocity = <velocity before the cut>;  // set BEFORE OnTileCollide; Velocity = the cut velocity
+        if (_runner.OnTileCollide()) Kill();
+    }
+    _center += Velocity;                // move
+    _elapsedTicks++;                    // timeLeft--: only now
+    if (Active && _elapsedTicks >= LifetimeTicks) Kill();
+}
+public void Kill() { if (!Active) return; Active = false; _runner.OnKill(); }   // also IBehaviorProjectile.Kill (Recall catch)
+
+// Future in-world host (UNVERIFIED, not written): the same calls from the real hooks.
+// OnSpawn(IEntitySource) -> runner.OnSpawn(); AI() -> runner.AI();
+// OnTileCollide(Vector2 oldVelocity) { wrapper.ImpactOldVelocity = oldVelocity; return runner.OnTileCollide(); }
+// OnHitNPC(...) -> runner.OnHitNPC(); OnKill(int timeLeft) -> runner.OnKill();
+```
+
+## Why it works / undocumented details
+- **Depends only on Content/Behavior** (+ ActionBlocks, State, Parameters): the graph it was given, the projectile
+  through `IBehaviorProjectile` (state via `GetState`/`SetState`, `ElapsedTicks`, `RotationFollowsMotion`,
+  `ImpactOldVelocity`), the physics through `IMotionBody`. It reads no `WorkshopValues`: the host passes the graph
+  (ARCHITECTURE_REVIEW decision 5: the interpreter will read the project through one object, so don't add statics
+  here). The graph object is edited in place (never replaced: `WorkshopValues.Behavior` is only `Clear()`ed), so
+  projectiles in flight follow edits, as before.
+- **Order per tick is the generated `AI()` order** (behavior-graph.md, motion-pipeline.md): `_velocityClaimed = false;
+  RotationFollowsMotion = true;` -> spawn-time flow nodes (first tick only, `spawnFlowRan`) -> due delays/repeats in
+  `BehaviorGraph.LinksInRunOrder()` -> timeline pass (`MotionPipeline.TimelinePassActions`) -> stage 1
+  (`IMotionBody.ApplyDefaultForces` with this projectile's `GravityOnSlot`, unless `DefaultForcesApply` is false) ->
+  stage 2 (Steering timed actions, not on a claimed tick) -> stage 3 (Override timed actions) -> stage 4
+  (`IMotionBody.ApplyRotation(defaultForcesRan)`). Every action run goes through `RunAction` (claim bookkeeping).
+- **Ticks:** the host's `ElapsedTicks` must be the same during `AI()` and `OnTileCollide()` of one tick and go up
+  only after both (`Projectile.Update`: AI, move + OnTileCollide, then `timeLeft--`). Waits store fire ticks from it
+  (`TickRule`).
+- **Impact:** the host decides *whether* there was a collision and sets `ImpactOldVelocity`; the runner reports the
+  TileImpact event, runs its links (limited links through `TriggerLimit.TryTrigger` on the link's state slot) and
+  returns `kill || !impactBlockRan`, the generated `OnTileCollide` return value (true = Terraria kills it).
+- **Death:** `OnKill()` doesn't guard "once": the host does (`SimulatorProjectile.Kill` checks `Active`; in-world,
+  `Projectile.Kill` only calls `OnKill` once). A block can kill mid-tick (Recall catch); the rest of the tick still runs.
+- **Claims only in AI():** `_velocityClaimed` is reset at the start of `AI()` and read once, when the stages start,
+  so a Speed reached from `OnTileCollide` / `OnKill` changes nothing (generated: `velocitySet` is an AI() local).
+- **Highlighting** goes through the optional `IBehaviorRunListener` (null nodes are filtered); it never changes what
+  runs. Previewer-only concerns stay out of the facade.
+- **Previewer-only extras stay in the host:** `MoveBy`/`SwitchSprite` clamping into the box, the box clip itself,
+  animation, sprite/hitbox, `CurrentAdjustedRotation` (Simple-mode rotation computed at draw time: the previewer's
+  `ApplyRotation` only turns a rigid body; an in-world host sets `Projectile.rotation` there like the generated code).
+
+## Common mistakes (compile but fail in-game)
+- Changing the walk in `BehaviorRunner` without its generated twin (`BehaviorCodeGenerator.EmitNode` / `AppendAIFlow` /
+  `GenerateOnTileCollide`, `MotionPipelineCodeGenerator`): the exported mod behaves differently from the preview.
+- Sharing one runner between projectiles: `spawnFlowRan` and the claim are per projectile (like the `StateStore`).
+- Calling `OnTileCollide()` before setting `ImpactOldVelocity`, or after the move / after `ElapsedTicks++`: Bounce
+  reads a stale velocity, delays started on impact fire a tick late.
+- Calling `OnKill()` twice (no `Active` guard in the host): Death actions run twice.
+- Reading `WorkshopValues` (graph, physics) inside the runner: blocks the project-document refactor and the
+  multi-projectile future. Pass it in from the host.
+- Putting `ApplyDefaultForces` on `IBehaviorProjectile`: blocks could then add their own gravity (motion-pipeline.md).
+
+## Real examples in this repo
+- Content/Behavior/BehaviorRunner.cs (OnSpawn, AI, OnTileCollide, OnHitNPC, OnKill; RunNode, RunAction, RunDueWaits,
+  StartRepeat/RunRepeatIfDue, RunTimeline, RunMotionPipeline/RunMotionStage)
+- Content/Behavior/IBehaviorRunListener.cs, Content/Behavior/Motion/IMotionBody.cs,
+  Content/Behavior/Motion/MotionPipeline.cs (RotationFollowsVelocity and the stage rules)
+- Content/Previewer/SimulatorProjectile.cs (the host: constructor, AI, HandleImpact, Kill, IMotionBody implementation)
+- Content/Previewer/BehaviorActivity.cs (Listener)
+- Content/CodeGeneration/BehaviorCodeGenerator.cs, MotionPipelineCodeGenerator.cs (the generated twin)
