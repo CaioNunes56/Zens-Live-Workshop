@@ -5,7 +5,7 @@ namespace ZensLiveWorkshop.Content.State
 {
     /// <summary>
     /// The state values of ONE projectile, keyed by (owner, slot): what the previewer's SimulatorProjectile keeps (and
-    /// what a future wrapper around a real Projectile can keep), the counterpart of the generated code's one field per
+    /// what the in-world RealProjectileFacade keeps), the counterpart of the generated code's one field per
     /// (owner, slot). A value never written reads as the slot's <see cref="StateSlot{T}.Initial"/>, so a new
     /// projectile (a new store) starts every slot fresh. Owners are compared by reference.
     /// </summary>

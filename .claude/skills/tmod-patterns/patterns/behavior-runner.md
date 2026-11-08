@@ -7,11 +7,13 @@ motion pipeline moved out of `SimulatorProjectile`, a pure refactor). Compiles o
 catch, limited Bounce with despawn, Branch/Repeat/Delay on impact, spawn-time flow with every condition and two
 projectiles, rigid body, flow-only impact) the per-tick trace (center, velocity, rotation, spin, active,
 RotationFollowsMotion, every node `BehaviorActivity` lit) and `WeaponCompiler.GenerateProjectileCode()` are
-byte-identical before and after. The only caller today is the previewer.
+byte-identical before and after. Two hosts: the previewer, and since spike steps 1 + 2 the in-world `InterpreterProjectile`
+(in-world-interpreter.md, DRAFT: hook order verified from tModLoader's IL, 9 scenarios traced headless on a real
+`Terraria.Projectile` against the previewer, not run in-game yet).
 
 ## Use when
-- Hosting a behaviour on a projectile: the previewer's `SimulatorProjectile` today, the in-world interpreter
-  (a `ModProjectile` wrapping a real `Projectile`, ARCHITECTURE_REVIEW.md section 6) next.
+- Hosting a behaviour on a projectile: the previewer's `SimulatorProjectile`, or the in-world interpreter
+  (`InterpreterProjectile` + `RealProjectileFacade` over a real `Projectile`, in-world-interpreter.md).
 - Changing *how the graph runs* (order of the walk, Delay/Repeat/Branch, trigger limits, impact votes, the motion
   stages): change `BehaviorRunner`, and its generated twin (`BehaviorCodeGenerator`, `MotionPipelineCodeGenerator`).
 
@@ -70,10 +72,17 @@ public void AI()                        // one tick
 }
 public void Kill() { if (!Active) return; Active = false; _runner.OnKill(); }   // also IBehaviorProjectile.Kill (Recall catch)
 
-// Future in-world host (UNVERIFIED, not written): the same calls from the real hooks.
-// OnSpawn(IEntitySource) -> runner.OnSpawn(); AI() -> runner.AI();
-// OnTileCollide(Vector2 oldVelocity) { wrapper.ImpactOldVelocity = oldVelocity; return runner.OnTileCollide(); }
-// OnHitNPC(...) -> runner.OnHitNPC(); OnKill(int timeLeft) -> runner.OnKill();
+// Host = a real projectile in a world (Content/Projectiles/InterpreterProjectile, in-world-interpreter.md). Call order
+// verified in tModLoader.dll's Projectile.Update / HandleMovement / Kill (IL offsets in that pattern); not run in-game yet.
+public override void SetDefaults() { /* ... */ _facade = new RealProjectileFacade(Projectile, definition, lifetimeTicks);
+                                     _runner = new BehaviorRunner(definition.Behavior, _facade, _facade); }
+public override void OnSpawn(IEntitySource source) => _runner.OnSpawn();      // NewProjectile, last; spawning machine only
+public override void AI() { if (!_launched) { _launched = true; _facade.Launch(); } _facade.AdvanceAnimation(); _runner.AI(); }
+public override bool OnTileCollide(Vector2 oldVelocity)                       // HandleMovement, after AI, before the move
+{ _facade.ImpactOldVelocity = oldVelocity; return _runner.OnTileCollide(); }  // true -> Terraria: position += velocity; Kill()
+public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) => _runner.OnHitNPC();   // Projectile.Damage, owner only
+public override void OnKill(int timeLeft) { _facade.MarkKilled(timeLeft); _runner.OnKill(); }       // Kill zeroed timeLeft first
+// Per update: AI -> HandleMovement (tile collision, OnTileCollide, move) -> Damage (OnHitNPC) -> timeLeft-- -> Kill at 0.
 ```
 
 ## Why it works / undocumented details
@@ -90,7 +99,9 @@ public void Kill() { if (!Active) return; Active = false; _runner.OnKill(); }   
   stage 2 (Steering timed actions, not on a claimed tick) -> stage 3 (Override timed actions) -> stage 4
   (`IMotionBody.ApplyRotation(defaultForcesRan)`). Every action run goes through `RunAction` (claim bookkeeping).
 - **Ticks:** the host's `ElapsedTicks` must be the same during `AI()` and `OnTileCollide()` of one tick and go up
-  only after both (`Projectile.Update`: AI, move + OnTileCollide, then `timeLeft--`). Waits store fire ticks from it
+  only after both (`Projectile.Update`: AI, HandleMovement = collision + OnTileCollide + move, Damage = OnHitNPC, then
+  `timeLeft--`; verified in IL). In OnKill a timeLeft-based host must use OnKill's `timeLeft` parameter: `Projectile.Kill`
+  zeroes `timeLeft` before calling it (`RealProjectileFacade.MarkKilled`). Waits store fire ticks from it
   (`TickRule`).
 - **Impact:** the host decides *whether* there was a collision and sets `ImpactOldVelocity`; the runner reports the
   TileImpact event, runs its links (limited links through `TriggerLimit.TryTrigger` on the link's state slot) and
@@ -103,7 +114,7 @@ public void Kill() { if (!Active) return; Active = false; _runner.OnKill(); }   
   runs. Previewer-only concerns stay out of the facade.
 - **Previewer-only extras stay in the host:** `MoveBy`/`SwitchSprite` clamping into the box, the box clip itself,
   animation, sprite/hitbox, `CurrentAdjustedRotation` (Simple-mode rotation computed at draw time: the previewer's
-  `ApplyRotation` only turns a rigid body; an in-world host sets `Projectile.rotation` there like the generated code).
+  `ApplyRotation` only turns a rigid body; the in-world host sets `Projectile.rotation` there like the generated code).
 
 ## Common mistakes (compile but fail in-game)
 - Changing the walk in `BehaviorRunner` without its generated twin (`BehaviorCodeGenerator.EmitNode` / `AppendAIFlow` /
@@ -123,4 +134,5 @@ public void Kill() { if (!Active) return; Active = false; _runner.OnKill(); }   
   Content/Behavior/Motion/MotionPipeline.cs (RotationFollowsVelocity and the stage rules)
 - Content/Previewer/SimulatorProjectile.cs (the host: constructor, AI, HandleImpact, Kill, IMotionBody implementation)
 - Content/Previewer/BehaviorActivity.cs (Listener)
+- Content/Projectiles/InterpreterProjectile.cs, RealProjectileFacade.cs (the in-world host, no listener)
 - Content/CodeGeneration/BehaviorCodeGenerator.cs, MotionPipelineCodeGenerator.cs (the generated twin)

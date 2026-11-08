@@ -6,12 +6,16 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using ZensLiveWorkshop.Content.Projectiles;
 using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.Workshop.Definitions;
 
 namespace ZensLiveWorkshop.Content.Items
 {
     /// <summary>
-    /// CLass representing the weapon/item held by the player in the previewer. Allows to change the sprite and its properties at runtime
+    /// CLass representing the weapon/item held by the player in the previewer. Allows to change the sprite and its properties at runtime.
+    /// In a world (get it with the /zlw item command) it is the workshop's weapon: it shoots the interpreter projectile
+    /// with the workshop's current stats (<see cref="CanUseItem"/>).
     /// </summary>
     internal class RuntimeItem : ModItem
     {
@@ -24,6 +28,39 @@ namespace ZensLiveWorkshop.Content.Items
             Item.knockBack = 6;
             Item.value = 0;
             Item.rare = ItemRarityID.White;
+        }
+
+        /// <summary>
+        /// In a world: right before each use starts, the item takes the workshop's current weapon stats and shoots the
+        /// interpreter projectile (<see cref="ApplyWorkshopStats"/>), so a weapon edited in the menu needs no rebuild.
+        /// Player.ItemCheck_Inner only reaches CanUseItem when no use is running (itemAnimation == 0), and before
+        /// ItemCheck_StartActualUse reads useAnimation / UseSound and ItemCheck_Shoot reads shoot / shootSpeed, so the
+        /// stats never change in the middle of a swing. The menu previewer never calls it (it draws the item, it doesn't
+        /// use it), so its item keeps SetDefaults' values and its own swing settings.
+        /// <para>
+        /// Multiplayer: other machines would apply their own workshop state; the stats must come from the synced project
+        /// and reach other clients like ExampleMod's UseStyleShowcase does (NetSend / NetReceive + Item.NetStateChanged()).
+        /// </para>
+        /// </summary>
+        public override bool CanUseItem(Player player)
+        {
+            ApplyWorkshopStats(WorkshopProject.Current.Weapon);
+            return base.CanUseItem(player);
+        }
+
+        /// <summary>The generated item's SetDefaults stats (WeaponCompiler.GenerateWeaponCode), from the same sources.</summary>
+        private void ApplyWorkshopStats(ItemDefinition weapon)
+        {
+            Item.damage = weapon.Damage;
+            Item.knockBack = weapon.Knockback;
+            Item.crit = weapon.CritChance;
+            Item.DamageType = weapon.DamageType;
+            Item.useStyle = ItemUseStyleID.Swing;
+            Item.useTime = weapon.UseTicks;
+            Item.useAnimation = weapon.UseTicks;
+            Item.UseSound = SoundID.Item1;
+            Item.shoot = ModContent.ProjectileType<InterpreterProjectile>();
+            Item.shootSpeed = weapon.ShootSpeed;
         }
 
         public void InjectUserTextureSafely(string localPngFilePath, int chameleonItemType)

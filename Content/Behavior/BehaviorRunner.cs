@@ -7,8 +7,8 @@ namespace ZensLiveWorkshop.Content.Behavior
     /// <summary>
     /// Runs the behaviour graph on ONE projectile, from the projectile's hooks: the graph walk (events, actions and
     /// their chains, Delay / Branch / Repeat, trigger limits, impact votes) and the per-tick motion pipeline
-    /// (<see cref="MotionPipeline"/>). The interpreter shared by every host: the previewer's SimulatorProjectile today,
-    /// a wrapper around a real Projectile (in-world interpreter, ARCHITECTURE_REVIEW.md section 6) later. The generated
+    /// (<see cref="MotionPipeline"/>). The interpreter shared by every host: the previewer's SimulatorProjectile and
+    /// the in-world Projectiles.InterpreterProjectile (a wrapper around a real Projectile, ARCHITECTURE_REVIEW.md section 6). The generated
     /// code writes the same walk as source (CodeGeneration.BehaviorCodeGenerator, MotionPipelineCodeGenerator), so a
     /// change here needs its twin there.
     /// <para>

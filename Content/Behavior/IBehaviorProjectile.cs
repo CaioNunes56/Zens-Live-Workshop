@@ -9,8 +9,8 @@ namespace ZensLiveWorkshop.Content.Behavior
     /// the flow nodes' conditions and the <see cref="BehaviorRunner"/> (state, ticks) read and change. Every member has the meaning of the Terraria member named in its
     /// summary, in Terraria's units: pixels, Y down, velocities in pixels per tick, angles clockwise.
     /// <para>
-    /// Implemented by the previewer's SimulatorProjectile. Shaped so a wrapper around a real Terraria
-    /// <c>Projectile</c> (the in-world interpreter, ARCHITECTURE_REVIEW.md section 6) can implement it too, so a block
+    /// Implemented by the previewer's SimulatorProjectile and, in a world, by Projectiles.RealProjectileFacade (a wrapper around a real Terraria
+    /// <c>Projectile</c>, the in-world interpreter, ARCHITECTURE_REVIEW.md section 6), so a block
     /// written against it runs in both. Add a member only when a block needs it, with its Terraria meaning.
     /// </para>
     /// </summary>

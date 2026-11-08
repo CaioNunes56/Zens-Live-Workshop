@@ -19,6 +19,8 @@
 - Generated class names lose their inner capitals: `ToPascalCase` lowercases the rest of each word ("MyWeapon" -> `Myweapon`)
 - Multiplayer: actions run from `OnHitNPC` (owner only, e.g. Speed) don't set `Projectile.netUpdate`, so other clients only see the change at the next sync
 - Generated projectiles without a Transform Block get compiler warnings CS0169 (`SpriteTextures` never used) and CS0649 (`_spriteIndex` never assigned): harmless, but they show in the user's build
+- Generated `OnKill` reads the age as `(LifeTime - Projectile.timeLeft)`, but `Projectile.Kill` sets `timeLeft = 0` before calling OnKill, so a Death-event Branch on "elapsed at least" always sees the full lifetime (previewer and in-world interpreter use the real age). Fix: use OnKill's `timeLeft` parameter there (`GeneratedCodeConstants.ElapsedTicksInAnyHook` is wrong only in OnKill)
+- The previewer swings every `WorkshopValues.SwingInterval` ticks, the generated item (and the in-world RuntimeItem) every `WeaponState.UseSpeed` ticks (2 today): two sources for the use time
 - Small cleanups: a doc comment in `GeneratedCodeConstants.cs` sits above the wrong constant; `ActionBlockPicker` logs every button it builds; unused usings in `WeaponCompiler.cs`; `WorkshopValues.ResetValues` is never called (so `SpeedMultiplier` starts at 0 until the motion panel writes it)
 
 - Any block with a range is applies the effect indefinietly instead of within the selected time frame
@@ -85,12 +87,12 @@ Generic
 # In-world spike checklist (prove before building on it)
 
 - Two different `RuntimeItem` weapons held at once show their own sprites (the slot pool above, or custom drawing)
-- Changing item stats (e.g. `useTime`) in the middle of a swing: safe, or apply between uses
+- Changing item stats (e.g. `useTime`) in the middle of a swing: safe, or apply between uses. Spike step 2: applied between uses, in `RuntimeItem.CanUseItem`, which `Player.ItemCheck_Inner` only reaches when `itemAnimation == 0`, before the use starts (useAnimation, UseSound) and before the shot (shoot, shootSpeed): verified in tModLoader's IL, not tested in-game. Changing stats mid-swing itself is still untested
 - Per-type data Terraria keeps (`ItemID.Sets`, `ProjectileID.Sets`, `Main.projFrames`) and what it limits
 - User sounds (`AudioFileLoader`) playing inside a world
 - The workshop UI shown inside a world (in-game UI pattern not verified yet)
 - A `RuntimeItem` saved in an inventory remembers its project and definition
-- The same `ExecuteBehavior` behaves the same on a real projectile; impact blocks on real tiles (slopes, half blocks)
+- The same `ExecuteBehavior` behaves the same on a real projectile; impact blocks on real tiles (slopes, half blocks). Spike steps 1 + 2: hook order verified in tModLoader's IL (pattern `in-world-interpreter.md`); headless, without tiles, a real `Projectile` + `InterpreterProjectile` matches the previewer in all 9 harness scenarios (same ticks, deaths, flags; motion to float rounding). Real tiles, slopes and half blocks: still to test in-game
 
 ## Future plan
 

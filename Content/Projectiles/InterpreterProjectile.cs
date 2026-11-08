@@ -1,0 +1,132 @@
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
+using Terraria.ModLoader;
+using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.Items;
+using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.Workshop.Definitions;
+
+namespace ZensLiveWorkshop.Content.Projectiles
+{
+    /// <summary>
+    /// The in-world interpreter (ARCHITECTURE_REVIEW.md section 6, Path B): ONE ModProjectile type that runs whatever
+    /// projectile the workshop describes, read at run time through <see cref="WorkshopProject"/>, so a new weapon needs no
+    /// rebuild. Each projectile gets its own <see cref="BehaviorRunner"/> and state (in its <see cref="RealProjectileFacade"/>;
+    /// tModLoader creates a new ModProjectile instance per projectile, ModType.NewInstance) and calls the runner from the
+    /// real hooks, in the order Projectile.Update calls them in one update:
+    /// <c>AI()</c> (PreAI, AI, PostAI) -&gt; HandleMovement: tile collision, <c>OnTileCollide(oldVelocity)</c> on a hit, the
+    /// move -&gt; Damage: <c>OnHitNPC</c> -&gt; <c>timeLeft--</c>, Kill at 0 (<c>OnKill</c>). The previewer's
+    /// SimulatorProjectile drives the same runner in the same order. See the in-world-interpreter pattern (DRAFT).
+    /// <para>
+    /// Same settings as the generated ModProjectile (WeaponCompiler.GenerateProjectileCode): aiStyle -1, friendly,
+    /// penetrate 1, timeLeft = the lifetime in ticks, hitbox from the sprite (ProjectileHitbox), drawn by the generated
+    /// PreDraw's rules. Singleplayer only for now; the comments say what multiplayer needs.
+    /// </para>
+    /// </summary>
+    public class InterpreterProjectile : ModProjectile
+    {
+        /// <summary>
+        /// Placeholder texture of the type (drawn only when the user's sprite can't be read): the RuntimeItem sword,
+        /// with tModLoader's default asset-path rule (ModItem/ModProjectile.Texture: namespace + name, '.' -&gt; '/').
+        /// The user's sprite is drawn in <see cref="PreDraw"/> from its file instead.
+        /// </summary>
+        private static readonly string PlaceholderTexture = (typeof(RuntimeItem).Namespace + "." + nameof(RuntimeItem)).Replace('.', '/');
+
+        /// <summary>This projectile seen by the behaviour (facade + motion body + its state).</summary>
+        private RealProjectileFacade _facade;
+        /// <summary>Runs the behaviour graph on this projectile (one per projectile, like its state).</summary>
+        private BehaviorRunner _runner;
+        /// <summary>Whether <see cref="RealProjectileFacade.Launch"/> ran (first AI tick).</summary>
+        private bool _launched;
+
+        public override string Texture => PlaceholderTexture;
+
+        /// <summary>
+        /// Called for every new projectile of this type (ProjectileLoader.SetDefaults, after the new instance is made),
+        /// on every machine, and once at load for the type's template. Reads the definition through the one access point.
+        /// The real hitbox comes from the sprite on the first AI tick (Projectile.Resize keeps the spawn center).
+        /// Multiplayer: the definition must be the synced project's (WorkshopProject), and with several definitions the
+        /// projectile needs to know which one it runs (an id passed through ai[] at spawn reaches every client; TODOS.md).
+        /// </summary>
+        public override void SetDefaults()
+        {
+            ProjectileDefinition definition = WorkshopProject.Current.Projectile;
+            int lifetimeTicks = definition.LifetimeTicks;
+
+            Projectile.width = ProjectileHitbox.DefaultSize;
+            Projectile.height = ProjectileHitbox.DefaultSize;
+            Projectile.aiStyle = -1; // no vanilla AI: the behaviour graph is the AI
+            Projectile.friendly = true;
+            Projectile.hostile = false;
+            Projectile.penetrate = 1;
+            Projectile.timeLeft = lifetimeTicks;
+
+            _facade = new RealProjectileFacade(Projectile, definition, lifetimeTicks);
+            _runner = new BehaviorRunner(definition.Behavior, _facade, _facade);
+        }
+
+        /// <summary>
+        /// Projectile.NewProjectile calls it last, with the velocity and owner already set (Projectile.cs.patch,
+        /// ProjectileLoader.OnSpawn after ApplyStatsFromSource). Only reports the Spawn event, so it doesn't matter that
+        /// it runs only on the spawning machine (tModLoader's doc): the launch setup is in <see cref="AI"/>.
+        /// </summary>
+        public override void OnSpawn(IEntitySource source)
+        {
+            _runner.OnSpawn();
+        }
+
+        /// <summary>
+        /// One tick, in the generated AI()'s order: the launch setup (first tick), the frame animation, then the runner
+        /// (graph walk + motion stages). ElapsedTicks is LifeTime - timeLeft, still this tick's value: Projectile.Update
+        /// only does timeLeft-- after the move, the tile collision and the NPC hits.
+        /// </summary>
+        public override void AI()
+        {
+            if (!_launched)
+            {
+                _launched = true;
+                _facade.Launch();
+            }
+
+            _facade.AdvanceAnimation();
+            _runner.AI();
+        }
+
+        /// <summary>
+        /// The tile collision changed the velocity (Projectile.HandleMovement: oldVelocity is the velocity after AI,
+        /// Projectile.velocity is already cut). Runs the impact links; true = Terraria's default for this aiStyle: move
+        /// and Kill() (OnKill runs), as the generated OnTileCollide returns.
+        /// </summary>
+        public override bool OnTileCollide(Vector2 oldVelocity)
+        {
+            _facade.ImpactOldVelocity = oldVelocity;
+            return _runner.OnTileCollide();
+        }
+
+        /// <summary>
+        /// Hit an NPC (Projectile.Damage, after the move, before timeLeft--). Owner's machine only (tModLoader's doc):
+        /// multiplayer needs netUpdate after the actions that change the projectile (TODOS.md "Bugs").
+        /// </summary>
+        public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
+        {
+            _runner.OnHitNPC();
+        }
+
+        /// <summary>
+        /// Died (Projectile.Kill, once: it returns early when the projectile isn't active). Kill sets timeLeft to 0
+        /// before calling this, so the facade takes the age from <paramref name="timeLeft"/>. Runs on every machine.
+        /// </summary>
+        public override void OnKill(int timeLeft)
+        {
+            _facade.MarkKilled(timeLeft);
+            _runner.OnKill();
+        }
+
+        /// <summary>The user's sprite (current frame, around its center of mass); false = skip Terraria's drawing of the placeholder.</summary>
+        public override bool PreDraw(ref Color lightColor)
+        {
+            return !_facade.TryDraw(lightColor);
+        }
+    }
+}

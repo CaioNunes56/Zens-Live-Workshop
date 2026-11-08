@@ -7,8 +7,8 @@ namespace ZensLiveWorkshop.Content.Behavior.Motion
     /// (motion-pipeline pattern), only the runner calls these, once per AI tick, in this order.
     /// <para>
     /// Implemented by the previewer's SimulatorProjectile. The generated code writes the same two steps inline
-    /// (CodeGeneration.ProjectileMotionCodeGenerator.AppendDefaultForces / AppendRotation); a future wrapper around a
-    /// real Projectile implements them the same way on Projectile.velocity / Projectile.rotation.
+    /// (CodeGeneration.ProjectileMotionCodeGenerator.AppendDefaultForces / AppendRotation); Projectiles.RealProjectileFacade (around a
+    /// real Projectile) implements them the same way on Projectile.velocity / Projectile.rotation.
     /// </para>
     /// </summary>
     public interface IMotionBody
