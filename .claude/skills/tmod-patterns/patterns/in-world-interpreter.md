@@ -26,6 +26,7 @@ with no new warnings. What IS verified:
 - The menu previewer: `SimulatorProjectile` (previewer-simulation.md). Same runner, different host.
 - Changing how the graph runs: `BehaviorRunner` + its generated twin (behavior-runner.md).
 - Exported mods: generated code (code-generation.md). The interpreter mirrors it, it doesn't replace it.
+- The world to test in (the workshop arena subworld, entering/leaving it): subworld-arena.md.
 
 ## Code
 ```csharp
@@ -77,7 +78,8 @@ public override bool CanUseItem(Player player)
     return base.CanUseItem(player);                       // UseSound Item1, shoot = InterpreterProjectile, shootSpeed
 }
 
-// Content/Commands/WorkshopCommand.cs: "/zlw item" (ExampleMod's ExampleItemCommand shape)
+// Content/Commands/WorkshopCommand.cs: "/zlw item" (ExampleMod's ExampleItemCommand shape; same command also has
+//   "/zlw arena" / "/zlw leave": the test world, pattern subworld-arena.md)
 caller.Player.QuickSpawnItem(new EntitySource_DebugCommand("..."), ModContent.ItemType<RuntimeItem>(), 1);
 ```
 

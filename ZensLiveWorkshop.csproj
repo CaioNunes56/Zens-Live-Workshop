@@ -12,5 +12,16 @@
 	</PropertyGroup>
 
 	<!-- References -->
+	<ItemGroup>
+		<!-- SubworldLibrary (strong modReferences in build.txt: the workshop arena is a subworld). tModLoader's in-game
+		     Build + Reload finds it on its own (ModCompile.CompileMod extracts every referenced mod's dll from its .tmod),
+		     but `dotnet build` only sees what the csproj references, so it compiles against this copy of the dll
+		     (SubworldLibrary 2.2.3.3, extracted from the installed .tmod). Keep it at the installed version.
+		     build.txt ignores lib/ so the copy isn't packed into our .tmod; Private=false keeps it out of bin/. -->
+		<Reference Include="SubworldLibrary">
+			<HintPath>lib\SubworldLibrary.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+	</ItemGroup>
 
 </Project>

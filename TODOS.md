@@ -90,9 +90,17 @@ Generic
 - Changing item stats (e.g. `useTime`) in the middle of a swing: safe, or apply between uses. Spike step 2: applied between uses, in `RuntimeItem.CanUseItem`, which `Player.ItemCheck_Inner` only reaches when `itemAnimation == 0`, before the use starts (useAnimation, UseSound) and before the shot (shoot, shootSpeed): verified in tModLoader's IL, not tested in-game. Changing stats mid-swing itself is still untested
 - Per-type data Terraria keeps (`ItemID.Sets`, `ProjectileID.Sets`, `Main.projFrames`) and what it limits
 - User sounds (`AudioFileLoader`) playing inside a world
-- The workshop UI shown inside a world (in-game UI pattern not verified yet)
+- The workshop UI shown inside a world (in-game UI pattern not verified yet). Spike step 3b
 - A `RuntimeItem` saved in an inventory remembers its project and definition
-- The same `ExecuteBehavior` behaves the same on a real projectile; impact blocks on real tiles (slopes, half blocks). Spike steps 1 + 2: hook order verified in tModLoader's IL (pattern `in-world-interpreter.md`); headless, without tiles, a real `Projectile` + `InterpreterProjectile` matches the previewer in all 9 harness scenarios (same ticks, deaths, flags; motion to float rounding). Real tiles, slopes and half blocks: still to test in-game
+- The same `ExecuteBehavior` behaves the same on a real projectile; impact blocks on real tiles (slopes, half blocks). Spike steps 1 + 2: hook order verified in tModLoader's IL (pattern `in-world-interpreter.md`); headless, without tiles, a real `Projectile` + `InterpreterProjectile` matches the previewer in all 9 harness scenarios (same ticks, deaths, flags; motion to float rounding). Real tiles, slopes and half blocks: still to test in-game: the workshop arena (step 3a) has each of them next to the stage
+- A world to test in. Spike step 3a: the workshop arena, a SubworldLibrary subworld (`Content/World/`, pattern `subworld-arena.md`), `/zlw arena` from any world, `/zlw leave` back; generated fresh on every entry by our own pass only (floor, walls, ceiling with sloped corners, platforms, slope hill, half-block steps, pillar, water pool, a stage the player spawns on), fully lit, no enemy spawns, the player saved normally. Verified in SubworldLibrary's IL, not tested in-game (also check client.log for SubworldLibrary `FAILED:` lines on tML 2026.9: it targets 2025.9)
+- Spike step 3c: a "real player" stage mode in the arena (design not written yet)
+- Arena follow-ups:
+  - Target dummies: vanilla's is a tile entity (`TETrainingDummy`). Placement in a gen pass would be `WorldGen.PlaceObject(x, y, TileID.TargetDummy, ...)` + `TETrainingDummy.Place(x, y)` (both exist; origin/top-left and doing it during gen: UNVERIFIED), but tile entities only update in `WorldGen.UpdateWorld_Inner`, which SubworldLibrary skips with `NormalUpdates = false`: run `TileEntity.UpdateStart/Update/UpdateEnd` from `WorkshopArena.Update`, or set `NormalUpdates = true` (also unfreezes time, liquids, wiring, tile growth), or use our own dummy ModNPC
+  - Enter the arena from the main-menu workshop: not directly (SubworldLibrary saves the loaded player and world when switching, and returns to the world it came from): needs a player picked + a host world loaded first, then `Enter` on world entry (UNVERIFIED flow, pattern `subworld-arena.md`)
+  - `/zlw arena` inside the arena to rebuild it fresh (SubworldLibrary supports subworld -> subworld; today it just says you're already there)
+  - Daytime in the arena: SubworldLibrary's `SpawnPlayer` restores the main world's time after generation (`WorldFile.SetOngoingToTemps`), so the arena's sky follows the main world (the tiles are lit anyway)
+  - Multiplayer: each player enters on their own and the arena runs as a separate subserver process: the workshop project must be synced there too (decision 5)
 
 ## Future plan
 
@@ -136,4 +144,3 @@ Generic
 - The main idea is to have a full mod creator where you could theoretically be able to make anythign you need for a mod and to visualize it with accuracy with intuitive UIs and features.
 We have a starter for projectiles giving them full customizability and offering the service to directly create a ready to use file in their repo. The mod will therefore have to extend in the future to essentially have the features of a working "game engine" to allow boss animation, cross mod compaitbility (for example to create a boss for a specific mod as an addon), creation of new weapons, classes, maps biomes and dungeons (using tedit or something).
 The idea will also to have some sort of AI in the mod to allow users to input what they want and the AI tweaks all the settings for a given item/entity to give them an aproximation, but allow the user to use that as a starter to then tweak it further manually.
-

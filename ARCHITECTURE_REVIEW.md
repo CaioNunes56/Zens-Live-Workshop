@@ -370,6 +370,9 @@ this direction.
 - Try a **one-week spike** of B (an interpreting ModProjectile in a normal world, one block) before starting
   NPCs or bosses.
 
+**World hosting answered (decided 2026-11-08 by the user):** the test world is a **SubworldLibrary** subworld
+(`Content/World/WorkshopArena`, entered from any world with `/zlw arena`; pattern `subworld-arena.md`).
+
 ---
 
 ## 7. Project model, persistence, testing (needed for "Future plan")
