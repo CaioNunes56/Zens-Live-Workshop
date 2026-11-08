@@ -83,13 +83,18 @@ ParameterSet draft = settings.Clone();             // values only, no subscriber
 settings.CopyFrom(draft);                          // same declaration only; raises Changed per differing value
 ```
 
-Reacting to edits in the menu (SoundBlock plays the chosen sound):
+Reacting to edits in the menu (e.g. play the chosen sound):
 ```csharp
 public override void BuildConfigSection(StackPanel section)
 {
     BuildParameterControls(section).UserChanged += parameter => ExecuteBehavior(null);
 }
 ```
+
+Standard controls next to a custom one (SoundBlock: source toggle + vanilla options or a file stepper). The
+`ParameterEditor` owns its whole panel, so build the section yourself with `ParameterControls.Create(parameter,
+Settings, userChanged)` per parameter and rebuild it through `DeferredUIActions.Enqueue` when a change alters the layout
+(`section.Clear()`, build, `section.Activate()`, `section.Recalculate()`), as the editor does.
 
 Custom UI (TransformBlock): declare a `CustomParameter<T>` for values without a standard control (it still gets a
 key, copying and set-by-key) and override `BuildConfigSection(StackPanel, IPopupHost)` as before, writing through the
@@ -176,7 +181,7 @@ so custom sections look like generated ones.
 - Content/UI/Components/ParameterControls.cs, ParameterEditor.cs
 - Content/ActionBlocks/ActionBlock.cs (DeclaredParameters, Settings, default BuildConfigSection, Clone)
 - Content/ActionBlocks/Blocks/TeleportBlock.cs, SpeedBlock.cs (options + visibility + DirectionParameter),
-  RecallBlock.cs (float + bool), SoundBlock.cs (UserChanged), TransformBlock.cs (CustomParameter + own UI)
+  RecallBlock.cs (float + bool), SoundBlock.cs (own section: ParameterControls.Create + CustomParameter file stepper), TransformBlock.cs (CustomParameter + own UI)
 - Content/Behavior/GraphNodes.cs (DelayNode; BranchNode: ChoiceParameter + one condition instance per key, Clone/CopyFrom
   of owned settings; RepeatNode: bool + VisibleWhen rule), TriggerLimit.cs
 - Content/Behavior/Conditions/*.cs (a condition's own parameters; ElapsedAtLeastCondition: DynamicMax)

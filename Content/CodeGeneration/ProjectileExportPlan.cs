@@ -1,7 +1,11 @@
 ﻿using Microsoft.Xna.Framework;
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using ZensLiveWorkshop.Content.ActionBlocks.Blocks;
+using ZensLiveWorkshop.Content.Utilities;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Behavior;
 
@@ -56,26 +60,52 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         }
     }
 
+    /// <summary>One sound file the exported projectile plays (Sound Block, file source).</summary>
+    internal sealed class ExportSound
+    {
+        /// <summary>The user's file (input folder).</summary>
+        public string SourcePath { get; }
+
+        /// <summary>Added to the projectile's Texture path (and file name), e.g. "_Sound0".</summary>
+        public string Suffix { get; }
+
+        /// <summary>The source's extension in lower case; tModLoader picks the reader by it.</summary>
+        public string Extension => Path.GetExtension(SourcePath).ToLowerInvariant();
+
+        public ExportSound(string sourcePath, string suffix)
+        {
+            SourcePath = sourcePath;
+            Suffix = suffix;
+        }
+    }
+
     /// <summary>
-    /// The sprites of the exported projectile: index 0 is its own sprite (WorkshopValues), then one per Transform
-    /// Block with a readable sprite, in timeline order. Built the same way for the generated code
-    /// (WeaponCompiler.GenerateProjectileCode) and the texture files (WeaponCompiler.SaveGeneratedWeaponCode), so
-    /// indices and file names always agree. Building it also sets each TransformBlock.ExportSpriteIndex.
+    /// The sprites and sounds of the exported projectile. Sprites: index 0 is its own sprite (WorkshopValues), then one
+    /// per Transform Block with a readable sprite, in timeline order. Sounds: one per distinct readable file chosen by a
+    /// Sound Block that runs (wired to an event). Built the same way for the generated code
+    /// (WeaponCompiler.GenerateProjectileCode) and the asset files (WeaponCompiler.SaveGeneratedWeaponCode), so
+    /// indices and file names always agree. Building it also sets each TransformBlock.ExportSpriteIndex and each
+    /// SoundBlock.ExportSoundSuffix.
     /// </summary>
     internal sealed class ProjectileExportPlan
     {
         /// <summary>Texture suffix of Transform Block sprites: "{ClassName}_Transform{index}.png", next to the projectile's own texture.</summary>
         public const string TransformTextureSuffix = "_Transform";
         public const string TextureExtension = ".png";
+        /// <summary>Suffix of Sound Block files: "{ClassName}_Sound{index}.{ext}", next to the projectile's own texture.</summary>
+        public const string SoundSuffix = "_Sound";
 
         public IReadOnlyList<ExportSprite> Sprites { get; }
+
+        public IReadOnlyList<ExportSound> Sounds { get; }
 
         /// <summary>The projectile's own sprite can be read: drawing and transforms are only generated then.</summary>
         public bool HasReadableOwnSprite => Sprites[0].IsReadable;
 
-        private ProjectileExportPlan(IReadOnlyList<ExportSprite> sprites)
+        private ProjectileExportPlan(IReadOnlyList<ExportSprite> sprites, IReadOnlyList<ExportSound> sounds)
         {
             Sprites = sprites;
+            Sounds = sounds;
         }
 
         public static ProjectileExportPlan Build()
@@ -101,7 +131,57 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 transform.ExportSpriteIndex = index;
             }
 
-            return new ProjectileExportPlan(sprites);
+            return new ProjectileExportPlan(sprites, BuildSounds(WorkshopValues.Behavior));
+        }
+
+        /// <summary>
+        /// Every Sound Block in the graph, chained ones included (not only those linked straight from an event); drafts
+        /// never run, so they export nothing. Blocks playing the same file share one exported file.
+        /// </summary>
+        private static List<ExportSound> BuildSounds(BehaviorGraph graph)
+        {
+            List<ExportSound> sounds = new List<ExportSound>();
+
+            foreach (ActionNode node in graph.Nodes.OfType<ActionNode>())
+            {
+                if (node.Action is not SoundBlock soundBlock)
+                    continue;
+
+                soundBlock.ExportSoundSuffix = null;
+                string file = soundBlock.FileToExport;
+                if (graph.RootEvent(node) == null || AudioFileLoader.Load(file) == null)
+                    continue;
+
+                ExportSound sound = sounds.FirstOrDefault(candidate => string.Equals(candidate.SourcePath, file, StringComparison.OrdinalIgnoreCase));
+                if (sound == null)
+                {
+                    sound = new ExportSound(file, SoundSuffix + sounds.Count.ToString(CultureInfo.InvariantCulture));
+                    sounds.Add(sound);
+                }
+                soundBlock.ExportSoundSuffix = sound.Suffix;
+            }
+
+            return sounds;
+        }
+
+        /// <summary>
+        /// Copies the sound files next to the projectile's own texture. A file with the same name but another supported
+        /// extension (left by an earlier export) is deleted first: tModLoader could no longer tell which one the
+        /// extension-less asset path means.
+        /// </summary>
+        public void SaveSounds(string targetFolder, string projectileName)
+        {
+            foreach (ExportSound sound in Sounds)
+            {
+                string baseName = Path.Combine(targetFolder, projectileName + sound.Suffix);
+                foreach (string extension in AudioFileLoader.SupportedExtensions)
+                {
+                    if (extension != sound.Extension)
+                        File.Delete(baseName + extension);
+                }
+
+                File.Copy(sound.SourcePath, baseName + sound.Extension, true);
+            }
         }
 
         /// <summary>Writes the texture files of the Transform Block sprites next to the projectile's own texture.</summary>

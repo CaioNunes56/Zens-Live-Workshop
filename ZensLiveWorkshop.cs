@@ -10,6 +10,7 @@ using System.IO;
 using Newtonsoft.Json.Serialization;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Behavior.Conditions;
+using ZensLiveWorkshop.Content.Utilities;
 using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop
@@ -26,6 +27,7 @@ namespace ZensLiveWorkshop
         {
             ActionBlockLoader.Unload();
             BehaviorConditionLoader.Unload();
+            AudioFileLoader.Unload();
             base.Unload();
         }
 

@@ -34,6 +34,12 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
         public const string ProjectileCenter = "Projectile.Center";
         public const string ProjectilePosition = "Projectile.position";
+        /// <summary>
+        /// ModProjectile.Texture: the projectile's asset path ("Mod/Folder/ClassName", tModLoader's default from the class's
+        /// namespace and name). Exported extra assets (Transform textures, Sound Block files) sit next to it, so the
+        /// generated code requests them as Texture + suffix without knowing the user's mod name.
+        /// </summary>
+        public const string ModProjectileTexture = "Texture";
         /// <summary>Center of the player who shot the projectile (Projectile.owner is that player's index in Main.player).</summary>
         public const string ProjectileOwnerCenter = "Main.player[Projectile.owner].Center";
         public const string ProjectileKillCall = "Projectile.Kill()";

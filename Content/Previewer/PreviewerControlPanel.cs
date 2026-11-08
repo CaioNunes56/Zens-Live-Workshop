@@ -22,6 +22,9 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// <summary>Range of the projectile "Frame time" slider, in ticks (1/60 s) per animation frame.</summary>
         private const float MinFrameTicks = 1f;
         private const float MaxFrameTicks = 30f;
+        /// <summary>Range of the "Swing Interval" slider, in ticks (1/60 s) between swings: up to 3 seconds.</summary>
+        private const float MinSwingIntervalTicks = 2f;
+        private const float MaxSwingIntervalTicks = 180f;
         /// <summary>Extra space between two stacked LinearSliders (added to the list padding).</summary>
         private const float SliderGap = 6f;
 
@@ -64,8 +67,9 @@ namespace ZensLiveWorkshop.Content.Previewer
                 .WithHAlign(0.5f);
 
             // Both drive whole numbers, and fill the (slim) panel instead of the default 200px.
-            _swingIntervalSlider = new LinearSlider(0f, 0f, 2, 40f, "Swing Interval").WithWidth(Dim.Fill());
+            _swingIntervalSlider = new LinearSlider(0f, 0f, MinSwingIntervalTicks, MaxSwingIntervalTicks, "Swing Interval").WithWidth(Dim.Fill());
             _swingIntervalSlider.Decimals = 0;
+            _swingIntervalSlider.Value = WorkshopValues.SwingInterval;
 
             _frameTimeSlider = new LinearSlider(0f, 0f, MinFrameTicks, MaxFrameTicks, "Frame time (ticks)").WithWidth(Dim.Fill());
             _frameTimeSlider.Decimals = 0;

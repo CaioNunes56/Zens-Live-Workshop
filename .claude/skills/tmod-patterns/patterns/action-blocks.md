@@ -177,8 +177,9 @@ shows it automatically.
   `DisplayDecimals` for the slider text), `IntParameter`, `BoolParameter` (checkbox), `OptionParameter<TEnum>` (a
   mode: option buttons, optional per-option description line), `DirectionParameter` (dial). Mode-dependent settings
   get `VisibleWhen = ModeParameter.IsAnyOf(...)`: the menu shows/hides them when the mode changes (Speed, Teleport).
-  The default `BuildConfigSection` lays them out in declaration order. To react to an edit (SoundBlock plays the
-  sound), override it and subscribe: `BuildParameterControls(section).UserChanged += ...`.
+  The default `BuildConfigSection` lays them out in declaration order. To react to an edit (e.g. play the
+  sound), override it and subscribe: `BuildParameterControls(section).UserChanged += ...`; to mix standard and custom
+  controls, build the section with `ParameterControls.Create` per parameter (SoundBlock, parameters.md).
   Options too big for the config menu (e.g. a list + the sprite cutter) declare a `CustomParameter<T>`, override
   `BuildConfigSection(StackPanel, IPopupHost)` and open a popup with `popupHost.ShowPopup(content)` (WorkshopWindow
   stacks it above the menu and closes it with the menu); see TransformBlock. Custom layouts of standard controls
@@ -220,7 +221,7 @@ shows it automatically.
 - Content/ActionBlocks/Blocks/TransformBlock.cs (instant; CustomParameter + own UI opening a popup through `IPopupHost`; its generated
   code calls a method the code generator writes, using an index the generator assigns before `ToString`)
 - Content/ActionBlocks/Blocks/BounceBlock.cs (impact, one FloatParameter)
-- Content/ActionBlocks/Blocks/SoundBlock.cs (instant, widens SupportedEvents to all events, RequiredUsings, reacts to edits via UserChanged)
+- Content/ActionBlocks/Blocks/SoundBlock.cs (instant, widens SupportedEvents to all events, RequiredUsings, plays on every edit; a user sound file exported with the mod: audio-files.md)
 - Content/ActionBlocks/Blocks/TeleportBlock.cs (instant, written against the current `ActionStatements()` API)
 - Content/CodeGeneration/WeaponCompiler.cs (GenerateProjectileCode), BehaviorCodeGenerator.cs (TimelineActionCode,
   GenerateOnTileCollide, GenerateEventMethod), GeneratedCodeFormat.cs (Float)

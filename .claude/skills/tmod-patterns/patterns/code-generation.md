@@ -110,6 +110,12 @@ public override bool PreDraw(ref Color lightColor)
     sword creation isn't part of the workshop yet. Item stats come from `WorkshopValues.CurrentWeapon` (placeholder
     `WeaponState`).
 
+### Sound files (Sound Block, file source)
+- `ProjectileExportPlan.Build()` also lists the sound files: one per distinct readable file chosen by a SoundBlock
+  that runs (any event, chained ones too; drafts skipped), and sets `SoundBlock.ExportSoundSuffix` ("_Sound<i>").
+  `SaveSounds` copies them as `<Class>_Sound<i>.<ext>` next to the main texture; the block writes
+  `SoundEngine.PlaySound(new SoundStyle(Texture + "_Sound<i>"), Projectile.position);` (audio-files.md).
+
 ### Several sprites (Transform Block)
 - `ProjectileExportPlan.Build()` lists the sprites: index 0 is the projectile's own sprite, then one per
   TransformBlock with a readable sprite, in timeline order. It also sets `TransformBlock.ExportSpriteIndex`. The code

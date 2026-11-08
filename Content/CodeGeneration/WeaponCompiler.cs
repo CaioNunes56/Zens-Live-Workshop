@@ -267,6 +267,9 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 plan.SaveTransformTextures(targetFolder, WorkshopValues.RuntimeProjectileName);
             }
 
+            // Sound Block files: "<class>_Sound<i>.<ext>" next to the projectile, the path its generated code requests.
+            plan.SaveSounds(targetFolder, WorkshopValues.RuntimeProjectileName);
+
             string fullFilePath = Path.Combine(targetFolder, fileName);
             fullFilePath = Path.ChangeExtension(fullFilePath, ".cs");
 
@@ -276,11 +279,13 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             //string targetFolder = Path.Combine(Main.SavePath, "ZensWeaponWorkshop", "GeneratedWeapons", "Melee"); //TEMP SOLUTION
         }
 
+        /// <summary>The user's input folder for a class (sprites and sound files), created by the mod on load.</summary>
+        public static string InputFolder(SupportedWeaponClass selectedClass) =>
+            Path.Combine(Main.SavePath, "ZensWeaponWorkshop", "InputFolder", Enum.GetName(selectedClass));
+
         public static string[] FetchUploadedWeaponSprites(SupportedWeaponClass selectedClass)
         {
-            string folderPath = Path.Combine(Main.SavePath, "ZensWeaponWorkshop", "InputFolder", Enum.GetName(selectedClass));
-
-            return Directory.GetFiles(folderPath, "*.png");
+            return Directory.GetFiles(InputFolder(selectedClass), "*.png");
         }
 
         private static string GenerateLibraryReferences()
