@@ -1,6 +1,8 @@
 # Pattern: In-world interpreter (a real ModProjectile running the behaviour graph, the weapon that shoots it)
 
-Status: DRAFT
+Status: VERIFIED
+Tested in-game 2026-11-08 by the user (singleplayer, tML 2026.9): `/zlw item`, the RuntimeItem shooting the workshop projectile, impacts on the arena's slopes, half blocks and platforms: all work. Multiplayer: still untested.
+
 Verified on: NOT tested in-game. Written 2026-11-08 (in-world spike, steps 1 + 2), compiles on tModLoader TML_2026_09
 with no new warnings. What IS verified:
 - The hook order, read from tModLoader's IL with Mono.Cecil (tModLoader.dll, `Terraria.Projectile.Update` /

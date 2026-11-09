@@ -88,8 +88,8 @@ Generic
 
 Where the spike stands (2026-11-08, branch `spike/in-world`):
 - Done in code: step 1 (shared `BehaviorRunner`), step 2 (`InterpreterProjectile` fired by `RuntimeItem` in a world, `/zlw item`), step 3a (workshop arena, `/zlw arena` / `/zlw leave`), step 3b first cut (workshop UI in a world, `/zlw ui`)
-- Next, in order: 1. test steps 2, 3a and 3b in-game (Build + Reload, `/zlw item`, `/zlw arena`, `/zlw ui`; impacts on the slopes, half blocks and platforms; check client.log for SubworldLibrary `FAILED:` lines), 2. step 3b follow-ups (arena forces the UI open, fixes from the test), 3. write the design for step 3c (real-player stage mode)
-- Nothing tested in-game yet: everything below marked "verified in IL" still needs a real run
+- Next, in order: 1. step 3b follow-up: the arena opens the UI by force on entry and closes it on exit, 2. write the design for step 3c (real-player stage mode)
+- Tested in-game 2026-11-08 (singleplayer): steps 2, 3a and 3b all work. Multiplayer is still untested everywhere
 
 - Two different `RuntimeItem` weapons held at once show their own sprites (the slot pool above, or custom drawing)
 - Changing item stats (e.g. `useTime`) in the middle of a swing: safe, or apply between uses. Spike step 2: applied between uses, in `RuntimeItem.CanUseItem`, which `Player.ItemCheck_Inner` only reaches when `itemAnimation == 0`, before the use starts (useAnimation, UseSound) and before the shot (shoot, shootSpeed): verified in tModLoader's IL, not tested in-game. Changing stats mid-swing itself is still untested

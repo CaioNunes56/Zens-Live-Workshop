@@ -1,7 +1,9 @@
 # Pattern: a UIState shown inside a world (interface layer)
 
-Status: DRAFT
-Verified on: not tested in-game. Member names (`ModSystem.UpdateUI`, `ModSystem.ModifyInterfaceLayers`,
+Status: VERIFIED
+Tested in-game 2026-11-08 by the user (singleplayer, tML 2026.9): `/zlw ui` open/close, Escape, clicks not swinging the weapon, the previewer player drawn correctly, edits applying on the next shot: all work. Multiplayer: untested.
+
+Earlier: member names (`ModSystem.UpdateUI`, `ModSystem.ModifyInterfaceLayers`,
 `LegacyGameInterfaceLayer`, `InterfaceScaleType`, `UserInterface.IsElementUnderMouse`, `Player.mouseInterface`,
 `Main.oldKeyState`, the `"Vanilla: Mouse Text"` layer name) found in tModLoader.dll (installed build, 2026-11-08), not their
 signatures; the shape is ExampleMod's UI system.
@@ -69,9 +71,7 @@ Open with `_interface.SetState(_state)`, close with `SetState(null)`.
 ## Common mistakes (compile but fail in-game)
 - Forgetting `mouseInterface`: every click on the UI also swings the weapon.
 - Creating UI objects on a dedicated server (textures): guard with `Main.dedServ`.
-- Escape also toggles the inventory in a world (UNVERIFIED how the two interact).
-- UNVERIFIED: drawing the previewer's player (`Main.PlayerRenderer.DrawPlayer`) inside a UI layer: it may use the world
-  camera (`Main.screenPosition`) and the layer's SpriteBatch state, so it can be offset or scaled.
+- Escape also toggles the inventory in a world (tested: no problem in practice).
 - UNVERIFIED: player movement keys still act while the UI is open (typing in a text field also moves the player).
 
 ## Real examples in this repo

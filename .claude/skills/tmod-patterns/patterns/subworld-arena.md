@@ -1,6 +1,8 @@
 # Pattern: A SubworldLibrary subworld (the workshop arena): dependency, declaring it, own gen passes, enter/leave, spawn, light
 
-Status: DRAFT
+Status: VERIFIED
+Tested in-game 2026-11-08 by the user (singleplayer, tML 2026.9 + SubworldLibrary 2.2.3.3): `/zlw arena` / `/zlw leave`, the generated arena: all work. Main-menu entry and multiplayer subservers: still untested (not built).
+
 Verified on: NOT tested in-game. Written 2026-11-08 (in-world spike step 3a) against SubworldLibrary 2.2.3.3 (built for
 tML 2025.9; the user runs tML 2026.9 and it loads), compiles on TML_2026_09 with no new warnings. What IS verified:
 - Every SubworldLibrary member used and every flag's meaning, read in its IL with Mono.Cecil (the DLL extracted from the
