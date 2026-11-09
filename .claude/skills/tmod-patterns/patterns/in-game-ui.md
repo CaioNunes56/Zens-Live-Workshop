@@ -67,6 +67,10 @@ Open with `_interface.SetState(_state)`, close with `SetState(null)`.
   sizes follow it, like vanilla's inventory.
 - `mouseInterface` is set while drawing, as vanilla's own UI does; the next item use reads it.
 - This mod: `DeferredUIActions.RunPending()` after `Update`, `Clear()` on close (same as the menu host).
+- Opening/closing with a subworld: check `!Main.gameMenu && SubworldSystem.IsActive<T>()` in `UpdateUI` and act on its
+  change (edge-triggered, so the player can still hide the UI there). Not from `Subworld.OnEnter/OnExit`: SubworldLibrary
+  runs them on its world-switch Task (pattern `subworld-arena.md`), and `IsActive` is already true during the loading
+  screen, hence the `gameMenu` check.
 
 ## Common mistakes (compile but fail in-game)
 - Forgetting `mouseInterface`: every click on the UI also swings the weapon.
@@ -75,5 +79,6 @@ Open with `_interface.SetState(_state)`, close with `SetState(null)`.
 - UNVERIFIED: player movement keys still act while the UI is open (typing in a text field also moves the player).
 
 ## Real examples in this repo
-- `Content/UI/WorkshopWorldUISystem.cs` (opened with `/zlw ui` or closed with Escape; later the arena forces it open on entry and
-  closes it on exit)
+- `Content/UI/WorkshopWorldUISystem.cs`: the arena opens it on entry and closes it on exit (`SyncWithArena`, UNVERIFIED
+  in-game: tested before it was added); inside the arena Escape hides it and `/zlw ui` shows it again (the UI covers the
+  whole screen); outside the arena it never opens.

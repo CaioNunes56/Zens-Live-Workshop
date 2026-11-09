@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using SubworldLibrary;
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.UI;
+using ZensLiveWorkshop.Content.World;
 
 namespace ZensLiveWorkshop.Content.UI
 {
@@ -11,9 +13,11 @@ namespace ZensLiveWorkshop.Content.UI
     /// Hosts the workshop UI inside a world (spike step 3b), next to <see cref="WorkshopMenuSystem"/> which hosts it in the
     /// main menu. Its own <see cref="UserInterface"/> and <see cref="WorkshopUIState"/>: updated in <see cref="UpdateUI"/>,
     /// drawn in an interface layer inserted before vanilla's mouse text (ExampleMod's UI system shape).
-    /// Opened and closed with <c>/zlw ui</c> or Escape for now; later the arena opens it on entry and closes it on exit.
+    /// The workshop arena opens it on entry and closes it on exit (<see cref="SyncWithArena"/>). Inside the arena, Escape
+    /// hides it and <c>/zlw ui</c> shows it again (the UI covers the whole screen, so it must be hideable to test the weapon);
+    /// outside the arena it never opens.
     /// The in-world projectile reads the same <c>WorkshopValues</c> through <c>WorkshopProject.Current</c>, so an edit
-    /// applies on the next shot. UNVERIFIED in-game (pattern <c>in-game-ui.md</c>).
+    /// applies on the next shot. Pattern <c>in-game-ui.md</c> (the arena open/close: not tested in-game yet).
     /// </summary>
     public class WorkshopWorldUISystem : ModSystem
     {
@@ -26,8 +30,12 @@ namespace ZensLiveWorkshop.Content.UI
         private UserInterface _interface;
         private WorkshopUIState _state;
         private GameTime _lastUpdateGameTime;
+        private bool _wasInArena;
 
         public static bool IsOpen => _instance?._interface?.CurrentState != null;
+
+        /// <summary>True when the player is in the workshop arena (after its loading screen), where the UI may open.</summary>
+        public static bool InArena => !Main.gameMenu && SubworldSystem.IsActive<WorkshopArena>();
 
         public override void Load()
         {
@@ -45,17 +53,19 @@ namespace ZensLiveWorkshop.Content.UI
             _instance = null;
         }
 
-        /// <summary>Opens the workshop UI if it's closed, closes it if it's open. Client only.</summary>
+        /// <summary>Shows the workshop UI if it's hidden, hides it if it's shown. Only in the arena; client only.</summary>
         public static void Toggle()
         {
-            if (_instance?._interface == null)
+            if (_instance?._interface == null || !InArena)
                 return;
 
             if (IsOpen)
                 _instance.Close();
             else
-                _instance._interface.SetState(_instance._state);
+                _instance.Open();
         }
+
+        private void Open() => _interface.SetState(_state);
 
         private void Close()
         {
@@ -66,6 +76,7 @@ namespace ZensLiveWorkshop.Content.UI
         public override void UpdateUI(GameTime gameTime)
         {
             _lastUpdateGameTime = gameTime;
+            SyncWithArena();
             if (!IsOpen)
                 return;
 
@@ -78,6 +89,26 @@ namespace ZensLiveWorkshop.Content.UI
 
             _interface.Update(gameTime);
             DeferredUIActions.RunPending();
+        }
+
+        /// <summary>
+        /// Opens the UI when the player arrives in the arena and closes it when they leave, on the main thread. Edge-triggered,
+        /// so Escape can hide it inside the arena. (SubworldLibrary's OnEnter/OnExit run on its world-switch Task, not here.)
+        /// </summary>
+        private void SyncWithArena()
+        {
+            if (_interface == null)
+                return;
+
+            bool inArena = InArena;
+            if (inArena == _wasInArena)
+                return;
+
+            _wasInArena = inArena;
+            if (inArena)
+                Open();
+            else if (IsOpen)
+                Close();
         }
 
         public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
