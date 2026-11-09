@@ -37,4 +37,4 @@ Goal: remove the edit, rebuild, reload, test loop.
 - Architecture direction and decisions: ARCHITECTURE_REVIEW.md (section 10 has the decisions).
 - No new magic numbers: put constants in a central place (see TODOS.md "Before 1st release").
 - Build: `dotnet build ZensLiveWorkshop.csproj` (a hook runs this after every .cs edit). The csproj sets `LangVersion` to `preview` to match tModLoader's in-game compiler (`LanguageVersion.Preview`): don't lower it, or code that passes `dotnet build` can fail on Build + Reload (e.g. a lambda parameter named `field` inside a property is the C# 14 `field` keyword). `ZensLiveWorkshop.csproj` is the only project file (the one in the .sln). SubworldLibrary is a strong `modReferences` dependency (build.txt): the in-game build finds its .tmod by itself, `dotnet build` compiles against `lib/SubworldLibrary.dll` (csproj `<Reference>`, keep it at the installed version; `buildIgnore = lib\*` keeps it out of our .tmod).
-- Roadmap: TODOS.md.
+- Roadmap: TODOS.md. Design notes and sketches from the user: `Plans/`.

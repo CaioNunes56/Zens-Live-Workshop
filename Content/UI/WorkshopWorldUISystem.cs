@@ -17,7 +17,7 @@ namespace ZensLiveWorkshop.Content.UI
     /// hides it and <c>/zlw ui</c> shows it again (the UI covers the whole screen, so it must be hideable to test the weapon);
     /// outside the arena it never opens.
     /// The in-world projectile reads the same <c>WorkshopValues</c> through <c>WorkshopProject.Current</c>, so an edit
-    /// applies on the next shot. Pattern <c>in-game-ui.md</c> (the arena open/close: not tested in-game yet).
+    /// applies on the next shot. Pattern <c>in-game-ui.md</c>.
     /// </summary>
     public class WorkshopWorldUISystem : ModSystem
     {

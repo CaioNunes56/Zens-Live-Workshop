@@ -88,8 +88,8 @@ Generic
 
 Where the spike stands (2026-11-08, branch `spike/in-world`):
 - Done in code: step 1 (shared `BehaviorRunner`), step 2 (`InterpreterProjectile` fired by `RuntimeItem` in a world, `/zlw item`), step 3a (workshop arena, `/zlw arena` / `/zlw leave`), step 3b first cut (workshop UI in a world, `/zlw ui`)
-- Next, in order: 1. test in-game: the arena opens the UI on entry and closes it on exit (done in code; Escape hides it in the arena, `/zlw ui` shows it, outside the arena it never opens), 2. write the design for step 3c (real-player stage mode)
-- Tested in-game 2026-11-08 (singleplayer): steps 2, 3a and 3b all work. Multiplayer is still untested everywhere
+- Next, in order: 1. step 3c, stage mode: answer the open questions in `Plans/StageMode.md` (sketch `Plans/ArenaUIDesign.PNG`), then build it in the order written there
+- Tested in-game 2026-11-08 (singleplayer): steps 2, 3a and 3b all work, including the arena opening the UI on entry and closing it on exit. Multiplayer is still untested everywhere
 
 - Two different `RuntimeItem` weapons held at once show their own sprites (the slot pool above, or custom drawing)
 - Changing item stats (e.g. `useTime`) in the middle of a swing: safe, or apply between uses. Spike step 2: applied between uses, in `RuntimeItem.CanUseItem`, which `Player.ItemCheck_Inner` only reaches when `itemAnimation == 0`, before the use starts (useAnimation, UseSound) and before the shot (shoot, shootSpeed): verified in tModLoader's IL, not tested in-game. Changing stats mid-swing itself is still untested
@@ -99,7 +99,7 @@ Where the spike stands (2026-11-08, branch `spike/in-world`):
 - A `RuntimeItem` saved in an inventory remembers its project and definition
 - The same `ExecuteBehavior` behaves the same on a real projectile; impact blocks on real tiles (slopes, half blocks). Spike steps 1 + 2: hook order verified in tModLoader's IL (pattern `in-world-interpreter.md`); headless, without tiles, a real `Projectile` + `InterpreterProjectile` matches the previewer in all 9 harness scenarios (same ticks, deaths, flags; motion to float rounding). Real tiles, slopes and half blocks: still to test in-game: the workshop arena (step 3a) has each of them next to the stage
 - A world to test in. Spike step 3a: the workshop arena, a SubworldLibrary subworld (`Content/World/`, pattern `subworld-arena.md`), `/zlw arena` from any world, `/zlw leave` back; generated fresh on every entry by our own pass only (floor, walls, ceiling with sloped corners, platforms, slope hill, half-block steps, pillar, water pool, a stage the player spawns on), fully lit, no enemy spawns, the player saved normally. Verified in SubworldLibrary's IL, not tested in-game (also check client.log for SubworldLibrary `FAILED:` lines on tML 2026.9: it targets 2025.9)
-- Spike step 3c: a "real player" stage mode in the arena (design not written yet)
+- Spike step 3c: a "real player" stage mode in the arena: design in `Plans/StageMode.md`
 - Arena follow-ups:
   - Target dummies: vanilla's is a tile entity (`TETrainingDummy`). Placement in a gen pass would be `WorldGen.PlaceObject(x, y, TileID.TargetDummy, ...)` + `TETrainingDummy.Place(x, y)` (both exist; origin/top-left and doing it during gen: UNVERIFIED), but tile entities only update in `WorldGen.UpdateWorld_Inner`, which SubworldLibrary skips with `NormalUpdates = false`: run `TileEntity.UpdateStart/Update/UpdateEnd` from `WorkshopArena.Update`, or set `NormalUpdates = true` (also unfreezes time, liquids, wiring, tile growth), or use our own dummy ModNPC
   - Enter the arena from the main-menu workshop: not directly (SubworldLibrary saves the loaded player and world when switching, and returns to the world it came from): needs a player picked + a host world loaded first, then `Enter` on world entry (UNVERIFIED flow, pattern `subworld-arena.md`)

@@ -1,7 +1,7 @@
 # Pattern: a UIState shown inside a world (interface layer)
 
 Status: VERIFIED
-Tested in-game 2026-11-08 by the user (singleplayer, tML 2026.9): `/zlw ui` open/close, Escape, clicks not swinging the weapon, the previewer player drawn correctly, edits applying on the next shot: all work. Multiplayer: untested.
+Tested in-game 2026-11-08 by the user (singleplayer, tML 2026.9): `/zlw ui` open/close, Escape, clicks not swinging the weapon, the previewer player drawn correctly, edits applying on the next shot, the arena opening it on entry and closing it on exit: all work. Multiplayer: untested.
 
 Earlier: member names (`ModSystem.UpdateUI`, `ModSystem.ModifyInterfaceLayers`,
 `LegacyGameInterfaceLayer`, `InterfaceScaleType`, `UserInterface.IsElementUnderMouse`, `Player.mouseInterface`,
@@ -79,6 +79,6 @@ Open with `_interface.SetState(_state)`, close with `SetState(null)`.
 - UNVERIFIED: player movement keys still act while the UI is open (typing in a text field also moves the player).
 
 ## Real examples in this repo
-- `Content/UI/WorkshopWorldUISystem.cs`: the arena opens it on entry and closes it on exit (`SyncWithArena`, UNVERIFIED
-  in-game: tested before it was added); inside the arena Escape hides it and `/zlw ui` shows it again (the UI covers the
+- `Content/UI/WorkshopWorldUISystem.cs`: the arena opens it on entry and closes it on exit (`SyncWithArena`, tested
+  in-game 2026-11-08); inside the arena Escape hides it and `/zlw ui` shows it again (the UI covers the
   whole screen); outside the arena it never opens.
