@@ -1,7 +1,7 @@
 # Stage mode in the workshop arena (spike step 3c)
 
-Sketch: [ArenaUIDesign.PNG](ArenaUIDesign.PNG) (by the user, 2026-11-08). This file is the written version, the open
-questions, and a build order. Nothing here is built yet.
+Sketch: [ArenaUIDesign.PNG](ArenaUIDesign.PNG) (by the user, 2026-11-08). This file is the written version, the user's
+decisions, and a build order. Nothing here is built yet.
 
 ## What the sketch says
 
@@ -9,8 +9,8 @@ questions, and a build order. Nothing here is built yet.
   and to its right. "Esc to test in world" leaves the arena (decision 2).
 - **Stage:** in stage mode the player stands locked in place on the stage, a **test dummy** on the same stage facing
   them. The camera shows the stage in the part of the screen the UI doesn't cover.
-- **Player position buttons** (today's `PlayerModelPosition`: Left / Center / Right) choose which side the player
-  stands on; the dummy takes the other side (they swap).
+- **Player position buttons** (today's `PlayerModelPosition`: Left / Center / Right) choose where the player stands;
+  the dummies take the other spots (decision 3).
 - **The arena is decorated** (e.g. trees in the background), by the user, later: the world shows behind the UI.
 
 ## What changes compared to today
@@ -32,19 +32,23 @@ questions, and a build order. Nothing here is built yet.
 4. **The menu workshop stays exactly as it is.** If the previewer components change for the in-game version, the menu
    path must keep today's behaviour (simulated previewer box).
 5. **Class selection and output folder stay** in the arena too (more than weapons later, many weapon types).
-6. **Our own dummy NPC**, as long as it behaves like vanilla's Target Dummy: shows damage numbers, never dies, doesn't
+6. **No player actions in the arena** except the stage's own swinging: clicks and keys never attack, use items or do
+   anything else (so tweaking a knob never fires the weapon), unless the manual-shooting toggle (decision 1) is on,
+   which allows only swinging the workshop weapon.
+7. **Our own dummy NPC**, as long as it behaves like vanilla's Target Dummy: shows damage numbers, never dies, doesn't
    move or get knocked back.
 
 ## Build order (proposal)
 
 1. UI layout: the arena version of the workshop UI on the left part (a fraction in a constant), no background panel
    over the world.
-2. Stage lock: in stage mode the player stands on the stage spot, can't move or use items from the keyboard
-   (`ModPlayer` control hooks), camera framed on the stage beside the UI (`ModSystem.ModifyScreenPosition`).
+2. Stage lock: the player stands on the stage spot and can't move, attack, use items or do anything else (decision 6;
+   `ModPlayer` control hooks), camera framed on the stage beside the UI (`ModSystem.ModifyScreenPosition`).
 3. Escape leaves the arena (same as `/zlw leave`), with the "Esc to test in world" hint on screen.
 4. Dummy NPC (damage numbers, never dies, no movement or knockback): spawned on entry; Left/Right = one opposite the
    player, Center = one on each side; the position buttons move them.
-5. Swinging: auto-swing on by default, a toggle to swing only on click.
+5. Swinging: auto-swing on by default; the toggle switches to manual: clicking the stage (not the UI) swings the
+   workshop weapon, and nothing else is allowed.
 
 ## tModLoader APIs this would rely on
 
