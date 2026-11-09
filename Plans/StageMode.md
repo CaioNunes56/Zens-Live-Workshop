@@ -5,9 +5,8 @@ questions, and a build order. Nothing here is built yet.
 
 ## What the sketch says
 
-- **Two modes in the arena.** *Stage mode* (on entry): the workshop UI on the left part of the screen, the real
-  arena visible behind it and to its right. *Free mode*: "Esc to test in world": the UI hides and the player moves and
-  plays normally.
+- **Stage mode** (the arena itself): the workshop UI on the left part of the screen, the real arena visible behind it
+  and to its right. "Esc to test in world" leaves the arena (decision 2).
 - **Stage:** in stage mode the player stands locked in place on the stage, a **test dummy** on the same stage facing
   them. The camera shows the stage in the part of the screen the UI doesn't cover.
 - **Player position buttons** (today's `PlayerModelPosition`: Left / Center / Right) choose which side the player
@@ -22,19 +21,19 @@ questions, and a build order. Nothing here is built yet.
 - The workshop UI needs an arena layout (left part only) instead of today's full screen with the class selection
   and file explorer steps first.
 
-## Open questions (the user decides)
+## Decisions (the user, 2026-11-08)
 
-1. **Who swings in stage mode?** The player auto-swings like the menu previewer (every `SwingInterval`), or only when
-   you click the stage, or both (an auto-swing toggle)?
-2. **Back from free mode:** Escape again returns to stage mode (player snaps back to the stage)? Escape also toggles the
-   inventory in a world.
-3. **Center position:** with a dummy, does Center still make sense (player in the middle, dummy where?), or only
-   Left / Right?
-4. **The menu workshop:** does it stay as it is (simulated previewer) for people outside a world, or does the arena
-   become the only workshop later?
-5. **Class selection and output folder** in the arena: skip them (use the last choice / a default), or keep the steps?
-6. **Dummy:** vanilla's Target Dummy (a tile entity, needs tile-entity updates the arena turns off, see TODOS) or our
-   own dummy NPC (simple, never dies, shows damage numbers)? Own NPC is the simpler spike.
+1. **Swinging:** a toggle, default = auto-swing (like the menu previewer); off = swing only when you click.
+2. **Escape = leave the arena** (what `/zlw leave` does): "test in world" means your regular world, with the workshop
+   weapon. The arena is only the sandbox the workshop lives in, so there is no separate free mode inside it, and
+   Escape no longer just hides the UI there.
+3. **Positions:** Left / Right = player on that side, one dummy on the other. Center = player in the middle with a dummy
+   on each side (weapons that hit all around the player).
+4. **The menu workshop stays exactly as it is.** If the previewer components change for the in-game version, the menu
+   path must keep today's behaviour (simulated previewer box).
+5. **Class selection and output folder stay** in the arena too (more than weapons later, many weapon types).
+6. **Our own dummy NPC**, as long as it behaves like vanilla's Target Dummy: shows damage numbers, never dies, doesn't
+   move or get knocked back.
 
 ## Build order (proposal)
 
@@ -42,9 +41,10 @@ questions, and a build order. Nothing here is built yet.
    over the world.
 2. Stage lock: in stage mode the player stands on the stage spot, can't move or use items from the keyboard
    (`ModPlayer` control hooks), camera framed on the stage beside the UI (`ModSystem.ModifyScreenPosition`).
-3. Free mode: Escape switches modes (UI hidden, controls and camera normal).
-4. Dummy: spawned on the stage on entry, opposite the player; the position buttons swap them.
-5. Swinging in stage mode (question 1).
+3. Escape leaves the arena (same as `/zlw leave`), with the "Esc to test in world" hint on screen.
+4. Dummy NPC (damage numbers, never dies, no movement or knockback): spawned on entry; Left/Right = one opposite the
+   player, Center = one on each side; the position buttons move them.
+5. Swinging: auto-swing on by default, a toggle to swing only on click.
 
 ## tModLoader APIs this would rely on
 

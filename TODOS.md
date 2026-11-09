@@ -88,7 +88,7 @@ Generic
 
 Where the spike stands (2026-11-08, branch `spike/in-world`):
 - Done in code: step 1 (shared `BehaviorRunner`), step 2 (`InterpreterProjectile` fired by `RuntimeItem` in a world, `/zlw item`), step 3a (workshop arena, `/zlw arena` / `/zlw leave`), step 3b first cut (workshop UI in a world, `/zlw ui`)
-- Next, in order: 1. step 3c, stage mode: answer the open questions in `Plans/StageMode.md` (sketch `Plans/ArenaUIDesign.PNG`), then build it in the order written there
+- Next, in order: 1. step 3c, stage mode: build it in the order written in `Plans/StageMode.md` (decisions there; sketch `Plans/ArenaUIDesign.PNG`)
 - Tested in-game 2026-11-08 (singleplayer): steps 2, 3a and 3b all work, including the arena opening the UI on entry and closing it on exit. Multiplayer is still untested everywhere
 
 - Two different `RuntimeItem` weapons held at once show their own sprites (the slot pool above, or custom drawing)
