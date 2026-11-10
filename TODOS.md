@@ -149,3 +149,45 @@ Where the spike stands (2026-11-08, branch `spike/in-world`):
 - The main idea is to have a full mod creator where you could theoretically be able to make anythign you need for a mod and to visualize it with accuracy with intuitive UIs and features.
 We have a starter for projectiles giving them full customizability and offering the service to directly create a ready to use file in their repo. The mod will therefore have to extend in the future to essentially have the features of a working "game engine" to allow boss animation, cross mod compaitbility (for example to create a boss for a specific mod as an addon), creation of new weapons, classes, maps biomes and dungeons (using tedit or something).
 The idea will also to have some sort of AI in the mod to allow users to input what they want and the AI tweaks all the settings for a given item/entity to give them an aproximation, but allow the user to use that as a starter to then tweak it further manually.
+
+
+
+Results of manual QA tests done concerning the main functionality of the app while token usage resets (these will have to be fixed before release to ensure a quality product):
+
+ - Findings (might already be on this todo list somewhere please verify)
+  - Add a menu visible at all times in the players HUD to replace commands (leave and enter workshop) -> if player is in overworld button will display a enter workshop. There should be no commands to open the UI sonce while in the workshop it will always be open (already decided in this spike). Make the escape key only close ui elements in the previewer and not close the entire UI itself/leave the arena
+  - Timelines have very wide (must be thinner) segments and the time string is very small (make it a bit larger for players to see it better)
+  - Allow imports from other existing mods (like a projectile that spawns a calamity projectile)
+  - Make a separate JSON save file with all the configs to allow the weapon to be reloaded in the mod editor if the user wants to change it in the future
+  - With the previous comes A little import menu to load a current weapon
+  - If we are continuing the multiplayer, there should be a list of "tabs" that contain their own isolated projects (not even multiplayer but would allow either a singleplayer to work on multiple items at once or many players to work on many items at once)
+  - Run a pass to improve the UI (last step before release) all the sprites and design plans will be added to the /Plans folder at the root of the project
+  - Remove the full previewer control pnale(useless now with the new design)
+  - Still missing controls for anything that isnt motion related (ex. damage textbox, cost textbox, rarity (dropmenu) etc.) All should maybe be in a new menu (replace full previewer menu maybe) 
+    where all the checkboxes should be organized in groups for good UX. (maybe create a table organizational component that has a header in a colored background and a stackpanel/row or just use the existing components)
+  - Already in the todos but add more action blocks (the step before the final UI revamp pass before release). 
+  - Improve collision/projectile hitbox because right now for the test sprite the hitbox is so big it triggers a collision with the floor when i shoot it in a straight line in front of the player. Maybe add a resizable square for the hitbox in the physics panel
+  - Add a small tutorial for each control panel (wanted to do animation/video examples bu tnot sure how doable that is)
+  - Add a song that plays when int the workshop subworld (music will be provided in the /Plans folder)
+  - Add particles support (unsure if imprted particles or if we provide a template)
+  - The transform block currently uses a circular slider for something points?. The text is being clipped and its not clear what it does
+  - A lot of text is being clipped, for example in the action block creation panel when you select the OnHitNPC option the description is being clipped
+  - Add a way to reopen the file explorer after selection in case the user accidently chooses the wrong location. Next to whatever button maybe display the mods name and its full path
+  - The icon of the current block of a timeline is clipping out of the box
+  - large sprites are overflowing in the sprite selection menu. Cut them instead if they are bigger than their container.The names of the files are very tiny too. Their design will be in /Plans
+  - Namespace in the generated porjectile file is "ArsTest" which is a test mod i was using. Make it match the selected mod which is good for the Test.cs sword.
+  
+ 
+ 
+Release decisions (what im not sure should be in the first release or as an update)
+  - Maybe add the editing graph as a work in progress item and leave it to be updated in future versions.
+  - FL studio like automation track/LFO like tool to automate parameter changes in the timeline view (ex fluctuating gravity force, any values that are input not in the timeline such as damage (increasing damage over time) or speed.
+  - An alternative to the automation track would be a new special type of action block that you can bind to any paramter on creation and define with slider how they change over time
+  - Multiplayer editing (project is being built with that in mind but not sure if it should be available on first launch)
+  - A flashy but small button to display mod status and up and coming features
+  - Add a way to bundle effects maybe? This might only add more confusion but instead of dragging many action blocks tp trigger at the exact same time add some sort of bundle action block that hold a list. 
+    Maybe instead just add a feature when creating an action block to set the start/end times as part of a bundle which would clip it to the appropriate (not essential but might be nice)
+
+
+
+  
