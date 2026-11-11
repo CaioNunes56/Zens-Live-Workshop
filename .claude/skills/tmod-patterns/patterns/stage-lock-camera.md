@@ -58,6 +58,8 @@ public class StageCamera : ModSystem
         float covered = WorkshopWorldUISystem.IsOpen ? ArenaLayout.UIScreenWidthFraction : 0f;
         float w = Main.screenWidth, zoom = Main.GameViewMatrix.Zoom.X;
         Main.screenPosition.X = ArenaLayout.StageSpotWorldX - w / 2f - covered * w / (2f * zoom);
+        float h = Main.screenHeight, floorY = ArenaLayout.FloorWorldYAt(ArenaLayout.StageSpotWorldX);
+        Main.screenPosition.Y = floorY - h / 2f - (ArenaLayout.StageFloorScreenFraction - 0.5f) * h / Main.GameViewMatrix.Zoom.Y;
     }
 }
 
@@ -85,6 +87,16 @@ All from tModLoader.dll 2026.9 IL (Mono.Cecil, 2026-11-11):
   whatever is written is used, then clamped to the world. `Main.screenPosition` is the camera's top-left in world
   pixels; the visible world is `screenWidth / zoom` wide, centred on `screenPosition + screenWidth / 2`
   (`Main.GameViewMatrix.Zoom` is a `Vector2`; the zoom convention is UNVERIFIED for zoom != 1).
+- The vertical lock (2026-11-11): the floor under the stage spot is held at `StageFloorScreenFraction` (2/3) of the
+  visible height, so the view is mostly air above the stage instead of ground under it; vanilla's player follow and
+  its lerp are simply overwritten (the player is pinned, so nothing is lost). Same zoom convention as X (UNVERIFIED for
+  zoom != 1).
+- How much world is visible (tModLoader.dll IL, `Main.DoDraw` and `.cctor`, 2026-11-11): `Main.ForcedMinimumZoom =
+  max(1, screenWidth / MinimumZoomComparerX (1920), screenHeight / MinimumZoomComparerY (1200))` unless
+  `ModLoader.removeForcedMinimumZoom` (a tModLoader setting) is on, so the view is at most 1920 x 1200 world pixels
+  (120 x 75 tiles; 120 x 67 on any 16:9 screen from 1080p up), less with the zoom slider. `ClampScreenPositionToWorld`
+  keeps the view 656 px (41 tiles) from the left/top edges and 672 px (42 tiles) from the right/bottom: a map needs at
+  least that much room past the view around the stage, or the clamp moves the camera off the stage.
 - `GameInterfaceLayer.Active` is a public bool field. `SystemLoader.ModifyInterfaceLayers` first sets `Active = true`
   on every layer, then calls each ModSystem (so hide per frame, nothing to restore). `Main.DrawInterface` builds the
   list from `SetupDrawInterfaceLayers` and copies it (`new List<>(...)`) every frame. Vanilla layer names (string

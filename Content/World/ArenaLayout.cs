@@ -96,6 +96,13 @@ namespace ZensLiveWorkshop.Content.World
         /// </summary>
         public const float UIScreenWidthFraction = 0.5f;
 
+        /// <summary>
+        /// How far down the visible world the stage's floor sits (0 = top edge, 1 = bottom edge): <see cref="StageCamera"/>
+        /// keeps the floor under the stage spot (<see cref="FloorWorldYAt"/>) there, so most of the view is the air above
+        /// the stage, not the ground under it.
+        /// </summary>
+        public const float StageFloorScreenFraction = 2f / 3f;
+
         /// <summary>World pixels per tile.</summary>
         public const int TilePixels = 16;
 

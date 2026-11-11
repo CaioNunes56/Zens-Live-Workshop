@@ -11,6 +11,7 @@
 - Ranged and Magic classes: they can be picked and have their own folders, but the generated weapon doesn't differ yet (damage type, ammo, mana...)
 - Multi-layer sprite rendering
 - Translation engine (only en-US localization exists, UI text isn't localized)
+- Redesign the arena map (`Content/World/WorkshopArena.wld`, TEdit, save as 1.4.4.9; spawn = stage spot). The camera now holds the floor at 2/3 of the view (`ArenaLayout.StageFloorScreenFraction`). Previewer (right half) is at most 60 tiles wide (1080p and up; 40 at 720p, less with the zoom slider): essentials within stage ±20 tiles and ~20 tiles above the floor, nice-to-have out to ±30 and ~45 above; 90 tiles left of the stage sit behind the UI (keep plain). Room needed around the spawn for the camera clamp: >= 131 left, 72 right, 86 above, 64 below (numbers in pattern `stage-lock-camera.md`). Optional: lock the zoom to 1x in the arena so everyone sees the same frame. Also add `*.TEdit` to `buildIgnore`
 
 # Bugs
 
