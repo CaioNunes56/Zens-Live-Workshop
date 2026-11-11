@@ -263,7 +263,8 @@ namespace ZensLiveWorkshop.Content.Projectiles
 
         /// <summary>
         /// Loads a sprite's image (cached per file version), cut and shape, restarts its animation and resizes the hitbox
-        /// around the same center (ProjectileHitbox: the drawn frame's smaller side; DefaultSize without a readable image).
+        /// around the same center (ProjectileHitbox.ForFrame: the sprite's custom box clamped to the drawn frame, else the
+        /// automatic square; Default without a readable image). The box is a snapshot like the image and cut.
         /// </summary>
         private void ApplySprite(ProjectileSprite sprite)
         {
@@ -275,17 +276,17 @@ namespace ZensLiveWorkshop.Content.Projectiles
             _frameTickCounter = 0;
             _silhouette = SpriteSilhouette.Get(sprite.TexturePath, sprite.Cut);
 
-            int hitboxSize = ProjectileHitbox.DefaultSize;
+            ProjectileHitbox hitbox = ProjectileHitbox.Default;
             if (_texture != null)
             {
                 Rectangle frame = CurrentFrame;
-                hitboxSize = ProjectileHitbox.SizeForFrame(frame.Width, frame.Height);
+                hitbox = sprite.HitboxForFrame(frame.Width, frame.Height);
             }
             else if (Main.dedServ && ProjectileHitbox.TryGetFrameSize(sprite, out int frameWidth, out int frameHeight))
             {
-                hitboxSize = ProjectileHitbox.SizeForFrame(frameWidth, frameHeight);
+                hitbox = sprite.HitboxForFrame(frameWidth, frameHeight);
             }
-            _projectile.Resize(hitboxSize, hitboxSize);
+            _projectile.Resize(hitbox.Width, hitbox.Height);
         }
     }
 }

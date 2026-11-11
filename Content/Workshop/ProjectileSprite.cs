@@ -26,12 +26,19 @@ namespace ZensLiveWorkshop.Content.Workshop
         /// <summary>Center of mass as a fraction of the frame size (0..1, Y down), like WorkshopValues.CenterOfMass.</summary>
         public Vector2 CenterOfMass { get; }
 
-        public ProjectileSprite(string texturePath, SpriteSheetCut cut, float facing, Vector2 centerOfMass)
+        /// <summary>
+        /// The user's collision box in frame pixels, centred on <see cref="CenterOfMass"/>; null = the automatic box
+        /// (<see cref="ProjectileHitbox.Automatic"/>). Resolve it with <see cref="HitboxForFrame"/>, never read it raw.
+        /// </summary>
+        public ProjectileHitbox? Hitbox { get; }
+
+        public ProjectileSprite(string texturePath, SpriteSheetCut cut, float facing, Vector2 centerOfMass, ProjectileHitbox? hitbox = null)
         {
             TexturePath = texturePath;
             Cut = cut;
             Facing = facing;
             CenterOfMass = centerOfMass;
+            Hitbox = hitbox;
         }
 
         /// <summary>The projectile's own sprite, as currently set in the workshop.</summary>
@@ -39,9 +46,16 @@ namespace ZensLiveWorkshop.Content.Workshop
             WorkshopValues.RuntimeProjectileTexturePath,
             WorkshopValues.ProjectileSpriteCut,
             WorkshopValues.SpriteFacing,
-            WorkshopValues.CenterOfMass);
+            WorkshopValues.CenterOfMass,
+            WorkshopValues.CustomHitbox);
 
-        public ProjectileSprite WithFacing(float facing) => new ProjectileSprite(TexturePath, Cut, facing, CenterOfMass);
+        public ProjectileSprite WithFacing(float facing) => new ProjectileSprite(TexturePath, Cut, facing, CenterOfMass, Hitbox);
+
+        /// <summary>
+        /// The collision box for a drawn frame of this size (<see cref="ProjectileHitbox.ForFrame"/>): the custom box
+        /// clamped to the frame, else the automatic square. The previewer, the interpreter and the generator all use this.
+        /// </summary>
+        public ProjectileHitbox HitboxForFrame(int frameWidth, int frameHeight) => ProjectileHitbox.ForFrame(Hitbox, frameWidth, frameHeight);
 
         public bool FileExists => !string.IsNullOrEmpty(TexturePath) && File.Exists(TexturePath);
 

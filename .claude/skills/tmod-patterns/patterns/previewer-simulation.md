@@ -99,10 +99,12 @@ generated `AI()` has the same order). `ElapsedTicks` is the generated `elapsedTi
   radians/tick, positive = clockwise). Both start at `atan2 - Facing` in the constructor; rigid body adds `LaunchSpin`.
 - **Rigid body needs a readable sprite:** `UsesRigidBody` is false when `SpriteSilhouette.Get` returned null (no
   file), and the projectile falls back to Simple.
-- **Sprite and hitbox:** `ApplySprite` loads texture, cut, silhouette and the square hitbox
-  (`ProjectileHitbox.SizeForFrame`). `SwitchSprite` (Transform Block) re-applies and then keeps the hitbox inside the
-  box. `Facing` and center of mass of the own sprite are read live from `WorkshopValues`; the image/cut are a
-  snapshot from spawn.
+- **Sprite and hitbox:** `ApplySprite(ProjectileSprite)` loads texture, cut, silhouette and the collision box
+  (`sprite.HitboxForFrame(frame)`: the user's W x H clamped to the drawn frame, else the automatic square;
+  projectile-hitbox.md). `HandleImpact` / `KeepHitboxInsideBounds` keep `Center` half a width / half a height
+  (`HalfHitbox`) from the walls. `SwitchSprite` (Transform Block) re-applies and then keeps the hitbox inside the
+  box. `Facing` and center of mass of the own sprite are read live from `WorkshopValues`; the image, cut and hitbox
+  are a snapshot from spawn (`ProjectileSprite.FromWorkshop()` in the constructor).
 - **Previewer-only corrections:** `MoveBy` and `SwitchSprite` clamp the hitbox back inside the box
   (`KeepHitboxInsideBounds`), because the per-axis clip never reverses a move. In-game a teleport can land in tiles.
 - **Removal:** `PlayerPreviewer` drops a projectile when it is dead (the lifetime kills it) or its screen position is

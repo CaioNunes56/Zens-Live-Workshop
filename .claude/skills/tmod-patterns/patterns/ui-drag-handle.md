@@ -67,3 +67,5 @@ private void EndDrag()
 ## Real examples in this repo
 - Content/UI/Components/Layout/ResizeKnob.cs (DRAFT)
 - Content/UI/Components/LinearSlider.cs, Content/UI/Timeline/TimelineBlockIndicator.cs
+- Content/UI/ControlPanels/SpriteBodyView.cs: several handles in one element (a `DragTarget` picked on mouse-down from
+  the layout computed at that moment; the hitbox edges apply the delta since mouse-down to the value saved at drag start)

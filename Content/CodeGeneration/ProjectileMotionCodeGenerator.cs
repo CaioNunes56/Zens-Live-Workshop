@@ -52,8 +52,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
         private bool AnySpriteAnimated => Sprites.Any(sprite => sprite.FrameCount > 1);
 
-        /// <summary>Hitbox side for Projectile.width/height in SetDefaults (the projectile's own sprite).</summary>
-        public int InitialHitboxSize => Sprites[0].HitboxSize;
+        /// <summary>The box for Projectile.width/height in SetDefaults (the projectile's own sprite).</summary>
+        public ProjectileHitbox InitialHitbox => Sprites[0].Hitbox;
 
         /// <summary>Frames of the projectile's own texture, for Main.projFrames (1 = not animated).</summary>
         public int OwnFrameCount => Sprites[0].FrameCount;
@@ -64,7 +64,9 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             builder.AppendLine($"\t\t// Sprites: 0 = this projectile's texture; i > 0 = Transform Block sprites, textures \"<class>{ProjectileExportPlan.TransformTextureSuffix}<i>.png\" next to it.");
             builder.AppendLine($"\t\tprivate static readonly string[] SpriteTextureSuffixes = {{ {List(Sprites, sprite => $"\"{sprite.TextureSuffix}\"")} }};");
             builder.AppendLine($"\t\tprivate static readonly int[] SpriteFrameCounts = {{ {List(Sprites, sprite => Int(sprite.FrameCount))} }};");
-            builder.AppendLine($"\t\tprivate static readonly int[] SpriteHitboxSizes = {{ {List(Sprites, sprite => Int(sprite.HitboxSize))} }};");
+            builder.AppendLine($"\t\t/// <summary>Each sprite's collision box in frame pixels, centred on its center of mass (Projectile.width/height).</summary>");
+            builder.AppendLine($"\t\tprivate static readonly int[] SpriteHitboxWidths = {{ {List(Sprites, sprite => Int(sprite.Hitbox.Width))} }};");
+            builder.AppendLine($"\t\tprivate static readonly int[] SpriteHitboxHeights = {{ {List(Sprites, sprite => Int(sprite.Hitbox.Height))} }};");
             builder.AppendLine($"\t\t/// <summary>Direction each sprite's art points in its frame (radians, 0 = right, Y down).</summary>");
             builder.AppendLine($"\t\tprivate static readonly float[] SpriteFacings = {{ {List(Sprites, sprite => GeneratedCodeFormat.Float(sprite.Sprite.Facing))} }};");
             builder.AppendLine($"\t\t/// <summary>Center of mass of each sprite in frame pixels: the point it is drawn and rotated around.</summary>");
@@ -272,7 +274,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                     $"\t{SpriteIndexField} = index;",
                     "\tProjectile.frame = 0;",
                     "\tProjectile.frameCounter = 0;",
-                    "\tProjectile.Resize(SpriteHitboxSizes[index], SpriteHitboxSizes[index]);",
+                    "\tProjectile.Resize(SpriteHitboxWidths[index], SpriteHitboxHeights[index]);",
                     "}",
                 });
             }

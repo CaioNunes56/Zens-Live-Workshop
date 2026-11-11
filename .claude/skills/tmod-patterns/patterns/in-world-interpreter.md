@@ -114,7 +114,8 @@ caller.Player.QuickSpawnItem(new EntitySource_DebugCommand("..."), ModContent.It
   useAnimation, then UseSound) and `ItemCheck_OwnerOnlyCode` -> `ItemCheck_Shoot` (reads shoot, shootSpeed, then
   NewProjectile). So stats set in CanUseItem never change mid-swing. Precedent for runtime stat changes: ExampleMod
   Old/ExampleDualUseWeapon (CanUseItem), UseStyleShowcase (UseItem + NetSend/NetReceive + `Item.NetStateChanged()`).
-- **Same numbers as the generated code**: lifetime (`WeaponCompiler.LifetimeTicks`), hitbox (`ProjectileHitbox`), rigid
+- **Same numbers as the generated code**: lifetime (`WeaponCompiler.LifetimeTicks`), hitbox (`ProjectileSprite.HitboxForFrame`
+  -> `Projectile.Resize(width, height)`; projectile-hitbox.md), rigid
   body (`RigidBodyPhysics.Step`, the formulas the generator bakes), rotation rule (`MotionPipeline.RotationFollowsVelocity`
   = the generated `velocity != Vector2.Zero`), drawing (generated PreDraw / ExampleAdvancedAnimatedProjectile), item
   stats (`ItemDefinition` = `GenerateWeaponCode`'s sources).
@@ -123,7 +124,7 @@ caller.Player.QuickSpawnItem(new EntitySource_DebugCommand("..."), ModContent.It
 - **Placeholder texture**: `ModProjectile.Texture` must name an existing asset (AutoStaticDefaults requests it): the
   RuntimeItem sword, path built with tModLoader's default rule (namespace + name, '.' -> '/', ModProjectile.cs:55).
 - **Live vs snapshot** (as the previewer): physics, facing and center of mass are read live from the definition;
-  lifetime (SetDefaults) and the sprite image/cut (first AI tick) are snapshots.
+  lifetime (SetDefaults) and the sprite image/cut/hitbox (first AI tick) are snapshots.
 
 ## Multiplayer (not done; what it needs, decision 3/5)
 - `WorkshopProject.Current` must be the synced project document on every machine (today each reads its own statics).

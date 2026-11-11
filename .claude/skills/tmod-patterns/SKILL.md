@@ -59,6 +59,7 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 | Projectile facade: what blocks' ExecuteBehavior and flow conditions act on (IBehaviorProjectile), adding a member | [patterns/projectile-facade.md](patterns/projectile-facade.md) | DRAFT |
 | Movement: motion stages per tick (default forces / steering / overrides / rotation), a block's MotionStage, gravity on/off (Gravity switch), RotationFollowsMotion, mirroring hook point | [patterns/motion-pipeline.md](patterns/motion-pipeline.md) | DRAFT |
 | Generating mod source code (WeaponCompiler: physics, rotation, hitbox, PreDraw) | [patterns/code-generation.md](patterns/code-generation.md) | DRAFT |
+| Projectile hitbox: the collision box (custom W x H or the automatic square, centred on the centre of mass, clamped to the frame) used identically by the previewer, the in-world interpreter and the generated code; the motion panel's Hitbox editor (drag to move, edge handles to resize), reset on a new sprite | [patterns/projectile-hitbox.md](patterns/projectile-hitbox.md) | DRAFT |
 | Extra textures for a generated ModProjectile (Texture + suffix, Load/Unload) | [patterns/extra-textures.md](patterns/extra-textures.md) | DRAFT |
 | Loading/injecting textures and assets at runtime | [patterns/assets-textures.md](patterns/assets-textures.md) | EMPTY |
 | Image files on disk: load a Texture2D, read RGBA pixels, save a PNG | [patterns/texture-file-io.md](patterns/texture-file-io.md) | DRAFT |

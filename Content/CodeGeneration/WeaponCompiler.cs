@@ -165,8 +165,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             // Inject standard defaults so it registers properly in-game
             codeBuilder.AppendLine("\t\tpublic override void SetDefaults()");
             codeBuilder.AppendLine("\t\t{");
-            codeBuilder.AppendLine($"\t\t\tProjectile.width = {motion.InitialHitboxSize};");
-            codeBuilder.AppendLine($"\t\t\tProjectile.height = {motion.InitialHitboxSize};");
+            codeBuilder.AppendLine($"\t\t\tProjectile.width = {motion.InitialHitbox.Width.ToString(CultureInfo.InvariantCulture)};");
+            codeBuilder.AppendLine($"\t\t\tProjectile.height = {motion.InitialHitbox.Height.ToString(CultureInfo.InvariantCulture)};");
             codeBuilder.AppendLine("\t\t\tProjectile.aiStyle = -1; // Custom behavior loop control flag");
             codeBuilder.AppendLine("\t\t\tProjectile.friendly = true;");
             codeBuilder.AppendLine("\t\t\tProjectile.hostile = false;");

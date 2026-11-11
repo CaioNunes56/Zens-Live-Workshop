@@ -31,8 +31,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
         public int FrameCount => AnimatedCut?.FrameCount ?? 1;
 
-        /// <summary>Hitbox side (ProjectileHitbox), as the previewer computes it from the drawn frame.</summary>
-        public int HitboxSize { get; }
+        /// <summary>The collision box (ProjectileHitbox.ForFrame: custom clamped to the frame, else automatic), as the previewer computes it from the drawn frame.</summary>
+        public ProjectileHitbox Hitbox { get; }
 
         /// <summary>Shape for the rigid-body physics; null = Simple physics for this sprite (as in the previewer).</summary>
         public SpriteSilhouette Silhouette { get; }
@@ -47,7 +47,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             IsReadable = ProjectileHitbox.TryGetFrameSize(sprite, out int frameWidth, out int frameHeight);
             FrameWidth = frameWidth;
             FrameHeight = frameHeight;
-            HitboxSize = IsReadable ? ProjectileHitbox.SizeForFrame(frameWidth, frameHeight) : ProjectileHitbox.DefaultSize;
+            Hitbox = IsReadable ? sprite.HitboxForFrame(frameWidth, frameHeight) : ProjectileHitbox.Default;
             Silhouette = IsReadable ? SpriteSilhouette.Get(sprite.TexturePath, sprite.Cut) : null;
 
             if (IsReadable)
