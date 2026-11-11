@@ -48,7 +48,10 @@ public class WorkshopArena : Subworld                    // a ModType: autoloade
     public override bool NoPlayerSaving => false;                   // the player is saved as usual
     public override bool GetLight(Tile tile, int x, int y, ref FastRandom rand, ref Vector3 color)
     {
-        color = ArenaLayout.FullLight;   // Vector3.One: every tile emits full white light
+        // 2026-11-11: open tiles only (white on every tile, solid included, = no shading at all). Solid blocks: false =
+        // vanilla's light for them (none, or a torch/glowing block), so the light spreads in and fades: shaded terrain.
+        if (tile.HasTile && !tile.IsActuated && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType]) return false;
+        color = ArenaLayout.FullLight;   // Vector3.One
         return true;                     // true = skip vanilla's light for this tile
     }
 }
@@ -203,6 +206,8 @@ ModPlayer.OnEnterWorld with a pending flag: UNVERIFIED). Leaving would then retu
 - SubworldLibrary must be enabled in the Mods menu; building our mod doesn't enable dependencies (ModCompile TODO).
 
 ## Real examples in this repo
-- Content/World/WorkshopArena.cs, ArenaGenPass.cs, ArenaLayout.cs, ArenaSpawnBlocker.cs
+- Content/World/WorkshopArena.cs (`IsPlayerInside` = `!Main.gameMenu && SubworldSystem.IsActive<WorkshopArena>()`, the
+  one check stage mode keys on), ArenaGenPass.cs, ArenaLayout.cs, ArenaSpawnBlocker.cs; stage mode on top of it:
+  StagePlayer.cs, StageCamera.cs (pattern `stage-lock-camera.md`)
 - Content/Commands/WorkshopCommand.cs (`/zlw arena`, `/zlw leave`)
 - build.txt, ZensLiveWorkshop.csproj, lib/SubworldLibrary.dll

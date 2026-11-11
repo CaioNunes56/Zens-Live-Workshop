@@ -1,4 +1,5 @@
 ﻿using Microsoft.Xna.Framework;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -8,36 +9,84 @@ using System.Threading.Tasks;
 using Terraria.GameContent.UI.Elements;
 using Terraria.GameContent.UI.ResourceSets;
 using Terraria.UI;
+using ZensLiveWorkshop.Content.Previewer;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.UI.Windows;
 using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.World;
 using Color = Microsoft.Xna.Framework.Color;
 
 namespace ZensLiveWorkshop.Content.UI
 {
     /// <summary>
     /// The main parent state of the entire UI tree used by the mod. Every UIelement is appended to this state.
+    /// The same three steps in both layouts (<see cref="WorkshopUILayout"/>): class selection, output folder, workshop.
+    /// <see cref="WorkshopUILayout.FullScreen"/> (main menu) puts them centred in a full-screen background panel;
+    /// <see cref="WorkshopUILayout.ArenaLeftPart"/> (the arena) in a plain container over the left part of the screen,
+    /// so the rest of the screen shows the world and is not under the mouse for the UI (the state itself is never
+    /// "under the mouse": UserInterface.IsElementUnderMouse ignores the UIState, pattern in-game-ui.md). Once the
+    /// workshop window is up, the arena also shows the previewer's controls as a strip over the top of the uncovered part.
     /// </summary>
     internal class WorkshopUIState : UIState
     {
-        private UIPanel _backgroundContainer;
+        /// <summary>Full-screen layout: the windows' share of the screen (centred).</summary>
+        private const float FullScreenWindowWidthShare = 0.9f;
+        private const float FullScreenWindowHeightShare = 0.8f;
+        /// <summary>Arena layout: space left around the windows inside the left part, in pixels.</summary>
+        private const float ArenaWindowMargin = 10f;
+        /// <summary>Arena layout: space between the stage controls strip and the screen's top edge / the uncovered part's sides.</summary>
+        private const float StageControlsMargin = 20f;
+
+        private readonly WorkshopUILayout _layout;
+        private UIElement _backgroundContainer;
         private ClassSelectionWindow _classMenu;
         private WorkshopWindow _workshopWindow;
         private FileExplorerWindow _outputPathFileExplorer;
+        private PreviewerControlPanel _stageControls;
         private ResizeableSlidePanel _slidePanel;
         private ResizeKnob _knob;
+
+        public WorkshopUIState(WorkshopUILayout layout)
+        {
+            _layout = layout;
+        }
 
         public override void OnInitialize()
         {
             Width.Set(0, 1f);
             Height.Set(0, 1f);
-            _backgroundContainer = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill()).WithAlign(0.5f, 0.5f);
+            _backgroundContainer = CreateContainer();
 
-            _classMenu = UIFactory.Create<ClassSelectionWindow>(Dim.Pct(0.9f), Dim.Pct(0.8f)).WithAlign(0.5f, 0.5f);
+            _classMenu = SizeWindow(new ClassSelectionWindow());
 
             _classMenu.CardSelected += (path) => GetOutputDestination(path);
             _backgroundContainer.Append(_classMenu);
             Append(_backgroundContainer);
+        }
+
+        /// <summary>
+        /// The element every window goes into. Full screen: a background panel over the whole screen. Arena: a plain
+        /// element (nothing drawn) over the left part only, so the world shows beside it and clicks there reach the game.
+        /// </summary>
+        private UIElement CreateContainer()
+        {
+            return _layout switch
+            {
+                WorkshopUILayout.FullScreen => UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill()).WithAlign(0.5f, 0.5f),
+                WorkshopUILayout.ArenaLeftPart => UIFactory.Create<UIElement>(Dim.Pct(ArenaLayout.UIScreenWidthFraction), Dim.Fill()),
+                _ => throw new ArgumentOutOfRangeException(nameof(_layout), _layout, null),
+            };
+        }
+
+        /// <summary>Sizes a window for the layout: a centred share of the screen, or the left part minus a margin.</summary>
+        private T SizeWindow<T>(T window) where T : UIElement
+        {
+            return _layout switch
+            {
+                WorkshopUILayout.FullScreen => window.WithSize(Dim.Pct(FullScreenWindowWidthShare), Dim.Pct(FullScreenWindowHeightShare)).WithAlign(0.5f, 0.5f),
+                WorkshopUILayout.ArenaLeftPart => window.WithSize(Dim.Fill(-2f * ArenaWindowMargin), Dim.Fill(-2f * ArenaWindowMargin)).WithAlign(0.5f, 0.5f),
+                _ => throw new ArgumentOutOfRangeException(nameof(_layout), _layout, null),
+            };
         }
 
         private void GetOutputDestination(string inputPath)
@@ -60,10 +109,32 @@ namespace ZensLiveWorkshop.Content.UI
 
             _backgroundContainer.RemoveAllChildren();
 
-            _workshopWindow = UIFactory.Create<WorkshopWindow>(Dim.Pct(0.9f), Dim.Pct(0.8f)).WithAlign(0.5f, 0.5f);
+            // Only the menu simulates the preview; in the arena the world is the previewer (decision 4).
+            bool showPreviewerBox = _layout == WorkshopUILayout.FullScreen;
+            _workshopWindow = SizeWindow(new WorkshopWindow(showPreviewerBox));
             _backgroundContainer.Append(_workshopWindow);
 
             _workshopWindow.Activate();
+
+            if (_layout == WorkshopUILayout.ArenaLeftPart)
+                ShowStageControls();
+        }
+
+        /// <summary>
+        /// Arena only: the previewer's controls (the menu shows them inside the previewer box) as a strip over the top of
+        /// the uncovered part of the screen, with a margin on the top and both sides. Once, with the workshop window.
+        /// </summary>
+        private void ShowStageControls()
+        {
+            if (_stageControls != null)
+                return;
+
+            float uncovered = 1f - ArenaLayout.UIScreenWidthFraction;
+            _stageControls = new PreviewerControlPanel(asStrip: true)
+                .WithSize(Dim.Of(-2f * StageControlsMargin, uncovered), Dim.Px(PreviewerControlPanel.StripHeight))
+                .WithPosition(Dim.Of(StageControlsMargin, ArenaLayout.UIScreenWidthFraction), Dim.Px(StageControlsMargin));
+            Append(_stageControls);
+            _stageControls.Activate();
         }
 
         // --- Commented-out / temporary code ---

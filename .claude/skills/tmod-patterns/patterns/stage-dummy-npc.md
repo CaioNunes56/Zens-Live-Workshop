@@ -1,0 +1,77 @@
+# Pattern: A target dummy NPC kept on spots by a ModSystem (immortal, still, never despawns)
+
+Status: DRAFT
+Verified on: NOT tested in-game. Written 2026-11-11 (stage mode step 4) against tModLoader 2026.9; compiles with no
+warnings. Member names checked against tModLoader.dll (compiler + metadata strings), behaviour not checked.
+
+## Use when
+- Something the player's weapon must hit to show damage numbers and run on-hit hooks, that never dies or moves
+  (the arena's stage dummies, decision 7).
+- NPCs whose count and positions follow a setting (the position buttons): reconcile every tick instead of spawning on
+  events.
+
+## Don't use when
+- You need vanilla's exact Target Dummy: that one is a tile (`TileID.TargetDummy`) + tile entity (`TETrainingDummy`)
+  that spawns its NPC, and tile entities don't update in a subworld with `NormalUpdates = false` (TODOS arena follow-ups).
+
+## Code
+```csharp
+public class StageDummy : ModNPC
+{
+    // Vanilla's look without shipping a .png (a vanilla texture path; UNVERIFIED that the item image is the right look)
+    public override string Texture => $"Terraria/Images/Item_{ItemID.TargetDummy}";
+    public override void SetDefaults()
+    {
+        NPC.width = 32; NPC.height = 48;   // 2 x 3 tiles, like the placed vanilla dummy
+        NPC.lifeMax = 1000;
+        NPC.immortal = true;                           // takes hits + damage numbers, never dies (UNVERIFIED in-game)
+        NPC.damage = 0; NPC.defense = 0; NPC.knockBackResist = 0f;
+        NPC.aiStyle = -1; NPC.noGravity = true; NPC.noTileCollide = true;
+        NPC.friendly = false; NPC.value = 0f; NPC.npcSlots = 0f; NPC.HitSound = SoundID.NPCHit1;
+    }
+    public override void AI() => NPC.velocity = Vector2.Zero;
+    public override bool CheckActive() => false;       // Terraria's despawn check never removes it
+    public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position) => false;
+}
+
+public class StageDummySystem : ModSystem
+{
+    public override void PostUpdateNPCs()              // singleplayer + server only
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient || !ArenaRunning) return;
+        float[] spots = ...; int type = ModContent.NPCType<StageDummy>(); int placed = 0;
+        for (int i = 0; i < Main.maxNPCs; i++)
+        {
+            NPC npc = Main.npc[i];
+            if (!npc.active || npc.type != type) continue;
+            if (placed < spots.Length) Place(npc, spots[placed++]);
+            else { npc.active = false; if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.SyncNPC, number: i); }
+        }
+        for (; placed < spots.Length; placed++)
+        {
+            int index = NPC.NewNPC(new EntitySource_WorldEvent(), (int)x, (int)floorY, type);   // bottom-centre
+            if (index < Main.maxNPCs) Place(Main.npc[index], spots[placed]);
+        }
+    }
+    // Place: npc.Bottom = new Vector2(x, floorY); velocity = 0; netUpdate = true (only when it moved)
+}
+```
+
+## Why it works / undocumented details
+- Reconciling every tick covers entry (fresh arena, no NPCs), position changes and anything that removed one, with no
+  event plumbing. Cheap: one pass over `Main.npc` (200 slots).
+- `NPC.NewNPC(source, X, Y, type)` places the NPC with its bottom-centre at (X, Y) and returns `Main.maxNPCs` when no
+  slot is free (from memory of vanilla, UNVERIFIED; `Place` sets `Bottom` right after anyway).
+- `netUpdate = true` makes the server send the NPC on its next update; an NPC set inactive is no longer updated, so its
+  removal is sent by hand (`MessageID.SyncNPC`).
+- `immortal`: UNVERIFIED in-game that it shows damage numbers and keeps life above 0 like vanilla's dummy (vanilla's
+  Target Dummy NPC is the reference); test it.
+
+## Common mistakes (compile but fail in-game)
+- Spawning on a multiplayer client: the server owns NPCs; the client's copy is overwritten or orphaned.
+- Forgetting `CheckActive() => false`: Terraria despawns NPCs far from players / with timeLeft run out.
+- Moving it from `AI()` while also setting it from the system: two sources fight; the system is the only one.
+
+## Real examples in this repo
+- Content/World/StageDummy.cs, Content/World/StageDummySystem.cs (spots from `ArenaLayout.DummySpotsWorldX`,
+  the setting from `WorkshopProject.Current.Stage`).

@@ -9,6 +9,7 @@ using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.Projectiles;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Workshop.Definitions;
+using ZensLiveWorkshop.Content.World;
 
 namespace ZensLiveWorkshop.Content.Items
 {
@@ -49,6 +50,18 @@ namespace ZensLiveWorkshop.Content.Items
         }
 
         /// <summary>The generated item's SetDefaults stats (WeaponCompiler.GenerateWeaponCode), from the same sources.</summary>
+        /// <summary>
+        /// Arena auto-swing (stage mode decision 1) aims with the previewer's shooting angle instead of the cursor, which
+        /// is usually over the workshop UI. Same launch speed, only the direction changes. Manual mode and other worlds
+        /// keep vanilla's aim at the cursor.
+        /// </summary>
+        public override void ModifyShootStats(Player player, ref Vector2 position, ref Vector2 velocity, ref int type, ref int damage, ref float knockback)
+        {
+            StageDefinition stage = WorkshopProject.Current.Stage;
+            if (player.whoAmI == Main.myPlayer && WorkshopArena.IsPlayerInside && stage.AutoSwing)
+                velocity = stage.AutoSwingDirection * velocity.Length();
+        }
+
         private void ApplyWorkshopStats(ItemDefinition weapon)
         {
             Item.damage = weapon.Damage;

@@ -42,9 +42,34 @@ namespace ZensLiveWorkshop.Content.World
     {
         private readonly List<GenPass> _tasks = [new ArenaGenPass()];
 
-        public override int Width => ArenaLayout.WorldWidth;
+        /// <summary>
+        /// True while the local player is in the arena, after its loading screen (IsActive is already true during it,
+        /// hence the gameMenu check). What stage mode keys on: the UI host, <see cref="StagePlayer"/>, <see cref="StageCamera"/>.
+        /// </summary>
+        public static bool IsPlayerInside => !Main.gameMenu && SubworldSystem.IsActive<WorkshopArena>();
 
-        public override int Height => ArenaLayout.WorldHeight;
+        /// <summary>
+        /// Takes the local player to the arena (the HUD button and <c>/zlw arena</c>). False if they're already there or
+        /// another world switch is running (SubworldSystem.Enter returns false then); on success the loading screen shows.
+        /// </summary>
+        public static bool TryEnter() => !SubworldSystem.IsActive<WorkshopArena>() && SubworldSystem.Enter<WorkshopArena>();
+
+        /// <summary>
+        /// Takes the local player back to the world they came from (the HUD button and <c>/zlw leave</c>). False if they
+        /// aren't in the arena.
+        /// </summary>
+        public static bool TryLeave()
+        {
+            if (!SubworldSystem.IsActive<WorkshopArena>())
+                return false;
+
+            SubworldSystem.Exit();   // to ReturnDestination: the main world the player came from
+            return true;
+        }
+
+        public override int Width => ArenaMap.IsAvailable ? ArenaMap.Width : ArenaLayout.WorldWidth;
+
+        public override int Height => ArenaMap.IsAvailable ? ArenaMap.Height : ArenaLayout.WorldHeight;
 
         /// <summary>Our own passes only: SubworldLibrary runs exactly these, so normal worlds are never affected.</summary>
         public override List<GenPass> Tasks => _tasks;
@@ -54,13 +79,23 @@ namespace ZensLiveWorkshop.Content.World
         public override bool NoPlayerSaving => false;
 
         /// <summary>
-        /// Fully lit: SubworldLibrary's IL edit on TileLightScanner.GetTileLight calls this for every tile (light colour
-        /// already zeroed) and, on true, uses <paramref name="color"/> as that tile's light instead of vanilla's.
+        /// Lit like daylight everywhere, with shading: every open tile (air, background walls, platforms, actuated
+        /// blocks) emits full light, solid blocks emit none of their own (vanilla's light: torches, glowing blocks), so
+        /// Terraria's light spreading fades into the terrain and blocks get their usual shaded edges and dark insides.
+        /// Independent of the time of day (the arena's sky follows the main world's time). SubworldLibrary's IL edit on
+        /// TileLightScanner.GetTileLight calls this for every tile (light colour already zeroed) and, on true, uses
+        /// <paramref name="color"/> as that tile's light instead of vanilla's.
         /// </summary>
         public override bool GetLight(Tile tile, int x, int y, ref FastRandom rand, ref Vector3 color)
         {
+            if (IsSolidBlock(tile))
+                return false;
+
             color = ArenaLayout.FullLight;
             return true;
         }
+
+        private static bool IsSolidBlock(Tile tile) =>
+            tile.HasTile && !tile.IsActuated && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType];
     }
 }

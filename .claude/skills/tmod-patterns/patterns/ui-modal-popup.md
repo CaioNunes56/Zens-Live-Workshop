@@ -45,6 +45,22 @@ _activeModal.Recalculate();
   hover (`IsMouseHovering`) and scroll-wheel events also go to it instead of the window underneath.
 - Children draw in append order, so the last child is drawn on top.
 
+## Closing the topmost popup from outside (Escape)
+```csharp
+internal interface ICancellable { void Cancel(); }            // content: raises its own cancel event
+public void Cancel() => Cancelled?.Invoke();                   // e.g. ActionBlockConfigMenu, SpriteCutterWindow
+
+// ModalPopup keeps its content: TryCancel() => content is ICancellable c ? (c.Cancel(), true) : false
+// ModalPopup.FindTopmost(root): children last-first, inside a child before the child itself -> the popup on top
+ModalPopup.FindTopmost(_state)?.TryCancel();                  // WorkshopWorldUISystem.UpdateUI on Escape
+```
+- Cancel only raises the content's event, so the owner closes the popup through its usual handler (resetting its
+  `_activeModal`, disposing the cutter's texture...). Closing the ModalPopup directly would leave the owner thinking it's
+  still open and block the next one.
+- Content that isn't `ICancellable` is never closed by Escape. Today: `ActionBlockConfigMenu`, `FlowNodeConfigMenu`
+  (its Cancel = `Closed` without copying the draft), `SpritePickerWindow`, `SpriteCutterWindow`.
+- Order is the hit order (last child first, `ui-hit-testing.md`), so a popup opened from a popup closes first.
+
 ## Common mistakes (compile but fail in-game)
 - Appending the popup before other children are added later: it is no longer last, and those draw over it.
 - A backdrop with `IgnoresMouseInteraction = true`: clicks fall through to the window.

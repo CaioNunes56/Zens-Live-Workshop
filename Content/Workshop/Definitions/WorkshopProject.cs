@@ -22,5 +22,8 @@ namespace ZensLiveWorkshop.Content.Workshop.Definitions
 
         /// <summary>The projectile the weapon shoots (the interpreter projectile in a world).</summary>
         public ProjectileDefinition Projectile { get; } = new ProjectileDefinition();
+
+        /// <summary>The arena stage's setup: where the player and the dummies stand (stage mode).</summary>
+        public StageDefinition Stage { get; } = new StageDefinition();
     }
 }

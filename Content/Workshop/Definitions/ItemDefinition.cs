@@ -12,9 +12,7 @@ namespace ZensLiveWorkshop.Content.Workshop.Definitions
     public sealed class ItemDefinition
     {
         /// <summary>
-        /// Shortest use time / use animation, in ticks. The generated item writes WeaponState.UseSpeed as is (a non-whole
-        /// value doesn't compile, TODOS.md "Bugs"); at run time it is rounded, and never below one tick, because
-        /// Terraria can't start a use with a useAnimation of 0.
+        /// Shortest use time / use animation, in ticks: Terraria can't start a use with a useAnimation of 0.
         /// </summary>
         public const int MinUseTicks = 1;
 
@@ -29,8 +27,12 @@ namespace ZensLiveWorkshop.Content.Workshop.Definitions
         /// <summary>Item.crit (bonus crit chance in percent).</summary>
         public int CritChance => (int)Weapon.CritChance;
 
-        /// <summary>Item.useTime and Item.useAnimation (the generated item sets both to WeaponState.UseSpeed).</summary>
-        public int UseTicks => Math.Max(MinUseTicks, (int)Math.Round(Weapon.UseSpeed));
+        /// <summary>
+        /// Item.useTime and Item.useAnimation, in ticks: the "Swing Interval" slider (<see cref="WorkshopValues.SwingInterval"/>),
+        /// the one use time the menu previewer swings with, the in-world RuntimeItem uses (arena auto-swing included) and
+        /// the generated item exports.
+        /// </summary>
+        public int UseTicks => Math.Max(MinUseTicks, WorkshopValues.SwingInterval);
 
         /// <summary>Item.shootSpeed: the launch speed in pixels per tick, as the previewer launches (PlayerPreviewer) and the generated item exports.</summary>
         public float ShootSpeed => WorkshopValues.SpeedMultiplier;

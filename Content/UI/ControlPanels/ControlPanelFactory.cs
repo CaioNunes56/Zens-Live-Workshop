@@ -14,13 +14,21 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
     /// </summary>
     public class ControlPanelFactory
     {
+        /// <summary>Whether the window hands an IPreviewerHost panel the previewer box (the main menu) or not (the arena).</summary>
+        private readonly bool _hostsPreviewer;
+
+        public ControlPanelFactory(bool hostsPreviewer)
+        {
+            _hostsPreviewer = hostsPreviewer;
+        }
+
         public UIElement CreateMenu(ControlPanelType type)
         {
             return type switch
             {
                 ControlPanelType.Temp => new LifetimeControlPanel(),
                 ControlPanelType.ProjectileMotion => new ProjectileMotionPanel(),
-                ControlPanelType.LifeTime => new TimelineControlPanel(),
+                ControlPanelType.LifeTime => new TimelineControlPanel(_hostsPreviewer),
                 ControlPanelType.None => null,
                 _ => throw new ArgumentException()
             };

@@ -70,8 +70,12 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         /// <summary>Raised to open the block configuration menu (picking a block, editing a placed one).</summary>
         public event Action<BlockConfigRequest> BlockConfigRequested;
 
-        public TimelineControlPanel()
+        /// <param name="hostsPreviewer">True when the window will attach the previewer box over the lanes (the main menu):
+        /// the lanes and the graph view then leave its knob strip free at the bottom. False in the arena: nothing is reserved.</param>
+        public TimelineControlPanel(bool hostsPreviewer)
         {
+            float bottomReserve = hostsPreviewer ? PlayerPreviewerBox.MinVisibleStripHeight : 0f;
+
             _backgroundPanel = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill());
 
             _content = new Row(SidebarGap).WithHeight(Dim.Fill());
@@ -107,11 +111,11 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
                 eventStripRow.InsertChild(strip);
             }
 
-            _lanesList = UIFactory.Create<UIList>(Dim.Fill(-(ScrollbarWidth + ScrollbarGap)), Dim.Fill(-(PlayerPreviewerBox.MinVisibleStripHeight + LanesTop)))
+            _lanesList = UIFactory.Create<UIList>(Dim.Fill(-(ScrollbarWidth + ScrollbarGap)), Dim.Fill(-(bottomReserve + LanesTop)))
                 .WithTop(Dim.Px(LanesTop));
             _lanesList.ListPadding = LaneSpacing;
 
-            _lanesScrollbar = UIFactory.Create<UIScrollbar>(Dim.Px(ScrollbarWidth), Dim.Fill(-(PlayerPreviewerBox.MinVisibleStripHeight + LanesTop)))
+            _lanesScrollbar = UIFactory.Create<UIScrollbar>(Dim.Px(ScrollbarWidth), Dim.Fill(-(bottomReserve + LanesTop)))
                 .WithTop(Dim.Px(LanesTop))
                 .WithHAlign(1f);
 
@@ -124,7 +128,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             _overlayHost.Append(_timelineView);
 
             // Leaves the previewer's knob strip free at the bottom, like the lanes.
-            _graphView = UIFactory.Create<BehaviorGraphView>(Dim.Fill(), Dim.Fill(-PlayerPreviewerBox.MinVisibleStripHeight));
+            _graphView = UIFactory.Create<BehaviorGraphView>(Dim.Fill(), Dim.Fill(-bottomReserve));
             _graphView.ActionEditRequested += OnBlockEditRequested;
             _graphView.ActionDeleteRequested += RemoveActionBlock;
             _graphView.FlowNodeEditRequested += OpenFlowNodeConfig;

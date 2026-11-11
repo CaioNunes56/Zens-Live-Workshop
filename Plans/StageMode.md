@@ -1,12 +1,12 @@
 # Stage mode in the workshop arena (spike step 3c)
 
 Sketch: [ArenaUIDesign.PNG](ArenaUIDesign.PNG) (by the user, 2026-11-08). This file is the written version, the user's
-decisions, and a build order. Nothing here is built yet.
+decisions, and a build order. Built so far (2026-11-11): steps 1 and 2 (tested in-game: work; the arena UI layout itself still needs a redesign, TODOS), steps 3, 4 and 5 (not tested yet). Stage mode is fully built.
 
 ## What the sketch says
 
 - **Stage mode** (the arena itself): the workshop UI on the left part of the screen, the real arena visible behind it
-  and to its right. "Esc to test in world" leaves the arena (decision 2).
+  and to its right. The sketch's "Esc to test in world" became a HUD button (decision 2, revised 2026-11-11).
 - **Stage:** in stage mode the player stands locked in place on the stage, a **test dummy** on the same stage facing
   them. The camera shows the stage in the part of the screen the UI doesn't cover.
 - **Player position buttons** (today's `PlayerModelPosition`: Left / Center / Right) choose where the player stands;
@@ -24,9 +24,11 @@ decisions, and a build order. Nothing here is built yet.
 ## Decisions (the user, 2026-11-08)
 
 1. **Swinging:** a toggle, default = auto-swing (like the menu previewer); off = swing only when you click.
-2. **Escape = leave the arena** (what `/zlw leave` does): "test in world" means your regular world, with the workshop
-   weapon. The arena is only the sandbox the workshop lives in, so there is no separate free mode inside it, and
-   Escape no longer just hides the UI there.
+2. **A HUD button enters and leaves; Escape only closes popups** (revised 2026-11-11, replaces "Escape = leave the
+   arena"). A button always visible in the HUD: "Enter workshop" in a regular world, "Test in world" in the arena
+   (what `/zlw leave` does: your regular world, with the workshop weapon). In the arena the workshop UI is always open:
+   Escape closes the open popup/menu inside it (block config, sprite picker...), never the whole UI, and never leaves.
+   No commands are needed to open the UI (the `/zlw` commands stay as a dev fallback until the button exists).
 3. **Positions:** Left / Right = player on that side, one dummy on the other. Center = player in the middle with a dummy
    on each side (weapons that hit all around the player).
 4. **The menu workshop stays exactly as it is.** If the previewer components change for the in-game version, the menu
@@ -44,11 +46,25 @@ decisions, and a build order. Nothing here is built yet.
    over the world.
 2. Stage lock: the player stands on the stage spot and can't move, attack, use items or do anything else (decision 6;
    `ModPlayer` control hooks), camera framed on the stage beside the UI (`ModSystem.ModifyScreenPosition`).
-3. Escape leaves the arena (same as `/zlw leave`), with the "Esc to test in world" hint on screen.
+3. HUD button: "Enter workshop" in a regular world, "Test in world" in the arena (same as `/zlw arena` / `/zlw leave`);
+   in the arena Escape closes only the open popup, never the UI (decision 2).
 4. Dummy NPC (damage numbers, never dies, no movement or knockback): spawned on entry; Left/Right = one opposite the
    player, Center = one on each side; the position buttons move them.
+   The stage controls (the user, 2026-11-11): with the previewer box gone, the previewer's controls (swing interval,
+   frame time, shooting angle, the position buttons) are a horizontal strip over the top of the uncovered part of the
+   screen, with a margin (`PreviewerControlPanel(asStrip: true)`, a `Row` of groups, hosted by `WorkshopUIState`). Built
+   with step 4. Later steps add their controls to that strip (step 5's swing toggle), not to the left-part windows.
 5. Swinging: auto-swing on by default; the toggle switches to manual: clicking the stage (not the UI) swings the
    workshop weapon, and nothing else is allowed.
+
+6. More space between the player and the dummies (the user, 2026-11-11): side spots 10 tiles from the stage centre
+   (`ArenaLayout.StageSideOffsetTiles`), stage pad widened to match. Built, not tested.
+7. The user's own arena map instead of the generated one (decided 2026-11-11: load its tiles in our gen pass, the
+   recommended option). Built, not tested: the map moved to `Content/World/WorkshopArena.wld` (shipped in the mod), its
+   spawn point is the stage spot, dummies stand on the first floor under their spot (positions to be chosen by the
+   user later). Step 6 (spacing) didn't go far enough; the dummy spots get redone with the map. The map must be saved
+   from TEdit as Terraria 1.4.4.9 (world version 279): the current file is version 326 and is refused (client.log says
+   why) until it is.
 
 ## tModLoader APIs this would rely on
 

@@ -14,7 +14,7 @@ namespace ZensLiveWorkshop.Content.UI.SpriteCutter
     /// Shown as a modal popup. Raises <see cref="Confirmed"/> with the cut, or <see cref="Cancelled"/>.
     /// The texture is owned by the caller.
     /// </summary>
-    internal class SpriteCutterWindow : UIElement
+    internal class SpriteCutterWindow : UIElement, ICancellable
     {
         public const float WindowWidth = 560f;
         public const float WindowHeight = 560f;
@@ -45,6 +45,9 @@ namespace ZensLiveWorkshop.Content.UI.SpriteCutter
         public event Action<SpriteSheetCut> Confirmed;
 
         public event Action Cancelled;
+
+        /// <summary>Same as the Cancel button (Escape in the arena, <see cref="ICancellable"/>).</summary>
+        public void Cancel() => Cancelled?.Invoke();
 
         public SpriteCutterWindow(Texture2D texture, string fileName, SpriteSheetCut initialCut)
         {

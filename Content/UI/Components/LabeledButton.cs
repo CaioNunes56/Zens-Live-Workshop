@@ -32,6 +32,9 @@ namespace ZensLiveWorkshop.Content.UI.Components
             Append(_label);
         }
 
+        /// <summary>Changes the label (e.g. a button whose action depends on where the player is).</summary>
+        public void SetText(string text) => _label.SetText(text);
+
         protected override void DrawSelf(SpriteBatch spriteBatch)
         {
             BackgroundColor = Selected ? SelectedBackground : IsMouseHovering ? HoverBackground : IdleBackground;

@@ -20,12 +20,17 @@ public override bool ContainsPoint(Vector2 point)
 ```
 
 ## Why it works / undocumented details
-- `ContainsPoint` is virtual (confirmed: the override compiles).
-- UNVERIFIED (from memory of vanilla `UIElement.GetElementAt`): a parent only goes into a child's
-  subtree if that child's `ContainsPoint` passes. So narrowing it on the frame also blocks hover and clicks
-  on descendants that have been clipped away.
-- UNVERIFIED: I believe `IgnoresMouseInteraction = true` on a container skips its whole subtree, knobs
+- `ContainsPoint` is virtual (confirmed: the override compiles). The base implementation is a plain rectangle test on
+  the element's `_dimensions` (tModLoader.dll 2026.9 IL, read with Mono.Cecil 2026-11-11).
+- `UIElement.GetElementAt` (same IL): walks `Elements` from the **last child to the first**, skips a child whose
+  `IgnoresMouseInteraction` is true, and descends into the first child whose `ContainsPoint` passes (recursively); if
+  no child contains the point it returns itself when its own `ContainsPoint` passes (null if it ignores the mouse).
+  So narrowing `ContainsPoint` on a frame also blocks hover and clicks on descendants that have been clipped away,
+  and the last-appended child wins where siblings overlap.
+- `IgnoresMouseInteraction = true` on a container skips its whole subtree (the child loop never looks at it), knobs
   included. That is why this pattern overrides `ContainsPoint` instead.
+- `UserInterface.IsElementUnderMouse()` is false when the hovered element is the `UIState` itself (pattern
+  `in-game-ui.md` has the full chain): a UI that doesn't cover the whole screen leaves the rest to the game.
 
 ## Common mistakes (compile but fail in-game)
 - Leaving a full-size transparent frame: it silently swallows clicks meant for the elements behind it.
@@ -33,4 +38,6 @@ public override bool ContainsPoint(Vector2 point)
 ## Real examples in this repo
 - Content/UI/Components/Layout/ResizeableSlidePanel.cs (DRAFT)
 - Content/Previewer/PlayerPreviewerBox.cs (wrapper delegating to its slide panel, so the previewer overlaid on the
-  timeline lanes lets clicks through above it; relies on the UNVERIFIED last-child-first `GetElementAt` order, DRAFT)
+  timeline lanes lets clicks through above it; relies on the last-child-first `GetElementAt` order, confirmed in IL)
+- Content/UI/WorkshopUIState.cs (`ArenaLeftPart` layout: a part-width plain container, the rest of the screen is the
+  game's)

@@ -1,0 +1,123 @@
+# Pattern: Stage lock and camera (freeze the player's controls, pin them in place, frame the camera, hide vanilla HUD)
+
+Status: DRAFT
+Verified on: NOT tested in-game. Written 2026-11-11 (stage mode step 2, Plans/StageMode.md) against tModLoader 2026.9:
+every member and the hook call sites below were read from tModLoader.dll's IL with Mono.Cecil; compiles with no warnings.
+
+## Use when
+- A place where the player must not act (the workshop arena, decision 6): no walking, jumping, grappling, inventory,
+  map, item use... except what you allow explicitly (the stage's own swing, step 5).
+- Keeping the player on a spot without teleport effects.
+- Framing the camera on something other than the player (the stage beside a part-screen UI).
+- Hiding vanilla HUD layers (inventory, hotbar...) in that place.
+
+## Don't use when
+- A short stun/freeze from a buff: vanilla has `Player.frozen` / `Player.stoned` style flags (not covered here).
+- Blocking only one item: `ModItem.CanUseItem` on that item.
+
+## Code
+```csharp
+// Content/World/StagePlayer.cs
+public class StagePlayer : ModPlayer
+{
+    private bool IsLocked => Player.whoAmI == Main.myPlayer && WorkshopArena.IsPlayerInside;
+
+    public override void SetControls()                          // after vanilla mapped input to the control* fields
+    {
+        if (!IsLocked) return;
+        Player.controlLeft = Player.controlRight = Player.controlUp = Player.controlDown = Player.controlDownHold = false;
+        Player.controlJump = Player.controlUseTile = Player.controlThrow = Player.controlInv = Player.controlHook = false;
+        Player.controlMount = Player.controlTorch = Player.controlSmart = Player.controlMap = false;
+        Player.controlQuickHeal = Player.controlQuickMana = Player.controlCreativeMenu = false;
+        if (Player.HeldItem.ModItem is not RuntimeItem) Player.controlUseItem = false;
+        else if (Stage.AutoSwing) { Player.controlUseItem = true; Player.releaseUseItem = true; }   // swing on its own
+        else if (ClickBelongsToUI()) Player.controlUseItem = false;   // manual: vanilla's click, minus our UI's
+        // ClickBelongsToUI: UserInterface.IsElementUnderMouse() of our hosts, or a press (Main.mouseLeft &&
+        // Main.mouseLeftRelease) that started over them, until Main.mouseLeft is released. Not relying on
+        // mouseInterface alone: our layers set it while drawing; the user saw UI tweaks swing the sword (2026-11-11).
+        Main.playerInventory = false;                           // its toggle (ToggleInv) runs right after this hook
+    }
+
+    public override bool CanUseItem(Item item) => !IsLocked || item.ModItem is RuntimeItem;
+    public override void PreUpdate() { if (IsLocked) HoldWorkshopWeapon(); }   // swap it into the selected hotbar slot
+    public override void PostItemCheck() { if (IsLocked && Stage.AutoSwing) FaceStageDirection(); }
+    // + RuntimeItem.ModifyShootStats: auto-swing replaces the velocity's direction with the angle slider's
+
+    public override void PreUpdateMovement()                    // right before vanilla adds velocity to position
+    {
+        if (!IsLocked) return;
+        Player.velocity.X = 0f;
+        Player.position.X = ArenaLayout.StageSpotWorldX - Player.width / 2f;   // gravity keeps them on the floor
+    }
+}
+
+// Content/World/StageCamera.cs
+public class StageCamera : ModSystem
+{
+    public override void ModifyScreenPosition()                 // after vanilla's camera, before the world clamp
+    {
+        if (!WorkshopArena.IsPlayerInside) return;
+        float covered = WorkshopWorldUISystem.IsOpen ? ArenaLayout.UIScreenWidthFraction : 0f;
+        float w = Main.screenWidth, zoom = Main.GameViewMatrix.Zoom.X;
+        Main.screenPosition.X = ArenaLayout.StageSpotWorldX - w / 2f - covered * w / (2f * zoom);
+    }
+}
+
+// Hiding vanilla HUD (Content/UI/WorkshopWorldUISystem.ModifyInterfaceLayers)
+foreach (GameInterfaceLayer layer in layers)
+    if (Array.IndexOf(HiddenVanillaLayersInArena, layer.Name) >= 0) layer.Active = false;
+```
+
+## Why it works / undocumented details
+All from tModLoader.dll 2026.9 IL (Mono.Cecil, 2026-11-11):
+- `ModPlayer.SetControls()` (virtual, no args): `PlayerLoader.SetControls` is called in `Player.Update` after the key
+  handling (`KeyHoldDown`, `KeyDoubleTap`, `TriggersSet.CopyIntoDuringChat`) and **before `Player.ToggleInv()`**, the
+  item-time check and the hotbar triggers. So clearing `control*` there cancels movement, jumping, grappling, mounting,
+  the inventory toggle, map, smart cursor, quick heal/mana, the creative menu and item use for that tick. The fields:
+  `controlLeft/Right/Up/Down/DownHold/Jump/UseItem/UseTile/Throw/Inv/Hook/Torch/Map/Smart/Mount/QuickMana/QuickHeal/CreativeMenu`
+  (all `bool` on `Player`).
+- `ModPlayer.CanUseItem(Item)` (virtual, returns bool): combined with `ItemLoader.CanUseItem` in
+  `CombinedHooks.CanUseItem(Player, Item)`; a belt-and-braces for channelled/auto-reuse items while `controlUseItem` is off.
+- `ModPlayer.PreUpdateMovement()` (virtual, no args): called in `Player.Update` right before `position + velocity`
+  (the next calls are `Vector2.op_Addition`, then Shimmer/Honey/Water collision). Setting `velocity.X = 0` and the X
+  position there leaves gravity and the floor collision to vanilla, so the player stands normally.
+- `ModSystem.ModifyScreenPosition()` (virtual, no args): `SystemLoader.ModifyScreenPosition` is called in
+  `Main.DoDraw_UpdateCameraPosition` after vanilla's camera (player follow, `Vector2.Lerp` smoothing,
+  `CameraModifierStack.ApplyTo`, `PlayerLoader.ModifyScreenPosition`) and **before `ClampScreenPositionToWorld()`**:
+  whatever is written is used, then clamped to the world. `Main.screenPosition` is the camera's top-left in world
+  pixels; the visible world is `screenWidth / zoom` wide, centred on `screenPosition + screenWidth / 2`
+  (`Main.GameViewMatrix.Zoom` is a `Vector2`; the zoom convention is UNVERIFIED for zoom != 1).
+- `GameInterfaceLayer.Active` is a public bool field. `SystemLoader.ModifyInterfaceLayers` first sets `Active = true`
+  on every layer, then calls each ModSystem (so hide per frame, nothing to restore). `Main.DrawInterface` builds the
+  list from `SetupDrawInterfaceLayers` and copies it (`new List<>(...)`) every frame. Vanilla layer names (string
+  literals in `SetupDrawInterfaceLayers`): "Vanilla: Inventory", "Vanilla: Hotbar", "Vanilla: Info Accessories Bar",
+  "Vanilla: Builder Accessories Bar", "Vanilla: Radial Hotbars", "Vanilla: Settings Button", "Vanilla: Resource Bars",
+  "Vanilla: Map / Minimap", "Vanilla: Mouse Text", "Vanilla: Cursor", "Vanilla: Player Chat", "Vanilla: Ingame Options",
+  "Vanilla: Interface Logic 1..4", "Vanilla: Entity Health Bars", "Vanilla: Emote Bubbles", "Vanilla: Death Text",
+  "Vanilla: Mouse Item / NPC Head", "Vanilla: Hide UI Toggle", ... (42 in all).
+- A layer that is inactive neither draws nor runs its hit tests, so its elements can't be clicked through our UI.
+
+- The arena hides every HUD layer the player could see or click (2026-11-11, the user's call: only the world behind
+  the UI): the six above plus "Vanilla: Resource Bars" (health/mana) and "Vanilla: Map / Minimap". Kept: chat, mouse
+  text, cursor, interface logic, entity health bars (the dummy, step 4), death text, emote bubbles.
+
+## Common mistakes (compile but fail in-game)
+- Clearing controls in `PreUpdate` instead of `SetControls`: vanilla maps the input after `PreUpdate`, overwriting it.
+- Pinning the position in `PostUpdate`: the player is drawn where vanilla moved them, then snapped back: jitter.
+- Setting `Main.screenPosition` from `UpdateUI`/`PostUpdate`: vanilla recomputes the camera at draw time; only
+  `ModifyScreenPosition` runs after that.
+- Expecting hidden layers to stay hidden: `Active` is reset every frame; do it in `ModifyInterfaceLayers` each call.
+- Hiding "Vanilla: Interface Logic N" / "Vanilla: Cursor": those run input logic and draw the cursor, not HUD.
+- Blocking `controlUseItem` alone: a channelled or auto-reuse item already in use continues; `CanUseItem` covers it.
+- Holding `controlUseItem` down alone for auto-swing: a non-autoReuse item swings once, then waits for a release.
+  Setting `releaseUseItem = true` with it every tick starts the next swing as soon as `itemAnimation` is back to 0
+  (UNVERIFIED in-game, 2026-11-11: vanilla's start-use condition from memory, `releaseUseItem` checked in tModLoader.dll).
+- Auto-swing with the cursor over the UI: vanilla turns the player toward the cursor when a use starts and shoots at
+  it; turn back in `PostItemCheck` and aim in `ModItem.ModifyShootStats` (the first frame of a swing may still face
+  the cursor: UNVERIFIED).
+
+## Real examples in this repo
+- Content/World/StagePlayer.cs (lock, auto/manual swinging, workshop weapon in hand), Content/Items/RuntimeItem.cs
+  (`ModifyShootStats`: auto-swing aim), Content/World/StageCamera.cs,
+  Content/UI/WorkshopWorldUISystem.cs (`HiddenVanillaLayersInArena`), Content/World/ArenaLayout.cs (`StageSpotWorldX`,
+  `UIScreenWidthFraction`), Content/World/WorkshopArena.cs (`IsPlayerInside`).

@@ -25,6 +25,16 @@ namespace ZensLiveWorkshop.Content.Workshop
         /// </summary>
         public static Vector2 PreviewerShootingAngle = new(7, 3);
         public static PlayerModelPosition PlayerModelPosition = PlayerModelPosition.Left;
+        /// <summary>
+        /// Arena stage (stage mode decision 1): true = the player swings the workshop weapon on their own, aiming with
+        /// <see cref="PreviewerShootingAngle"/>; false = only a click on the stage swings, toward the cursor. Off by
+        /// default (the user, 2026-11-11: tweaking the UI shouldn't come with a sword swinging nonstop).
+        /// </summary>
+        public static bool StageAutoSwing = false;
+        /// <summary>
+        /// The weapon's use time and use animation in ticks ("Swing Interval" slider): the menu previewer's swing length,
+        /// the in-world weapon's use time and the generated item's (read through ItemDefinition.UseTicks in a world).
+        /// </summary>
         public static int SwingInterval = 20;
         public static float Gravity;
         public static float SpeedMultiplier;

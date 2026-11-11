@@ -18,11 +18,17 @@ namespace ZensLiveWorkshop.Content.UI.Windows
     /// - a panel that implements <see cref="IPreviewerHost"/> (the timeline), which fills everything below the
     ///   selector and shows the previewer inside itself.
     /// There is exactly one <see cref="PlayerPreviewerBox"/>; it is moved between layouts, never recreated.
+    /// Without the previewer box (the arena, where the world itself is the previewer) every panel fills the space below
+    /// the selector: a regular panel takes the area the box used to fill, an <see cref="IPreviewerHost"/> panel gets no
+    /// previewer attached and reserves nothing for it.
     /// </summary>
     internal class WorkshopWindow : UIElement, IPopupHost
     {
         private const float SelectorHeight = 50f;
         private const float ControlPanelHeight = 200f;
+
+        /// <summary>Whether the simulated previewer box is shown (the main menu) or left out (the arena).</summary>
+        private readonly bool _showPreviewerBox;
 
         private UIPanel _backgroundPanel;
         private StackPanel _layout;
@@ -39,14 +45,21 @@ namespace ZensLiveWorkshop.Content.UI.Windows
         /// <summary>Popups opened through <see cref="IPopupHost"/> (e.g. by a block's options), by their content.</summary>
         private readonly Dictionary<UIElement, ModalPopup> _hostedPopups = new();
 
+        /// <param name="showPreviewerBox">True to simulate the preview in a <see cref="PlayerPreviewerBox"/> (the main
+        /// menu); false when the world is the previewer (the arena): no box is created.</param>
+        public WorkshopWindow(bool showPreviewerBox)
+        {
+            _showPreviewerBox = showPreviewerBox;
+        }
+
         public override void OnInitialize()
         {
             _controlPanelSelector = UIFactory.Create<ControlPanelSelector>(Dim.Fill(), Dim.Px(SelectorHeight));
             _backgroundPanel = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill()).WithAlign(0.5f, 0.5f);
 
             _layout = new StackPanel().WithSize(Dim.Fill(), Dim.Fill());
-            _controlPanelManager = new();
-            _playerPreviewer = UIFactory.Create<PlayerPreviewerBox>(Dim.Fill(), Dim.Fill());
+            _controlPanelManager = new(_showPreviewerBox);
+            _playerPreviewer = _showPreviewerBox ? UIFactory.Create<PlayerPreviewerBox>(Dim.Fill(), Dim.Fill()) : null;
 
             _currentControlPanel = _controlPanelManager.CreateMenu(ControlPanelType.ProjectileMotion)
                 .WithSize(Dim.Fill(), Dim.Px(ControlPanelHeight));
@@ -166,20 +179,24 @@ namespace ZensLiveWorkshop.Content.UI.Windows
         {
             // Take the single previewer instance out of wherever it is now (the old host panel or the stack).
             // Its simulation state and slide position live on the instance, so it is moved, not recreated.
+            // (_previewerHost is only ever set when there is a previewer box.)
             _previewerHost?.DetachPreviewer(_playerPreviewer);
             _previewerHost = null;
             _layout.Clear();
 
             _layout.InsertChild(_controlPanelSelector);
-            _playerPreviewer.Activate();
+            _playerPreviewer?.Activate();
 
             if (_currentControlPanel is IPreviewerHost host)
             {
                 _layout.InsertFillingChild(_currentControlPanel);
-                host.AttachPreviewer(_playerPreviewer);
-                _previewerHost = host;
+                if (_playerPreviewer != null)
+                {
+                    host.AttachPreviewer(_playerPreviewer);
+                    _previewerHost = host;
+                }
             }
-            else
+            else if (_playerPreviewer != null)
             {
                 if (_currentControlPanel != null)
                 {
@@ -188,6 +205,11 @@ namespace ZensLiveWorkshop.Content.UI.Windows
 
                 _playerPreviewer.WithWidth(Dim.Fill());
                 _layout.InsertFillingChild(_playerPreviewer);
+            }
+            else if (_currentControlPanel != null)
+            {
+                // No box: the panel takes the space it used to fill.
+                _layout.InsertFillingChild(_currentControlPanel);
             }
 
             // Only the current panel may open the block config menu.

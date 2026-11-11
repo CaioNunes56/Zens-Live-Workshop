@@ -1,5 +1,7 @@
 using Microsoft.Xna.Framework;
+using Terraria;
 using Terraria.ID;
+using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.World
 {
@@ -35,7 +37,7 @@ namespace ZensLiveWorkshop.Content.World
         // Stage: where the player spawns (Main.spawnTileX/Y: the tile under the player's feet, centred), on a pad of
         // a different block so it's easy to find. Nothing is built above it.
         public const int StageCenterX = 200;
-        public const int StageHalfWidth = 6;
+        public const int StageHalfWidth = 11;   // wide enough for the side spots (StageSideOffsetTiles)
         public const int StageLeftX = StageCenterX - StageHalfWidth;
         public const int StageWidth = StageHalfWidth + 1 + StageHalfWidth;   // both halves + the centre column
 
@@ -81,11 +83,78 @@ namespace ZensLiveWorkshop.Content.World
         public const int RockLayerY = SurfaceLayerY + FloorThickness;
 
         // Environment.
-        /// <summary>Light every tile emits (WorkshopArena.GetLight): full white, so the whole arena is fully lit.</summary>
+        /// <summary>Light every open tile emits (WorkshopArena.GetLight): full white; solid blocks are shaded by the light spreading in.</summary>
         public static readonly Vector3 FullLight = Vector3.One;
 
         /// <summary>No enemies spawn in the arena (ArenaSpawnBlocker): they would interrupt a test.</summary>
         public const int MaxNaturalSpawns = 0;
+
+        // Stage mode (Plans/StageMode.md): how the screen is split while in the arena, and where the player stands.
+        /// <summary>
+        /// The left part of the screen the workshop UI covers in the arena (WorkshopUIState, layout ArenaLeftPart);
+        /// the rest shows the stage: <see cref="StageCamera"/> centres the stage spot in that uncovered part.
+        /// </summary>
+        public const float UIScreenWidthFraction = 0.5f;
+
+        /// <summary>World pixels per tile.</summary>
+        public const int TilePixels = 16;
+
+        /// <summary>
+        /// The stage spot in world pixels: the centre of the stage's centre column (the spawn tile). <see cref="StagePlayer"/>
+        /// keeps the player's centre on it and <see cref="StageCamera"/> frames it. The Left / Right player spots and the
+        /// dummies (<see cref="PlayerSpotWorldX"/>, <see cref="DummySpotsWorldX"/>) are offsets from here.
+        /// </summary>
+        public static float StageSpotWorldX => (Main.spawnTileX + 0.5f) * TilePixels;
+
+        /// <summary>
+        /// How far the side spots are from <see cref="StageSpotWorldX"/>, in tiles (inside the stage pad,
+        /// <see cref="StageHalfWidth"/>). Left / Right put the player on one side spot and a dummy on the other; Center puts
+        /// the player on the stage spot and a dummy on each side spot (decision 3).
+        /// </summary>
+        public const int StageSideOffsetTiles = 10;
+        public const float StageSideOffset = StageSideOffsetTiles * TilePixels;
+
+        /// <summary>How far above the spawn row the floor search starts (the player is 3 tiles tall).</summary>
+        private const int FloorSearchStartAboveSpawn = 3;
+        /// <summary>How many rows down the floor search looks (like Player.Spawn's own descent).</summary>
+        private const int FloorSearchRows = 50;
+
+        /// <summary>
+        /// The top edge, in world pixels, of the first solid tile (or platform) in the column under
+        /// <paramref name="worldX"/>, searching down from just above the spawn row: where a dummy stands there. The
+        /// spawn row itself when nothing is found. Works for the generated arena and the user's map alike.
+        /// </summary>
+        public static float FloorWorldYAt(float worldX)
+        {
+            int x = (int)(worldX / TilePixels);
+            int startY = Main.spawnTileY - FloorSearchStartAboveSpawn;
+            for (int y = startY; y < startY + FloorSearchRows; y++)
+            {
+                if (!WorldGen.InWorld(x, y))
+                    break;
+
+                Tile tile = Main.tile[x, y];
+                if (tile.HasTile && (Main.tileSolid[tile.TileType] || Main.tileSolidTop[tile.TileType]))
+                    return y * TilePixels;
+            }
+            return Main.spawnTileY * TilePixels;
+        }
+
+        /// <summary>Where the player's centre stands for <paramref name="position"/>, in world pixels.</summary>
+        public static float PlayerSpotWorldX(PlayerModelPosition position) => position switch
+        {
+            PlayerModelPosition.Left => StageSpotWorldX - StageSideOffset,
+            PlayerModelPosition.Right => StageSpotWorldX + StageSideOffset,
+            _ => StageSpotWorldX,
+        };
+
+        /// <summary>Where the dummies' centres stand for <paramref name="position"/>: the spots the player doesn't take.</summary>
+        public static float[] DummySpotsWorldX(PlayerModelPosition position) => position switch
+        {
+            PlayerModelPosition.Left => [StageSpotWorldX + StageSideOffset],
+            PlayerModelPosition.Right => [StageSpotWorldX - StageSideOffset],
+            _ => [StageSpotWorldX - StageSideOffset, StageSpotWorldX + StageSideOffset],
+        };
 
         /// <summary>Row <paramref name="rowsAboveFloor"/> rows above the floor's top row (1 = the row just above the floor).</summary>
         public static int RowAboveFloor(int rowsAboveFloor) => FloorTopY - rowsAboveFloor;

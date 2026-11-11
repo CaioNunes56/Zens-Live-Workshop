@@ -6,7 +6,8 @@ using Terraria.WorldBuilding;
 namespace ZensLiveWorkshop.Content.World
 {
     /// <summary>
-    /// Builds the workshop arena (every size and position: <see cref="ArenaLayout"/>). The only gen pass of
+    /// Builds the workshop arena: the user's map (<see cref="ArenaMap"/>) when it's usable, otherwise this generated
+    /// one (every size and position: <see cref="ArenaLayout"/>). The only gen pass of
     /// <see cref="WorkshopArena"/>, so it runs only when that subworld is generated: normal worlds never see it (it is
     /// not added through ModSystem.ModifyWorldGenTasks).
     /// <para>
@@ -21,6 +22,7 @@ namespace ZensLiveWorkshop.Content.World
         private const string PassName = "Workshop Arena";
         private const double PassWeight = 1d;   // the only pass: its weight is the whole progress bar
         private const string ProgressMessage = "Building the workshop arena";
+        private const string MapProgressMessage = "Loading the workshop arena map";
 
         public ArenaGenPass() : base(PassName, PassWeight)
         {
@@ -28,6 +30,14 @@ namespace ZensLiveWorkshop.Content.World
 
         protected override void ApplyPass(GenerationProgress progress, GameConfiguration configuration)
         {
+            // The user's map (stage mode step 7) when it's usable; it sets the spawn point and layers itself.
+            progress.Message = MapProgressMessage;
+            if (ArenaMap.TryLoadInto())
+            {
+                WorldGen.EveryTileFrame();
+                return;
+            }
+
             progress.Message = ProgressMessage;
 
             Main.worldSurface = ArenaLayout.SurfaceLayerY;

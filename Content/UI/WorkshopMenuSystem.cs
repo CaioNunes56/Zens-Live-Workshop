@@ -24,7 +24,7 @@ namespace ZensLiveWorkshop.Content.UI
             if (!Main.dedServ)
             {
                 _myCustomInterface = new UserInterface();
-                _myUIState = new WorkshopUIState();
+                _myUIState = new WorkshopUIState(WorkshopUILayout.FullScreen);
                 _myUIState.Activate();
             }
         }

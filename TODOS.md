@@ -2,6 +2,7 @@
 
 - Stricter code rules and error handling everywhere
 - Remove all magic numbers into central constants
+- `Plans/` is packed into the .tmod (build.txt only ignores `lib\*`): add it to `buildIgnore` before release (the arena map now lives in `Content/World/`)
 - Testing
 - Comments
 
@@ -15,12 +16,10 @@
 
 - Custom UI doesn't respond until the game is unfocused and refocused (happens on school computers)
 - Some button hitboxes are shifted from where the button is drawn
-- `WeaponState.UseSpeed` is a float written into the int `Item.useTime`: a non-whole value makes the generated item fail to compile
 - Generated class names lose their inner capitals: `ToPascalCase` lowercases the rest of each word ("MyWeapon" -> `Myweapon`)
 - Multiplayer: actions run from `OnHitNPC` (owner only, e.g. Speed) don't set `Projectile.netUpdate`, so other clients only see the change at the next sync
 - Generated projectiles without a Transform Block get compiler warnings CS0169 (`SpriteTextures` never used) and CS0649 (`_spriteIndex` never assigned): harmless, but they show in the user's build
 - Generated `OnKill` reads the age as `(LifeTime - Projectile.timeLeft)`, but `Projectile.Kill` sets `timeLeft = 0` before calling OnKill, so a Death-event Branch on "elapsed at least" always sees the full lifetime (previewer and in-world interpreter use the real age). Fix: use OnKill's `timeLeft` parameter there (`GeneratedCodeConstants.ElapsedTicksInAnyHook` is wrong only in OnKill)
-- The previewer swings every `WorkshopValues.SwingInterval` ticks, the generated item (and the in-world RuntimeItem) every `WeaponState.UseSpeed` ticks (2 today): two sources for the use time
 - Small cleanups: a doc comment in `GeneratedCodeConstants.cs` sits above the wrong constant; `ActionBlockPicker` logs every button it builds; unused usings in `WeaponCompiler.cs`; `WorkshopValues.ResetValues` is never called (so `SpeedMultiplier` starts at 0 until the motion panel writes it)
 
 - Any block with a range is applies the effect indefinietly instead of within the selected time frame
@@ -99,9 +98,11 @@ Where the spike stands (2026-11-08, branch `spike/in-world`):
 - A `RuntimeItem` saved in an inventory remembers its project and definition
 - The same `ExecuteBehavior` behaves the same on a real projectile; impact blocks on real tiles (slopes, half blocks). Spike steps 1 + 2: hook order verified in tModLoader's IL (pattern `in-world-interpreter.md`); headless, without tiles, a real `Projectile` + `InterpreterProjectile` matches the previewer in all 9 harness scenarios (same ticks, deaths, flags; motion to float rounding). Real tiles, slopes and half blocks: still to test in-game: the workshop arena (step 3a) has each of them next to the stage
 - A world to test in. Spike step 3a: the workshop arena, a SubworldLibrary subworld (`Content/World/`, pattern `subworld-arena.md`), `/zlw arena` from any world, `/zlw leave` back; generated fresh on every entry by our own pass only (floor, walls, ceiling with sloped corners, platforms, slope hill, half-block steps, pillar, water pool, a stage the player spawns on), fully lit, no enemy spawns, the player saved normally. Verified in SubworldLibrary's IL, not tested in-game (also check client.log for SubworldLibrary `FAILED:` lines on tML 2026.9: it targets 2025.9)
-- Spike step 3c: a "real player" stage mode in the arena: design in `Plans/StageMode.md`
+- Spike step 3c: a "real player" stage mode in the arena: design in `Plans/StageMode.md`. Steps 1-2 tested in-game 2026-11-11 (work); steps 3 (HUD button, Escape cancels popups), 4 (own dummy NPC, controls strip at the top of the right half) and 5 (auto-swing toggle, aim with the angle slider) built, not tested
+  - The arena UI layout is very messed up at half the screen width (clipped text, cramped panels): redesign it once stage mode works (deferred by the user 2026-11-11)
 - Arena follow-ups:
-  - Target dummies: vanilla's is a tile entity (`TETrainingDummy`). Placement in a gen pass would be `WorldGen.PlaceObject(x, y, TileID.TargetDummy, ...)` + `TETrainingDummy.Place(x, y)` (both exist; origin/top-left and doing it during gen: UNVERIFIED), but tile entities only update in `WorldGen.UpdateWorld_Inner`, which SubworldLibrary skips with `NormalUpdates = false`: run `TileEntity.UpdateStart/Update/UpdateEnd` from `WorkshopArena.Update`, or set `NormalUpdates = true` (also unfreezes time, liquids, wiring, tile growth), or use our own dummy ModNPC
+  - The stage dummy shows up in the Bestiary (tModLoader gives every ModNPC an entry): hide it (`NPCID.Sets.NPCBestiaryDrawOffset` with `Hide = true`: UNVERIFIED API)
+  - Target dummies (decided 2026-11-11: our own `StageDummy` NPC, built; kept for the record): vanilla's is a tile entity (`TETrainingDummy`). Placement in a gen pass would be `WorldGen.PlaceObject(x, y, TileID.TargetDummy, ...)` + `TETrainingDummy.Place(x, y)` (both exist; origin/top-left and doing it during gen: UNVERIFIED), but tile entities only update in `WorldGen.UpdateWorld_Inner`, which SubworldLibrary skips with `NormalUpdates = false`: run `TileEntity.UpdateStart/Update/UpdateEnd` from `WorkshopArena.Update`, or set `NormalUpdates = true` (also unfreezes time, liquids, wiring, tile growth), or use our own dummy ModNPC
   - Enter the arena from the main-menu workshop: not directly (SubworldLibrary saves the loaded player and world when switching, and returns to the world it came from): needs a player picked + a host world loaded first, then `Enter` on world entry (UNVERIFIED flow, pattern `subworld-arena.md`)
   - `/zlw arena` inside the arena to rebuild it fresh (SubworldLibrary supports subworld -> subworld; today it just says you're already there)
   - Daytime in the arena: SubworldLibrary's `SpawnPlayer` restores the main world's time after generation (`WorldFile.SetOngoingToTemps`), so the arena's sky follows the main world (the tiles are lit anyway)

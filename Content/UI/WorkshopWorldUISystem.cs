@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
-using SubworldLibrary;
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.UI;
+using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.World;
 
 namespace ZensLiveWorkshop.Content.UI
@@ -13,9 +13,18 @@ namespace ZensLiveWorkshop.Content.UI
     /// Hosts the workshop UI inside a world (spike step 3b), next to <see cref="WorkshopMenuSystem"/> which hosts it in the
     /// main menu. Its own <see cref="UserInterface"/> and <see cref="WorkshopUIState"/>: updated in <see cref="UpdateUI"/>,
     /// drawn in an interface layer inserted before vanilla's mouse text (ExampleMod's UI system shape).
-    /// The workshop arena opens it on entry and closes it on exit (<see cref="SyncWithArena"/>). Inside the arena, Escape
-    /// hides it and <c>/zlw ui</c> shows it again (the UI covers the whole screen, so it must be hideable to test the weapon);
-    /// outside the arena it never opens.
+    /// The workshop arena opens it on entry and closes it on exit (<see cref="SyncWithArena"/>); in between it is always
+    /// open (stage mode decision 2: the HUD button, <c>Hud.WorkshopHudSystem</c>, enters and leaves). Escape cancels the
+    /// topmost popup (block config, sprite picker, cutter...) like its Cancel button, never the whole UI. Outside the
+    /// arena it never opens.
+    /// The state is created with <see cref="WorkshopUILayout.ArenaLeftPart"/> (stage mode, Plans/StageMode.md): the
+    /// windows cover the left part of the screen with no background over the world, the rest shows the arena. Only the
+    /// covered part counts as "under the mouse" (<see cref="DrawLayer"/>); a click on the uncovered part goes to the
+    /// game, where <c>World.StagePlayer</c> blocks every player action.
+    /// In the arena every vanilla HUD element is switched off (<see cref="HiddenVanillaLayersInArena"/>: inventory, hotbar,
+    /// accessory bars, radial hotbars, the settings button, health/mana, the minimap), so only the world shows behind the
+    /// UI and nothing under it takes clicks (decision 6: the player does nothing there but swing); chat, mouse text,
+    /// cursor and entity health bars stay. The stage lock itself is <c>World.StagePlayer</c>, the camera <c>World.StageCamera</c>.
     /// The in-world projectile reads the same <c>WorkshopValues</c> through <c>WorkshopProject.Current</c>, so an edit
     /// applies on the next shot. Pattern <c>in-game-ui.md</c>.
     /// </summary>
@@ -23,7 +32,23 @@ namespace ZensLiveWorkshop.Content.UI
     {
         private const string LayerName = "ZensLiveWorkshop: Workshop";
         private const string InsertBeforeLayer = "Vanilla: Mouse Text";
-        private const Keys CloseKey = Keys.Escape;
+        private const Keys CancelPopupKey = Keys.Escape;
+
+        /// <summary>
+        /// Vanilla interface layers switched off while in the arena (names from Main.SetupDrawInterfaceLayers). tModLoader
+        /// resets every layer's Active to true before each ModifyInterfaceLayers call, so this is per frame.
+        /// </summary>
+        private static readonly string[] HiddenVanillaLayersInArena =
+        {
+            "Vanilla: Inventory",
+            "Vanilla: Hotbar",
+            "Vanilla: Info Accessories Bar",
+            "Vanilla: Builder Accessories Bar",
+            "Vanilla: Radial Hotbars",
+            "Vanilla: Settings Button",
+            "Vanilla: Resource Bars",
+            "Vanilla: Map / Minimap",
+        };
 
         private static WorkshopWorldUISystem _instance;
 
@@ -34,8 +59,11 @@ namespace ZensLiveWorkshop.Content.UI
 
         public static bool IsOpen => _instance?._interface?.CurrentState != null;
 
+        /// <summary>True while the mouse is over one of the workshop UI's elements (windows, popups, the controls strip).</summary>
+        public static bool IsMouseOverUI => IsOpen && _instance._interface.IsElementUnderMouse();
+
         /// <summary>True when the player is in the workshop arena (after its loading screen), where the UI may open.</summary>
-        public static bool InArena => !Main.gameMenu && SubworldSystem.IsActive<WorkshopArena>();
+        public static bool InArena => WorkshopArena.IsPlayerInside;
 
         public override void Load()
         {
@@ -44,25 +72,13 @@ namespace ZensLiveWorkshop.Content.UI
                 return;
 
             _interface = new UserInterface();
-            _state = new WorkshopUIState();
+            _state = new WorkshopUIState(WorkshopUILayout.ArenaLeftPart);
             _state.Activate();
         }
 
         public override void Unload()
         {
             _instance = null;
-        }
-
-        /// <summary>Shows the workshop UI if it's hidden, hides it if it's shown. Only in the arena; client only.</summary>
-        public static void Toggle()
-        {
-            if (_instance?._interface == null || !InArena)
-                return;
-
-            if (IsOpen)
-                _instance.Close();
-            else
-                _instance.Open();
         }
 
         private void Open() => _interface.SetState(_state);
@@ -81,19 +97,22 @@ namespace ZensLiveWorkshop.Content.UI
                 return;
 
             // Leaving the world (back to the menu) closes it: the menu has its own host.
-            if (Main.gameMenu || (!Main.drawingPlayerChat && Main.keyState.IsKeyDown(CloseKey) && !Main.oldKeyState.IsKeyDown(CloseKey)))
+            if (Main.gameMenu)
             {
                 Close();
                 return;
             }
+
+            // Escape (also vanilla's inventory key, which StagePlayer blocks in the arena) cancels the popup on top.
+            if (!Main.drawingPlayerChat && Main.keyState.IsKeyDown(CancelPopupKey) && !Main.oldKeyState.IsKeyDown(CancelPopupKey))
+                ModalPopup.FindTopmost(_state)?.TryCancel();
 
             _interface.Update(gameTime);
             DeferredUIActions.RunPending();
         }
 
         /// <summary>
-        /// Opens the UI when the player arrives in the arena and closes it when they leave, on the main thread. Edge-triggered,
-        /// so Escape can hide it inside the arena. (SubworldLibrary's OnEnter/OnExit run on its world-switch Task, not here.)
+        /// Opens the UI when the player arrives in the arena and closes it when they leave, on the main thread. (SubworldLibrary's OnEnter/OnExit run on its world-switch Task, not here.)
         /// </summary>
         private void SyncWithArena()
         {
@@ -113,6 +132,15 @@ namespace ZensLiveWorkshop.Content.UI
 
         public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
         {
+            if (InArena)
+            {
+                foreach (GameInterfaceLayer layer in layers)
+                {
+                    if (System.Array.IndexOf(HiddenVanillaLayersInArena, layer.Name) >= 0)
+                        layer.Active = false;
+                }
+            }
+
             int index = layers.FindIndex(layer => layer.Name.Equals(InsertBeforeLayer));
             if (index == -1)
                 return;

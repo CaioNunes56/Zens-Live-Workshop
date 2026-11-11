@@ -15,7 +15,7 @@ namespace ZensLiveWorkshop.Content.UI.GraphView
     /// stacked panels: its own settings (the condition choice) on top, the selected condition's settings below, rebuilt
     /// when the choice changes.
     /// </summary>
-    internal class FlowNodeConfigMenu : UIElement
+    internal class FlowNodeConfigMenu : UIElement, ICancellable
     {
         private const float MenuWidth = 440f;
         private const float MenuHeight = 340f;
@@ -38,6 +38,9 @@ namespace ZensLiveWorkshop.Content.UI.GraphView
         private bool _conditionRebuildPending;
 
         public event Action Closed;
+
+        /// <summary>Same as the Cancel button (Escape in the arena, <see cref="ICancellable"/>).</summary>
+        public void Cancel() => Closed?.Invoke();
 
         public FlowNodeConfigMenu(FlowNode node)
         {

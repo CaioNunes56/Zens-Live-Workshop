@@ -7,7 +7,6 @@
         private readonly string _description = "Test";
         private readonly uint _damage = 20;
         private readonly float _knockback = 1f;
-        private readonly float _useSpeed = 2f;
         private readonly uint _critChance = 10;
         private readonly WeaponClass _class = WeaponClass.Melee;
         private readonly string _spritePath = string.Empty;
@@ -35,11 +34,6 @@
         public float Knockback
         {
             get => _knockback;
-        }
-
-        public float UseSpeed
-        {
-            get => _useSpeed;
         }
 
         public uint CritChance

@@ -20,7 +20,7 @@ namespace ZensLiveWorkshop.Content.UI.Windows
     /// Size it at least as large as the cutter (<see cref="SpriteCutterWindow.WindowWidth"/> x
     /// <see cref="SpriteCutterWindow.WindowHeight"/>) so the cutter fits inside.
     /// </summary>
-    internal class SpritePickerWindow : UIElement
+    internal class SpritePickerWindow : UIElement, ICancellable
     {
         private const float TitleTextScale = 0.6f;
         private const float SectionGap = 8f;
@@ -43,6 +43,9 @@ namespace ZensLiveWorkshop.Content.UI.Windows
 
         /// <summary>The Cancel button was clicked (only shown when asked for).</summary>
         public event Action Cancelled;
+
+        /// <summary>Same as the Cancel button (Escape in the arena, <see cref="ICancellable"/>).</summary>
+        public void Cancel() => Cancelled?.Invoke();
 
         /// <param name="title">Shown above the list; null for none.</param>
         /// <param name="showCancelButton">Adds a Cancel button under the list that raises <see cref="Cancelled"/>.</param>

@@ -71,6 +71,18 @@ Open with `_interface.SetState(_state)`, close with `SetState(null)`.
   change (edge-triggered, so the player can still hide the UI there). Not from `Subworld.OnEnter/OnExit`: SubworldLibrary
   runs them on its world-switch Task (pattern `subworld-arena.md`), and `IsActive` is already true during the loading
   screen, hence the `gameMenu` check.
+- **A UI that covers only part of the screen** (the arena layout: the windows in a plain `UIElement` of
+  `Dim.Pct(fraction)` width, no full-screen panel). Which part "has the mouse" follows from tModLoader's IL
+  (tModLoader.dll 2026.9, read with Mono.Cecil 2026-11-11): `UIState`'s constructor sets its size to 100 % x 100 %;
+  `UserInterface.Update` calls `_currentState.GetElementAt(MousePosition)`; `UIElement.GetElementAt` walks `Elements`
+  **last child first**, skips children with `IgnoresMouseInteraction`, descends into the first whose `ContainsPoint`
+  (a plain rectangle test on `_dimensions`) passes, and returns itself when no child contains the point (null if it
+  ignores the mouse itself); `IsElementUnderMouse()` = `IsVisible && _lastElementHover != null && _lastElementHover is
+  not UIState`. So over the uncovered part the hovered element is the `UIState` itself, `IsElementUnderMouse` is false,
+  `mouseInterface` isn't set and a click there goes to the game (it uses the held item); over the covered part, even the
+  container's margins, it is a UI click. Layout is a host decision: `WorkshopUIState(WorkshopUILayout)` is given
+  `FullScreen` by `WorkshopMenuSystem` and `ArenaLeftPart` by `WorkshopWorldUISystem`; the UI never reads
+  `WorkshopValues` or SubworldLibrary to find out where it is.
 
 ## Common mistakes (compile but fail in-game)
 - Forgetting `mouseInterface`: every click on the UI also swings the weapon.
@@ -80,5 +92,18 @@ Open with `_interface.SetState(_state)`, close with `SetState(null)`.
 
 ## Real examples in this repo
 - `Content/UI/WorkshopWorldUISystem.cs`: the arena opens it on entry and closes it on exit (`SyncWithArena`, tested
-  in-game 2026-11-08); inside the arena Escape hides it and `/zlw ui` shows it again (the UI covers the
-  whole screen); outside the arena it never opens.
+  in-game 2026-11-08); in between it is always open (stage mode decision 2, 2026-11-11: no `/zlw ui` any more), and
+  Escape cancels the topmost popup instead (`ModalPopup.FindTopmost(_state)?.TryCancel()`, pattern `ui-modal-popup.md`);
+  outside the arena it never opens. In the arena it also hides every vanilla HUD layer (pattern `stage-lock-camera.md`).
+  Creates its state with `WorkshopUILayout.ArenaLeftPart` (stage mode step 1, 2026-11-11, NOT yet tested in-game): the
+  windows fill the left `ArenaLayout.UIScreenWidthFraction` of the screen, no background over the world, no
+  `PlayerPreviewerBox` (`WorkshopWindow(showPreviewerBox: false)`). The menu host (`WorkshopMenuSystem`) passes
+  `FullScreen` and is unchanged.
+- `Content/UI/WorkshopUIState.cs`: `CreateContainer` / `SizeWindow` are the only places the layout differs.
+- `Content/UI/Hud/WorkshopHudSystem.cs` + `WorkshopHudState.cs` (2026-11-11, NOT yet tested in-game): a second host of
+  the same shape, always set to its state in every world: one `LabeledButton` in the bottom-right corner ("Enter
+  workshop" / "Test in world" -> `WorkshopArena.TryEnter` / `TryLeave`), its label updated from `UIState.Update`.
+- Vanilla HUD under a part-screen UI is still drawn and still takes clicks through it (tested in-game 2026-11-11: the
+  inventory). Fix: switch those layers off in `ModifyInterfaceLayers` (`layer.Active = false`; tModLoader resets the
+  flag every frame first): `WorkshopWorldUISystem.HiddenVanillaLayersInArena` (NOT yet tested; pattern
+  `stage-lock-camera.md` has the layer names and the IL facts).

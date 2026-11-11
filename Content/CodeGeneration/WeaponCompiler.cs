@@ -14,6 +14,7 @@ using Terraria.ModLoader.Default;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Items;
 using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.Workshop.Definitions;
 using ZensLiveWorkshop.Content.Behavior;
 
 namespace ZensLiveWorkshop.Content.CodeGeneration
@@ -85,14 +86,14 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             codeBuilder.Append($"\tpublic class {className} : ModItem\n\t{{\n");
             codeBuilder.Append($"\t\tpublic override void SetDefaults()\n\t\t{{\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemDamage} = {weapon.Damage};\n");
-            // Numbers always with '.' as decimal separator (a pt-BR locale would write "2,5", which doesn't compile).
-            string useSpeed = weapon.UseSpeed.ToString(CultureInfo.InvariantCulture);
+            // The same use time as the previewer and the in-world weapon (the Swing Interval slider), a whole number of ticks.
+            int useTicks = WorkshopProject.Current.Weapon.UseTicks;
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemKnockback} = {GeneratedCodeFormat.Float(weapon.Knockback)};\n");
-            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseTime} = {useSpeed};\n");
+            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseTime} = {useTicks};\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemCrit} = {weapon.CritChance};\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemDamageType} = DamageClass.{weapon.Class};\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseStyle} = ItemUseStyleID.Swing;\n");
-            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseAnimation} = {useSpeed};\n");
+            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseAnimation} = {useTicks};\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemWidth} = 40;\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemHeight} = 40;\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemValue} = Item.sellPrice(0, 1, 0, 0);\n");

@@ -1,4 +1,4 @@
-﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
 using Terraria.GameContent.UI.Elements;
@@ -16,7 +16,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
     /// name, description, timing (built here for every block), the block's own options
     /// (<see cref="ActionBlock.BuildConfigSection"/>) and its preview colour. Raises <see cref="Confirmed"/> or <see cref="Cancelled"/>.
     /// </summary>
-    internal class ActionBlockConfigMenu : UIElement
+    internal class ActionBlockConfigMenu : UIElement, ICancellable
     {
         private const float MenuWidth = 440f;
         private const float MenuHeight = 620f;
@@ -73,6 +73,9 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
         public event Action Confirmed;
 
         public event Action Cancelled;
+
+        /// <summary>Same as the Cancel button (Escape in the arena, <see cref="ICancellable"/>).</summary>
+        public void Cancel() => Cancelled?.Invoke();
 
         /// <param name="request">The drafts to edit: the block, and the event and trigger limit of the link that runs it.</param>
         /// <param name="popupHost">Lets the block's options open popups larger than this menu (e.g. the sprite picker).</param>
