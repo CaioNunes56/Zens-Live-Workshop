@@ -109,6 +109,10 @@ namespace ZensLiveWorkshop.Content.World
                 // when releaseUseItem is set (it starts one only when the last swing is over, itemAnimation == 0).
                 Player.controlUseItem = true;
                 Player.releaseUseItem = true;
+                // Vanilla sets delayUseItem while the mouse is over a UI (ours too, IsVisible = true) and, right after
+                // SetControls, cancels controlUseItem until it reads false once: held down every tick, it never would,
+                // so auto-swing stopped for good after a click on the UI (the Auto-swing box itself). Not a click here.
+                Player.delayUseItem = false;
             }
             // Manual: vanilla's own click is kept.
 

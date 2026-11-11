@@ -30,7 +30,7 @@ public class StagePlayer : ModPlayer
         Player.controlMount = Player.controlTorch = Player.controlSmart = Player.controlMap = false;
         Player.controlQuickHeal = Player.controlQuickMana = Player.controlCreativeMenu = false;
         if (Player.HeldItem.ModItem is not RuntimeItem) Player.controlUseItem = false;
-        else if (Stage.AutoSwing) { Player.controlUseItem = true; Player.releaseUseItem = true; }   // swing on its own
+        else if (Stage.AutoSwing) { Player.controlUseItem = true; Player.releaseUseItem = true; Player.delayUseItem = false; }   // swing on its own
         // manual: vanilla's click stays. A click on our UI sets mouseInterface (the host's layer, which needs
         // UserInterface.IsVisible = true: pattern in-game-ui.md), and TriggersSet.CopyInto then never sets controlUseItem.
         Main.playerInventory = false;                           // its toggle (ToggleInv) runs right after this hook
@@ -100,6 +100,9 @@ All from tModLoader.dll 2026.9 IL (Mono.Cecil, 2026-11-11):
   text, cursor, interface logic, entity health bars (the dummy, step 4), death text, emote bubbles.
 
 ## Common mistakes (compile but fail in-game)
+- Forcing `controlUseItem` for auto-swing without clearing `delayUseItem`: vanilla sets it whenever `mouseInterface`
+  is (any click on our UI, e.g. the Auto-swing box) and, right after `SetControls`, cancels the use until
+  `controlUseItem` reads false once, which a held-down auto press never does: auto-swing stops for good (2026-11-11).
 - Clearing controls in `PreUpdate` instead of `SetControls`: vanilla maps the input after `PreUpdate`, overwriting it.
 - Pinning the position in `PostUpdate`: the player is drawn where vanilla moved them, then snapped back: jitter.
 - Setting `Main.screenPosition` from `UpdateUI`/`PostUpdate`: vanilla recomputes the camera at draw time; only
