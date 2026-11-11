@@ -2,6 +2,8 @@
 
 Status: VERIFIED
 Tested in-game 2026-11-08 by the user (singleplayer, tML 2026.9): `/zlw ui` open/close, Escape, clicks not swinging the weapon, the previewer player drawn correctly, edits applying on the next shot, the arena opening it on entry and closing it on exit: all work. Multiplayer: untested.
+Correction 2026-11-11: "clicks not swinging" could not have come from `mouseInterface` then (the `IsVisible` fact below
+was found later: the hosts never set it); the `IsVisible = true` fix is NOT yet tested in-game.
 
 Earlier: member names (`ModSystem.UpdateUI`, `ModSystem.ModifyInterfaceLayers`,
 `LegacyGameInterfaceLayer`, `InterfaceScaleType`, `UserInterface.IsElementUnderMouse`, `Player.mouseInterface`,
@@ -29,7 +31,7 @@ public class <HostSystem> : ModSystem
     public override void Load()
     {
         if (Main.dedServ) return;
-        _interface = new UserInterface();
+        _interface = new UserInterface { IsVisible = true };   // REQUIRED: IsElementUnderMouse() is always false without it
         _state = new <YourUIState>();
         _state.Activate();
     }
@@ -66,6 +68,25 @@ Open with `_interface.SetState(_state)`, close with `SetState(null)`.
 - `InterfaceScaleType.UI`: the layer is drawn with the UI scale matrix (the player's UI scale setting), so element
   sizes follow it, like vanilla's inventory.
 - `mouseInterface` is set while drawing, as vanilla's own UI does; the next item use reads it.
+- **`UserInterface.IsVisible` must be set to true by the host** (public bool field; tModLoader.dll 2026.9 IL, Mono.Cecil
+  2026-11-11: the `UserInterface` constructor never assigns it and only `Main.DoDraw` sets it, on vanilla's `InGameUI`
+  / `MenuUI`). `IsElementUnderMouse()` is `IsVisible && _lastElementHover != null && _lastElementHover is not UIState`,
+  so with the default `false` it is always false, `mouseInterface` is never set and every click on the UI also uses the
+  held item (the arena bug of 2026-11-11: UI clicks swung the sword; a guard built on `IsElementUnderMouse()` failed for
+  the same reason). Nothing else reads our instance's `IsVisible` (vanilla reads only its own: `CanPauseGame`, gamepad
+  navigation).
+- **The click-to-item chain, per tick** (same IL): `Main.DoUpdate` -> `Main.UpdateUIStates` (vanilla's two UIs, then
+  `SystemLoader.UpdateUI`: our `UserInterface.Update` computes `_lastElementHover = GetElementAt(MousePosition)` when
+  `Main.hasFocus`) -> ... -> `Player.Update`: `ResetControls` (all `control*` false), `TriggersSet.CopyInto` (or
+  `CopyIntoDuringChat`): `controlUseItem = true` only if `MouseLeft && !Main.blockMouse && !mouseInterface`, then
+  `PlayerLoader.SetControls`, then `if (delayUseItem) { if (!controlUseItem) delayUseItem = false; controlUseItem =
+  false; }`, ..., `ItemCheckWrapped` -> `ItemCheck_Inner` starts a use when `controlUseItem && releaseUseItem &&
+  itemAnimation == 0` and sets `releaseUseItem = !controlUseItem` each tick (`TryAllowingItemReuse` forces it true);
+  at the end of `Player.Update`: `if (mouseInterface) delayUseItem = true` (a press that started over UI never uses the
+  item until released, even dragged onto the world). Then `Main.DoDraw`: `lastMouseInterface = mouseInterface;
+  mouseInterface = false` near its start, `DrawInterface` (`SystemLoader.ModifyInterfaceLayers`, then each layer's
+  `Draw`: our layer sets `mouseInterface` while the mouse is over the UI) at its end. So the flag set during a draw is
+  what the next `Player.Update` reads; nothing resets it in between.
 - This mod: `DeferredUIActions.RunPending()` after `Update`, `Clear()` on close (same as the menu host).
 - Opening/closing with a subworld: check `!Main.gameMenu && SubworldSystem.IsActive<T>()` in `UpdateUI` and act on its
   change (edge-triggered, so the player can still hide the UI there). Not from `Subworld.OnEnter/OnExit`: SubworldLibrary
@@ -86,11 +107,15 @@ Open with `_interface.SetState(_state)`, close with `SetState(null)`.
 
 ## Common mistakes (compile but fail in-game)
 - Forgetting `mouseInterface`: every click on the UI also swings the weapon.
+- Forgetting `IsVisible = true` on the `UserInterface`: same symptom, because `IsElementUnderMouse()` is then always
+  false (see above). `UserInterface.Update`, clicks and drawing all work without it, so the UI looks fine.
 - Creating UI objects on a dedicated server (textures): guard with `Main.dedServ`.
 - Escape also toggles the inventory in a world (tested: no problem in practice).
 - UNVERIFIED: player movement keys still act while the UI is open (typing in a text field also moves the player).
 
 ## Real examples in this repo
+- `Content/UI/WorkshopWorldUISystem.cs` and `Content/UI/Hud/WorkshopHudSystem.cs` create their `UserInterface` with
+  `IsVisible = true` (2026-11-11 fix, NOT yet tested in-game).
 - `Content/UI/WorkshopWorldUISystem.cs`: the arena opens it on entry and closes it on exit (`SyncWithArena`, tested
   in-game 2026-11-08); in between it is always open (stage mode decision 2, 2026-11-11: no `/zlw ui` any more), and
   Escape cancels the topmost popup instead (`ModalPopup.FindTopmost(_state)?.TryCancel()`, pattern `ui-modal-popup.md`);

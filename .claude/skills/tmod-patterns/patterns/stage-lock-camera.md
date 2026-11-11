@@ -31,10 +31,8 @@ public class StagePlayer : ModPlayer
         Player.controlQuickHeal = Player.controlQuickMana = Player.controlCreativeMenu = false;
         if (Player.HeldItem.ModItem is not RuntimeItem) Player.controlUseItem = false;
         else if (Stage.AutoSwing) { Player.controlUseItem = true; Player.releaseUseItem = true; }   // swing on its own
-        else if (ClickBelongsToUI()) Player.controlUseItem = false;   // manual: vanilla's click, minus our UI's
-        // ClickBelongsToUI: UserInterface.IsElementUnderMouse() of our hosts, or a press (Main.mouseLeft &&
-        // Main.mouseLeftRelease) that started over them, until Main.mouseLeft is released. Not relying on
-        // mouseInterface alone: our layers set it while drawing; the user saw UI tweaks swing the sword (2026-11-11).
+        // manual: vanilla's click stays. A click on our UI sets mouseInterface (the host's layer, which needs
+        // UserInterface.IsVisible = true: pattern in-game-ui.md), and TriggersSet.CopyInto then never sets controlUseItem.
         Main.playerInventory = false;                           // its toggle (ToggleInv) runs right after this hook
     }
 
@@ -109,6 +107,10 @@ All from tModLoader.dll 2026.9 IL (Mono.Cecil, 2026-11-11):
 - Expecting hidden layers to stay hidden: `Active` is reset every frame; do it in `ModifyInterfaceLayers` each call.
 - Hiding "Vanilla: Interface Logic N" / "Vanilla: Cursor": those run input logic and draw the cursor, not HUD.
 - Blocking `controlUseItem` alone: a channelled or auto-reuse item already in use continues; `CanUseItem` covers it.
+- Manual mode swinging on UI clicks (2026-11-11): not a `SetControls` problem. `controlUseItem` is mapped in
+  `TriggersSet.CopyInto` (before `SetControls`) as `MouseLeft && !blockMouse && !mouseInterface`, so vanilla already
+  skips UI clicks; the hosts just never set `mouseInterface` because `UserInterface.IsVisible` was never set
+  (pattern `in-game-ui.md`). Don't add a UI-hover guard here: `IsElementUnderMouse()` is what was broken.
 - Holding `controlUseItem` down alone for auto-swing: a non-autoReuse item swings once, then waits for a release.
   Setting `releaseUseItem = true` with it every tick starts the next swing as soon as `itemAnimation` is back to 0
   (UNVERIFIED in-game, 2026-11-11: vanilla's start-use condition from memory, `releaseUseItem` checked in tModLoader.dll).

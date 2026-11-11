@@ -59,9 +59,6 @@ namespace ZensLiveWorkshop.Content.UI
 
         public static bool IsOpen => _instance?._interface?.CurrentState != null;
 
-        /// <summary>True while the mouse is over one of the workshop UI's elements (windows, popups, the controls strip).</summary>
-        public static bool IsMouseOverUI => IsOpen && _instance._interface.IsElementUnderMouse();
-
         /// <summary>True when the player is in the workshop arena (after its loading screen), where the UI may open.</summary>
         public static bool InArena => WorkshopArena.IsPlayerInside;
 
@@ -71,7 +68,12 @@ namespace ZensLiveWorkshop.Content.UI
             if (Main.dedServ)
                 return;
 
-            _interface = new UserInterface();
+            _interface = new UserInterface
+            {
+                // Never set by UserInterface itself (false by default): IsElementUnderMouse() is always false without it,
+                // so mouseInterface would never be set and every click on the UI would also use the held item.
+                IsVisible = true,
+            };
             _state = new WorkshopUIState(WorkshopUILayout.ArenaLeftPart);
             _state.Activate();
         }

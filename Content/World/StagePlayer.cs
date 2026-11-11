@@ -1,8 +1,6 @@
 using Terraria;
 using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.Items;
-using ZensLiveWorkshop.Content.UI;
-using ZensLiveWorkshop.Content.UI.Hud;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Workshop.Definitions;
 
@@ -19,8 +17,8 @@ namespace ZensLiveWorkshop.Content.World
     /// vanilla applies the velocity). Gravity still acts, so the player stands on the floor as usual.</item>
     /// <item>Swinging: auto-swing (off by default) presses "use item" every tick, so a new swing starts as soon as the last one
     /// ends (the weapon's use time), aimed with the shooting angle (RuntimeItem.ModifyShootStats) and facing that way;
-    /// manual mode (default) leaves vanilla's click alone, so a click on the stage swings toward the cursor, except a click
-    /// over our UI or one that started there (<see cref="ClickBelongsToUI"/>).</item>
+    /// manual mode (default) leaves vanilla's click alone, so a click on the stage swings toward the cursor (clicks on the UI
+    /// set mouseInterface, which vanilla's item check respects).</item>
     /// <item>The workshop weapon is put in the hand (<see cref="HoldWorkshopWeapon"/>): the hotbar and inventory are
     /// hidden in the arena, so the player couldn't pick it themselves.</item>
     /// </list>
@@ -36,9 +34,6 @@ namespace ZensLiveWorkshop.Content.World
 
         /// <summary>One workshop weapon given per visit, so a full inventory (the item drops instead) doesn't spawn one per tick.</summary>
         private bool _gaveWeaponThisVisit;
-
-        /// <summary>The current left click started over our UI: it never swings, even dragged onto the stage, until released.</summary>
-        private bool _clickStartedOnUI;
 
         /// <summary>The lock applies to the local player in the arena; remote players are their own client's business.</summary>
         private bool IsLocked => Player.whoAmI == Main.myPlayer && WorkshopArena.IsPlayerInside;
@@ -115,31 +110,10 @@ namespace ZensLiveWorkshop.Content.World
                 Player.controlUseItem = true;
                 Player.releaseUseItem = true;
             }
-            else if (ClickBelongsToUI())
-            {
-                // Manual: vanilla's own click is kept, except one that belongs to our UI. Vanilla already ignores clicks
-                // while mouseInterface is set, but our layers set it while drawing (pattern in-game-ui.md), so this
-                // checks the UI directly.
-                Player.controlUseItem = false;
-            }
+            // Manual: vanilla's own click is kept.
 
             // An inventory left open on the way in would stay open (its toggle is blocked above): close it.
             Main.playerInventory = false;
-        }
-
-        /// <summary>
-        /// Manual mode: true while the mouse is over the workshop UI or the HUD button, or the button is still held from a
-        /// click that started there (e.g. dragging a slider's knob past the UI's edge).
-        /// </summary>
-        private bool ClickBelongsToUI()
-        {
-            bool overUI = WorkshopWorldUISystem.IsMouseOverUI || WorkshopHudSystem.IsMouseOverButton;
-            if (!Main.mouseLeft)
-                _clickStartedOnUI = false;
-            else if (Main.mouseLeftRelease)       // pressed this frame
-                _clickStartedOnUI = overUI;
-
-            return overUI || _clickStartedOnUI;
         }
 
         public override bool CanUseItem(Item item)

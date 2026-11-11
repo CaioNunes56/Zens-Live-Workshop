@@ -27,29 +27,21 @@ namespace ZensLiveWorkshop.Content.UI.Hud
         /// </summary>
         private static bool HiddenByVanillaUI => Main.playerInventory || Main.ingameOptionsWindow;
         private WorkshopHudState _state;
-
-        private static WorkshopHudSystem _instance;
-
-        /// <summary>True while the mouse is over the HUD button (shown, in a world).</summary>
-        public static bool IsMouseOverButton =>
-            _instance?._interface != null && !Main.gameMenu && !HiddenByVanillaUI && _instance._interface.IsElementUnderMouse();
         private GameTime _lastUpdateGameTime;
 
         public override void Load()
         {
-            _instance = this;
             if (Main.dedServ)
                 return;
 
-            _interface = new UserInterface();
+            _interface = new UserInterface
+            {
+                // Never set by UserInterface itself (false by default): IsElementUnderMouse() needs it (pattern in-game-ui.md).
+                IsVisible = true,
+            };
             _state = new WorkshopHudState();
             _state.Activate();
             _interface.SetState(_state);
-        }
-
-        public override void Unload()
-        {
-            _instance = null;
         }
 
         public override void UpdateUI(GameTime gameTime)
