@@ -65,6 +65,8 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
         public override void OnInitialize()
         {
+
+            
             _changeWeaponButton = new UIImageButton(TextureFetcher.TopMenuToggleButtonTexture);
 
             _changeWeaponButton.OnLeftClick += (evt, element) =>

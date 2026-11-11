@@ -5,8 +5,10 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using Terraria.GameContent.UI.Elements;
+using Terraria.ModLoader;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.UI.Components;
+using ZensLiveWorkshop.Content.UI.CustomStyles;
 using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.UI.Windows
@@ -15,6 +17,8 @@ namespace ZensLiveWorkshop.Content.UI.Windows
     {
         private readonly List<UIPanel> _weaponClassPanels = new();
         private UIPanel _backgroundPanel;
+        //private TestBorder _backgroundPanel;
+        
 
         public event Action<string> CardSelected;
         private event Action ResetStateCall;
@@ -23,7 +27,11 @@ namespace ZensLiveWorkshop.Content.UI.Windows
         {
             base.OnInitialize();
 
+            //Test for custom border (not sizing not working)
+            //Asset<Texture2D> borderTex = ModContent.Request<Texture2D>("ZensLiveWorkshop/Content/Assets/CustomBorders/TestBorder");
+
             _backgroundPanel = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill()).WithAlign(0.5f, 0.5f);
+            //_backgroundPanel = new(borderTex, borderTex);
             SetupMenu();
             ShowPanels();
             Append(_backgroundPanel);
