@@ -9,5 +9,7 @@
         ProjectileMotion,
         Temp,
         LifeTime,
+        /// <summary>The weapon item's stats (ItemStatsPanel).</summary>
+        ItemStats,
     }
 }

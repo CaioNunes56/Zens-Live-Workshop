@@ -38,6 +38,7 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 | UI: creating and laying out elements (UIFactory + Dim: size, offsets, alignment, padding) | [patterns/ui-factory-layout.md](patterns/ui-factory-layout.md) | DRAFT |
 | UI: draw a texture scaled to fit with an overlay (grid, tints, nearest-neighbour) | [patterns/ui-texture-fit-overlay.md](patterns/ui-texture-fit-overlay.md) | DRAFT |
 | UI: integer input with - / + buttons (IntStepper) | [patterns/ui-int-stepper.md](patterns/ui-int-stepper.md) | DRAFT |
+| UI: typing text or a number into a box (vanilla UISearchBar: Main.GetInputText, PlayerInput.WritingText, IME), NumberField / IntControl.Field, Escape and hotkeys while typing (TextInputFocus) | [patterns/ui-text-input.md](patterns/ui-text-input.md) | VERIFIED |
 | UI: dragging a handle/knob with the mouse | [patterns/ui-drag-handle.md](patterns/ui-drag-handle.md) | DRAFT |
 | UI: fixed clipping frame + sliding inner panel ("car window") | [patterns/ui-clip-viewport.md](patterns/ui-clip-viewport.md) | DRAFT |
 | UI: child element notifying its owner (events, not Parent casts) | [patterns/ui-child-events.md](patterns/ui-child-events.md) | DRAFT |

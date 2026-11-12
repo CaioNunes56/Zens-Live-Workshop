@@ -2,6 +2,7 @@
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.UI;
+using ZensLiveWorkshop.Content.UI.Components;
 
 namespace ZensLiveWorkshop.Content.UI
 {
@@ -93,7 +94,11 @@ namespace ZensLiveWorkshop.Content.UI
                 Main.LogoB = 0;
                 Main.LogoT = false;
 
-                if (Microsoft.Xna.Framework.Input.Keyboard.GetState().IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Escape))
+                // Escape leaves the workshop, except while a text field takes input (it only cancels the typing there)
+                // and until that Escape is released: this checks the key level, not its press (TextInputFocus).
+                TextInputFocus.BeginUpdate();
+                if (!TextInputFocus.BlocksEscape
+                    && Microsoft.Xna.Framework.Input.Keyboard.GetState().IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Escape))
                 {
                     Main.menuMode = 0;
                     _subMenuMode = 0;

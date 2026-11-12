@@ -111,7 +111,13 @@ Open with `_interface.SetState(_state)`, close with `SetState(null)`.
   false (see above). `UserInterface.Update`, clicks and drawing all work without it, so the UI looks fine.
 - Creating UI objects on a dedicated server (textures): guard with `Main.dedServ`.
 - Escape also toggles the inventory in a world (tested: no problem in practice).
-- UNVERIFIED: player movement keys still act while the UI is open (typing in a text field also moves the player).
+- UNVERIFIED: player movement keys still act while the UI is open. While one of our text fields types, vanilla's
+  `PlayerInput.KeyboardInput` reads `PlayerInput.WritingText` (set by the field), which should keep keys from acting
+  (ui-text-input.md); in the arena `StagePlayer` clears the controls anyway.
+- A host key that a text field also uses (Escape): call `TextInputFocus.BeginUpdate()` once per UI update before the key
+  check and skip the action while `TextInputFocus.BlocksEscape` (ui-text-input.md). **Changed 2026-11-11 (item stats
+  step 1), re-tested in-game 2026-11-11: works**: `WorkshopWorldUISystem.UpdateUI`'s Escape-cancels-the-top-popup check and
+  `WorkshopMenuSystem`'s Escape-leaves-the-workshop check now have this guard; the rest of this pattern is unchanged.
 
 ## Real examples in this repo
 - `Content/UI/WorkshopWorldUISystem.cs` and `Content/UI/Hud/WorkshopHudSystem.cs` create their `UserInterface` with

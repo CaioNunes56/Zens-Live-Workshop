@@ -18,8 +18,8 @@ namespace ZensLiveWorkshop.Content.Workshop.Definitions
 
         private static WeaponState Weapon => WorkshopValues.CurrentWeapon;
 
-        /// <summary>Item.damage.</summary>
-        public int Damage => (int)Weapon.Damage;
+        /// <summary>Item.damage: the Stats panel's Damage (<see cref="WeaponState.DamageParameter"/>).</summary>
+        public int Damage => Weapon.Damage;
 
         /// <summary>Item.knockBack.</summary>
         public float Knockback => Weapon.Knockback;

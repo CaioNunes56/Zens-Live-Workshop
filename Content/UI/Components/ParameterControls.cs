@@ -6,7 +6,7 @@ namespace ZensLiveWorkshop.Content.UI.Components
 {
     /// <summary>
     /// Builds the standard control for one parameter, bound to a <see cref="ParameterSet"/>: FloatParameter =
-    /// LinearSlider, IntParameter = LinearSlider without decimals (or IntStepper), BoolParameter = Checkbox, option =
+    /// LinearSlider, IntParameter = LinearSlider without decimals (or IntStepper / NumberField, per its Control), BoolParameter = Checkbox, option =
     /// OptionToggle, DirectionParameter = CircularSlider. The control writes through the set, so every value is
     /// normalized (clamped, rounded) the same way as a value set by key. <see cref="ParameterEditor"/> lays a whole set
     /// out; custom layouts (e.g. the trigger-limit row) call <see cref="Create"/> per parameter.
@@ -34,10 +34,15 @@ namespace ZensLiveWorkshop.Content.UI.Components
                     slider.ValueChanged += value => Write(values, parameter, () => values.Set(number, value), userChanged);
                     return slider;
 
-                case IntParameter whole when whole.UseStepper:
+                case IntParameter whole when whole.Control == IntControl.Stepper:
                     IntStepper stepper = new IntStepper(whole.Label, values.Get(whole), whole.Min, whole.Max);
                     stepper.ValueChanged += value => Write(values, parameter, () => values.Set(whole, value), userChanged);
                     return stepper;
+
+                case IntParameter whole when whole.Control == IntControl.Field:
+                    NumberField field = new NumberField(whole.Label, values.Get(whole), whole.Min, whole.Max);
+                    field.ValueChanged += value => Write(values, parameter, () => values.Set(whole, value), userChanged);
+                    return field;
 
                 case IntParameter whole:
                     LinearSlider wholeSlider = new LinearSlider(0f, 0f, whole.Min, whole.Max, whole.Label);

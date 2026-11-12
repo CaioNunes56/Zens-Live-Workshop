@@ -105,7 +105,7 @@ so custom sections look like generated ones.
 | Parameter | Value | Normalization (every write) | Control (UI.Components.ParameterControls) |
 |---|---|---|---|
 | `FloatParameter(key, label, default, min, max)` | float | NaN/inf -> default; clamp [Min, Max]; round to `StoredDecimals` (-0 -> 0) | `LinearSlider` (`DisplayDecimals`) |
-| `IntParameter(key, label, default, min, max)` | int | clamp; fractional input rounded | `LinearSlider` with 0 decimals, or `IntStepper` (`UseStepper`) |
+| `IntParameter(key, label, default, min, max)` | int | clamp; fractional input rounded | `Control = IntControl.Slider` (default): `LinearSlider` with 0 decimals; `Stepper`: `IntStepper`; `Field`: `NumberField` typed box (ui-text-input.md) |
 | `BoolParameter(key, label, default)` | bool | - ("true"/"false" text accepted) | `Checkbox` |
 | `OptionParameter<TEnum>(key, label, default, labels...)` | enum | undefined -> default; name (any case) or member number accepted | `OptionToggle` (`OptionWidth`), + description line |
 | `DirectionParameter(key, label, defaultRadians)` | float radians, user view (CCW, Y up) | wrapped into [0, 2pi] | `CircularSlider` (24 px label space above) |
@@ -165,9 +165,16 @@ so custom sections look like generated ones.
 - Two derived values that must agree (Transform's sprite facing and `Facing`): derive one from the other in the
   property getter (TransformBlock.Sprite), so a set by key can't leave them out of step.
 
+## Weapon stats (item stats panel, step 1, 2026-11-11)
+`WeaponState` (`WorkshopValues.CurrentWeapon`) is an `IConfigurable` like a block: `public static readonly IntParameter
+DamageParameter` (`Control = IntControl.Field`), `Settings => _settings ??= new ParameterSet(Declared)`, and the
+`Damage` property reads/writes through it. `ItemDefinition.Damage` (in-world RuntimeItem) and
+`WeaponCompiler.GenerateWeaponCode` read the property, so both agree. `ItemStatsPanel` shows the set with a
+`ParameterEditor`. The other weapon values are still fixed test values (later steps).
+
 ## Not covered yet
 - `StartTime` / `Duration` / `DisplayColor` (timeline timing has coupled start/end sliders in ActionBlockConfigMenu).
-- Weapon stats, physics and class settings (`WorkshopValues`) are not parameters yet.
+- Weapon stats other than Damage, physics and class settings (`WorkshopValues`) are not parameters yet.
 
 ## Checking (scratchpad harnesses, see behavior-graph.md "Checking codegen")
 - `codegen3 <dll> <culture> bykey` sets every block, flow-node and trigger-limit setting through

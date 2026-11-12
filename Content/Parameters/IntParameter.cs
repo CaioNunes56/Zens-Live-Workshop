@@ -2,15 +2,28 @@ using System;
 
 namespace ZensLiveWorkshop.Content.Parameters
 {
-    /// <summary>A whole number in [<see cref="Min"/>, <see cref="Max"/>]: a slider without decimals, or an IntStepper with <see cref="UseStepper"/>.</summary>
+    /// <summary>Which control the config menus build for an <see cref="IntParameter"/> (UI.Components.ParameterControls).</summary>
+    public enum IntControl
+    {
+        /// <summary>A LinearSlider without decimals.</summary>
+        Slider,
+
+        /// <summary>"- value +" buttons (IntStepper), for small ranges.</summary>
+        Stepper,
+
+        /// <summary>A box the number is typed into (NumberField), for large ranges and exact values.</summary>
+        Field,
+    }
+
+    /// <summary>A whole number in [<see cref="Min"/>, <see cref="Max"/>], shown with the control chosen by <see cref="Control"/>.</summary>
     public class IntParameter : Parameter<int>
     {
         public int Min { get; }
 
         public int Max { get; }
 
-        /// <summary>Shown as "- value +" buttons (IntStepper) instead of a slider.</summary>
-        public bool UseStepper { get; init; }
+        /// <summary>The control the menus show: a slider by default.</summary>
+        public IntControl Control { get; init; } = IntControl.Slider;
 
         public IntParameter(string key, string label, int defaultValue, int min, int max)
             : base(key, label, defaultValue)

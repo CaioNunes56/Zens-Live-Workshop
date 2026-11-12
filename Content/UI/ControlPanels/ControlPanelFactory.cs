@@ -29,6 +29,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
                 ControlPanelType.Temp => new LifetimeControlPanel(),
                 ControlPanelType.ProjectileMotion => new ProjectileMotionPanel(),
                 ControlPanelType.LifeTime => new TimelineControlPanel(_hostsPreviewer),
+                ControlPanelType.ItemStats => new ItemStatsPanel(),
                 ControlPanelType.None => null,
                 _ => throw new ArgumentException()
             };

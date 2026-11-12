@@ -105,8 +105,11 @@ namespace ZensLiveWorkshop.Content.UI
                 return;
             }
 
-            // Escape (also vanilla's inventory key, which StagePlayer blocks in the arena) cancels the popup on top.
-            if (!Main.drawingPlayerChat && Main.keyState.IsKeyDown(CancelPopupKey) && !Main.oldKeyState.IsKeyDown(CancelPopupKey))
+            // Escape (also vanilla's inventory key, which StagePlayer blocks in the arena) cancels the popup on top,
+            // except while a text field takes input: there Escape only cancels the typing (TextInputFocus).
+            TextInputFocus.BeginUpdate();
+            if (!Main.drawingPlayerChat && !TextInputFocus.BlocksEscape
+                && Main.keyState.IsKeyDown(CancelPopupKey) && !Main.oldKeyState.IsKeyDown(CancelPopupKey))
                 ModalPopup.FindTopmost(_state)?.TryCancel();
 
             _interface.Update(gameTime);

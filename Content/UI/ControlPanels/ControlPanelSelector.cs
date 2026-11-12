@@ -68,10 +68,12 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             {
                 MenuSelected?.Invoke(ControlPanelType.Temp);
             };
-            UIImageButton hideMenuButton = new UIImageButton(TextureFetcher.ConfirmChoiceButton);
-            hideMenuButton.OnLeftClick += (evt, element) =>
+            // Was "hide the panel" (ControlPanelType.None, the full previewer): the Stats panel takes its slot for now
+            // (item stats panel step 1); the selector gets text tabs in a later step.
+            UIImageButton itemStatsButton = new UIImageButton(TextureFetcher.ConfirmChoiceButton);
+            itemStatsButton.OnLeftClick += (evt, element) =>
             {
-                MenuSelected?.Invoke(ControlPanelType.None);
+                MenuSelected?.Invoke(ControlPanelType.ItemStats);
             };
             UIImageButton timeLineButton = new UIImageButton(TextureFetcher.TopMenuToggleButtonTexture);
             timeLineButton.OnLeftClick += (evt, element) =>
@@ -81,7 +83,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
             selectors.InsertChild(projectileMotionMenuButton);
             selectors.InsertChild(tempMenuButton);
-            selectors.InsertChild(hideMenuButton);
+            selectors.InsertChild(itemStatsButton);
             selectors.InsertChild(timeLineButton);
 
             return selectors;

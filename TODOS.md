@@ -23,6 +23,7 @@
 - Generated `OnKill` reads the age as `(LifeTime - Projectile.timeLeft)`, but `Projectile.Kill` sets `timeLeft = 0` before calling OnKill, so a Death-event Branch on "elapsed at least" always sees the full lifetime (previewer and in-world interpreter use the real age). Fix: use OnKill's `timeLeft` parameter there (`GeneratedCodeConstants.ElapsedTicksInAnyHook` is wrong only in OnKill)
 - Small cleanups: a doc comment in `GeneratedCodeConstants.cs` sits above the wrong constant; `ActionBlockPicker` logs every button it builds; unused usings in `WeaponCompiler.cs`; `WorkshopValues.ResetValues` is never called (so `SpeedMultiplier` starts at 0 until the motion panel writes it)
 
+- The stage dummy's hitbox is bigger than its sprite (the user, 2026-11-11): the hitbox is the size of a real Target Dummy (`StageDummy.HitboxWidth/Height` = 32 x 48) but the sprite is smaller than usual. Likely cause: `StageDummy.Texture` is the Target Dummy *item* icon (`Item_{ItemID.TargetDummy}`), not the placed dummy's art. Fix: draw the real dummy art, or size the hitbox to the sprite
 - Any block with a range is applies the effect indefinietly instead of within the selected time frame
 - Sprite block has no options for orientation of the sprite so if i switch back to my original sprite it doesnt have the correct rotoation or center of mass
 
