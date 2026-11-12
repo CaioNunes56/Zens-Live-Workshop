@@ -46,7 +46,12 @@ namespace ZensLiveWorkshop.Content.Previewer
         private const float StripAngleLabelHeight = 20f;
         private const float StripPositionWidth = 150f;
         private const float StripPositionLabelHeight = 22f;
-        private const float StripAutoSwingWidth = 130f;
+        /// <summary>The Auto-swing / Show hitboxes checkboxes, stacked.</summary>
+        private const float StripTogglesWidth = 160f;
+        /// <summary>Room between the two stacked checkboxes (the list's own spacing included).</summary>
+        private const float StripToggleGap = 10f;
+        /// <summary>Space above the menu column's "Show hitboxes" checkbox.</summary>
+        private const float ColumnToggleGap = 20f;
 
         private readonly bool _asStrip;
 
@@ -107,6 +112,8 @@ namespace ZensLiveWorkshop.Content.Previewer
             stackPanel.InsertSpace(30f);
             stackPanel.InsertChild(CreatePositionLabel());
             stackPanel.InsertChild(CreatePositionButtons());
+            stackPanel.InsertSpace(ColumnToggleGap);
+            stackPanel.InsertChild(CreateShowHitboxesCheckbox());
             return stackPanel;
         }
 
@@ -137,17 +144,28 @@ namespace ZensLiveWorkshop.Content.Previewer
             position.InsertChild(CreatePositionLabel().WithHeight(Dim.Px(StripPositionLabelHeight)));
             position.InsertChild(positionButtons);
 
-            // Swinging (stage mode decision 1): auto-swing on by default, off = click the stage to swing.
-            Checkbox autoSwing = new Checkbox("Auto-swing", WorkshopValues.StageAutoSwing)
-                .WithWidth(Dim.Px(StripAutoSwingWidth))
-                .WithVAlign(0.5f);
+            // Toggles: swinging (stage mode decision 1: off by default = click the stage to swing) over the hitbox debug view.
+            Checkbox autoSwing = new Checkbox("Auto-swing", WorkshopValues.StageAutoSwing);
             autoSwing.CheckedChanged += isChecked => WorkshopValues.StageAutoSwing = isChecked;
+            StackPanel toggles = new StackPanel()
+                .WithSize(Dim.Px(StripTogglesWidth), Dim.Px(2f * Checkbox.DefaultHeight + StripToggleGap))
+                .WithVAlign(0.5f);
+            toggles.InsertChild(autoSwing);
+            toggles.InsertChild(CreateShowHitboxesCheckbox());
 
             row.InsertChild(sliders);
             row.InsertChild(angle);
             row.InsertChild(position);
-            row.InsertChild(autoSwing);
+            row.InsertChild(toggles);
             return row;
+        }
+
+        /// <summary>The "Show hitboxes" debug view: outlines the projectiles' collision boxes in flight (WorkshopValues.ShowHitboxes).</summary>
+        private static Checkbox CreateShowHitboxesCheckbox()
+        {
+            Checkbox showHitboxes = new Checkbox("Show hitboxes", WorkshopValues.ShowHitboxes);
+            showHitboxes.CheckedChanged += isChecked => WorkshopValues.ShowHitboxes = isChecked;
+            return showHitboxes;
         }
 
         private static UIText CreatePositionLabel()

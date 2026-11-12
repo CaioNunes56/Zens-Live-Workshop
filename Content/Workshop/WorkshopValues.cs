@@ -32,6 +32,11 @@ namespace ZensLiveWorkshop.Content.Workshop
         /// </summary>
         public static bool StageAutoSwing = false;
         /// <summary>
+        /// Debug view ("Show hitboxes" in the previewer controls): outline every projectile's collision box while it flies,
+        /// in the menu previewer and in the arena. Off by default.
+        /// </summary>
+        public static bool ShowHitboxes = false;
+        /// <summary>
         /// The weapon's use time and use animation in ticks ("Swing Interval" slider): the menu previewer's swing length,
         /// the in-world weapon's use time and the generated item's (read through ItemDefinition.UseTicks in a world).
         /// </summary>

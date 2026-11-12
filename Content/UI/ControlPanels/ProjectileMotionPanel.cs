@@ -120,7 +120,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             _screenHeader.TextColor = Color.Gold;
 
             // Top: the sprite view and its controls. _spriteBodyView is set before CreateBodyControls, which switches its mode.
-            _topRow = new Row(0f) { AutoHeight = false }.WithHeight(Dim.Px(LinearSlider.TotalHeight * 2 + 20));
+            _topRow = new Row(0f) { AutoHeight = false }.WithHeight(Dim.Px(LinearSlider.TotalHeight * 2 + 60));
             _spriteBodyView = new SpriteBodyView().WithSize(Dim.Px(SpriteViewWidth), Dim.Fill());
             _topRow.InsertChild(_spriteBodyView);
             _topRow.InsertSpace(StackPadding);

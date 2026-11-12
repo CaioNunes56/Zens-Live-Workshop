@@ -5,6 +5,7 @@ using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.Behavior.Motion;
 using ZensLiveWorkshop.Content.Previewer;
 using ZensLiveWorkshop.Content.State;
+using ZensLiveWorkshop.Content.Utilities;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Workshop.Definitions;
 
@@ -255,6 +256,16 @@ namespace ZensLiveWorkshop.Content.Projectiles
             Main.EntitySpriteDraw(_texture, _projectile.Center - Main.screenPosition + new Vector2(0f, _projectile.gfxOffY),
                 source, _projectile.GetAlpha(lightColor), _projectile.rotation, origin, _projectile.scale, SpriteEffects.None, 0);
             return true;
+        }
+
+        /// <summary>
+        /// Debug view ("Show hitboxes"): the real collision box (Projectile.width/height around Center, without the
+        /// visual-only gfxOffY), drawn from PreDraw like the sprite (screen = world - Main.screenPosition).
+        /// </summary>
+        public void DrawHitbox()
+        {
+            HitboxOverlay.Draw(Main.spriteBatch,
+                HitboxOverlay.CenteredOn(_projectile.Center - Main.screenPosition, _projectile.width, _projectile.height));
         }
 
         /// <summary>The part of the image to draw: the current frame of the animated cut, or the whole image.</summary>

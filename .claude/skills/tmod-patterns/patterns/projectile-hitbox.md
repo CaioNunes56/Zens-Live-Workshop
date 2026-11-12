@@ -45,6 +45,13 @@ _projectile.Resize(hitbox.Width, hitbox.Height);           // keeps the center (
 width = (int)MathF.Round(start.Width + 2f * travel.X);     // Right edge (Left: minus); Top/Bottom likewise on Height
 WorkshopValues.CustomHitbox = new ProjectileHitbox(width, height).ClampTo(frameWidth, frameHeight);
 // WorkshopUIState.LoadWeaponWorkshop: CustomHitbox = null when another image is chosen (frame pixels belong to one image).
+
+// Debug view "Show hitboxes" (PreviewerControlPanel checkbox, menu column + arena strip): WorkshopValues.ShowHitboxes,
+// read in a world through WorkshopProject.Current.Stage.ShowHitboxes. One look everywhere: Utilities/HitboxOverlay.
+// previewer (PlayerPreviewer.DrawProjectile, after the sprites):
+HitboxOverlay.Draw(spriteBatch, HitboxOverlay.CenteredOn(ToScreenPosition(proj.Center), proj.Hitbox.Width * _zoom, proj.Hitbox.Height * _zoom));
+// world (InterpreterProjectile.PreDraw -> RealProjectileFacade.DrawHitbox, after TryDraw):
+HitboxOverlay.Draw(Main.spriteBatch, HitboxOverlay.CenteredOn(_projectile.Center - Main.screenPosition, _projectile.width, _projectile.height));
 ```
 
 ## Why it works / undocumented details
@@ -76,6 +83,11 @@ WorkshopValues.CustomHitbox = new ProjectileHitbox(width, height).ClampTo(frameW
   texture (`TextureFit.FitInto`), so child elements would have to be re-placed every frame. The edge identity reuses
   `Layout.ResizeEdge`, the handle colours reuse `ResizeKnob.DefaultIdleColor` / `DefaultDragColor`.
 
+- **Debug view in a world** draws the REAL box (`Projectile.width/height` around `Center`), not a recomputed one, so it
+  shows what tile collision uses; no `gfxOffY` (that offset is visual only). It draws with `Main.spriteBatch` from
+  `PreDraw`, where the batch is already begun with the game's zoom matrix (the same batch `Main.EntitySpriteDraw` uses):
+  UNVERIFIED in-game. Without a readable sprite, Terraria draws the placeholder after PreDraw, over the box.
+
 ## Common mistakes (compile but fail in-game)
 - Reading `ProjectileSprite.Hitbox` raw (null for automatic, never clamped): always go through `HitboxForFrame` / `ForFrame`.
 - Writing `Projectile.width/height` for one sprite but forgetting `SetSprite`'s `Resize` (or the previewer's
@@ -92,3 +104,4 @@ WorkshopValues.CustomHitbox = new ProjectileHitbox(width, height).ClampTo(frameW
 - Content/CodeGeneration/ProjectileExportPlan.cs (ExportSprite.Hitbox), ProjectileMotionCodeGenerator.cs (InitialHitbox, SpriteHitboxWidths/Heights, SetSprite), WeaponCompiler.cs (SetDefaults)
 - Content/UI/ControlPanels/SpriteBodyView.cs (BodyViewMode.Hitbox: Layout, PickHitboxTarget, ResizedHitbox, DrawHitbox), ProjectileMotionPanel.cs (view toggle, CreateHitboxControls, HitboxText)
 - Content/UI/WorkshopUIState.cs (LoadWeaponWorkshop: reset on a new image)
+- Content/Utilities/HitboxOverlay.cs (the box's look); debug view: Content/Previewer/PreviewerControlPanel.cs (CreateShowHitboxesCheckbox), PlayerPreviewer.cs (DrawProjectile), Content/Projectiles/InterpreterProjectile.cs (PreDraw), RealProjectileFacade.cs (DrawHitbox)

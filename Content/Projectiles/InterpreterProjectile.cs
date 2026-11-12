@@ -123,10 +123,18 @@ namespace ZensLiveWorkshop.Content.Projectiles
             _runner.OnKill();
         }
 
-        /// <summary>The user's sprite (current frame, around its center of mass); false = skip Terraria's drawing of the placeholder.</summary>
+        /// <summary>
+        /// The user's sprite (current frame, around its center of mass); false = skip Terraria's drawing of the placeholder.
+        /// With the "Show hitboxes" debug view, the collision box over it.
+        /// </summary>
         public override bool PreDraw(ref Color lightColor)
         {
-            return !_facade.TryDraw(lightColor);
+            bool drawn = _facade.TryDraw(lightColor);
+            if (WorkshopProject.Current.Stage.ShowHitboxes)
+            {
+                _facade.DrawHitbox();
+            }
+            return !drawn;
         }
     }
 }

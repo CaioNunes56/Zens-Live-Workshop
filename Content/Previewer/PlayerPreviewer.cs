@@ -12,6 +12,7 @@ using Terraria.UI;
 using ZensLiveWorkshop.Content.Items;
 using ZensLiveWorkshop.Content.UI;
 using ZensLiveWorkshop.Content.UI.BlockPicker;
+using ZensLiveWorkshop.Content.Utilities;
 using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.Previewer
@@ -218,6 +219,16 @@ namespace ZensLiveWorkshop.Content.Previewer
                     SpriteEffects.None,
                     0f
                 );
+            }
+
+            // Debug view: the collision box, centred on Center like the collision with the box (SimulatorProjectile.HandleImpact).
+            if (WorkshopValues.ShowHitboxes)
+            {
+                foreach (SimulatorProjectile proj in _displayProjectiles)
+                {
+                    HitboxOverlay.Draw(spriteBatch,
+                        HitboxOverlay.CenteredOn(ToScreenPosition(proj.Center), proj.Hitbox.Width * _zoom, proj.Hitbox.Height * _zoom));
+                }
             }
 
             for (int i = _displayProjectiles.Count - 1; i >= 0; i--)

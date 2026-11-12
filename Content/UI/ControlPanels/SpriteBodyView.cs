@@ -34,10 +34,10 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         public static readonly Color CenterOfMassColor = new Color(255, 165, 0);
         public static readonly Color FacingColor = new Color(0, 220, 255);
         public static readonly Color AreaCenterColor = new Color(110, 255, 110);
-        public static readonly Color HitboxColor = new Color(255, 90, 90);
+        /// <summary>The box's colour, the same as the "Show hitboxes" outline on projectiles in flight.</summary>
+        public static readonly Color HitboxColor = HitboxOverlay.OutlineColor;
 
         private static readonly Color BackdropColor = Color.Black * 0.5f;
-        private static readonly Color HitboxFillColor = HitboxColor * 0.25f;
         private const float HandleSize = 8f;
         private const float AreaMarkerSize = 6f;
         private const float LineThickness = 2f;
@@ -279,8 +279,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         private void DrawHitbox(SpriteBatch spriteBatch, Layout layout)
         {
             Rectangle box = layout.HitboxArea;
-            spriteBatch.Draw(TextureAssets.MagicPixel.Value, box, HitboxFillColor);
-            DrawOutline(spriteBatch, box, HitboxColor);
+            HitboxOverlay.Draw(spriteBatch, box);
 
             foreach (ResizeEdge edge in HitboxEdges)
             {
@@ -323,11 +322,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
             // The same box the previewer, the interpreter and the generated code get for this frame.
             ProjectileHitbox hitbox = ProjectileHitbox.ForFrame(WorkshopValues.CustomHitbox, frame.Width, frame.Height);
-            float boxWidth = hitbox.Width * scale;
-            float boxHeight = hitbox.Height * scale;
-            Rectangle hitboxArea = new Rectangle(
-                (int)MathF.Round(centerOfMass.X - boxWidth / 2f), (int)MathF.Round(centerOfMass.Y - boxHeight / 2f),
-                (int)MathF.Round(boxWidth), (int)MathF.Round(boxHeight));
+            Rectangle hitboxArea = HitboxOverlay.CenteredOn(centerOfMass, hitbox.Width * scale, hitbox.Height * scale);
 
             layout = new Layout
             {
@@ -379,17 +374,6 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         {
             spriteBatch.Draw(TextureAssets.MagicPixel.Value,
                 new Rectangle((int)(center.X - size / 2f), (int)(center.Y - size / 2f), (int)size, (int)size), color);
-        }
-
-        /// <summary>A rectangle's four sides, <see cref="LineThickness"/> thick, drawn inside its bounds.</summary>
-        private static void DrawOutline(SpriteBatch spriteBatch, Rectangle box, Color color)
-        {
-            Texture2D pixel = TextureAssets.MagicPixel.Value;
-            int thickness = (int)LineThickness;
-            spriteBatch.Draw(pixel, new Rectangle(box.X, box.Y, box.Width, thickness), color);
-            spriteBatch.Draw(pixel, new Rectangle(box.X, box.Bottom - thickness, box.Width, thickness), color);
-            spriteBatch.Draw(pixel, new Rectangle(box.X, box.Y, thickness, box.Height), color);
-            spriteBatch.Draw(pixel, new Rectangle(box.Right - thickness, box.Y, thickness, box.Height), color);
         }
 
         /// <summary>A square turned 45°. MagicPixel is drawn from a 1x1 source so scale = size in pixels.</summary>

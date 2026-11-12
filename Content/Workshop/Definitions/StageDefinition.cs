@@ -25,5 +25,8 @@ namespace ZensLiveWorkshop.Content.Workshop.Definitions
         /// Y-down world (<see cref="UserDirection.ToScreen"/>).
         /// </summary>
         public Vector2 AutoSwingDirection => Vector2.Normalize(UserDirection.ToScreen(WorkshopValues.PreviewerShootingAngle));
+
+        /// <summary>Debug view: outline the collision box of the workshop's projectiles in flight (the previewer's same toggle).</summary>
+        public bool ShowHitboxes => WorkshopValues.ShowHitboxes;
     }
 }

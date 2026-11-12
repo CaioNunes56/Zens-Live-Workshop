@@ -25,7 +25,7 @@ Goal: remove the edit, rebuild, reload, test loop.
   - `BlockPicker/`: action block buttons and picker. `Timeline/`: timeline lanes, block slider and indicators.
   - `Components/`: reusable widgets (`LinearSlider`, `CircularSlider`, `OptionToggle`, `Checkbox`, `IntStepper`; `ParameterControls` = the standard control per parameter, `ParameterEditor` = a whole parameter set laid out in a StackPanel); `Components/Layout/`: `StackPanel` (vertical) and `Row` (horizontal) containers, `Separator`, `ResizeableSlidePanel`, `ResizeKnob` / `IResizeable`.
 - `Content/Items/RuntimeItem`: ModItem held in the previewer (keep its name and path: texture, localization key and save identity depend on them). In a world it is the workshop weapon: `CanUseItem` (reached only between uses) applies `WorkshopProject.Current.Weapon`'s stats and shoots `InterpreterProjectile`; `SetDefaults` stays as the previewer needs it.
-- `Content/Utilities/`: `LogCollector` (debug logging of UI hierarchies), `TextureFileLoader`, `AudioFileLoader` (user .wav/.ogg/.mp3 files: decode like tModLoader, cache, play in the previewer; pattern `audio-files.md`).
+- `Content/Utilities/`: `LogCollector` (debug logging of UI hierarchies), `TextureFileLoader`, `AudioFileLoader` (user .wav/.ogg/.mp3 files: decode like tModLoader, cache, play in the previewer; pattern `audio-files.md`), `HitboxOverlay` (how a collision box is drawn: the hitbox editor and the "Show hitboxes" debug view, `WorkshopValues.ShowHitboxes` / `WorkshopProject.Current.Stage.ShowHitboxes`, drawn by `PlayerPreviewer` and `InterpreterProjectile.PreDraw`).
 - Namespaces always match folders, and no namespace segment may share a name with a class inside it.
 
 ## Rules
