@@ -85,19 +85,30 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
             codeBuilder.Append($"\tpublic class {className} : ModItem\n\t{{\n");
             codeBuilder.Append($"\t\tpublic override void SetDefaults()\n\t\t{{\n");
-            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemDamage} = {weapon.Damage};\n");
-            // The same use time as the previewer and the in-world weapon (the Swing Interval slider), a whole number of ticks.
-            int useTicks = WorkshopProject.Current.Weapon.UseTicks;
-            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemKnockback} = {GeneratedCodeFormat.Float(weapon.Knockback)};\n");
+            // Every stat from the same source as the in-world weapon (WorkshopProject.Current.Weapon = RuntimeItem's
+            // ApplyWorkshopStats), so the exported item behaves like the one tested in the arena.
+            ItemDefinition stats = WorkshopProject.Current.Weapon;
+            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemDamage} = {stats.Damage};\n");
+            // The same use time as the previewer and the in-world weapon (the Stats panel's Use time), a whole number of ticks.
+            int useTicks = stats.UseTicks;
+            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemKnockback} = {GeneratedCodeFormat.Float(stats.Knockback)};\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseTime} = {useTicks};\n");
-            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemCrit} = {weapon.CritChance};\n");
+            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemCrit} = {stats.CritChance};\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemDamageType} = DamageClass.{weapon.Class};\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseStyle} = ItemUseStyleID.Swing;\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseAnimation} = {useTicks};\n");
+            // Item.SetDefaults starts every item with autoReuse / noMelee false and scale 1: only differences are written.
+            if (stats.AutoReuse)
+                codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemAutoReuse} = true;\n");
+            if (stats.NoMelee)
+                codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemNoMelee} = true;\n");
+            if (stats.Scale != WeaponState.DefaultScale)
+                codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemScale} = {GeneratedCodeFormat.Float(stats.Scale)};\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemWidth} = 40;\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemHeight} = 40;\n");
-            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemValue} = Item.sellPrice(0, 1, 0, 0);\n");
-            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemRarity} = ItemRarityID.Green;\n");
+            CoinPrice price = stats.SellPrice;
+            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemValue} = {GeneratedCodeConstants.ItemSellPriceMethod}({price.Platinum}, {price.Gold}, {price.Silver}, {price.Copper});\n");
+            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemRarity} = {GeneratedCodeConstants.ItemRarityIdClass}.{weapon.Rarity};\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseSound} = SoundID.Item1;\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseShoot} = ModContent.ProjectileType<{WorkshopValues.RuntimeProjectileName}>();\n");
             // Same launch speed as the previewer: PlayerPreviewer.DrawProjectile launches at PreviewerShootingAngle (a unit

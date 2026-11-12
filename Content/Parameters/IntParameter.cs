@@ -13,6 +13,9 @@ namespace ZensLiveWorkshop.Content.Parameters
 
         /// <summary>A box the number is typed into (NumberField), for large ranges and exact values.</summary>
         Field,
+
+        /// <summary>An amount of copper typed as platinum / gold / silver / copper boxes (CoinPriceField), for prices.</summary>
+        Coins,
     }
 
     /// <summary>A whole number in [<see cref="Min"/>, <see cref="Max"/>], shown with the control chosen by <see cref="Control"/>.</summary>

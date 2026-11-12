@@ -108,8 +108,14 @@ public override bool PreDraw(ref Color lightColor)
   - the item: `<ItemClassName>.cs` + `<ItemClassName>.png` (`SaveGeneratedItemCode`). tModLoader's default
     `ModItem.Texture` is the namespace path + class name, so the PNG sits next to the .cs. For now the sprite is always
     the previewer's sword, `RuntimeItem.png`, exported from the .tmod with [mod-asset-export.md](mod-asset-export.md);
-    sword creation isn't part of the workshop yet. Item stats come from `WorkshopValues.CurrentWeapon` (placeholder
-    `WeaponState`).
+    sword creation isn't part of the workshop yet. Item stats come from `WorkshopProject.Current.Weapon`
+    (`ItemDefinition` over `WeaponState`'s parameters, the Stats panel), the same object the in-world RuntimeItem
+    applies, so the exported item = the one tested in the arena (2026-11-11, step 2, tested in-game 2026-11-11: works):
+    `damage`, `knockBack`, `useTime`/`useAnimation` (`UseTicks`), `crit`, `DamageType` (`DamageClass.{Class}`),
+    `autoReuse = true` / `noMelee = true` / `scale` written only when they differ from Item.SetDefaults' (false,
+    false, 1), `value = Item.sellPrice(p, g, s, c)` (`ItemDefinition.SellPrice`; the in-world item calls the same
+    method), `rare = ItemRarityID.{WeaponRarity member}` (member names = the `ItemRarityID` field names; in world
+    `WeaponRarity.ToItemRare()` = `ItemRarityID.Gray + index`). With the defaults the output is byte-identical to before.
 
 ### Sound files (Sound Block, file source)
 - `ProjectileExportPlan.Build()` also lists the sound files: one per distinct readable file chosen by a SoundBlock

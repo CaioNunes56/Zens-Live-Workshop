@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Microsoft.Xna.Framework;
 
 namespace ZensLiveWorkshop.Content.Parameters
 {
@@ -21,6 +22,22 @@ namespace ZensLiveWorkshop.Content.Parameters
 
         /// <summary>A line explaining the selected option, shown under the toggle; null when it needs none.</summary>
         string DescriptionIn(ParameterSet values);
+
+        /// <summary>How the menus show the options: a row of buttons (default) or a dropdown list (many options).</summary>
+        OptionPresentation Presentation { get; }
+
+        /// <summary>The colour of an option's text (e.g. a rarity's colour), read every frame; null = the default text colour.</summary>
+        Color? OptionColor(int index);
+    }
+
+    /// <summary>How an option parameter's choices are shown (UI.Components.ParameterControls).</summary>
+    public enum OptionPresentation
+    {
+        /// <summary>A row of option buttons (OptionToggle): every option visible, for a few options.</summary>
+        Toggle,
+
+        /// <summary>A button showing the selected option that opens the list (Dropdown), for many options.</summary>
+        Dropdown,
     }
 
     /// <summary>
@@ -42,6 +59,14 @@ namespace ZensLiveWorkshop.Content.Parameters
 
         public float OptionWidth { get; init; } = DefaultOptionWidth;
 
+        public OptionPresentation Presentation { get; init; } = OptionPresentation.Toggle;
+
+        /// <summary>Optional text colour per option (e.g. the rarity colours), called every frame; null = default text colour.</summary>
+        public Func<TEnum, Color> OptionColors { get; init; }
+
+        public Color? OptionColor(int index) =>
+            OptionColors != null && index >= 0 && index < Values.Length ? OptionColors(Values[index]) : null;
+
         /// <summary>Optional explanation per option (same order as the labels; null entries for none).</summary>
         public IReadOnlyList<string> OptionDescriptions
         {
@@ -54,7 +79,8 @@ namespace ZensLiveWorkshop.Content.Parameters
             }
         }
 
-        /// <param name="optionLabels">One per enum member, in declaration order.</param>
+        /// <param name="optionLabels">One per enum member, in <c>Enum.GetValues</c> order: declaration order when the
+        /// members are numbered 0, 1, 2... (it sorts by the unsigned value, so a negative member comes last).</param>
         public OptionParameter(string key, string label, TEnum defaultValue, params string[] optionLabels)
             : base(key, label, defaultValue)
         {

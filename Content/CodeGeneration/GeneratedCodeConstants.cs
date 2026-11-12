@@ -25,6 +25,13 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const string ModItemRarity = "Item.rare";
         public const string ModItemUseSound = "Item.UseSound";
         public const string ModItemUseShoot = "Item.shoot";
+        public const string ModItemAutoReuse = "Item.autoReuse";
+        public const string ModItemNoMelee = "Item.noMelee";
+        public const string ModItemScale = "Item.scale";
+        /// <summary>The ID class whose fields name the rarities (Item.rare = ItemRarityID.Green); Workshop.WeaponRarity's members share its field names.</summary>
+        public const string ItemRarityIdClass = "ItemRarityID";
+        /// <summary>Item.value from a sell price: <c>Item.sellPrice(platinum, gold, silver, copper)</c> (tModLoader.xml docs).</summary>
+        public const string ItemSellPriceMethod = "Item.sellPrice";
         /// <summary>
         /// Launch speed of the shot, in pixels per tick. Terraria builds the projectile's starting velocity from it
         /// (tModLoader's Player.ItemCheck_Shoot: <c>float speed = sItem.shootSpeed;</c>, divided by inverseMeleeSpeed for

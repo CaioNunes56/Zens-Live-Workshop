@@ -36,6 +36,11 @@ namespace ZensLiveWorkshop.Content.Parameters
 
         public float OptionWidth { get; init; } = IOptionParameter.DefaultOptionWidth;
 
+        public OptionPresentation Presentation { get; init; } = OptionPresentation.Toggle;
+
+        /// <summary>Choices use the default text colour.</summary>
+        public Microsoft.Xna.Framework.Color? OptionColor(int index) => null;
+
         /// <param name="defaultKey">The option selected by default. It need not be registered yet: until it is, every value normalizes to it.</param>
         /// <param name="choices">The current options, in menu order.</param>
         public ChoiceParameter(string key, string label, string defaultKey, Func<IReadOnlyList<ParameterChoice>> choices)

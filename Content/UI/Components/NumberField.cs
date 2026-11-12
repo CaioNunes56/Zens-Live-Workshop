@@ -17,10 +17,19 @@ namespace ZensLiveWorkshop.Content.UI.Components
     {
         public const float DefaultHeight = 28f;
 
-        private const float BoxWidth = 90f;
+        /// <summary>Default width of the number box; the label takes the rest of the line.</summary>
+        public const float DefaultBoxWidth = 90f;
         private const float TextScale = 0.9f;
 
         private readonly TextInputBox _box;
+        private readonly UIText _label;
+
+        /// <summary>The label's colour (white by default), e.g. the coin colours in CoinPriceField.</summary>
+        public Microsoft.Xna.Framework.Color LabelColor
+        {
+            get => _label.TextColor;
+            set => _label.TextColor = value;
+        }
 
         public int Value { get; private set; }
 
@@ -31,7 +40,8 @@ namespace ZensLiveWorkshop.Content.UI.Components
         /// <summary>Raised after a commit changed <see cref="Value"/> (not while typing, not from <see cref="SetValue"/> calls that keep it).</summary>
         public event Action<int> ValueChanged;
 
-        public NumberField(string label, int value, int min, int max)
+        /// <param name="boxWidth">Width of the number box (e.g. narrow coin boxes in CoinPriceField).</param>
+        public NumberField(string label, int value, int min, int max, float boxWidth = DefaultBoxWidth)
         {
             Min = min;
             Max = Math.Max(min, max);
@@ -39,17 +49,17 @@ namespace ZensLiveWorkshop.Content.UI.Components
 
             this.WithSize(Dim.Fill(), Dim.Px(DefaultHeight));
 
-            UIText labelText = new UIText(label, TextScale).WithVAlign(0.5f);
+            _label = new UIText(label, TextScale).WithVAlign(0.5f);
 
             _box = new TextInputBox(Format(Value), TextScale)
             {
                 MaxLength = Math.Max(Format(Min).Length, Format(Max).Length),
                 AllowedCharacter = IsAllowed,
-            }.WithSize(Dim.Px(BoxWidth), Dim.Fill()).WithHAlign(1f);
+            }.WithSize(Dim.Px(boxWidth), Dim.Fill()).WithHAlign(1f);
             _box.TypedTextChanged += text => _box.Invalid = text.Length > 0 && (!TryParse(text, out int typed) || typed < Min || typed > Max);
             _box.Committed += OnCommitted;
 
-            Append(labelText);
+            Append(_label);
             Append(_box);
         }
 

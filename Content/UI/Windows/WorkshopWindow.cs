@@ -281,6 +281,19 @@ namespace ZensLiveWorkshop.Content.UI.Windows
             popup.Recalculate();
         }
 
+        /// <summary>Like <see cref="ShowPopup"/>, but the content opens under <paramref name="anchor"/> (a dropdown's list).</summary>
+        public void ShowPopupAt(UIElement content, Rectangle anchor)
+        {
+            if (_hostedPopups.ContainsKey(content))
+                return;
+
+            ModalPopup popup = new ModalPopup(content, anchor);
+            _hostedPopups[content] = popup;
+            Append(popup);
+            popup.Activate();
+            popup.Recalculate();
+        }
+
         public void ClosePopup(UIElement content)
         {
             if (_hostedPopups.Remove(content, out ModalPopup popup))

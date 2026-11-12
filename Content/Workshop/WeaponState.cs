@@ -1,12 +1,15 @@
-﻿using ZensLiveWorkshop.Content.Parameters;
+﻿using System.Linq;
+using Terraria.GameContent.UI;
+using ZensLiveWorkshop.Content.Parameters;
 
 namespace ZensLiveWorkshop.Content.Workshop
 {
     /// <summary>
-    /// The weapon item's stats. The ones the user edits are parameters (<see cref="Settings"/>, shown by the Stats panel,
-    /// UI.ControlPanels.ItemStatsPanel): today only <see cref="Damage"/>; the rest are still fixed test values. Read
-    /// through Definitions.ItemDefinition by the in-world RuntimeItem and by CodeGeneration.WeaponCompiler, so the
-    /// weapon in a world and the generated item always agree.
+    /// The weapon item's stats, as parameters (<see cref="Settings"/>), shown by the Stats panel
+    /// (UI.ControlPanels.ItemStatsPanel) in the groups below. Read through Definitions.ItemDefinition by the in-world
+    /// RuntimeItem and by CodeGeneration.WeaponCompiler, and by the menu previewer for the use time and scale, so the
+    /// three always agree. The defaults are the values the generated item had before they were editable. Name,
+    /// description and class are still fixed values (name and pierce are deferred).
     /// </summary>
     public class WeaponState : IConfigurable
     {
@@ -15,17 +18,93 @@ namespace ZensLiveWorkshop.Content.Workshop
         public const int MinDamage = 1;
         public const int MaxDamage = 9999;
 
+        public const int DefaultCritChance = 10;
+        public const int MaxCritChance = 100;
+
+        public const float DefaultKnockback = 1f;
+        public const float MaxKnockback = 20f;
+        private const int KnockbackDecimals = 1;
+
+        /// <summary>Use time in ticks (1/60 s): the old "Swing Interval" slider's range and default, up to 3 seconds.</summary>
+        public const int DefaultUseTime = 20;
+        public const int MinUseTime = 2;
+        public const int MaxUseTime = 180;
+
+        public const float DefaultScale = 1f;
+        public const float MinScale = 0.5f;
+        public const float MaxScale = 3f;
+        private const int ScaleDecimals = 2;
+
+        public const WeaponRarity DefaultRarity = WeaponRarity.Green;
+        /// <summary>Width of the rarity dropdown, wide enough for "Light purple".</summary>
+        private const float RarityDropdownWidth = 120f;
+
+        /// <summary>1 gold: the generated item's old <c>Item.sellPrice(0, 1, 0, 0)</c>.</summary>
+        public static readonly int DefaultSellPriceCopper = new CoinPrice(0, 1, 0, 0).TotalCopper;
+
+        // Combat
         /// <summary>Item.damage, typed into a box (large range, exact values).</summary>
         public static readonly IntParameter DamageParameter =
             new("Damage", "Damage", DefaultDamage, MinDamage, MaxDamage) { Control = IntControl.Field };
 
-        private static readonly Parameter[] Declared = { DamageParameter };
+        /// <summary>Item.crit: bonus critical strike chance in percent (the player's own 4 % comes on top).</summary>
+        public static readonly IntParameter CritChanceParameter =
+            new("CritChance", "Crit chance (%)", DefaultCritChance, 0, MaxCritChance);
+
+        public static readonly FloatParameter KnockbackParameter =
+            new("Knockback", "Knockback", DefaultKnockback, 0f, MaxKnockback)
+            {
+                StoredDecimals = KnockbackDecimals,
+                DisplayDecimals = KnockbackDecimals,
+            };
+
+        // Use
+        /// <summary>Item.useTime and Item.useAnimation, in ticks: also the menu previewer's swing length.</summary>
+        public static readonly IntParameter UseTimeParameter =
+            new("UseTime", "Use time (ticks)", DefaultUseTime, MinUseTime, MaxUseTime);
+
+        /// <summary>Item.autoReuse: holding the button keeps swinging.</summary>
+        public static readonly BoolParameter AutoReuseParameter = new("AutoReuse", "Auto-reuse", false);
+
+        /// <summary>Item.noMelee = !BladeHits: whether the swung blade itself hits, or only the projectile.</summary>
+        public static readonly BoolParameter BladeHitsParameter = new("BladeHits", "Blade deals damage", true);
+
+        // Item
+        /// <summary>Item.scale: the size of the swung sprite (and of its melee hitbox).</summary>
+        public static readonly FloatParameter ScaleParameter =
+            new("Scale", "Size", DefaultScale, MinScale, MaxScale)
+            {
+                StoredDecimals = ScaleDecimals,
+                DisplayDecimals = ScaleDecimals,
+            };
+
+        // Shop
+        /// <summary>Item.rare. The labels follow the enum order; each is drawn in its rarity's colour.</summary>
+        public static readonly OptionParameter<WeaponRarity> RarityParameter =
+            new("Rarity", "Rarity", DefaultRarity,
+                "Gray", "White", "Blue", "Green", "Orange", "Light red", "Pink", "Light purple", "Lime", "Yellow", "Cyan", "Red", "Purple")
+            {
+                Presentation = OptionPresentation.Dropdown,
+                OptionWidth = RarityDropdownWidth,
+                OptionColors = rarity => ItemRarity.GetColor(rarity.ToItemRare()),
+            };
+
+        /// <summary>What a merchant pays for it, in copper (Item.value = Item.sellPrice(platinum, gold, silver, copper)).</summary>
+        public static readonly IntParameter SellPriceParameter =
+            new("SellPrice", "Sell price", DefaultSellPriceCopper, 0, CoinPrice.MaxCopper) { Control = IntControl.Coins };
+
+        /// <summary>The Stats panel's groups, in panel order.</summary>
+        public static readonly Parameter[] CombatParameters = { DamageParameter, CritChanceParameter, KnockbackParameter };
+        public static readonly Parameter[] UseParameters = { UseTimeParameter, AutoReuseParameter, BladeHitsParameter };
+        public static readonly Parameter[] ItemParameters = { ScaleParameter };
+        public static readonly Parameter[] ShopParameters = { RarityParameter, SellPriceParameter };
+
+        private static readonly Parameter[] Declared =
+            CombatParameters.Concat(UseParameters).Concat(ItemParameters).Concat(ShopParameters).ToArray();
 
         //TEST
         private readonly string _name = "MyWeapon";
         private readonly string _description = "Test";
-        private readonly float _knockback = 1f;
-        private readonly uint _critChance = 10;
         private readonly WeaponClass _class = WeaponClass.Melee;
         private readonly string _spritePath = string.Empty;
 
@@ -49,37 +128,74 @@ namespace ZensLiveWorkshop.Content.Workshop
             get => _description;
         }
 
-        /// <summary>Item.damage: the in-world weapon (RuntimeItem) and the generated item.</summary>
+        /// <summary>Item.damage.</summary>
         public int Damage
         {
             get => Settings.Get(DamageParameter);
             set => Settings.Set(DamageParameter, value);
         }
 
-        public float Knockback
+        /// <summary>Item.crit (bonus crit chance in percent).</summary>
+        public int CritChance
         {
-            get => _knockback;
+            get => Settings.Get(CritChanceParameter);
+            set => Settings.Set(CritChanceParameter, value);
         }
 
-        public uint CritChance
+        /// <summary>Item.knockBack.</summary>
+        public float Knockback
         {
-            get => _critChance;
+            get => Settings.Get(KnockbackParameter);
+            set => Settings.Set(KnockbackParameter, value);
         }
+
+        /// <summary>Item.useTime and Item.useAnimation, in ticks.</summary>
+        public int UseTime
+        {
+            get => Settings.Get(UseTimeParameter);
+            set => Settings.Set(UseTimeParameter, value);
+        }
+
+        /// <summary>Item.autoReuse.</summary>
+        public bool AutoReuse
+        {
+            get => Settings.Get(AutoReuseParameter);
+            set => Settings.Set(AutoReuseParameter, value);
+        }
+
+        /// <summary>The blade hits too (Item.noMelee = false).</summary>
+        public bool BladeHits
+        {
+            get => Settings.Get(BladeHitsParameter);
+            set => Settings.Set(BladeHitsParameter, value);
+        }
+
+        /// <summary>Item.scale.</summary>
+        public float Scale
+        {
+            get => Settings.Get(ScaleParameter);
+            set => Settings.Set(ScaleParameter, value);
+        }
+
+        public WeaponRarity Rarity
+        {
+            get => Settings.Get(RarityParameter);
+            set => Settings.Set(RarityParameter, value);
+        }
+
+        /// <summary>The sell price in copper.</summary>
+        public int SellPriceCopper
+        {
+            get => Settings.Get(SellPriceParameter);
+            set => Settings.Set(SellPriceParameter, value);
+        }
+
+        /// <summary>The sell price as coins (what Item.sellPrice takes).</summary>
+        public CoinPrice SellPrice => CoinPrice.FromCopper(SellPriceCopper);
 
         public WeaponClass Class
         {
             get => _class;
         }
-
-        // --- Commented-out / temporary code ---
-
-        //private string _name = string.Empty;
-        //private string _description = string.Empty;
-        //private uint _damage = 0;
-        //private float _knockback = 0f;
-        //private float _useSpeed = 0f;
-        //private uint _critChance = 0;
-        //private WeaponClass _class;
-        //private string _spritePath = string.Empty;
     }
 }

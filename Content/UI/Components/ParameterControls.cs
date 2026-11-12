@@ -6,7 +6,8 @@ namespace ZensLiveWorkshop.Content.UI.Components
 {
     /// <summary>
     /// Builds the standard control for one parameter, bound to a <see cref="ParameterSet"/>: FloatParameter =
-    /// LinearSlider, IntParameter = LinearSlider without decimals (or IntStepper / NumberField, per its Control), BoolParameter = Checkbox, option =
+    /// LinearSlider, IntParameter = LinearSlider without decimals (or IntStepper / NumberField / CoinPriceField, per its
+    /// Control), BoolParameter = Checkbox, option = Dropdown when declared so and a popup host is given, else
     /// OptionToggle, DirectionParameter = CircularSlider. The control writes through the set, so every value is
     /// normalized (clamped, rounded) the same way as a value set by key. <see cref="ParameterEditor"/> lays a whole set
     /// out; custom layouts (e.g. the trigger-limit row) call <see cref="Create"/> per parameter.
@@ -21,8 +22,10 @@ namespace ZensLiveWorkshop.Content.UI.Components
         /// <summary>
         /// The control for <paramref name="parameter"/>, or null for parameters without a standard control
         /// (<see cref="CustomParameter{T}"/>). <paramref name="userChanged"/> runs after the user changed the stored value.
+        /// <paramref name="popupHost"/> shows a dropdown's list (<see cref="OptionPresentation.Dropdown"/>); without one,
+        /// such an option is shown as the usual row of buttons.
         /// </summary>
-        public static UIElement Create(Parameter parameter, ParameterSet values, Action<Parameter> userChanged = null)
+        public static UIElement Create(Parameter parameter, ParameterSet values, Action<Parameter> userChanged = null, IPopupHost popupHost = null)
         {
             switch (parameter)
             {
@@ -44,6 +47,11 @@ namespace ZensLiveWorkshop.Content.UI.Components
                     field.ValueChanged += value => Write(values, parameter, () => values.Set(whole, value), userChanged);
                     return field;
 
+                case IntParameter whole when whole.Control == IntControl.Coins:
+                    CoinPriceField coins = new CoinPriceField(whole.Label, values.Get(whole));
+                    coins.ValueChanged += value => Write(values, parameter, () => values.Set(whole, value), userChanged);
+                    return coins;
+
                 case IntParameter whole:
                     LinearSlider wholeSlider = new LinearSlider(0f, 0f, whole.Min, whole.Max, whole.Label);
                     wholeSlider.Decimals = 0;
@@ -55,6 +63,11 @@ namespace ZensLiveWorkshop.Content.UI.Components
                     Checkbox checkbox = new Checkbox(flag.Label, values.Get(flag));
                     checkbox.CheckedChanged += isChecked => Write(values, parameter, () => values.Set(flag, isChecked), userChanged);
                     return checkbox;
+
+                case IOptionParameter option when option.Presentation == OptionPresentation.Dropdown && popupHost != null:
+                    Dropdown dropdown = new Dropdown(parameter.Label, option.OptionLabels, option.IndexIn(values), option.OptionWidth, popupHost, option.OptionColor);
+                    dropdown.SelectionChanged += index => Write(values, parameter, () => option.SelectIndex(values, index), userChanged);
+                    return dropdown;
 
                 case IOptionParameter option:
                     OptionToggle toggle = new OptionToggle(option.OptionLabels, option.IndexIn(values), option.OptionWidth, OptionToggleHeight);

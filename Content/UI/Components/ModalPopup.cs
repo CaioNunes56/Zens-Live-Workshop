@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -16,6 +17,8 @@ namespace ZensLiveWorkshop.Content.UI.Components
         private static readonly Color BackdropColor = Color.Black * 0.6f;
 
         private readonly UIElement _content;
+        /// <summary>Anchored popups (a dropdown list): the rectangle the content opens under, in UI coordinates; null = centred.</summary>
+        private readonly Rectangle? _anchor;
 
         public ModalPopup(UIElement content)
         {
@@ -26,6 +29,54 @@ namespace ZensLiveWorkshop.Content.UI.Components
             content.HAlign = 0.5f;
             content.VAlign = 0.5f;
             Append(content);
+        }
+
+        /// <summary>
+        /// An anchored popup (a dropdown's list): the content opens right under <paramref name="anchor"/> (above it when
+        /// there is no room below), the backdrop isn't dimmed, and a click on the backdrop (anywhere outside the content)
+        /// cancels the content like Escape does (<see cref="TryCancel"/>), so its owner closes the popup.
+        /// </summary>
+        /// <param name="anchor">The element the list belongs to, from its GetDimensions(): the same UI coordinates as this popup.</param>
+        public ModalPopup(UIElement content, Rectangle anchor)
+        {
+            Width.Set(0f, 1f);
+            Height.Set(0f, 1f);
+
+            _content = content;
+            _anchor = anchor;
+            content.HAlign = 0f;
+            content.VAlign = 0f;
+            Append(content);
+
+            // Clicks on the content bubble up to here too (UIElement events go up the Parent chain): only the backdrop's own count.
+            OnLeftClick += (evt, element) =>
+            {
+                if (evt.Target == this)
+                    TryCancel();
+            };
+        }
+
+        /// <summary>Anchored popups: places the content once this popup's own dimensions are known.</summary>
+        public override void Recalculate()
+        {
+            base.Recalculate();
+
+            if (_anchor is not Rectangle anchor)
+                return;
+
+            CalculatedStyle area = GetInnerDimensions();
+            float contentWidth = _content.GetOuterDimensions().Width;
+            float contentHeight = _content.GetOuterDimensions().Height;
+
+            float left = Math.Clamp(anchor.X - area.X, 0f, Math.Max(0f, area.Width - contentWidth));
+            float top = anchor.Bottom - area.Y;
+            if (top + contentHeight > area.Height)
+                top = anchor.Y - area.Y - contentHeight;
+            top = Math.Clamp(top, 0f, Math.Max(0f, area.Height - contentHeight));
+
+            _content.Left.Set(left, 0f);
+            _content.Top.Set(top, 0f);
+            _content.Recalculate();
         }
 
         /// <summary>Removes the popup (backdrop and content) from its parent.</summary>
@@ -68,7 +119,9 @@ namespace ZensLiveWorkshop.Content.UI.Components
 
         protected override void DrawSelf(SpriteBatch spriteBatch)
         {
-            spriteBatch.Draw(TextureAssets.MagicPixel.Value, GetDimensions().ToRectangle(), BackdropColor);
+            // Anchored popups (dropdown lists) keep the window visible: no dimming.
+            if (_anchor == null)
+                spriteBatch.Draw(TextureAssets.MagicPixel.Value, GetDimensions().ToRectangle(), BackdropColor);
         }
     }
 }

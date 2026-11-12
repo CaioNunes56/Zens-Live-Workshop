@@ -37,14 +37,28 @@ namespace ZensLiveWorkshop.Content.Workshop
         /// </summary>
         public static bool ShowHitboxes = false;
         /// <summary>
-        /// The weapon's use time and use animation in ticks ("Swing Interval" slider): the menu previewer's swing length,
-        /// the in-world weapon's use time and the generated item's (read through ItemDefinition.UseTicks in a world).
+        /// The weapon's use time and use animation in ticks (the Stats panel's "Use time", <see cref="WeaponState.UseTime"/>):
+        /// the menu previewer's swing length, the in-world weapon's use time and the generated item's (read through
+        /// ItemDefinition.UseTicks in a world).
         /// </summary>
-        public static int SwingInterval = 20;
+        public static int SwingInterval
+        {
+            get => CurrentWeapon.UseTime;
+            set => CurrentWeapon.UseTime = value;
+        }
         public static float Gravity;
         public static float SpeedMultiplier;
         public static float AirDrag;
-        public static float Lifetime = 10;
+
+        /// <summary>The projectile's non-motion settings (the Stats panel's Projectile group).</summary>
+        public static ProjectileStats ProjectileSettings = new();
+
+        /// <summary>How long the projectile lives, in seconds (<see cref="ProjectileStats.Lifetime"/>).</summary>
+        public static float Lifetime
+        {
+            get => ProjectileSettings.Lifetime;
+            set => ProjectileSettings.Lifetime = value;
+        }
         /// <summary>The projectile's behaviour: events linked to actions. Single source of truth for the timeline, the
         /// impact strip, the previewer and the code generator.</summary>
         public static BehaviorGraph Behavior = new BehaviorGraph();

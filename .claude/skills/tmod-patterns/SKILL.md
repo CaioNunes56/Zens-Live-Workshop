@@ -38,6 +38,8 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 | UI: creating and laying out elements (UIFactory + Dim: size, offsets, alignment, padding) | [patterns/ui-factory-layout.md](patterns/ui-factory-layout.md) | DRAFT |
 | UI: draw a texture scaled to fit with an overlay (grid, tints, nearest-neighbour) | [patterns/ui-texture-fit-overlay.md](patterns/ui-texture-fit-overlay.md) | DRAFT |
 | UI: integer input with - / + buttons (IntStepper) | [patterns/ui-int-stepper.md](patterns/ui-int-stepper.md) | DRAFT |
+| UI: a titled section of controls with a coloured header (GroupBox), sizing a StackPanel to its content (ContentHeight, ChildGap) | [patterns/ui-group-box.md](patterns/ui-group-box.md) | VERIFIED |
+| UI: choosing one of many options from a list (Dropdown, anchored popup via IPopupHost.ShowPopupAt, option colours such as rarities) | [patterns/ui-dropdown.md](patterns/ui-dropdown.md) | VERIFIED |
 | UI: typing text or a number into a box (vanilla UISearchBar: Main.GetInputText, PlayerInput.WritingText, IME), NumberField / IntControl.Field, Escape and hotkeys while typing (TextInputFocus) | [patterns/ui-text-input.md](patterns/ui-text-input.md) | VERIFIED |
 | UI: dragging a handle/knob with the mouse | [patterns/ui-drag-handle.md](patterns/ui-drag-handle.md) | DRAFT |
 | UI: fixed clipping frame + sliding inner panel ("car window") | [patterns/ui-clip-viewport.md](patterns/ui-clip-viewport.md) | DRAFT |

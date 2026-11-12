@@ -73,12 +73,15 @@ public class InterpreterProjectile : ModProjectile
 //   drawing:     Main.EntitySpriteDraw(texture, Center - Main.screenPosition + (0, gfxOffY), frameRect,
 //                    GetAlpha(lightColor), rotation, centerOfMass * frameSize, scale, SpriteEffects.None, 0)
 
-// Content/Items/RuntimeItem.cs: stats applied between uses (SetDefaults untouched: the previewer uses it)
+// Content/Items/RuntimeItem.cs: stats applied between uses (SetDefaults keeps what the previewer needs)
 public override bool CanUseItem(Player player)
 {
     ApplyWorkshopStats(WorkshopProject.Current.Weapon);   // damage, knockBack, crit, DamageType, Swing, useTime/useAnimation,
-    return base.CanUseItem(player);                       // UseSound Item1, shoot = InterpreterProjectile, shootSpeed
-}
+    return base.CanUseItem(player);                       // autoReuse, noMelee, scale, UseSound Item1, shoot = InterpreterProjectile,
+}                                                         // shootSpeed, + the display stats below
+// Display-only stats follow the Stats panel at once (2026-11-11, step 2, tested in-game 2026-11-11: works):
+public override void UpdateInventory(Player player) => ApplyDisplayStats(WorkshopProject.Current.Weapon);  // rare, value
+// SetDefaults also calls ApplyDisplayStats (it used to set White / 0 while the generated item had Green / 1 gold).
 
 // Content/Commands/WorkshopCommand.cs: "/zlw item" (ExampleMod's ExampleItemCommand shape; same command also has
 //   "/zlw arena" / "/zlw leave": the test world, pattern subworld-arena.md)

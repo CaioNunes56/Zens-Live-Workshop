@@ -313,6 +313,11 @@ namespace ZensLiveWorkshop.Content.Previewer
                 _previewPlayer.direction = 1;
             }
 
+            // The Stats panel's use time and size, as the in-world weapon and the generated item use them (Item.useTime /
+            // useAnimation / scale). UNVERIFIED: that the player drawing scales the swung sprite by Item.scale here.
+            _previewSword.useAnimation = WorkshopValues.SwingInterval;
+            _previewSword.useTime = WorkshopValues.SwingInterval;
+            _previewSword.scale = WorkshopValues.CurrentWeapon.Scale;
             _previewPlayer.itemAnimation = WorkshopValues.SwingInterval - _uiAnimationTimer;
             _previewPlayer.itemAnimationMax = WorkshopValues.SwingInterval;
             _previewPlayer.inventory[_previewPlayer.selectedItem] = _previewSword;

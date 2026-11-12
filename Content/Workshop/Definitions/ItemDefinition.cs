@@ -1,13 +1,15 @@
 using System;
+using Terraria;
 using Terraria.ModLoader;
 
 namespace ZensLiveWorkshop.Content.Workshop.Definitions
 {
     /// <summary>
-    /// The weapon's stats as the in-world RuntimeItem applies them (RuntimeItem.ApplyWorkshopStats), read through
-    /// <see cref="WorkshopProject"/>. Same sources and values as the generated item (CodeGeneration.WeaponCompiler.
-    /// GenerateWeaponCode): <see cref="WorkshopValues.CurrentWeapon"/> for damage, knockback, use time, crit and class, and
-    /// <see cref="WorkshopValues.SpeedMultiplier"/> for the launch speed. A live view: every read returns the current value.
+    /// The weapon's stats as the in-world RuntimeItem applies them (RuntimeItem.ApplyWorkshopStats / ApplyDisplayStats),
+    /// read through <see cref="WorkshopProject"/>. Same sources and values as the generated item
+    /// (CodeGeneration.WeaponCompiler.GenerateWeaponCode): <see cref="WorkshopValues.CurrentWeapon"/>'s parameters (the
+    /// Stats panel) and class, and <see cref="WorkshopValues.SpeedMultiplier"/> for the launch speed. A live view: every
+    /// read returns the current value.
     /// </summary>
     public sealed class ItemDefinition
     {
@@ -25,14 +27,39 @@ namespace ZensLiveWorkshop.Content.Workshop.Definitions
         public float Knockback => Weapon.Knockback;
 
         /// <summary>Item.crit (bonus crit chance in percent).</summary>
-        public int CritChance => (int)Weapon.CritChance;
+        public int CritChance => Weapon.CritChance;
 
         /// <summary>
-        /// Item.useTime and Item.useAnimation, in ticks: the "Swing Interval" slider (<see cref="WorkshopValues.SwingInterval"/>),
+        /// Item.useTime and Item.useAnimation, in ticks: the Stats panel's "Use time" (<see cref="WeaponState.UseTime"/>),
         /// the one use time the menu previewer swings with, the in-world RuntimeItem uses (arena auto-swing included) and
         /// the generated item exports.
         /// </summary>
-        public int UseTicks => Math.Max(MinUseTicks, WorkshopValues.SwingInterval);
+        public int UseTicks => Math.Max(MinUseTicks, Weapon.UseTime);
+
+        /// <summary>Item.autoReuse.</summary>
+        public bool AutoReuse => Weapon.AutoReuse;
+
+        /// <summary>Item.noMelee: the blade doesn't hit, only the projectile does.</summary>
+        public bool NoMelee => !Weapon.BladeHits;
+
+        /// <summary>Item.scale.</summary>
+        public float Scale => Weapon.Scale;
+
+        /// <summary>Item.rare (an ItemRarityID value).</summary>
+        public int Rarity => Weapon.Rarity.ToItemRare();
+
+        /// <summary>The sell price as coins: Item.value = Item.sellPrice(Platinum, Gold, Silver, Copper), like the generated item.</summary>
+        public CoinPrice SellPrice => Weapon.SellPrice;
+
+        /// <summary>Item.value, from <see cref="SellPrice"/> through the same Item.sellPrice the generated item calls.</summary>
+        public int Value
+        {
+            get
+            {
+                CoinPrice price = SellPrice;
+                return Item.sellPrice(price.Platinum, price.Gold, price.Silver, price.Copper);
+            }
+        }
 
         /// <summary>Item.shootSpeed: the launch speed in pixels per tick, as the previewer launches (PlayerPreviewer) and the generated item exports.</summary>
         public float ShootSpeed => WorkshopValues.SpeedMultiplier;

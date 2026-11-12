@@ -1,15 +1,15 @@
 ﻿namespace ZensLiveWorkshop.Content.UI.ControlPanels
 {
     /// <summary>
-    /// The types for the control panels, used by the manager to instantiate the correct one
+    /// The control panels, one per selector tab (ControlPanelSelector), used by ControlPanelFactory to create the right one.
     /// </summary>
     public enum ControlPanelType
     {
-        None,
+        /// <summary>Motion: ProjectileMotionPanel.</summary>
         ProjectileMotion,
-        Temp,
+        /// <summary>Behaviour: TimelineControlPanel (timeline lanes / graph view).</summary>
         LifeTime,
-        /// <summary>The weapon item's stats (ItemStatsPanel).</summary>
+        /// <summary>Stats: the weapon item's stats and the projectile's lifetime (ItemStatsPanel).</summary>
         ItemStats,
     }
 }

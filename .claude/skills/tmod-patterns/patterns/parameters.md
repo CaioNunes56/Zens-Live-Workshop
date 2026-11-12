@@ -105,9 +105,9 @@ so custom sections look like generated ones.
 | Parameter | Value | Normalization (every write) | Control (UI.Components.ParameterControls) |
 |---|---|---|---|
 | `FloatParameter(key, label, default, min, max)` | float | NaN/inf -> default; clamp [Min, Max]; round to `StoredDecimals` (-0 -> 0) | `LinearSlider` (`DisplayDecimals`) |
-| `IntParameter(key, label, default, min, max)` | int | clamp; fractional input rounded | `Control = IntControl.Slider` (default): `LinearSlider` with 0 decimals; `Stepper`: `IntStepper`; `Field`: `NumberField` typed box (ui-text-input.md) |
+| `IntParameter(key, label, default, min, max)` | int | clamp; fractional input rounded | `Control = IntControl.Slider` (default): `LinearSlider` with 0 decimals; `Stepper`: `IntStepper`; `Field`: `NumberField` typed box (ui-text-input.md); `Coins`: `CoinPriceField` (a copper amount as p/g/s/c boxes) |
 | `BoolParameter(key, label, default)` | bool | - ("true"/"false" text accepted) | `Checkbox` |
-| `OptionParameter<TEnum>(key, label, default, labels...)` | enum | undefined -> default; name (any case) or member number accepted | `OptionToggle` (`OptionWidth`), + description line |
+| `OptionParameter<TEnum>(key, label, default, labels...)` | enum | undefined -> default; name (any case) or member number accepted | `OptionToggle` (`OptionWidth`), + description line; `Presentation = Dropdown` + a popup host: `Dropdown` (`OptionWidth` = its width, `OptionColors`) |
 | `DirectionParameter(key, label, defaultRadians)` | float radians, user view (CCW, Y up) | wrapped into [0, 2pi] | `CircularSlider` (24 px label space above) |
 | `CustomParameter<T>(key, label, default)` | any immutable T | none (T or null) | none: the owner builds it |
 | `ChoiceParameter(key, label, defaultKey, choices)` | string: the chosen option's key | unknown key -> default; a registered key in any case is accepted (stored as registered) | `OptionToggle` (`OptionWidth`), like an enum option |
@@ -165,16 +165,37 @@ so custom sections look like generated ones.
 - Two derived values that must agree (Transform's sprite facing and `Facing`): derive one from the other in the
   property getter (TransformBlock.Sprite), so a set by key can't leave them out of step.
 
-## Weapon stats (item stats panel, step 1, 2026-11-11)
-`WeaponState` (`WorkshopValues.CurrentWeapon`) is an `IConfigurable` like a block: `public static readonly IntParameter
-DamageParameter` (`Control = IntControl.Field`), `Settings => _settings ??= new ParameterSet(Declared)`, and the
-`Damage` property reads/writes through it. `ItemDefinition.Damage` (in-world RuntimeItem) and
-`WeaponCompiler.GenerateWeaponCode` read the property, so both agree. `ItemStatsPanel` shows the set with a
-`ParameterEditor`. The other weapon values are still fixed test values (later steps).
+- An enum with a negative member in an `OptionParameter`: `Enum.GetValues` (the order the options and their labels
+  are matched in) sorts by the UNSIGNED value, so `Gray = -1` comes last and every label is off by one. Number the
+  members 0, 1, 2... and convert where the real value is needed (`WeaponRarity.ToItemRare()`).
+
+## Weapon and projectile stats (item stats panel, steps 1-2, 2026-11-11)
+`WeaponState` (`WorkshopValues.CurrentWeapon`) and `ProjectileStats` (`WorkshopValues.ProjectileSettings`) are
+`IConfigurable` like a block: `public static readonly` descriptors, `Settings => _settings ??= new ParameterSet(Declared)`,
+properties that read/write through it. `WorkshopValues.SwingInterval` and `WorkshopValues.Lifetime` are static
+properties delegating to `WeaponState.UseTime` / `ProjectileStats.Lifetime`, so their old readers didn't change.
+- Weapon: Damage (`IntControl.Field`), CritChance, Knockback, UseTime, AutoReuse, BladeHits, Scale, Rarity
+  (`OptionParameter<WeaponRarity>`, `Presentation = OptionPresentation.Dropdown`, `OptionColors` =
+  `ItemRarity.GetColor(rarity.ToItemRare())`), SellPrice (copper, `IntControl.Coins`). Defaults = the values the
+  generated item had before. Groups for the Stats panel: `WeaponState.CombatParameters`, `UseParameters`,
+  `ItemParameters`, `ShopParameters` (`Declared` is their concatenation).
+- Readers: `ItemDefinition` (in-world RuntimeItem), `WeaponCompiler.GenerateWeaponCode` (through `ItemDefinition`
+  too), the menu previewer (use time, scale). All three agree by construction.
+- `ItemStatsPanel` builds one `GroupBox` per group with `new ParameterEditor(group.Body, settings, ParameterEditor.ControlGap,
+  only: <group>, popupHost, fillWidth: true)`.
+
+Editor / controls options added for it:
+- `ParameterEditor(panel, values, optionGap, only, popupHost, fillWidth)`: `only` = show this subset, in this order;
+  `popupHost` = lets dropdown options open their list; `fillWidth` = sliders fill the panel's width.
+- `ParameterControls.Create(parameter, values, userChanged, popupHost)`: `IntControl.Coins` -> `CoinPriceField`
+  (four NumberFields p/g/s/c, the value in copper); an `IOptionParameter` with `Presentation == Dropdown` AND a
+  popup host -> `Dropdown` (ui-dropdown.md); without a host it falls back to the `OptionToggle` row.
+- `IOptionParameter.Presentation` / `OptionColor(index)` (`OptionParameter.OptionColors`: `Func<TEnum, Color>`, read
+  every frame; `ChoiceParameter` has the presentation, no colours).
 
 ## Not covered yet
 - `StartTime` / `Duration` / `DisplayColor` (timeline timing has coupled start/end sliders in ActionBlockConfigMenu).
-- Weapon stats other than Damage, physics and class settings (`WorkshopValues`) are not parameters yet.
+- Weapon name and pierce (deferred), physics and class settings (`WorkshopValues`) are not parameters yet.
 
 ## Checking (scratchpad harnesses, see behavior-graph.md "Checking codegen")
 - `codegen3 <dll> <culture> bykey` sets every block, flow-node and trigger-limit setting through

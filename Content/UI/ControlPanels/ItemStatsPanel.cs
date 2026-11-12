@@ -1,6 +1,10 @@
+using System.Collections.Generic;
+using System.Globalization;
 using Microsoft.Xna.Framework;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
+using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.Parameters;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.Workshop;
@@ -8,37 +12,156 @@ using ZensLiveWorkshop.Content.Workshop;
 namespace ZensLiveWorkshop.Content.UI.ControlPanels
 {
     /// <summary>
-    /// The weapon item's stats (everything that isn't motion), built from <see cref="WeaponState"/>'s parameters
-    /// (<see cref="ParameterEditor"/>). First cut (item stats panel, step 1: the text-field spike): only Damage, typed
-    /// into a <see cref="NumberField"/>. The edits apply to the in-world weapon on its next use (RuntimeItem.CanUseItem)
-    /// and to the generated item on export. The grouped layout (Combat / Use / Item / Shop / Projectile) comes later.
+    /// The Stats tab: everything about the weapon that isn't motion, in <see cref="GroupBox"/>es built from parameters
+    /// (<see cref="ParameterEditor"/>): Combat, Use and Item and Shop from <see cref="WeaponState"/>'s groups, Projectile
+    /// from <see cref="ProjectileStats"/>. Edits apply to the in-world weapon on its next use (rarity and price at once,
+    /// RuntimeItem.UpdateInventory), to the menu previewer's swing at once, and to the generated item on export.
+    /// Two arrangements of the same groups:
+    /// <list type="bullet">
+    /// <item>Wide (the menu, a fixed 200 px panel): all groups side by side in one row, each as tall as the panel.</item>
+    /// <item>Tall (the arena, the left part of the screen): two groups per row, each row as tall as its taller group.</item>
+    /// </list>
     /// </summary>
-    internal class ItemStatsPanel : UIElement
+    internal class ItemStatsPanel : UIElement, IPopupHostUser
     {
+        /// <summary>Inner padding of the panel in the wide layout: thinner than a UIPanel's own, so the groups get the 200 px.</summary>
+        private const float WidePanelPadding = 6f;
         private const float StackPadding = 10f;
-        private const float HeaderGap = 8f;
+        private const float GroupGap = 10f;
+        private const float HeaderGap = 4f;
         private const float HeaderTextScale = 0.8f;
-        /// <summary>Width of the stats column: a label and a number box side by side.</summary>
-        private const float StatsColumnWidth = 260f;
         private const string HeaderText = "Item Stats";
+        private const int GroupsPerRowTall = 2;
+
+        private const string CombatTitle = "Combat";
+        private const string UseTitle = "Use";
+        private const string ItemTitle = "Item";
+        private const string ShopTitle = "Shop";
+        private const string ProjectileTitle = "Projectile";
+
+        private readonly bool _wide;
+        private readonly PopupHostRelay _popupRelay;
+        private GroupBox _useGroup;
+        private GroupBox _itemGroup;
+
+        /// <summary>Set by the window hosting the panel (after it was built): the dropdowns open their lists through it.</summary>
+        public IPopupHost PopupHost { get; set; }
+
+        /// <param name="wide">True = the menu's one-row layout, false = the arena's two groups per row.</param>
+        public ItemStatsPanel(bool wide)
+        {
+            _wide = wide;
+            _popupRelay = new PopupHostRelay(this);
+        }
 
         public override void OnInitialize()
         {
             UIPanel background = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill());
 
+            List<GroupBox> groups = new List<GroupBox>
+            {
+                CreateGroup(CombatTitle, WorkshopValues.CurrentWeapon.Settings, WeaponState.CombatParameters, out _),
+                CreateGroup(UseTitle, WorkshopValues.CurrentWeapon.Settings, WeaponState.UseParameters, out _useGroup),
+                CreateGroup(ItemTitle, WorkshopValues.CurrentWeapon.Settings, WeaponState.ItemParameters, out _itemGroup),
+                CreateGroup(ShopTitle, WorkshopValues.CurrentWeapon.Settings, WeaponState.ShopParameters, out _),
+                CreateGroup(ProjectileTitle, WorkshopValues.ProjectileSettings.Settings, null, out _),
+            };
+            UpdateTitles();
+
+            if (_wide)
+            {
+                background.WithPadding(WidePanelPadding);
+                background.Append(BuildWide(groups));
+            }
+            else
+            {
+                background.Append(BuildTall(groups));
+            }
+            Append(background);
+        }
+
+        public override void Update(GameTime gameTime)
+        {
+            base.Update(gameTime);
+            UpdateTitles();
+        }
+
+        private GroupBox CreateGroup(string title, ParameterSet values, IReadOnlyList<Parameter> only, out GroupBox group)
+        {
+            group = new GroupBox(title);
+            new ParameterEditor(group.Body, values, ParameterEditor.ControlGap, only, _popupRelay, fillWidth: true);
+            return group;
+        }
+
+        /// <summary>The menu: one row, the groups sharing the width equally, as tall as the panel.</summary>
+        private Row BuildWide(List<GroupBox> groups)
+        {
+            Row row = new Row(GroupGap) { AutoHeight = false }.WithHeight(Dim.Fill());
+            float share = 1f / groups.Count;
+            float gapShare = GroupGap * (groups.Count - 1) / groups.Count;
+            foreach (GroupBox group in groups)
+            {
+                row.InsertChild(group.WithSize(Dim.Of(-gapShare, share), Dim.Fill()));
+            }
+            return row;
+        }
+
+        /// <summary>The arena: the header, then rows of two groups, each group as tall as its content.</summary>
+        private StackPanel BuildTall(List<GroupBox> groups)
+        {
+            StackPanel layout = new StackPanel(StackPadding).WithSize(Dim.Fill(), Dim.Fill());
+
             UIText header = new UIText(HeaderText, HeaderTextScale, large: false).WithHAlign(0.5f);
             header.TextColor = Color.Gold;
-
-            StackPanel stats = new StackPanel().WithWidth(Dim.Px(StatsColumnWidth));
-            new ParameterEditor(stats, WorkshopValues.CurrentWeapon.Settings);
-
-            StackPanel layout = new StackPanel(StackPadding).WithSize(Dim.Fill(), Dim.Fill());
             layout.InsertChild(header);
             layout.InsertSpace(HeaderGap);
-            layout.InsertFillingChild(stats);
 
-            background.Append(layout);
-            Append(background);
+            float share = 1f / GroupsPerRowTall;
+            float gapShare = GroupGap * (GroupsPerRowTall - 1) / GroupsPerRowTall;
+            Row row = null;
+            for (int i = 0; i < groups.Count; i++)
+            {
+                if (i % GroupsPerRowTall == 0)
+                {
+                    row = new Row(GroupGap);
+                    layout.InsertChild(row);
+                }
+
+                GroupBox group = groups[i].WithWidth(Dim.Of(-gapShare, share));
+                group.FitHeight();
+                // Row.AutoHeight grows the row to the tallest group inserted so far.
+                row.InsertChild(group);
+            }
+            return layout;
+        }
+
+        /// <summary>Titles that show derived values: swings per second for the use time, the class for the item.</summary>
+        private void UpdateTitles()
+        {
+            WeaponState weapon = WorkshopValues.CurrentWeapon;
+            float swingsPerSecond = (float)TickRule.TicksPerSecond / weapon.UseTime;
+            _useGroup?.SetTitle($"{UseTitle}  ({swingsPerSecond.ToString("0.0", CultureInfo.InvariantCulture)} swings/s)");
+            _itemGroup?.SetTitle($"{ItemTitle}  ({weapon.Class})");
+        }
+
+        /// <summary>
+        /// The panel's controls are built before the window hands it its <see cref="PopupHost"/> (OnInitialize runs on
+        /// Activate, the host is set right after): the dropdowns get this relay, which asks for the host when they open.
+        /// </summary>
+        private sealed class PopupHostRelay : IPopupHost
+        {
+            private readonly ItemStatsPanel _panel;
+
+            public PopupHostRelay(ItemStatsPanel panel)
+            {
+                _panel = panel;
+            }
+
+            public void ShowPopup(UIElement content) => _panel.PopupHost?.ShowPopup(content);
+
+            public void ShowPopupAt(UIElement content, Rectangle anchor) => _panel.PopupHost?.ShowPopupAt(content, anchor);
+
+            public void ClosePopup(UIElement content) => _panel.PopupHost?.ClosePopup(content);
         }
     }
 }

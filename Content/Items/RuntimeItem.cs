@@ -27,8 +27,17 @@ namespace ZensLiveWorkshop.Content.Items
             Item.DamageType = DamageClass.Melee;
             Item.useStyle = ItemUseStyleID.Swing;
             Item.knockBack = 6;
-            Item.value = 0;
-            Item.rare = ItemRarityID.White;
+            // The workshop's rarity and price, as the generated item has them (they used to be White / 0 here).
+            ApplyDisplayStats(WorkshopProject.Current.Weapon);
+        }
+
+        /// <summary>
+        /// Every tick while in an inventory: the stats that only show (rarity colour, price) follow the Stats panel right
+        /// away instead of waiting for the next use. The use stats stay in <see cref="CanUseItem"/>, between uses.
+        /// </summary>
+        public override void UpdateInventory(Player player)
+        {
+            ApplyDisplayStats(WorkshopProject.Current.Weapon);
         }
 
         /// <summary>
@@ -71,9 +80,20 @@ namespace ZensLiveWorkshop.Content.Items
             Item.useStyle = ItemUseStyleID.Swing;
             Item.useTime = weapon.UseTicks;
             Item.useAnimation = weapon.UseTicks;
+            Item.autoReuse = weapon.AutoReuse;
+            Item.noMelee = weapon.NoMelee;
+            Item.scale = weapon.Scale;
             Item.UseSound = SoundID.Item1;
             Item.shoot = ModContent.ProjectileType<InterpreterProjectile>();
             Item.shootSpeed = weapon.ShootSpeed;
+            ApplyDisplayStats(weapon);
+        }
+
+        /// <summary>Rarity and price: Item.rare and Item.value as the generated item sets them.</summary>
+        private void ApplyDisplayStats(ItemDefinition weapon)
+        {
+            Item.rare = weapon.Rarity;
+            Item.value = weapon.Value;
         }
 
         public void InjectUserTextureSafely(string localPngFilePath, int chameleonItemType)

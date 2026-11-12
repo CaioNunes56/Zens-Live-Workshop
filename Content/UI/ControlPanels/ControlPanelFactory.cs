@@ -26,11 +26,10 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         {
             return type switch
             {
-                ControlPanelType.Temp => new LifetimeControlPanel(),
                 ControlPanelType.ProjectileMotion => new ProjectileMotionPanel(),
                 ControlPanelType.LifeTime => new TimelineControlPanel(_hostsPreviewer),
-                ControlPanelType.ItemStats => new ItemStatsPanel(),
-                ControlPanelType.None => null,
+                // The menu's panel is a wide 200 px strip above the previewer box; the arena's fills the left part of the screen.
+                ControlPanelType.ItemStats => new ItemStatsPanel(wide: _hostsPreviewer),
                 _ => throw new ArgumentException()
             };
         }

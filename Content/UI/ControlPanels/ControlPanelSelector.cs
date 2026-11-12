@@ -1,24 +1,39 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Terraria.GameContent.UI.Elements;
-using Terraria.GameContent.UI.States;
-using Terraria.ModLoader;
 using Terraria.UI;
+using ZensLiveWorkshop.Content.CodeGeneration;
+using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 
 namespace ZensLiveWorkshop.Content.UI.ControlPanels
 {
     /// <summary>
-    /// Holds all the buttons to switch between the menus. Essentially a menu slector
+    /// The workshop window's top bar: one labelled tab per control panel (Motion | Stats | Behaviour), the open one
+    /// highlighted, and at the right end the Export button, always there whatever panel is open (it writes the generated
+    /// weapon into the chosen output folder, WeaponCompiler.ExportWeapon).
     /// </summary>
     internal class ControlPanelSelector : UIElement
     {
-        private StackPanel _layout;
-        private Row _controlPanelSelector;
+        private const float TabWidth = 110f;
+        private const float TabHeight = 30f;
+        private const float TabGap = 10f;
+        private const float TabTextScale = 0.9f;
+        private const float ExportWidth = 130f;
+        /// <summary>Space under the tabs, with the separator line in it.</summary>
+        private const float SeparatorSpace = 14f;
+        private const string ExportText = "Export weapon";
 
+        private static readonly (ControlPanelType Type, string Label)[] Tabs =
+        {
+            (ControlPanelType.ProjectileMotion, "Motion"),
+            (ControlPanelType.ItemStats, "Stats"),
+            (ControlPanelType.LifeTime, "Behaviour"),
+        };
+
+        private readonly Dictionary<ControlPanelType, LabeledButton> _tabs = new Dictionary<ControlPanelType, LabeledButton>();
+        private StackPanel _layout;
+
+        /// <summary>The open panel (highlighted tab). WorkshopWindow opens the Motion panel first.</summary>
         public ControlPanelType CurrentMenu { get; private set; } = ControlPanelType.ProjectileMotion;
 
         public event Action<ControlPanelType> MenuSelected;
@@ -26,69 +41,45 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         public override void OnInitialize()
         {
             _layout = new StackPanel().WithSize(Dim.Fill(), Dim.Fill());
-
-            _controlPanelSelector = SetupControlPanelSelector();
-
-            _layout.InsertChild(_controlPanelSelector);
-            _layout.InsertSpace(20, true);
+            _layout.InsertChild(CreateTabRow());
+            _layout.InsertSpace(SeparatorSpace, true);
             Append(_layout);
-
-            // --- Commented-out / temporary code ---
-
-            //background = UIFactory.CreateNewWidget<UIPanel>(0f, 0f, 1f, 1f);
-
-            //stack = new();
-            //stack.Width.Set(0, 1f);
-            //stack.Height.Set(0, 1f);
-
-
-
-
-            //SwitchMenu(MenuSelected.ProjectileMotion);
-
-            //background.Append(stack);
-            //Append(background);
-
-
-
-            //BuildMenu();
+            UpdateHighlight();
         }
 
-        private Row SetupControlPanelSelector()
+        private Row CreateTabRow()
         {
-            Row selectors = new(10, RowArrangement.SpreadEvenly);
+            Row row = new Row(TabGap);
+            foreach ((ControlPanelType type, string label) in Tabs)
+            {
+                LabeledButton tab = new LabeledButton(label, TabWidth, TabHeight, TabTextScale);
+                tab.OnLeftClick += (evt, element) => Select(type);
+                _tabs[type] = tab;
+                row.InsertChild(tab);
+            }
 
-            UIImageButton projectileMotionMenuButton = new UIImageButton(TextureFetcher.CreateWeaponButton);
-            projectileMotionMenuButton.OnLeftClick += (evt, element) =>
-            {
-                MenuSelected?.Invoke(ControlPanelType.ProjectileMotion);
-            };
-            UIImageButton tempMenuButton = new UIImageButton(TextureFetcher.RemoveLaneButton);
-            tempMenuButton.OnLeftClick += (evt, element) =>
-            {
-                MenuSelected?.Invoke(ControlPanelType.Temp);
-            };
-            // Was "hide the panel" (ControlPanelType.None, the full previewer): the Stats panel takes its slot for now
-            // (item stats panel step 1); the selector gets text tabs in a later step.
-            UIImageButton itemStatsButton = new UIImageButton(TextureFetcher.ConfirmChoiceButton);
-            itemStatsButton.OnLeftClick += (evt, element) =>
-            {
-                MenuSelected?.Invoke(ControlPanelType.ItemStats);
-            };
-            UIImageButton timeLineButton = new UIImageButton(TextureFetcher.TopMenuToggleButtonTexture);
-            timeLineButton.OnLeftClick += (evt, element) =>
-            {
-                MenuSelected?.Invoke(ControlPanelType.LifeTime);
-            };
+            // Pushes the Export button to the right end.
+            row.InsertFillingChild(UIFactory.Create<UIElement>(Dim.Px(0f), Dim.Px(TabHeight)));
 
-            selectors.InsertChild(projectileMotionMenuButton);
-            selectors.InsertChild(tempMenuButton);
-            selectors.InsertChild(itemStatsButton);
-            selectors.InsertChild(timeLineButton);
-
-            return selectors;
+            LabeledButton export = new LabeledButton(ExportText, ExportWidth, TabHeight, TabTextScale);
+            export.OnLeftClick += (evt, element) => WeaponCompiler.ExportWeapon();
+            row.InsertChild(export);
+            return row;
         }
 
-    
+        private void Select(ControlPanelType type)
+        {
+            CurrentMenu = type;
+            UpdateHighlight();
+            MenuSelected?.Invoke(type);
+        }
+
+        private void UpdateHighlight()
+        {
+            foreach (KeyValuePair<ControlPanelType, LabeledButton> tab in _tabs)
+            {
+                tab.Value.Selected = tab.Key == CurrentMenu;
+            }
+        }
     }
 }

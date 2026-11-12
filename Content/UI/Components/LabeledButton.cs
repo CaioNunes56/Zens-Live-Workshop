@@ -35,6 +35,13 @@ namespace ZensLiveWorkshop.Content.UI.Components
         /// <summary>Changes the label (e.g. a button whose action depends on where the player is).</summary>
         public void SetText(string text) => _label.SetText(text);
 
+        /// <summary>The label's colour (white by default), e.g. a rarity's colour in the Dropdown.</summary>
+        public Color TextColor
+        {
+            get => _label.TextColor;
+            set => _label.TextColor = value;
+        }
+
         protected override void DrawSelf(SpriteBatch spriteBatch)
         {
             BackgroundColor = Selected ? SelectedBackground : IsMouseHovering ? HoverBackground : IdleBackground;

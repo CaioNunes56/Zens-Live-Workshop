@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
@@ -33,6 +34,10 @@ namespace ZensLiveWorkshop.Content.UI.Components
         private readonly StackPanel _panel;
         private readonly ParameterSet _values;
         private readonly float _optionGap;
+        /// <summary>The parameters this editor shows, in order: all of the set's, or the subset it was given.</summary>
+        private readonly IReadOnlyList<Parameter> _shown;
+        private readonly IPopupHost _popupHost;
+        private readonly bool _fillWidth;
         private string _layout;
         private bool _rebuildPending;
 
@@ -40,11 +45,18 @@ namespace ZensLiveWorkshop.Content.UI.Components
         public event Action<Parameter> UserChanged;
 
         /// <param name="optionGap">Space below an option toggle (and its description) before the next control.</param>
-        public ParameterEditor(StackPanel panel, ParameterSet values, float optionGap = 0f)
+        /// <param name="only">Show only these parameters of the set, in this order (e.g. one group of the Stats panel); null = all.</param>
+        /// <param name="popupHost">Lets dropdown options open their list (ParameterControls); null = they show as buttons.</param>
+        /// <param name="fillWidth">Sliders fill the panel's width instead of their default width.</param>
+        public ParameterEditor(StackPanel panel, ParameterSet values, float optionGap = 0f, IReadOnlyList<Parameter> only = null,
+            IPopupHost popupHost = null, bool fillWidth = false)
         {
             _panel = panel;
             _values = values;
             _optionGap = optionGap;
+            _shown = only ?? values.Parameters;
+            _popupHost = popupHost;
+            _fillWidth = fillWidth;
             Build();
         }
 
@@ -53,14 +65,16 @@ namespace ZensLiveWorkshop.Content.UI.Components
             _layout = CurrentLayout();
             ControlKind? previous = null;
 
-            foreach (Parameter parameter in _values.Parameters)
+            foreach (Parameter parameter in _shown)
             {
                 if (!_values.IsVisible(parameter))
                     continue;
 
-                UIElement control = ParameterControls.Create(parameter, _values, OnUserChanged);
+                UIElement control = ParameterControls.Create(parameter, _values, OnUserChanged, _popupHost);
                 if (control == null)
                     continue;
+                if (_fillWidth && control is LinearSlider)
+                    control.WithWidth(Dim.Fill());
 
                 ControlKind kind = KindOf(parameter);
                 float gap = kind == ControlKind.Dial ? ParameterControls.DialLabelSpace
@@ -105,7 +119,7 @@ namespace ZensLiveWorkshop.Content.UI.Components
         private string CurrentLayout()
         {
             StringBuilder layout = new StringBuilder();
-            foreach (Parameter parameter in _values.Parameters)
+            foreach (Parameter parameter in _shown)
             {
                 if (!_values.IsVisible(parameter))
                     continue;

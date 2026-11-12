@@ -92,3 +92,6 @@ From the IL of `Terraria.GameContent.UI.Elements.UISearchBar` (public):
 - Content/UI/Components/ParameterControls.cs (`IntControl.Field` -> NumberField)
 - Content/Workshop/WeaponState.cs (`DamageParameter`), shown by Content/UI/ControlPanels/ItemStatsPanel.cs
 - Content/UI/WorkshopMenuSystem.cs, Content/UI/WorkshopWorldUISystem.cs (Escape guards)
+- Added 2026-11-11 (step 2, tested in-game 2026-11-11: works; the mechanism above is unchanged): `NumberField(label, value, min,
+  max, boxWidth)` and `NumberField.LabelColor`; Content/UI/Components/CoinPriceField.cs (four narrow NumberFields,
+  `IntControl.Coins`) for the sell price.

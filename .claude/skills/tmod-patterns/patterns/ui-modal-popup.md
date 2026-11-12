@@ -45,6 +45,16 @@ _activeModal.Recalculate();
   hover (`IsMouseHovering`) and scroll-wheel events also go to it instead of the window underneath.
 - Children draw in append order, so the last child is drawn on top.
 
+## Anchored popup (a dropdown's list), 2026-11-11, tested in-game 2026-11-11: works
+```csharp
+popupHost.ShowPopupAt(list, button.GetDimensions().ToRectangle());   // IPopupHost; WorkshopWindow: new ModalPopup(content, anchor)
+```
+- `ModalPopup(content, Rectangle anchor)`: no dimming; in `Recalculate` (own size known after `base.Recalculate`) the
+  content is placed under the anchor (`Left/Top` relative to the popup's inner dimensions, HAlign/VAlign 0), above it
+  when it would overflow the bottom, clamped inside the popup.
+- A click on the backdrop itself (`evt.Target == this`: clicks on the content bubble up to the popup too) calls
+  `TryCancel()`, so the content (`ICancellable`) closes through its owner like Escape. Used by `Dropdown` (ui-dropdown.md).
+
 ## Closing the topmost popup from outside (Escape)
 ```csharp
 internal interface ICancellable { void Cancel(); }            // content: raises its own cancel event

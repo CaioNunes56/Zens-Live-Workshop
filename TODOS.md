@@ -193,4 +193,7 @@ Release decisions (what im not sure should be in the first release or as an upda
 
 
 
-  
+  New findings:
+  - Transform blocks needs its own version of the sprite and hitbox controls since the projectile technically becomes anothe rprojectile. Add the a dropdown for the transformation to be into a vanilla/previously created projectile instead?
+  - When the lifetime of a projectile is smaller than the blocks defulats the timeline slider is off view and cant be dragged back
+

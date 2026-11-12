@@ -11,21 +11,55 @@ using Terraria.UI;
 namespace ZensLiveWorkshop.Content.UI.Components.Layout
 {
     /// <summary>
-    /// My custom implementation of the WPFs stack panel. Is used to arrange UIElements in a vertical sequence
+    /// My custom implementation of the WPFs stack panel. Is used to arrange UIElements in a vertical sequence, top to
+    /// bottom, with <see cref="ChildGap"/> pixels between two children. The children live in an inner UIList, which clips
+    /// (OverflowHidden): size the panel with <see cref="ContentHeight"/>, not by adding up the children's heights by hand.
     /// </summary>
     public class StackPanel : UIElement
     {
+        /// <summary>Space between two children: vanilla UIList's own default ListPadding, set explicitly so it is known.</summary>
+        public const float DefaultChildGap = 5f;
+
         private readonly UIList _layoutChildren = new UIList();
         private UIElement _fillingChild;
 
-        public float Padding { get; set; }
+        /// <summary>Space between two children, in pixels (the inner UIList's ListPadding).</summary>
+        public float ChildGap
+        {
+            get => _layoutChildren.ListPadding;
+            set => _layoutChildren.ListPadding = value;
+        }
 
+        /// <param name="padding">Inner padding on all four sides (SetPadding), NOT the gap between children (<see cref="ChildGap"/>).</param>
         public StackPanel(float padding = 0)
         {
             _layoutChildren.Width.Set(0, 1f);
             _layoutChildren.Height.Set(0, 1f);
+            _layoutChildren.ListPadding = DefaultChildGap;
             SetPadding(padding);
             base.Append(_layoutChildren);
+        }
+
+        /// <summary>
+        /// The height that shows every child whole: the children's pixel heights (Height.Pixels, so it works before the
+        /// first layout pass; percent heights and the filling child's computed height don't count), the gaps between them
+        /// and this panel's own top and bottom padding.
+        /// </summary>
+        public float ContentHeight
+        {
+            get
+            {
+                float height = PaddingTop + PaddingBottom;
+                int count = 0;
+                foreach (UIElement child in _layoutChildren._items)
+                {
+                    if (child == _fillingChild)
+                        continue;
+                    height += child.Height.Pixels;
+                    count++;
+                }
+                return count > 0 ? height + ((count - 1) * ChildGap) : height;
+            }
         }
 
         protected override void DrawSelf(SpriteBatch spriteBatch)
