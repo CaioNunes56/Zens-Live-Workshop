@@ -89,9 +89,14 @@ namespace ZensLiveWorkshop.Content.Items
             ApplyDisplayStats(weapon);
         }
 
-        /// <summary>Rarity and price: Item.rare and Item.value as the generated item sets them.</summary>
+        /// <summary>
+        /// Name, rarity and price. Item.rare and Item.value as the generated item sets them; the name through
+        /// Item.SetNameOverride (the generated item's name comes from its mod's localization file instead, see
+        /// WeaponCompiler.GenerateWeaponCode).
+        /// </summary>
         private void ApplyDisplayStats(ItemDefinition weapon)
         {
+            Item.SetNameOverride(weapon.Name);
             Item.rare = weapon.Rarity;
             Item.value = weapon.Value;
         }

@@ -20,7 +20,7 @@ namespace ZensLiveWorkshop.Content.Projectiles
     /// SimulatorProjectile drives the same runner in the same order. See the in-world-interpreter pattern (DRAFT).
     /// <para>
     /// Same settings as the generated ModProjectile (WeaponCompiler.GenerateProjectileCode): aiStyle -1, friendly,
-    /// penetrate 1, timeLeft = the lifetime in ticks, hitbox from the sprite (ProjectileHitbox), drawn by the generated
+    /// penetrate and NPC immunity from the pierce setting, timeLeft = the lifetime in ticks, hitbox from the sprite (ProjectileHitbox), drawn by the generated
     /// PreDraw's rules. Singleplayer only for now; the comments say what multiplayer needs.
     /// </para>
     /// </summary>
@@ -59,7 +59,13 @@ namespace ZensLiveWorkshop.Content.Projectiles
             Projectile.aiStyle = -1; // no vanilla AI: the behaviour graph is the AI
             Projectile.friendly = true;
             Projectile.hostile = false;
-            Projectile.penetrate = 1;
+            // Pierce (the Stats panel), set like the generated projectile's SetDefaults.
+            Projectile.penetrate = definition.Penetrate;
+            if (definition.UsesLocalNPCImmunity)
+            {
+                Projectile.usesLocalNPCImmunity = true;
+                Projectile.localNPCHitCooldown = ProjectileStats.HitEachNPCOnce;
+            }
             Projectile.timeLeft = lifetimeTicks;
 
             _facade = new RealProjectileFacade(Projectile, definition, lifetimeTicks);

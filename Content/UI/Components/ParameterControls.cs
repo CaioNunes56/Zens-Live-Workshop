@@ -59,6 +59,16 @@ namespace ZensLiveWorkshop.Content.UI.Components
                     wholeSlider.ValueChanged += value => Write(values, parameter, () => values.Set(whole, (int)MathF.Round(value)), userChanged);
                     return wholeSlider;
 
+                case TextParameter text:
+                    TextField textField = new TextField(text.Label, values.Get(text), text.MaxLength, text.AllowedCharacter);
+                    textField.ValueChanged += value =>
+                    {
+                        Write(values, parameter, () => values.Set(text, value), userChanged);
+                        // Show what was kept (trimmed, cut to length, or the default for nothing usable).
+                        textField.SetValue(values.Get(text));
+                    };
+                    return textField;
+
                 case BoolParameter flag:
                     Checkbox checkbox = new Checkbox(flag.Label, values.Get(flag));
                     checkbox.CheckedChanged += isChecked => Write(values, parameter, () => values.Set(flag, isChecked), userChanged);

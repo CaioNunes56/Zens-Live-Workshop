@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Parameters;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
@@ -38,11 +39,15 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         private const string ItemTitle = "Item";
         private const string ShopTitle = "Shop";
         private const string ProjectileTitle = "Projectile";
+        private const string ClassNameNotePrefix = "Class name: ";
+        /// <summary>Height of the Item group's class-name line.</summary>
+        private const float NoteLineHeight = 20f;
 
         private readonly bool _wide;
         private readonly PopupHostRelay _popupRelay;
         private GroupBox _useGroup;
         private GroupBox _itemGroup;
+        private UIText _classNameNote;
 
         /// <summary>Set by the window hosting the panel (after it was built): the dropdowns open their lists through it.</summary>
         public IPopupHost PopupHost { get; set; }
@@ -62,7 +67,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             {
                 CreateGroup(CombatTitle, WorkshopValues.CurrentWeapon.Settings, WeaponState.CombatParameters, out _),
                 CreateGroup(UseTitle, WorkshopValues.CurrentWeapon.Settings, WeaponState.UseParameters, out _useGroup),
-                CreateGroup(ItemTitle, WorkshopValues.CurrentWeapon.Settings, WeaponState.ItemParameters, out _itemGroup),
+                CreateItemGroup(out _itemGroup),
                 CreateGroup(ShopTitle, WorkshopValues.CurrentWeapon.Settings, WeaponState.ShopParameters, out _),
                 CreateGroup(ProjectileTitle, WorkshopValues.ProjectileSettings.Settings, null, out _),
             };
@@ -90,6 +95,27 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         {
             group = new GroupBox(title);
             new ParameterEditor(group.Body, values, ParameterEditor.ControlGap, only, _popupRelay, fillWidth: true);
+            return group;
+        }
+
+        /// <summary>
+        /// The Item group: its parameters, then a line showing the generated class name when it differs from the typed
+        /// name. The parameters get their own StackPanel (a ParameterEditor owns its whole panel), sized to its content.
+        /// </summary>
+        private GroupBox CreateItemGroup(out GroupBox group)
+        {
+            group = new GroupBox(ItemTitle);
+
+            StackPanel stats = new StackPanel();
+            new ParameterEditor(stats, WorkshopValues.CurrentWeapon.Settings, ParameterEditor.ControlGap, WeaponState.ItemParameters, _popupRelay, fillWidth: true);
+            stats.WithSize(Dim.Fill(), Dim.Px(stats.ContentHeight));
+            group.InsertChild(stats);
+
+            // A fixed-height line (UIText sets only its minimum height, which StackPanel.ContentHeight doesn't count).
+            UIElement noteLine = UIFactory.Create<UIElement>(Dim.Fill(), Dim.Px(NoteLineHeight));
+            _classNameNote = new UIText(string.Empty, ParameterEditor.NoteTextScale).WithVAlign(0.5f);
+            noteLine.Append(_classNameNote);
+            group.InsertChild(noteLine);
             return group;
         }
 
@@ -142,6 +168,10 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             float swingsPerSecond = (float)TickRule.TicksPerSecond / weapon.UseTime;
             _useGroup?.SetTitle($"{UseTitle}  ({swingsPerSecond.ToString("0.0", CultureInfo.InvariantCulture)} swings/s)");
             _itemGroup?.SetTitle($"{ItemTitle}  ({weapon.Class})");
+
+            // The generated class (and file) name, when cleaning the typed name into a C# identifier changed it.
+            string className = WeaponCompiler.ItemClassName(weapon);
+            _classNameNote?.SetText(className != weapon.Name ? $"{ClassNameNotePrefix}{className}" : string.Empty);
         }
 
         /// <summary>

@@ -38,20 +38,30 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// <summary>Usings every generated projectile starts with.</summary>
         private static readonly string[] FixedUsings = { "System", "Microsoft.Xna.Framework", "Terraria", "Terraria.ModLoader" };
 
-        public const string PlaceholderNamespace = "ArsTest.Content.Items";
-        public const string PlaceholderClassName = "TestWorkshopWeapon";
+        /// <summary>Name of the generated ModItem class (and of its .cs and .png files): the weapon's Name as a C# class name.</summary>
+        public static string ItemClassName(WeaponState weapon) => GeneratedIdentifiers.ToClassName(weapon.Name, WeaponState.DefaultName);
 
-        /// <summary>Name of the generated ModItem class (and of its .cs and .png files).</summary>
-        public static string ItemClassName(WeaponState weapon) => ToPascalCase(weapon.Name);
+        /// <summary>
+        /// The namespace both generated files use: the output folder's path inside ModSources ("MyMod.Content.Items"), the
+        /// mod the user picked in the output folder step (GeneratedIdentifiers.NamespaceForFolder).
+        /// </summary>
+        public static string GeneratedNamespace()
+        {
+            string generatedNamespace = GeneratedIdentifiers.NamespaceForFolder(WorkshopValues.OutputPath, out string warning);
+            if (warning != null)
+                ModContent.GetInstance<ZensLiveWorkshop>().Logger.Warn(warning);
+            return generatedNamespace;
+        }
 
         /// <summary>
         /// Exports the whole weapon into <see cref="WorkshopValues.OutputPath"/>: the projectile (code and textures) and
-        /// the item that shoots it. Both use <see cref="PlaceholderNamespace"/>, so the item's ProjectileType reference resolves.
+        /// the item that shoots it. Both use <see cref="GeneratedNamespace"/>, so the item's ProjectileType reference resolves.
         /// </summary>
         public static void ExportWeapon()
         {
-            SaveGeneratedWeaponCode(WorkshopValues.RuntimeProjectileName, GenerateProjectileCode());
-            SaveGeneratedItemCode(WorkshopValues.CurrentWeapon);
+            string generatedNamespace = GeneratedNamespace();
+            SaveGeneratedWeaponCode(WorkshopValues.RuntimeProjectileName, GenerateProjectileCode(generatedNamespace));
+            SaveGeneratedItemCode(WorkshopValues.CurrentWeapon, generatedNamespace);
         }
 
         /// <summary>
@@ -59,13 +69,13 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// default ModItem.Texture is the class's namespace path + name). For now the sprite is always the previewer's
         /// sword, RuntimeItem.png: creating the sword itself isn't part of the workshop yet.
         /// </summary>
-        public static void SaveGeneratedItemCode(WeaponState weapon)
+        public static void SaveGeneratedItemCode(WeaponState weapon, string generatedNamespace)
         {
             string targetFolder = WorkshopValues.OutputPath;
             Directory.CreateDirectory(targetFolder);
 
             string className = ItemClassName(weapon);
-            File.WriteAllText(Path.Combine(targetFolder, className + ".cs"), GenerateWeaponCode(weapon, PlaceholderNamespace));
+            File.WriteAllText(Path.Combine(targetFolder, className + ".cs"), GenerateWeaponCode(weapon, generatedNamespace));
 
             string texturePath = Path.Combine(targetFolder, className + ".png");
             RuntimeItem sword = ModContent.GetInstance<RuntimeItem>();
@@ -83,6 +93,9 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
             codeBuilder.Append($"namespace {computedNameSpace}\n{{\n");
 
+            // The in-world weapon shows the typed name (Item.SetNameOverride); a real mod's item takes its name from the
+            // mod's localization file, which tModLoader fills on build with a default made from the class name.
+            codeBuilder.Append($"\t// In-game name in the workshop: \"{weapon.Name}\". Set it as Items.{className}.DisplayName in your mod's Localization .hjson file.\n");
             codeBuilder.Append($"\tpublic class {className} : ModItem\n\t{{\n");
             codeBuilder.Append($"\t\tpublic override void SetDefaults()\n\t\t{{\n");
             // Every stat from the same source as the in-world weapon (WorkshopProject.Current.Weapon = RuntimeItem's
@@ -127,7 +140,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// Generates the c# code for a projectile type item
         /// </summary>
         /// <returns></returns>
-        public static string GenerateProjectileCode()
+        /// <param name="generatedNamespace">The namespace of the generated files (<see cref="GeneratedNamespace"/>).</param>
+        public static string GenerateProjectileCode(string generatedNamespace)
         {
             StringBuilder codeBuilder = new StringBuilder();
             BehaviorCodeGenerator behavior = new BehaviorCodeGenerator(WorkshopValues.Behavior);
@@ -150,7 +164,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             MotionPipelineCodeGenerator pipeline = new MotionPipelineCodeGenerator(WorkshopValues.Behavior, behavior, motion);
 
             // 2. Namespace Container Scope Entry
-            codeBuilder.AppendLine($"namespace {PlaceholderNamespace}");
+            codeBuilder.AppendLine($"namespace {generatedNamespace}");
             codeBuilder.AppendLine("{");
 
             // 3. ModProjectile Class Declaration Boundary
@@ -181,7 +195,15 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             codeBuilder.AppendLine("\t\t\tProjectile.aiStyle = -1; // Custom behavior loop control flag");
             codeBuilder.AppendLine("\t\t\tProjectile.friendly = true;");
             codeBuilder.AppendLine("\t\t\tProjectile.hostile = false;");
-            codeBuilder.AppendLine("\t\t\tProjectile.penetrate = 1;");
+            // Pierce, as the in-world interpreter sets it (WorkshopProject.Current.Projectile, InterpreterProjectile.SetDefaults).
+            ProjectileDefinition projectile = WorkshopProject.Current.Projectile;
+            codeBuilder.AppendLine($"\t\t\t{GeneratedCodeConstants.ProjectilePenetrate} = {projectile.Penetrate.ToString(CultureInfo.InvariantCulture)};");
+            if (projectile.UsesLocalNPCImmunity)
+            {
+                // Hits each NPC once and keeps its own immunity, so it doesn't stop the sword or other shots from hitting.
+                codeBuilder.AppendLine($"\t\t\t{GeneratedCodeConstants.ProjectileUsesLocalNPCImmunity} = true;");
+                codeBuilder.AppendLine($"\t\t\t{GeneratedCodeConstants.ProjectileLocalNPCHitCooldown} = {ProjectileStats.HitEachNPCOnce.ToString(CultureInfo.InvariantCulture)};");
+            }
             string lifetimeTicks = LifetimeTicks(WorkshopValues.Lifetime).ToString(CultureInfo.InvariantCulture);
             codeBuilder.AppendLine($"\t\t\tLifeTime = {lifetimeTicks};");
             codeBuilder.AppendLine($"\t\t\tProjectile.timeLeft = {lifetimeTicks};");
@@ -305,13 +327,5 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             return "using Terraria;\nusing Terraria.ID;\nusing Terraria.ModLoader;\n\n";
         }
 
-        private static string ToPascalCase(string input)
-        {
-            if (string.IsNullOrEmpty(input))
-                return input;
-            var words = input.Split(new char[] { ' ', '_' }, StringSplitOptions.RemoveEmptyEntries);
-            var result = string.Join("", words.Select(w => char.ToUpper(w[0]) + w.Substring(1).ToLower()));
-            return result;
-        }
     }
 }

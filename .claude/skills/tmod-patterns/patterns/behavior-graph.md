@@ -135,7 +135,9 @@ seconds setting becomes ticks through `TickRule` and both sides compare those nu
   it once per tick (`TickRule.IsDue`, generated `fireTick == elapsedTicks`).
 - A span or threshold (lifetime, "after N seconds"): `TickRule.RoundedTicks` = `round(seconds * 60)`.
 - Hooks: AI(), OnTileCollide and OnHitNPC all run before `timeLeft--` in `Projectile.Update`, so they see the same
-  tick; generated code outside AI() writes `GeneratedCodeConstants.ElapsedTicksInAnyHook`.
+  tick; generated code outside AI() writes `GeneratedCodeConstants.ElapsedTicksInAnyHook`, except OnKill (after
+  `Projectile.Kill` zeroed timeLeft): `ElapsedTicksInOnKill` = `(LifeTime - timeLeft)` from OnKill's parameter (conditions get
+  it through `BehaviorCondition.ElapsedTicksExpression`, conditions.md).
 
 ### Repeat (step 8; ARCHITECTURE_REVIEW 5.1: Repeater, timer-based code, continuous particles)
 - Semantics: reaching it runs what follows **right away** (in the hook that reached it), then again every

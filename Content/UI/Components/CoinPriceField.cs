@@ -17,9 +17,9 @@ namespace ZensLiveWorkshop.Content.UI.Components
     {
         private const float LabelLineHeight = 22f;
         private const float TextScale = 0.9f;
-        /// <summary>One coin: its letter and a two-digit box.</summary>
-        private const float CoinFieldWidth = 50f;
-        private const float CoinBoxWidth = 32f;
+        /// <summary>Room for a coin's letter left of its box. The box itself is sized to show two digits (NumberField, boxWidth null):
+        /// a fixed 32 px box was too narrow, and UISearchBar cut all but the narrowest digits from what it showed.</summary>
+        private const float CoinLetterWidth = 14f;
         private const float CoinGap = 4f;
 
         /// <summary>Total height: the label line and the row of boxes.</summary>
@@ -67,8 +67,8 @@ namespace ZensLiveWorkshop.Content.UI.Components
 
         private NumberField CreateCoinField(string letter, int count, Color color)
         {
-            NumberField field = new NumberField(letter, count, 0, CoinPrice.MaxCoinsPerKind, CoinBoxWidth)
-                .WithWidth(Dim.Px(CoinFieldWidth));
+            NumberField field = new NumberField(letter, count, 0, CoinPrice.MaxCoinsPerKind, boxWidth: null);
+            field.WithWidth(Dim.Px(CoinLetterWidth + field.BoxWidth));
             field.LabelColor = color;
             field.ValueChanged += _ => Recombine();
             return field;

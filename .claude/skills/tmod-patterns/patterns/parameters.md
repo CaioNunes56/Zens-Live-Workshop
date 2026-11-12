@@ -110,6 +110,7 @@ so custom sections look like generated ones.
 | `OptionParameter<TEnum>(key, label, default, labels...)` | enum | undefined -> default; name (any case) or member number accepted | `OptionToggle` (`OptionWidth`), + description line; `Presentation = Dropdown` + a popup host: `Dropdown` (`OptionWidth` = its width, `OptionColors`) |
 | `DirectionParameter(key, label, defaultRadians)` | float radians, user view (CCW, Y up) | wrapped into [0, 2pi] | `CircularSlider` (24 px label space above) |
 | `CustomParameter<T>(key, label, default)` | any immutable T | none (T or null) | none: the owner builds it |
+| `TextParameter(key, label, default)` | string | keeps only `AllowedCharacter`s, trims, cuts to `MaxLength`, empty -> default | `TextField` typed box (ui-text-input.md) |
 | `ChoiceParameter(key, label, defaultKey, choices)` | string: the chosen option's key | unknown key -> default; a registered key in any case is accepted (stored as registered) | `OptionToggle` (`OptionWidth`), like an enum option |
 
 - `FloatParameter.DynamicMax` (`Func<float>`): upper bound that follows another setting (the "after N seconds"
@@ -183,6 +184,13 @@ properties delegating to `WeaponState.UseTime` / `ProjectileStats.Lifetime`, so 
   too), the menu previewer (use time, scale). All three agree by construction.
 - `ItemStatsPanel` builds one `GroupBox` per group with `new ParameterEditor(group.Body, settings, ParameterEditor.ControlGap,
   only: <group>, popupHost, fillWidth: true)`.
+- Step 3 (2026-11-11, tested in-game 2026-11-11: works): Name (`TextParameter`, in the Item group, letters/digits/space/'/-,
+  max 32; the in-world display name and, through `GeneratedIdentifiers.ToClassName`, the generated class/file name;
+  the Item group shows "Class name: X" under its editor when they differ: the editor gets its own StackPanel inside
+  the group, sized to `ContentHeight`, so the note line can sit after it). Class: `WeaponState.Class` is a plain
+  settable property, set by `WorkshopValues.SelectedWeaponClass`'s setter (class selection), not a parameter. Pierce:
+  `ProjectileStats.Pierce` (1..20) + `InfinitePierce` (bool), both always shown (no `VisibleWhen`: a rebuild would
+  change the group's height after `FitHeight`), `Penetrate` = -1 when infinite.
 
 Editor / controls options added for it:
 - `ParameterEditor(panel, values, optionGap, only, popupHost, fillWidth)`: `only` = show this subset, in this order;

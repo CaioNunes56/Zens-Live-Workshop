@@ -26,6 +26,8 @@ behavior.AppendFields(codeBuilder);         // trigger counters, delay/repeat fi
 
 motion.AppendMembers(codeBuilder);          // per-sprite tables, consts (Gravity, AirDrag | rigid-body values + tables), state fields
 // SetDefaults: Projectile.width/height = motion.InitialHitbox.Width/.Height (ProjectileHitbox.ForFrame: the user's box or the automatic square; projectile-hitbox.md)
+//   Projectile.penetrate = WorkshopProject.Current.Projectile.Penetrate (pierce; -1 = infinite); when it isn't 1 also
+//   usesLocalNPCImmunity = true + localNPCHitCooldown = -1 (each NPC once), as InterpreterProjectile.SetDefaults (step 3, tested in-game 2026-11-11: works)
 // AI(): animation, motion.AppendAIStart (launch rotation/spin once), elapsedTicks, pipeline.AppendTickStart
 //       (velocitySet), behavior.AppendAIFlow, pipeline.AppendTimelinePass (behavior.TimelineActionCode per action),
 //       pipeline.AppendStages (1. motion.AppendDefaultForces, 2. steering, 3. overrides, 4. motion.AppendRotation)
@@ -89,7 +91,8 @@ public override bool PreDraw(ref Color lightColor)
   for the window test, which the pipeline's default-forces check reuses), the lifetime from `WeaponCompiler.LifetimeTicks`, the "after N seconds"
   threshold from `ElapsedAtLeastCondition.ThresholdTicks`, Delay/Repeat waits from `DelayNode.DelayTicks` /
   `RepeatNode.IntervalTicks`; the previewer compares its `ElapsedTicks` with the same members. Elapsed ticks outside
-  AI(): `GeneratedCodeConstants.ElapsedTicksInAnyHook`.
+  AI(): `GeneratedCodeConstants.ElapsedTicksInAnyHook`, in OnKill `ElapsedTicksInOnKill` (OnKill's `timeLeft` parameter:
+  Projectile.Kill zeroes Projectile.timeLeft first; conditions use `BehaviorCondition.ElapsedTicksExpression`).
 - **Numbers:** never interpolate a number with the current culture. Floats: `GeneratedCodeFormat.Float` (invariant
   culture, shortest round-trip form, `f` suffix, no `-0f`). Ints (tick counts, sizes):
   `value.ToString(CultureInfo.InvariantCulture)`.
@@ -102,10 +105,18 @@ public override bool PreDraw(ref Color lightColor)
   speed bonuses make the in-game shot faster than the previewer. ExampleGun: "measured in pixels per frame". Only the
   speed is exported: the previewer's shooting angle is preview-only aim.
 - **Export (what the Create button writes):** `WeaponCompiler.ExportWeapon()` writes both classes into
-  `WorkshopValues.OutputPath` (the folder chosen in the file explorer), both in `PlaceholderNamespace` so the item's
-  `ModContent.ProjectileType<...>` resolves:
+  `WorkshopValues.OutputPath` (the folder chosen in the file explorer), both in `WeaponCompiler.GeneratedNamespace()` so the
+  item's `ModContent.ProjectileType<...>` resolves. The namespace is the output folder's path inside ModSources
+  (`GeneratedIdentifiers.NamespaceForFolder`: "..../ModSources/MyMod/Content/Items" -> `MyMod.Content.Items`): tModLoader's
+  default `Texture` is namespace path + class name, so only then the PNGs next to the .cs load. A folder outside
+  ModSources gets its own name, a folder name that isn't an identifier is cleaned up; both log a warning (2026-11-11,
+  item stats step 3, tested in-game 2026-11-11: works; it used to be the fixed `ArsTest.Content.Items`):
   - the projectile: `<RuntimeProjectileName>.cs` + its texture(s) (`SaveGeneratedWeaponCode`);
-  - the item: `<ItemClassName>.cs` + `<ItemClassName>.png` (`SaveGeneratedItemCode`). tModLoader's default
+  - the item: `<ItemClassName>.cs` + `<ItemClassName>.png` (`SaveGeneratedItemCode`). `ItemClassName` =
+    `GeneratedIdentifiers.ToClassName(weapon.Name, WeaponState.DefaultName)`: words split at non-letters/digits, first
+    letter of each made upper case, the rest kept ("MyWeapon" -> `MyWeapon`, "sword of doom" -> `SwordOfDoom`), accents and
+    apostrophes dropped, ASCII only, a leading digit prefixed. A comment above the class says the typed in-game name (the
+    in-world weapon shows it with SetNameOverride; a real mod's name comes from its localization file). tModLoader's default
     `ModItem.Texture` is the namespace path + class name, so the PNG sits next to the .cs. For now the sprite is always
     the previewer's sword, `RuntimeItem.png`, exported from the .tmod with [mod-asset-export.md](mod-asset-export.md);
     sword creation isn't part of the workshop yet. Item stats come from `WorkshopProject.Current.Weapon`
@@ -114,7 +125,7 @@ public override bool PreDraw(ref Color lightColor)
     `damage`, `knockBack`, `useTime`/`useAnimation` (`UseTicks`), `crit`, `DamageType` (`DamageClass.{Class}`),
     `autoReuse = true` / `noMelee = true` / `scale` written only when they differ from Item.SetDefaults' (false,
     false, 1), `value = Item.sellPrice(p, g, s, c)` (`ItemDefinition.SellPrice`; the in-world item calls the same
-    method), `rare = ItemRarityID.{WeaponRarity member}` (member names = the `ItemRarityID` field names; in world
+    method), `DamageType = DamageClass.{Class}` (the class picked at class selection, `WorkshopValues.SelectedWeaponClass`), `rare = ItemRarityID.{WeaponRarity member}` (member names = the `ItemRarityID` field names; in world
     `WeaponRarity.ToItemRare()` = `ItemRarityID.Gray + index`). With the defaults the output is byte-identical to before.
 
 ### Sound files (Sound Block, file source)

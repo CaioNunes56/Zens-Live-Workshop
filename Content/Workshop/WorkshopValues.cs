@@ -108,8 +108,22 @@ namespace ZensLiveWorkshop.Content.Workshop
 
         public static WeaponState CurrentWeapon = new();
 
-        /// <summary>The weapon class chosen in ClassSelectionWindow: its input folder is the list of sprites to choose from.</summary>
-        public static SupportedWeaponClass SelectedWeaponClass = SupportedWeaponClass.Melee;
+        private static SupportedWeaponClass _selectedWeaponClass = SupportedWeaponClass.Melee;
+
+        /// <summary>
+        /// The weapon class chosen in ClassSelectionWindow: its input folder is the list of sprites to choose from, and it
+        /// sets the weapon's damage class (<see cref="WeaponState.Class"/>), so the in-world weapon and the generated item
+        /// deal that class's damage.
+        /// </summary>
+        public static SupportedWeaponClass SelectedWeaponClass
+        {
+            get => _selectedWeaponClass;
+            set
+            {
+                _selectedWeaponClass = value;
+                CurrentWeapon.Class = value.ToWeaponClass();
+            }
+        }
         public static string OutputPath;
 
         public static string RuntimeProjectileName => Path.GetFileNameWithoutExtension(RuntimeProjectileTexturePath);

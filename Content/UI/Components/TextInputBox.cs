@@ -1,8 +1,10 @@
 using System;
+using System.Linq;
 using System.Text;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.GameContent;
 using Terraria.GameContent.UI.Elements;
 using Terraria.Localization;
 
@@ -27,6 +29,10 @@ namespace ZensLiveWorkshop.Content.UI.Components
     internal class TextInputBox : UIPanel
     {
         public const int DefaultMaxLength = 32;
+        /// <summary>Extra pixels on top of the measured width in <see cref="WidthToShow"/> (rounding, the caret).</summary>
+        private const float FitMargin = 6f;
+
+        private readonly float _textScale;
 
         private static readonly Color BoxBackground = new Color(63, 82, 151) * 0.7f;
         private static readonly Color IdleBorder = Color.Black;
@@ -67,6 +73,7 @@ namespace ZensLiveWorkshop.Content.UI.Components
         public TextInputBox(string text, float textScale)
         {
             SetPadding(0f);
+            _textScale = textScale;
             BackgroundColor = BoxBackground;
             BorderColor = IdleBorder;
 
@@ -84,6 +91,19 @@ namespace ZensLiveWorkshop.Content.UI.Components
             Append(_bar);
 
             OnLeftClick += (evt, element) => StartTyping();
+        }
+
+        /// <summary>
+        /// The box width that shows <paramref name="sample"/> whole. UISearchBar.SetContents trims the shown text until
+        /// its inner UITextBox's MinWidth (the text's width plus that box's left and right padding, UITextPanel.SetText)
+        /// fits inside the bar (TrimDisplayIfOverElementDimensions, from the IL), so a box narrower than this cuts
+        /// characters off what is displayed. The padding is read from the inner box, not assumed.
+        /// </summary>
+        public float WidthToShow(string sample)
+        {
+            UITextBox inner = _bar.Children.OfType<UITextBox>().FirstOrDefault();
+            float innerPadding = inner != null ? inner.PaddingLeft + inner.PaddingRight : 0f;
+            return FontAssets.MouseText.Value.MeasureString(sample ?? string.Empty).X * _textScale + innerPadding + FitMargin;
         }
 
         /// <summary>Shows <paramref name="text"/> as the committed text (the owner's kept value). Doesn't raise <see cref="Committed"/>.</summary>

@@ -46,7 +46,9 @@ public class InterpreterProjectile : ModProjectile
         ProjectileDefinition definition = WorkshopProject.Current.Projectile;   // ONE access point (decision 5)
         int lifetimeTicks = definition.LifetimeTicks;                           // WeaponCompiler.LifetimeTicks, like the generated LifeTime
         Projectile.width = Projectile.height = ProjectileHitbox.DefaultSize;    // real size on the first AI tick (Resize keeps the center)
-        Projectile.aiStyle = -1; Projectile.friendly = true; Projectile.hostile = false; Projectile.penetrate = 1;
+        Projectile.aiStyle = -1; Projectile.friendly = true; Projectile.hostile = false;
+        Projectile.penetrate = definition.Penetrate;                            // pierce (Stats panel); -1 = infinite
+        if (definition.UsesLocalNPCImmunity) { Projectile.usesLocalNPCImmunity = true; Projectile.localNPCHitCooldown = -1; }  // each NPC once
         Projectile.timeLeft = lifetimeTicks;
         _facade = new RealProjectileFacade(Projectile, definition, lifetimeTicks);
         _runner = new BehaviorRunner(definition.Behavior, _facade, _facade);   // no listener in a world
@@ -81,6 +83,7 @@ public override bool CanUseItem(Player player)
 }                                                         // shootSpeed, + the display stats below
 // Display-only stats follow the Stats panel at once (2026-11-11, step 2, tested in-game 2026-11-11: works):
 public override void UpdateInventory(Player player) => ApplyDisplayStats(WorkshopProject.Current.Weapon);  // rare, value
+// ApplyDisplayStats also does Item.SetNameOverride(weapon.Name) (the typed name; 2026-11-11, step 3, tested in-game 2026-11-11: works).
 // SetDefaults also calls ApplyDisplayStats (it used to set White / 0 while the generated item had Green / 1 gold).
 
 // Content/Commands/WorkshopCommand.cs: "/zlw item" (ExampleMod's ExampleItemCommand shape; same command also has

@@ -407,6 +407,10 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 case BranchNode branchNode:
                     string whenTrue = EmitChildren(branchNode, BranchNode.TruePin, eventType, hook);
                     string whenFalse = EmitChildren(branchNode, BranchNode.FalsePin, eventType, hook);
+                    // OnKill reads the age from its parameter: Projectile.Kill zeroes Projectile.timeLeft before calling it.
+                    branchNode.Condition.GeneratedElapsedTicks = eventType == GraphEventType.Death
+                        ? GeneratedCodeConstants.ElapsedTicksInOnKill
+                        : GeneratedCodeConstants.ElapsedTicksInAnyHook;
                     builder.AppendLine($"{Indent3}if ({branchNode.Condition.GenerateExpression()})");
                     builder.AppendLine($"{Indent3}{{");
                     builder.Append(GeneratedCodeFormat.Indent(whenTrue));

@@ -19,6 +19,12 @@ namespace ZensLiveWorkshop.Content.Workshop.Definitions
         /// <summary>Projectile.timeLeft at spawn: the same number of ticks the generated projectile and the previewer use (WeaponCompiler.LifetimeTicks).</summary>
         public int LifetimeTicks => WeaponCompiler.LifetimeTicks(WorkshopValues.Lifetime);
 
+        /// <summary>Projectile.penetrate (the Stats panel's pierce), as the generated projectile sets it.</summary>
+        public int Penetrate => WorkshopValues.ProjectileSettings.Penetrate;
+
+        /// <summary>Projectile.usesLocalNPCImmunity (+ localNPCHitCooldown = hit each NPC once) for a piercing projectile.</summary>
+        public bool UsesLocalNPCImmunity => WorkshopValues.ProjectileSettings.UsesLocalNPCImmunity;
+
         /// <summary>The projectile's own sprite (image file, cut, facing, center of mass).</summary>
         public ProjectileSprite Sprite => ProjectileSprite.FromWorkshop();
 

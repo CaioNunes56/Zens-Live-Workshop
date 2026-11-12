@@ -1,5 +1,7 @@
 using System;
 using System.Globalization;
+using System.Linq;
+using Terraria.GameContent;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
 
@@ -40,8 +42,12 @@ namespace ZensLiveWorkshop.Content.UI.Components
         /// <summary>Raised after a commit changed <see cref="Value"/> (not while typing, not from <see cref="SetValue"/> calls that keep it).</summary>
         public event Action<int> ValueChanged;
 
-        /// <param name="boxWidth">Width of the number box (e.g. narrow coin boxes in CoinPriceField).</param>
-        public NumberField(string label, int value, int min, int max, float boxWidth = DefaultBoxWidth)
+        /// <summary>Width of the number box, in pixels.</summary>
+        public float BoxWidth { get; }
+
+        /// <param name="boxWidth">Width of the number box; null = just wide enough to show the longest number it takes
+        /// (<see cref="TextInputBox.WidthToShow"/>), e.g. the narrow coin boxes in CoinPriceField.</param>
+        public NumberField(string label, int value, int min, int max, float? boxWidth = DefaultBoxWidth)
         {
             Min = min;
             Max = Math.Max(min, max);
@@ -51,11 +57,15 @@ namespace ZensLiveWorkshop.Content.UI.Components
 
             _label = new UIText(label, TextScale).WithVAlign(0.5f);
 
+            int maxLength = Math.Max(Format(Min).Length, Format(Max).Length);
             _box = new TextInputBox(Format(Value), TextScale)
             {
-                MaxLength = Math.Max(Format(Min).Length, Format(Max).Length),
+                MaxLength = maxLength,
                 AllowedCharacter = IsAllowed,
-            }.WithSize(Dim.Px(boxWidth), Dim.Fill()).WithHAlign(1f);
+            };
+            // maxLength of the widest digit: any number it takes fits.
+            BoxWidth = boxWidth ?? _box.WidthToShow(new string(WidestDigit, maxLength));
+            _box.WithSize(Dim.Px(BoxWidth), Dim.Fill()).WithHAlign(1f);
             _box.TypedTextChanged += text => _box.Invalid = text.Length > 0 && (!TryParse(text, out int typed) || typed < Min || typed > Max);
             _box.Committed += OnCommitted;
 
@@ -84,6 +94,12 @@ namespace ZensLiveWorkshop.Content.UI.Components
             // Shows the kept value: clamped, or the old one for empty / unreadable text.
             _box.SetText(Format(Value));
         }
+
+        /// <summary>The digit that is widest in the UI font (Terraria's digits are not all the same width).</summary>
+        private static char WidestDigit =>
+            Digits.OrderByDescending(digit => FontAssets.MouseText.Value.MeasureString(digit.ToString()).X).First();
+
+        private const string Digits = "0123456789";
 
         private bool IsAllowed(char c) => char.IsAsciiDigit(c) || (c == '-' && Min < 0);
 

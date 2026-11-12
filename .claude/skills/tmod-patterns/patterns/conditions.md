@@ -119,9 +119,13 @@ BehaviorConditionLoader.Templates;                            // every registere
   before `GenerateExpression()` is called, like `ActionBlock.GeneratedState`; `StateField(slot)` throws outside
   generation.
 - **Time:** compare ticks, never seconds: `ElapsedAtLeastCondition.ThresholdTicks` (`round(Seconds * 60)`) against
-  `IBehaviorProjectile.ElapsedTicks` / generated `GeneratedCodeConstants.ElapsedTicksInAnyHook`
-  (`(LifeTime - Projectile.timeLeft)`, which works in every hook; AI's `elapsedTicks` local is declared after the flow
-  section).
+  `IBehaviorProjectile.ElapsedTicks` / generated `ElapsedTicksExpression` (protected, on BehaviorCondition):
+  `GeneratedCodeConstants.ElapsedTicksInAnyHook` (`(LifeTime - Projectile.timeLeft)`) in AI, OnTileCollide and OnHitNPC,
+  `GeneratedCodeConstants.ElapsedTicksInOnKill` (`(LifeTime - timeLeft)`, OnKill's parameter) in OnKill, because
+  `Projectile.Kill` zeroes `Projectile.timeLeft` before calling OnKill (the interpreter takes the age the same way,
+  `RealProjectileFacade.MarkKilled`). BehaviorCodeGenerator sets `GeneratedElapsedTicks` per hook right before
+  `GenerateExpression()` (2026-11-11, item stats step 3, tested in-game 2026-11-11: works). Never write the constant itself in a
+  condition: use `ElapsedTicksExpression`. AI's `elapsedTicks` local is declared after the flow section.
 - **Multiplayer:** conditions are evaluated in the hook their node is reached from; their state is Local by the same
   reasoning as the Branch counter (state-slots.md). A condition that reads something only the owner knows (cursor,
   random) must store the owner's decision in a Synced slot written with a statement, not inside the expression (the

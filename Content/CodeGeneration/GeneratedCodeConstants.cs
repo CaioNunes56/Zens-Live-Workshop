@@ -25,6 +25,12 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const string ModItemRarity = "Item.rare";
         public const string ModItemUseSound = "Item.UseSound";
         public const string ModItemUseShoot = "Item.shoot";
+        /// <summary>Enemies the projectile hits before dying, -1 = infinite (tModLoader.xml docs of Projectile.penetrate).</summary>
+        public const string ProjectilePenetrate = "Projectile.penetrate";
+        /// <summary>The projectile keeps its own immunity timer per NPC (tModLoader.xml docs, ExamplePiercingProjectile).</summary>
+        public const string ProjectileUsesLocalNPCImmunity = "Projectile.usesLocalNPCImmunity";
+        /// <summary>Ticks before it may hit the same NPC again; -1 = only once (tModLoader.xml docs).</summary>
+        public const string ProjectileLocalNPCHitCooldown = "Projectile.localNPCHitCooldown";
         public const string ModItemAutoReuse = "Item.autoReuse";
         public const string ModItemNoMelee = "Item.noMelee";
         public const string ModItemScale = "Item.scale";
@@ -54,7 +60,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const string ProjectileNetUpdate = "Projectile.netUpdate";
         /// <summary>
         /// Ticks since spawn as an expression that works in every hook (AI's elapsedTicks local only exists in AI()):
-        /// the generated LifeTime constant (the starting Projectile.timeLeft) minus the ticks left.
+        /// the generated LifeTime constant (the starting Projectile.timeLeft) minus the ticks left. Except in OnKill:
+        /// <see cref="ElapsedTicksInOnKill"/> (conditions get the right one through BehaviorCondition.ElapsedTicksExpression).
         /// </summary>
         public const string ElapsedTicksInAnyHook = "(LifeTime - Projectile.timeLeft)";
 
@@ -86,7 +93,17 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// tModLoader hook called when the projectile is killed, for any reason. Signature from tModLoader's
         /// ModProjectile.cs (<c>public virtual void OnKill(int timeLeft)</c>), overridden the same way in ExampleMod's ExampleBullet.
         /// </summary>
-        public const string ModProjectileOnKillSignature = "public override void OnKill(int timeLeft)";
+        public const string ModProjectileOnKillSignature = "public override void OnKill(int " + OnKillTimeLeftParameter + ")";
+
+        /// <summary>Name of OnKill's parameter: the ticks the projectile had left when it was killed.</summary>
+        public const string OnKillTimeLeftParameter = "timeLeft";
+
+        /// <summary>
+        /// Ticks since spawn inside OnKill. Projectile.Kill sets Projectile.timeLeft to 0 BEFORE it calls OnKill, so
+        /// <see cref="ElapsedTicksInAnyHook"/> would always give the full lifetime there; OnKill's parameter holds the value
+        /// from before (the in-world interpreter takes the age the same way, RealProjectileFacade.MarkKilled).
+        /// </summary>
+        public const string ElapsedTicksInOnKill = "(LifeTime - " + OnKillTimeLeftParameter + ")";
 
         public const string ModProjectileOnTileCollideSignature = "public override bool OnTileCollide(Vector2 " + OnTileCollideOldVelocityParameter + ")";
 

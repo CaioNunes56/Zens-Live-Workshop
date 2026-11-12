@@ -60,13 +60,25 @@ namespace ZensLiveWorkshop.Content.Behavior.Conditions
         /// <summary>
         /// The generated C# boolean expression (placed in <c>if (...)</c>, so it may read and write this condition's state
         /// fields, e.g. <c>branch0Count++ &lt; 3</c>). Valid in every hook the host can run from: AI, OnTileCollide,
-        /// OnHitNPC and OnKill (so no AI-only locals such as elapsedTicks; use
-        /// <see cref="GeneratedCodeConstants.ElapsedTicksInAnyHook"/>). Numbers culture-safe (GeneratedCodeFormat).
+        /// OnHitNPC and OnKill (so no AI-only locals such as elapsedTicks; use <see cref="ElapsedTicksExpression"/> for
+        /// the age, which is right in every hook). Numbers culture-safe (GeneratedCodeFormat).
         /// </summary>
         public abstract string GenerateExpression();
 
         /// <summary>The state fields of the file being generated; set by BehaviorCodeGenerator before it asks for <see cref="GenerateExpression"/>.</summary>
         internal GeneratedStateFields GeneratedState { get; set; }
+
+        /// <summary>
+        /// The age expression of the hook the condition is being generated into; set by BehaviorCodeGenerator right before it
+        /// asks for <see cref="GenerateExpression"/> (null = <see cref="GeneratedCodeConstants.ElapsedTicksInAnyHook"/>).
+        /// </summary>
+        internal string GeneratedElapsedTicks { get; set; }
+
+        /// <summary>
+        /// For <see cref="GenerateExpression"/>: the projectile's age in ticks, right for the hook being generated
+        /// (<see cref="GeneratedCodeConstants.ElapsedTicksInOnKill"/> in OnKill, where Projectile.timeLeft is already 0).
+        /// </summary>
+        protected string ElapsedTicksExpression => GeneratedElapsedTicks ?? GeneratedCodeConstants.ElapsedTicksInAnyHook;
 
         /// <summary>For <see cref="GenerateExpression"/>: the field holding this projectile's value of <paramref name="slot"/>.</summary>
         protected string StateField(StateSlot slot) =>
@@ -79,6 +91,7 @@ namespace ZensLiveWorkshop.Content.Behavior.Conditions
             BehaviorCondition copy = (BehaviorCondition)MemberwiseClone();
             copy._settings = _settings?.Clone();
             copy.GeneratedState = null;
+            copy.GeneratedElapsedTicks = null;
             return copy;
         }
 

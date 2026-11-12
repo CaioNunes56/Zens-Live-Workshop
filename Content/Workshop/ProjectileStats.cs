@@ -3,9 +3,11 @@ using ZensLiveWorkshop.Content.Parameters;
 namespace ZensLiveWorkshop.Content.Workshop
 {
     /// <summary>
-    /// The projectile's settings that aren't motion (the Stats panel's Projectile group): today its lifetime.
+    /// The projectile's settings that aren't motion (the Stats panel's Projectile group): its lifetime and pierce.
     /// <see cref="WorkshopValues.Lifetime"/> reads and writes through it, so the previewer, the timeline, the in-world
     /// interpreter (Definitions.ProjectileDefinition.LifetimeTicks) and the generated projectile all use the same value.
+    /// Pierce only matters on enemy hits, which the menu previewer doesn't simulate (no NPCs): the in-world interpreter
+    /// (Definitions.ProjectileDefinition) and the generated projectile use it.
     /// </summary>
     public class ProjectileStats : IConfigurable
     {
@@ -22,7 +24,21 @@ namespace ZensLiveWorkshop.Content.Workshop
                 DisplayDecimals = LifetimeDecimals,
             };
 
-        private static readonly Parameter[] Declared = { LifetimeParameter };
+        /// <summary>Projectile.penetrate of a projectile that dies on its first enemy hit (Terraria's default).</summary>
+        public const int SingleHit = 1;
+        /// <summary>Projectile.penetrate meaning "never stops" (tModLoader.xml: "A value of -1 means ... infinitely").</summary>
+        public const int InfinitePenetrate = -1;
+        /// <summary>Projectile.localNPCHitCooldown meaning "hits a specific NPC only once" (tModLoader.xml).</summary>
+        public const int HitEachNPCOnce = -1;
+        public const int MaxPierce = 20;
+
+        /// <summary>How many enemies the projectile hits before it dies (Projectile.penetrate); 1 = dies on the first.</summary>
+        public static readonly IntParameter PierceParameter = new("Pierce", "Enemies hit", SingleHit, SingleHit, MaxPierce);
+
+        /// <summary>Never dies from hitting enemies (Projectile.penetrate = -1); <see cref="PierceParameter"/> is ignored then.</summary>
+        public static readonly BoolParameter InfinitePierceParameter = new("InfinitePierce", "Pierce infinitely", false);
+
+        private static readonly Parameter[] Declared = { LifetimeParameter, PierceParameter, InfinitePierceParameter };
 
         private ParameterSet _settings;
 
@@ -35,5 +51,28 @@ namespace ZensLiveWorkshop.Content.Workshop
             get => Settings.Get(LifetimeParameter);
             set => Settings.Set(LifetimeParameter, value);
         }
+
+        public int Pierce
+        {
+            get => Settings.Get(PierceParameter);
+            set => Settings.Set(PierceParameter, value);
+        }
+
+        public bool InfinitePierce
+        {
+            get => Settings.Get(InfinitePierceParameter);
+            set => Settings.Set(InfinitePierceParameter, value);
+        }
+
+        /// <summary>Projectile.penetrate: <see cref="InfinitePenetrate"/> or the number of enemies.</summary>
+        public int Penetrate => InfinitePierce ? InfinitePenetrate : Pierce;
+
+        /// <summary>
+        /// A piercing projectile keeps its own immunity per NPC and hits each NPC once (Projectile.usesLocalNPCImmunity +
+        /// localNPCHitCooldown = <see cref="HitEachNPCOnce"/>). Without it, vanilla's default puts the NPC's per-player
+        /// immunity on, so the piercing projectile would also stop the sword and the other shots from hitting it for a
+        /// moment. A non-piercing projectile (penetrate 1) keeps vanilla's default, as before.
+        /// </summary>
+        public bool UsesLocalNPCImmunity => Penetrate != SingleHit;
     }
 }

@@ -20,6 +20,9 @@ namespace ZensLiveWorkshop.Content.Workshop.Definitions
 
         private static WeaponState Weapon => WorkshopValues.CurrentWeapon;
 
+        /// <summary>The display name as typed (Item.SetNameOverride in a world); the generated class name is made from it (WeaponCompiler.ItemClassName).</summary>
+        public string Name => Weapon.Name;
+
         /// <summary>Item.damage: the Stats panel's Damage (<see cref="WeaponState.DamageParameter"/>).</summary>
         public int Damage => Weapon.Damage;
 

@@ -21,7 +21,7 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
 
         private const float TitleTextScale = 0.85f;
 
-        private static readonly Color DefaultHeaderColor = new Color(63, 82, 151);
+        private static readonly Color DefaultHeaderColor = new Color(147, 237, 237);
         private static readonly Color BodyColor = new Color(33, 43, 79) * 0.8f;
 
         private readonly float _padding;

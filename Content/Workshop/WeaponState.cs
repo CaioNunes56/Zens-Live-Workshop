@@ -35,6 +35,10 @@ namespace ZensLiveWorkshop.Content.Workshop
         public const float MaxScale = 3f;
         private const int ScaleDecimals = 2;
 
+        /// <summary>The generated item's class name before the name was editable.</summary>
+        public const string DefaultName = "MyWeapon";
+        public const int MaxNameLength = 32;
+
         public const WeaponRarity DefaultRarity = WeaponRarity.Green;
         /// <summary>Width of the rarity dropdown, wide enough for "Light purple".</summary>
         private const float RarityDropdownWidth = 120f;
@@ -70,6 +74,15 @@ namespace ZensLiveWorkshop.Content.Workshop
         public static readonly BoolParameter BladeHitsParameter = new("BladeHits", "Blade deals damage", true);
 
         // Item
+        /// <summary>The weapon's name: its display name in a world (Item.SetNameOverride) and, as a C# class name
+        /// (CodeGeneration.GeneratedIdentifiers.ToClassName), the generated item's class and file name.</summary>
+        public static readonly TextParameter NameParameter =
+            new("Name", "Name", DefaultName)
+            {
+                MaxLength = MaxNameLength,
+                AllowedCharacter = IsNameCharacter,
+            };
+
         /// <summary>Item.scale: the size of the swung sprite (and of its melee hitbox).</summary>
         public static readonly FloatParameter ScaleParameter =
             new("Scale", "Size", DefaultScale, MinScale, MaxScale)
@@ -96,16 +109,14 @@ namespace ZensLiveWorkshop.Content.Workshop
         /// <summary>The Stats panel's groups, in panel order.</summary>
         public static readonly Parameter[] CombatParameters = { DamageParameter, CritChanceParameter, KnockbackParameter };
         public static readonly Parameter[] UseParameters = { UseTimeParameter, AutoReuseParameter, BladeHitsParameter };
-        public static readonly Parameter[] ItemParameters = { ScaleParameter };
+        public static readonly Parameter[] ItemParameters = { NameParameter, ScaleParameter };
         public static readonly Parameter[] ShopParameters = { RarityParameter, SellPriceParameter };
 
         private static readonly Parameter[] Declared =
             CombatParameters.Concat(UseParameters).Concat(ItemParameters).Concat(ShopParameters).ToArray();
 
         //TEST
-        private readonly string _name = "MyWeapon";
         private readonly string _description = "Test";
-        private readonly WeaponClass _class = WeaponClass.Melee;
         private readonly string _spritePath = string.Empty;
 
         private ParameterSet _settings;
@@ -118,10 +129,15 @@ namespace ZensLiveWorkshop.Content.Workshop
             get => _spritePath;
         }
 
+        /// <summary>The name as typed (letters, digits, spaces, ' and -): the in-world display name.</summary>
         public string Name
         {
-            get => _name;
+            get => Settings.Get(NameParameter);
+            set => Settings.Set(NameParameter, value);
         }
+
+        /// <summary>What a weapon name may contain: what a display name needs; the class name keeps only letters and digits.</summary>
+        public static bool IsNameCharacter(char c) => char.IsLetterOrDigit(c) || c == ' ' || c == '\'' || c == '-';
 
         public string Description
         {
@@ -193,9 +209,11 @@ namespace ZensLiveWorkshop.Content.Workshop
         /// <summary>The sell price as coins (what Item.sellPrice takes).</summary>
         public CoinPrice SellPrice => CoinPrice.FromCopper(SellPriceCopper);
 
-        public WeaponClass Class
-        {
-            get => _class;
-        }
+        /// <summary>
+        /// The damage class (Item.DamageType): the class picked in the class selection step (set through
+        /// <see cref="WorkshopValues.SelectedWeaponClass"/>). Only the damage type follows it today; ammo, mana and use
+        /// styles per class are a later feature (TODOS "Next features").
+        /// </summary>
+        public WeaponClass Class { get; set; } = WeaponClass.Melee;
     }
 }

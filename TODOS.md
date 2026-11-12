@@ -8,7 +8,7 @@
 
 # Next features
 
-- Ranged and Magic classes: they can be picked and have their own folders, but the generated weapon doesn't differ yet (damage type, ammo, mana...)
+- Ranged and Magic classes: they can be picked and have their own folders, and since item stats step 3 (2026-11-11) the class sets the damage type (`WeaponState.Class` from `WorkshopValues.SelectedWeaponClass`: `Item.DamageType` in world and in the generated item). Still the same otherwise: ammo, mana cost, use style (always Swing) and the class's own stats are not built yet
 - Multi-layer sprite rendering
 - Translation engine (only en-US localization exists, UI text isn't localized)
 - Redesign the arena map (`Content/World/WorkshopArena.wld`, TEdit, save as 1.4.4.9; spawn = stage spot). The camera now holds the floor at 2/3 of the view (`ArenaLayout.StageFloorScreenFraction`). Previewer (right half) is at most 60 tiles wide (1080p and up; 40 at 720p, less with the zoom slider): essentials within stage ±20 tiles and ~20 tiles above the floor, nice-to-have out to ±30 and ~45 above; 90 tiles left of the stage sit behind the UI (keep plain). Room needed around the spawn for the camera clamp: >= 131 left, 72 right, 86 above, 64 below (numbers in pattern `stage-lock-camera.md`). Optional: lock the zoom to 1x in the arena so everyone sees the same frame. Also add `*.TEdit` to `buildIgnore`
@@ -17,10 +17,11 @@
 
 - Custom UI doesn't respond until the game is unfocused and refocused (happens on school computers)
 - Some button hitboxes are shifted from where the button is drawn
-- Generated class names lose their inner capitals: `ToPascalCase` lowercases the rest of each word ("MyWeapon" -> `Myweapon`)
+- ~~Generated class names lose their inner capitals~~: fixed in item stats step 3 (2026-11-11, NOT yet tested in-game): `CodeGeneration.GeneratedIdentifiers.ToClassName` keeps inner capitals ("MyWeapon" -> `MyWeapon`, "sword of doom" -> `SwordOfDoom`), drops accents and apostrophes inside words, prefixes a leading digit, ASCII only
+- The generated projectile's class name is the sprite's file name as is (`WorkshopValues.RuntimeProjectileName`): a file name with spaces or a leading digit gives code that doesn't compile. Fix: `GeneratedIdentifiers.ToClassName` for it too, AND copy the texture under that name (the default ModProjectile.Texture is namespace path + class name)
 - Multiplayer: actions run from `OnHitNPC` (owner only, e.g. Speed) don't set `Projectile.netUpdate`, so other clients only see the change at the next sync
 - Generated projectiles without a Transform Block get compiler warnings CS0169 (`SpriteTextures` never used) and CS0649 (`_spriteIndex` never assigned): harmless, but they show in the user's build
-- Generated `OnKill` reads the age as `(LifeTime - Projectile.timeLeft)`, but `Projectile.Kill` sets `timeLeft = 0` before calling OnKill, so a Death-event Branch on "elapsed at least" always sees the full lifetime (previewer and in-world interpreter use the real age). Fix: use OnKill's `timeLeft` parameter there (`GeneratedCodeConstants.ElapsedTicksInAnyHook` is wrong only in OnKill)
+- ~~Generated `OnKill` reads the age as `(LifeTime - Projectile.timeLeft)`, but `Projectile.Kill` sets `timeLeft = 0` before calling OnKill, so a Death-event Branch on "elapsed at least" always sees the full lifetime (previewer and in-world interpreter use the real age). Fix: use OnKill's `timeLeft` parameter there (`GeneratedCodeConstants.ElapsedTicksInAnyHook` is wrong only in OnKill)~~: fixed in item stats step 3 (2026-11-11, NOT yet tested in-game): conditions read the age through `BehaviorCondition.ElapsedTicksExpression`, which BehaviorCodeGenerator sets to `GeneratedCodeConstants.ElapsedTicksInOnKill` (`(LifeTime - timeLeft)`, OnKill's parameter) in OnKill, the same age the interpreter uses (RealProjectileFacade.MarkKilled)
 - Small cleanups: a doc comment in `GeneratedCodeConstants.cs` sits above the wrong constant; `ActionBlockPicker` logs every button it builds; unused usings in `WeaponCompiler.cs`; `WorkshopValues.ResetValues` is never called (so `SpeedMultiplier` starts at 0 until the motion panel writes it)
 
 - The stage dummy's hitbox is bigger than its sprite (the user, 2026-11-11): the hitbox is the size of a real Target Dummy (`StageDummy.HitboxWidth/Height` = 32 x 48) but the sprite is smaller than usual. Likely cause: `StageDummy.Texture` is the Target Dummy *item* icon (`Item_{ItemID.TargetDummy}`), not the placed dummy's art. Fix: draw the real dummy art, or size the hitbox to the sprite
@@ -165,8 +166,8 @@ Results of manual QA tests done concerning the main functionality of the app whi
   - With the previous comes A little import menu to load a current weapon
   - If we are continuing the multiplayer, there should be a list of "tabs" that contain their own isolated projects (not even multiplayer but would allow either a singleplayer to work on multiple items at once or many players to work on many items at once)
   - Run a pass to improve the UI (last step before release) all the sprites and design plans will be added to the /Plans folder at the root of the project
-  - Remove the full previewer control pnale(useless now with the new design)
-  - Still missing controls for anything that isnt motion related (ex. damage textbox, cost textbox, rarity (dropmenu) etc.) All should maybe be in a new menu (replace full previewer menu maybe) 
+  - DONE 2026-11-11 (item stats step 2, tested in-game): Remove the full previewer control pnale(useless now with the new design): the None and Temp tabs are gone, the Stats tab took their place and Export is a permanent button in the selector
+  - DONE 2026-11-11 (item stats steps 1-3; step 3 NOT yet tested in-game): Stats tab with Combat / Use / Item / Shop / Projectile groups (GroupBox), typed damage and coin price, rarity dropdown, name, class, pierce. Original note: Still missing controls for anything that isnt motion related (ex. damage textbox, cost textbox, rarity (dropmenu) etc.) All should maybe be in a new menu (replace full previewer menu maybe) 
     where all the checkboxes should be organized in groups for good UX. (maybe create a table organizational component that has a header in a colored background and a stackpanel/row or just use the existing components)
   - Already in the todos but add more action blocks (the step before the final UI revamp pass before release). 
   - DONE 2026-11-11 (tested in-game: works): Improve collision/projectile hitbox because right now for the test sprite the hitbox is so big it triggers a collision with the floor when i shoot it in a straight line in front of the player. Maybe add a resizable square for the hitbox in the physics panel -> motion panel, Hitbox mode of the sprite view: a resizable W x H box centred on the centre of mass (drag to move, edge handles to resize, Auto / Full frame buttons), used by the previewer, the arena interpreter and the generated code (pattern `projectile-hitbox.md`). Debug view added 2026-11-11 (tested: works): "Show hitboxes" in the previewer controls outlines the box on projectiles in flight, menu previewer and arena.
@@ -178,7 +179,7 @@ Results of manual QA tests done concerning the main functionality of the app whi
   - Add a way to reopen the file explorer after selection in case the user accidently chooses the wrong location. Next to whatever button maybe display the mods name and its full path
   - The icon of the current block of a timeline is clipping out of the box
   - large sprites are overflowing in the sprite selection menu. Cut them instead if they are bigger than their container.The names of the files are very tiny too. Their design will be in /Plans
-  - Namespace in the generated porjectile file is "ArsTest" which is a test mod i was using. Make it match the selected mod which is good for the Test.cs sword.
+  - FIXED 2026-11-11 (item stats step 3, NOT yet tested in-game): both generated files use the output folder's path inside ModSources as the namespace (`GeneratedIdentifiers.NamespaceForFolder`, e.g. `MyMod.Content.Items`), a warning in the log for a folder outside ModSources or with a name that isn't an identifier. Original note: Namespace in the generated porjectile file is "ArsTest" which is a test mod i was using. Make it match the selected mod which is good for the Test.cs sword.
   
  
  

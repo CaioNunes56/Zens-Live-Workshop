@@ -43,6 +43,6 @@ namespace ZensLiveWorkshop.Content.Behavior.Conditions
         public override bool Evaluate(IBehaviorProjectile projectile) => projectile.ElapsedTicks >= ThresholdTicks;
 
         public override string GenerateExpression() =>
-            $"{GeneratedCodeConstants.ElapsedTicksInAnyHook} >= {ThresholdTicks.ToString(CultureInfo.InvariantCulture)}";
+            $"{ElapsedTicksExpression} >= {ThresholdTicks.ToString(CultureInfo.InvariantCulture)}";
     }
 }
