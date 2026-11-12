@@ -33,7 +33,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         private const float SidebarGap = 8f;
         /// <summary>Number of block buttons per row in the picker sidebar.</summary>
         private const int PickerColumns = 3;
-        /// <summary>Same scrollbar width as the other scrollable lists (ClassSelectionWindow).</summary>
+        /// <summary>Same scrollbar width as the other scrollable lists (SpritePickerWindow, SelectionCardGrid).</summary>
         private const float ScrollbarWidth = 15f;
         private const float ScrollbarGap = 5f;
         private const float LaneSpacing = 2f;

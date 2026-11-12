@@ -188,7 +188,7 @@ properties delegating to `WeaponState.UseTime` / `ProjectileStats.Lifetime`, so 
   max 32; the in-world display name and, through `GeneratedIdentifiers.ToClassName`, the generated class/file name;
   the Item group shows "Class name: X" under its editor when they differ: the editor gets its own StackPanel inside
   the group, sized to `ContentHeight`, so the note line can sit after it). Class: `WeaponState.Class` is a plain
-  settable property, set by `WorkshopValues.SelectedWeaponClass`'s setter (class selection), not a parameter. Pierce:
+  settable property, set by `WorkshopValues.SelectedWeaponClass`'s setter (a leaf selection card), not a parameter. Pierce:
   `ProjectileStats.Pierce` (1..20) + `InfinitePierce` (bool), both always shown (no `VisibleWhen`: a rebuild would
   change the group's height after `FitHeight`), `Penetrate` = -1 when infinite.
 

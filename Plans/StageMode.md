@@ -34,6 +34,9 @@ decisions, and a build order. Built so far (2026-11-11): steps 1 and 2 (tested i
 4. **The menu workshop stays exactly as it is.** If the previewer components change for the in-game version, the menu
    path must keep today's behaviour (simulated previewer box).
 5. **Class selection and output folder stay** in the arena too (more than weapons later, many weapon types).
+   *Note (2026-11-12):* `Plans/SelectionCards.md` replaced the class selection window with the selection cards in BOTH
+   hosts (its decision 1 overrides decision 4 for this window: the menu's first step changed too); the output folder
+   step is unchanged.
 6. **No player actions in the arena** except the stage's own swinging: clicks and keys never attack, use items or do
    anything else (so tweaking a knob never fires the weapon), unless the manual-shooting toggle (decision 1) is on,
    which allows only swinging the workshop weapon.

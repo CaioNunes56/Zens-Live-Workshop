@@ -43,6 +43,8 @@ knob.Dragged += OnKnobDragged;
 
 ## Real examples in this repo
 - Content/UI/Components/Layout/ResizeKnob.cs + ResizeableSlidePanel.cs (DRAFT)
-- Content/UI/Windows/ClassSelectionWindow.cs (CardSelected), Content/UI/BlockPicker/ActionBlockPicker.cs
+- Content/UI/SelectionCards/SelectionCard.cs (Selected) -> SelectionCardGrid (forwarded) -> Windows/CreationSelectionWindow
+  (SpriteSelected) -> WorkshopUIState; Content/UI/SpritePicker/SpriteFileRow.cs (Selected) -> SpritePickerWindow
+  (SpriteChosen); Content/UI/BlockPicker/ActionBlockPicker.cs
 - Content/UI/EventStrips/PlacedBlockButton.cs -> EventActionStrip -> TimelineControlPanel (EditRequested / DeleteRequested, DRAFT)
 - Content/UI/Timeline/* -> TimelineControlPanel (BlockDeleteRequested / BlockEditRequested / RemoveRequested forwarded slider -> track -> lane -> panel, DRAFT)

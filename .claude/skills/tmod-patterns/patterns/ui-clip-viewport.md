@@ -8,7 +8,9 @@ Part of a panel (background, border and content) should be hidden by sliding it 
 without resizing or squashing anything.
 
 ## Don't use when
-- You need a scrollable list: use `UIList` + `UIScrollbar` (ClassSelectionWindow.cs, FileExplorerWindow.cs).
+- You need a scrollable list: use `UIList` + `UIScrollbar` (SpritePicker/SpritePickerWindow.cs, FileExplorerWindow.cs).
+- You only need to crop one texture to an area: draw it with a source rectangle instead (ui-texture-fit-overlay.md,
+  "Draw 1:1 and crop", SheetPreviewStrip): no scissor, no SpriteBatch restart.
 - You want the content to shrink/reflow: no pattern yet. Stop and ask.
 
 ## Code

@@ -317,9 +317,12 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public static string InputFolder(SupportedWeaponClass selectedClass) =>
             Path.Combine(Main.SavePath, "ZensWeaponWorkshop", "InputFolder", Enum.GetName(selectedClass));
 
+        /// <summary>The .png files in a class's input folder, by name (Directory.GetFiles' order isn't guaranteed).</summary>
         public static string[] FetchUploadedWeaponSprites(SupportedWeaponClass selectedClass)
         {
-            return Directory.GetFiles(InputFolder(selectedClass), "*.png");
+            string[] files = Directory.GetFiles(InputFolder(selectedClass), "*.png");
+            Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+            return files;
         }
 
         private static string GenerateLibraryReferences()

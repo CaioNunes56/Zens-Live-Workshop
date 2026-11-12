@@ -64,5 +64,6 @@ Full API (Content/UI/UIFactory.cs): `Create<T>(width, height)`, `WithSize(width,
 
 ## Real examples in this repo
 - Content/UI/UIFactory.cs (the API)
-- Content/UI/Windows/FileExplorerWindow.cs, ClassSelectionWindow.cs, WorkshopWindow.cs, SpriteSelectionCard.cs
+- Content/UI/Windows/FileExplorerWindow.cs, CreationSelectionWindow.cs, WorkshopWindow.cs,
+  Content/UI/SpritePicker/SpritePickerWindow.cs, SpriteFileRow.cs, Content/UI/SelectionCards/SelectionCard.cs
 - Content/UI/ControlPanels/*.cs, Content/Previewer/PreviewerControlPanel.cs, Content/UI/BlockConfig/ActionBlockConfigMenu.cs

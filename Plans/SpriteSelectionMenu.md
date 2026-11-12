@@ -1,6 +1,11 @@
 # Sprite selection menu (the sprite list after the selection cards)
 
-Status: DECIDED, nothing built (2026-11-12). Sketch: `Plans/SpriteSelectionCardsMenuDesign.png`
+Status: BUILT, not tested in-game (2026-11-12), on `feature/ui-redesign` as section 4 lists, after SelectionCards.
+Deviations: the x2 rule (Q1) is "the doubled sheet fits the strip's height" (`texture.Height * 2 <= strip height - insets`,
+i.e. under half the strip's usable height, so an upscaled sheet is never cropped by its own upscale); the sheet inset is
+on all four sides, not only top-left; rows also override `UIElement.CompareTo` by file name so `UIList`'s own sort can't
+reorder them; the texture cache was already `Previewer/PreviewTextureCache`, used as is.
+Sketch: `Plans/SpriteSelectionCardsMenuDesign.png`
 (`SpriteSelectionCardsExcalidrawFile.excalidraw`). Written by a `tmod-expert` (Fable) pass that read the code; the user
 answered the open questions on 2026-11-12 (see "Decisions (the user)" below; they override the text further down where
 the two differ).

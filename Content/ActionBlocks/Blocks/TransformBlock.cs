@@ -9,7 +9,7 @@ using ZensLiveWorkshop.Content.UI;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.UI.SpriteCutter;
-using ZensLiveWorkshop.Content.UI.Windows;
+using ZensLiveWorkshop.Content.UI.SpritePicker;
 using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
@@ -152,7 +152,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         private void OpenSpritePicker(IPopupHost popupHost, UIText spriteText)
         {
             UIPanel popup = UIFactory.Create<UIPanel>(Dim.Px(PickerWidth), Dim.Px(PickerHeight)).WithPadding(PickerPadding);
-            SpritePickerWindow picker = new SpritePickerWindow(WorkshopValues.SelectedWeaponClass, PickerTitle, showCancelButton: true)
+            SpritePickerWindow picker = new SpritePickerWindow(WorkshopValues.SelectedWeaponClass, PickerTitle, showCancelButton: true, currentPath: Sprite?.TexturePath)
                 .WithSize(Dim.Fill(), Dim.Fill());
 
             picker.SpriteChosen += (path, cut) =>

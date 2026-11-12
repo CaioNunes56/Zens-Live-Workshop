@@ -78,7 +78,11 @@ ModalPopup.FindTopmost(_state)?.TryCancel();                  // WorkshopWorldUI
 
 ## Real examples in this repo
 - Content/UI/Components/ModalPopup.cs, Content/UI/Windows/WorkshopWindow.cs (OpenBlockConfigMenu) (DRAFT)
-- Content/UI/Windows/SpritePickerWindow.cs (opens the sprite cutter as a popup over itself; size it at least as large
-  as SpriteCutterWindow.WindowWidth x WindowHeight, because clicks outside the parent never reach the popup content)
+- Content/UI/SpritePicker/SpritePickerWindow.cs (opens the sprite cutter as a popup over itself; size it at least as large
+  as SpriteCutterWindow.WindowWidth x WindowHeight, because clicks outside the parent never reach the popup content; inside
+  a StackPanel's filling child the popup is also clipped to that child, the inner UIList's OverflowHidden)
+- Content/UI/Windows/CreationSelectionWindow.cs (a Back button that first does what Escape does:
+  `ModalPopup.FindTopmost(this)?.TryCancel() == true` -> return, else its own action; the popup covers only the sprite
+  picker, a sibling of the header, so the header stays clickable while the cutter is open)
 - Content/UI/Components/IPopupHost.cs + WorkshopWindow (popups stacked above the block config menu, requested by
   a child that is too small to host one, without Parent casts)

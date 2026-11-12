@@ -8,7 +8,7 @@ An element must follow the mouse while the left button is held: slider knobs, re
 timeline handles.
 
 ## Don't use when
-- You only need a click: use `OnLeftClick += (evt, el) => ...` (SpriteSelectionCard.cs).
+- You only need a click: use `OnLeftClick += (evt, el) => ...` or a `LeftClick` override (SpritePicker/SpriteFileRow.cs).
 - You need drag-and-drop between containers: no pattern yet. Stop and ask.
 
 ## Code

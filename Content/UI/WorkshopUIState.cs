@@ -20,7 +20,8 @@ namespace ZensLiveWorkshop.Content.UI
 {
     /// <summary>
     /// The main parent state of the entire UI tree used by the mod. Every UIelement is appended to this state.
-    /// The same three steps in both layouts (<see cref="WorkshopUILayout"/>): class selection, output folder, workshop.
+    /// The same three steps in both layouts (<see cref="WorkshopUILayout"/>): creation selection (cards, then the sprite
+    /// list: <see cref="CreationSelectionWindow"/>), output folder, workshop.
     /// <see cref="WorkshopUILayout.FullScreen"/> (main menu) puts them centred in a full-screen background panel;
     /// <see cref="WorkshopUILayout.ArenaLeftPart"/> (the arena) in a plain container over the left part of the screen,
     /// so the rest of the screen shows the world and is not under the mouse for the UI (the state itself is never
@@ -39,7 +40,7 @@ namespace ZensLiveWorkshop.Content.UI
 
         private readonly WorkshopUILayout _layout;
         private UIElement _backgroundContainer;
-        private ClassSelectionWindow _classMenu;
+        private CreationSelectionWindow _creationMenu;
         private WorkshopWindow _workshopWindow;
         private FileExplorerWindow _outputPathFileExplorer;
         private PreviewerControlPanel _stageControls;
@@ -57,10 +58,10 @@ namespace ZensLiveWorkshop.Content.UI
             Height.Set(0, 1f);
             _backgroundContainer = CreateContainer();
 
-            _classMenu = SizeWindow(new ClassSelectionWindow());
+            _creationMenu = SizeWindow(new CreationSelectionWindow());
 
-            _classMenu.CardSelected += (path) => GetOutputDestination(path);
-            _backgroundContainer.Append(_classMenu);
+            _creationMenu.SpriteSelected += (path) => GetOutputDestination(path);
+            _backgroundContainer.Append(_creationMenu);
             Append(_backgroundContainer);
         }
 

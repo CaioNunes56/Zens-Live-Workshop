@@ -17,7 +17,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
     /// </summary>
     internal class ActionBlockPicker : UIElement
     {
-        /// <summary>Same scrollbar width as the other scrollable lists (ClassSelectionWindow).</summary>
+        /// <summary>Same scrollbar width as the other scrollable lists (SpritePickerWindow, SelectionCardGrid).</summary>
         private const float ScrollbarWidth = 15f;
         private const float ScrollbarGap = 5f;
         /// <summary>Space between two buttons (their borders are inside the button), also used between rows.</summary>

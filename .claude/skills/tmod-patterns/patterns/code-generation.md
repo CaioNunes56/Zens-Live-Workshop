@@ -125,7 +125,7 @@ public override bool PreDraw(ref Color lightColor)
     `damage`, `knockBack`, `useTime`/`useAnimation` (`UseTicks`), `crit`, `DamageType` (`DamageClass.{Class}`),
     `autoReuse = true` / `noMelee = true` / `scale` written only when they differ from Item.SetDefaults' (false,
     false, 1), `value = Item.sellPrice(p, g, s, c)` (`ItemDefinition.SellPrice`; the in-world item calls the same
-    method), `DamageType = DamageClass.{Class}` (the class picked at class selection, `WorkshopValues.SelectedWeaponClass`), `rare = ItemRarityID.{WeaponRarity member}` (member names = the `ItemRarityID` field names; in world
+    method), `DamageType = DamageClass.{Class}` (the class picked with the selection cards, `WorkshopValues.SelectedWeaponClass`), `rare = ItemRarityID.{WeaponRarity member}` (member names = the `ItemRarityID` field names; in world
     `WeaponRarity.ToItemRare()` = `ItemRarityID.Gray + index`). With the defaults the output is byte-identical to before.
 
 ### Sound files (Sound Block, file source)

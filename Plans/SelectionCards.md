@@ -1,8 +1,12 @@
 # Selection cards (replaces the class selection window)
 
-Status: PROPOSAL, not approved yet, nothing built (2026-11-12). Sketch: `Plans/SelectionCardsDesign.png`
+Status: BUILT, not tested in-game (2026-11-12). Sketch: `Plans/SelectionCardsDesign.png`
 (`SelectionCardsExcalidrawFile.excalidraw`). Written by a `tmod-expert` (Fable) pass that read the code; the user
-answered its questions but hasn't approved building it. Next step: the user approves (or changes) this, then build it.
+answered its questions and approved it; built on `feature/ui-redesign` as section 4 lists (pattern `ui-selection-cards.md`,
+DRAFT). Deviations from the text below: the breadcrumb suffix is ": Select a sprite" (decided in
+`Plans/SpriteSelectionMenu.md`); Back = `ModalPopup.FindTopmost(window)?.TryCancel()` first (the sprite cutter), then
+one level up (SpriteSelectionMenu section 3, conflict 2); at the root the hidden Back button leaves an empty space of
+its width so the breadcrumb doesn't jump between levels.
 
 ## Decisions (the user, 2026-11-12)
 

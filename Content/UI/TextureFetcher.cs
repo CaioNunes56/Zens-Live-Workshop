@@ -4,7 +4,8 @@ using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.GameContent;
-using ZensLiveWorkshop.Content.Workshop;
+using Terraria.ModLoader;
+using ZensLiveWorkshop.Content.Workshop.Categories;
 
 namespace ZensLiveWorkshop.Content.UI
 {
@@ -49,15 +50,20 @@ namespace ZensLiveWorkshop.Content.UI
             }
         }
 
-        public static Asset<Texture2D> GetMenuCreationCardTexture(SupportedWeaponClass requestedClass)
+        /// <summary>
+        /// The texture of a selection card's art (<see cref="CardArt"/>, data in the creation catalogue): a vanilla
+        /// item's sprite (loaded on demand like the icons above) or one of this mod's textures.
+        /// </summary>
+        public static Asset<Texture2D> GetCardArt(CardArt art)
         {
-            switch (requestedClass)
+            switch (art.Source)
             {
-                case SupportedWeaponClass.Melee:
-                    Main.instance.LoadItem(Terraria.ID.ItemID.TerraBlade);
-                    return TextureAssets.Item[Terraria.ID.ItemID.TerraBlade];
+                case CardArtSource.ModTexture:
+                    return ModContent.Request<Texture2D>(art.TexturePath);
+                case CardArtSource.Item:
                 default:
-                    return null;
+                    Main.instance.LoadItem(art.ItemId);
+                    return TextureAssets.Item[art.ItemId];
             }
         }
     }

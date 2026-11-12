@@ -8,7 +8,9 @@ was read from tModLoader source (`patches/tModLoader/Terraria/ModLoader/UI/Eleme
 Same-size items (icons, buttons) should wrap into rows in reading order inside a fixed area, scrolling vertically.
 
 ## Don't use when
-- One item per row: use `UIList` + `UIScrollbar` (ClassSelectionWindow.cs, FileExplorerWindow.cs, TimelineControlPanel lanes).
+- One item per row: use `UIList` + `UIScrollbar` (SpritePicker/SpritePickerWindow.cs, FileExplorerWindow.cs, TimelineControlPanel lanes).
+  `UIList.Add` sorts its items with `UIElement.CompareTo` (virtual, 0 by default): override it on the row type when the
+  order matters (SpriteFileRow: by file name) instead of trusting insertion order.
 - A single row without scrolling: use `Row` (Content/UI/Components/Layout/Row.cs).
 
 ## Code
@@ -65,3 +67,5 @@ _grid.Add(item);   // items need a pixel Width/Height
 - Content/UI/Components/ScrollRefreshingGrid.cs (the shared subclass above)
 - Content/UI/BlockPicker/ActionBlockPicker.cs (DRAFT)
 - Content/UI/EventStrips/EventActionStrip.cs (one-row-tall grid that wraps and scrolls, DRAFT)
+- Content/UI/SelectionCards/SelectionCardGrid.cs (two-column card grid; the items' pixel size is computed from the grid's
+  width in a `Recalculate` override, then `_grid.Recalculate()`; ui-selection-cards.md, DRAFT)

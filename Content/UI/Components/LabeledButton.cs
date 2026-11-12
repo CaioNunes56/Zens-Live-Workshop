@@ -10,9 +10,10 @@ namespace ZensLiveWorkshop.Content.UI.Components
     /// </summary>
     internal class LabeledButton : UIPanel
     {
-        private static readonly Color IdleBackground = new Color(63, 82, 151) * 0.7f;
-        private static readonly Color HoverBackground = new Color(83, 107, 196) * 0.9f;
-        private static readonly Color SelectedBackground = new Color(214, 176, 66) * 0.9f;
+        /// <summary>The button tones, shared by other clickable panels (sprite file rows, selection cards) so the UI reads as one.</summary>
+        public static readonly Color IdleBackground = new Color(63, 82, 151) * 0.7f;
+        public static readonly Color HoverBackground = new Color(83, 107, 196) * 0.9f;
+        public static readonly Color SelectedBackground = new Color(214, 176, 66) * 0.9f;
 
         private readonly UIText _label;
 

@@ -111,7 +111,8 @@ namespace ZensLiveWorkshop.Content.Workshop
         private static SupportedWeaponClass _selectedWeaponClass = SupportedWeaponClass.Melee;
 
         /// <summary>
-        /// The weapon class chosen in ClassSelectionWindow: its input folder is the list of sprites to choose from, and it
+        /// The weapon class chosen with the selection cards (CreationSelectionWindow, a leaf card such as Weapons > Melee):
+        /// its input folder is the list of sprites to choose from, and it
         /// sets the weapon's damage class (<see cref="WeaponState.Class"/>), so the in-world weapon and the generated item
         /// deal that class's damage.
         /// </summary>

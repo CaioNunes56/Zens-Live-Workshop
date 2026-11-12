@@ -26,7 +26,10 @@ PlatformUtilities.SavePng(destination, width, height, width, height, rgba);   //
 ```
 
 ## Why it works / undocumented details
-- `Texture2D.FromStream(GraphicsDevice, Stream)` was already used by SpriteSelectionCard and SimulatorProjectile.
+- `Texture2D.FromStream(GraphicsDevice, Stream)` was already used by the old sprite selection cards and SimulatorProjectile.
+- A shared, read-only texture (a list that shows every file, projectiles drawing the same sprite): `PreviewTextureCache.Get(path)`
+  (Content/Previewer/PreviewTextureCache.cs): one texture per file version (path + last write time), null when the file
+  can't be read (no exception), never disposed, a replaced file loads again on the next Get. Don't dispose what it returns.
 - From tModLoader source: `WorkshopPublishInfoStateForMods.UpscaleAndSaveImageAsPng` does exactly
   `TextureDataFromStreamEXT` -> `PlatformUtilities.SavePng`; `PlatformUtilities.SavePng` is public on NETCORE builds
   (`FNA3D.WritePNGStream`) and throws if `data.Length < width * height * 4`. CaptureCamera also uses SavePng.
@@ -36,8 +39,12 @@ PlatformUtilities.SavePng(destination, width, height, width, height, rgba);   //
 
 ## Common mistakes (compile but fail in-game)
 - Loading the file every frame: keep the texture and reuse it.
+- Loading the file every time a list opens (one `TextureFileLoader.Load` per row, never disposed: the old
+  SpriteSelectionCard leaked one texture per card per opening, and a bad PNG threw and took the whole list down): use
+  `PreviewTextureCache.Get` and treat null as "unreadable" (SpritePicker/SpritePickerWindow.RebuildRows).
 - Not disposing textures created with FromStream: they are never freed by the game.
 - Assuming the file on disk is the same size as when it was loaded/cut: check before using stored rectangles.
 
 ## Real examples in this repo
 - Content/Utilities/TextureFileLoader.cs, Content/CodeGeneration/SpriteSheetExporter.cs (DRAFT)
+- Content/Previewer/PreviewTextureCache.cs (shared textures), Content/UI/SpritePicker/SpritePickerWindow.cs (rows from the cache, DRAFT)
