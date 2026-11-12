@@ -1,0 +1,7012 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://excalidraw.com",
+  "elements": [
+    {
+      "id": "b3EChoN1qjULTyefczGqT",
+      "type": "rectangle",
+      "x": 462,
+      "y": 171,
+      "width": 1279,
+      "height": 601,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "a0",
+      "roundness": {
+        "type": 3
+      },
+      "seed": 1329612251,
+      "version": 107,
+      "versionNonce": 2060214005,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794502736567,
+      "created": 1794502732762,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "UNFj8S47D2XD3yf3H7lNn",
+      "type": "rectangle",
+      "x": 470,
+      "y": 184,
+      "width": 573,
+      "height": 569,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "a1",
+      "roundness": {
+        "type": 3
+      },
+      "seed": 1589568949,
+      "version": 267,
+      "versionNonce": 1775379541,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503578705,
+      "created": 1794502740520,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "BPoRXEMiaUrsBXHclXhxd",
+      "type": "rectangle",
+      "x": 493,
+      "y": 211,
+      "width": 251.00000000000003,
+      "height": 252.00000000000003,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "a2",
+      "roundness": {
+        "type": 3
+      },
+      "seed": 485537819,
+      "version": 172,
+      "versionNonce": 88148187,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1794503584255,
+      "created": 1794502752616,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "du9QJ9YnFWvd35XOUu3UR",
+      "type": "rectangle",
+      "x": 497,
+      "y": 483,
+      "width": 252,
+      "height": 262.00000000000006,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "a2V",
+      "roundness": {
+        "type": 3
+      },
+      "seed": 39096725,
+      "version": 248,
+      "versionNonce": 1752296341,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503303053,
+      "created": 1794502769384,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "jNcInlRDUAHdRyidVwY43",
+      "type": "rectangle",
+      "x": 673,
+      "y": 211,
+      "width": 168,
+      "height": 209,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "a3",
+      "roundness": {
+        "type": 3
+      },
+      "seed": 159928507,
+      "version": 99,
+      "versionNonce": 671434427,
+      "isDeleted": true,
+      "boundElements": null,
+      "updated": 1794503276731,
+      "created": 1794502754553,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "-i1jbpaSdy1McycjRaAUK",
+      "type": "rectangle",
+      "x": 762,
+      "y": 207,
+      "width": 260.00000000000006,
+      "height": 258,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "a4",
+      "roundness": {
+        "type": 3
+      },
+      "seed": 1970796021,
+      "version": 252,
+      "versionNonce": 104881787,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503297915,
+      "created": 1794502756136,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "aSOulMYzRhfpmihbP1H4Y",
+      "type": "rectangle",
+      "x": 764,
+      "y": 484,
+      "width": 260.00000000000006,
+      "height": 258,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "a5",
+      "roundness": {
+        "type": 3
+      },
+      "seed": 1869347861,
+      "version": 292,
+      "versionNonce": 1944863509,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503300570,
+      "created": 1794503299180,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "ASdMrUoKVYsGhvUa_KyIG",
+      "type": "rectangle",
+      "x": 762,
+      "y": 374,
+      "width": 261,
+      "height": 43,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "a6",
+      "roundness": {
+        "type": 3
+      },
+      "seed": 379701845,
+      "version": 107,
+      "versionNonce": 1535769371,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503331220,
+      "created": 1794503312547,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "T6w9UGRsSO1JB9dLph_DI",
+      "type": "text",
+      "x": 864,
+      "y": 382.5,
+      "width": 48.93995666503906,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "a7",
+      "roundness": null,
+      "seed": 1538922933,
+      "version": 37,
+      "versionNonce": 2017189563,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503333572,
+      "created": 1794503320182,
+      "link": null,
+      "locked": false,
+      "text": "Boss",
+      "fontSize": 20,
+      "baseFontSize": null,
+      "fontFamily": 5,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "Boss",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "labelPosition": null
+    },
+    {
+      "id": "0pDUjNdJPxYZf_cQ86-2K",
+      "type": "freedraw",
+      "x": 810,
+      "y": 371,
+      "width": 43,
+      "height": 96,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "a8",
+      "roundness": null,
+      "seed": 792308731,
+      "version": 186,
+      "versionNonce": 2015188507,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503342395,
+      "created": 1794503338179,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          8,
+          0
+        ],
+        [
+          11,
+          -2
+        ],
+        [
+          12,
+          -2
+        ],
+        [
+          13,
+          -3
+        ],
+        [
+          15,
+          -6
+        ],
+        [
+          16,
+          -7
+        ],
+        [
+          17,
+          -8
+        ],
+        [
+          17,
+          -9
+        ],
+        [
+          18,
+          -10
+        ],
+        [
+          18,
+          -11
+        ],
+        [
+          18,
+          -12
+        ],
+        [
+          18,
+          -14
+        ],
+        [
+          18,
+          -16
+        ],
+        [
+          18,
+          -19
+        ],
+        [
+          18,
+          -21
+        ],
+        [
+          18,
+          -22
+        ],
+        [
+          17,
+          -23
+        ],
+        [
+          16,
+          -27
+        ],
+        [
+          15,
+          -28
+        ],
+        [
+          13,
+          -32
+        ],
+        [
+          12,
+          -35
+        ],
+        [
+          10,
+          -37
+        ],
+        [
+          9,
+          -38
+        ],
+        [
+          9,
+          -40
+        ],
+        [
+          8,
+          -42
+        ],
+        [
+          7,
+          -43
+        ],
+        [
+          7,
+          -45
+        ],
+        [
+          6,
+          -47
+        ],
+        [
+          6,
+          -51
+        ],
+        [
+          6,
+          -52
+        ],
+        [
+          6,
+          -55
+        ],
+        [
+          6,
+          -57
+        ],
+        [
+          6,
+          -60
+        ],
+        [
+          6,
+          -64
+        ],
+        [
+          7,
+          -67
+        ],
+        [
+          10,
+          -71
+        ],
+        [
+          13,
+          -75
+        ],
+        [
+          17,
+          -78
+        ],
+        [
+          20,
+          -80
+        ],
+        [
+          22,
+          -82
+        ],
+        [
+          23,
+          -83
+        ],
+        [
+          24,
+          -83
+        ],
+        [
+          25,
+          -83
+        ],
+        [
+          25,
+          -82
+        ],
+        [
+          24,
+          -81
+        ],
+        [
+          24,
+          -80
+        ],
+        [
+          23,
+          -78
+        ],
+        [
+          23,
+          -77
+        ],
+        [
+          22,
+          -77
+        ],
+        [
+          22,
+          -76
+        ],
+        [
+          21,
+          -75
+        ],
+        [
+          21,
+          -74
+        ],
+        [
+          21,
+          -73
+        ],
+        [
+          21,
+          -72
+        ],
+        [
+          21,
+          -70
+        ],
+        [
+          21,
+          -68
+        ],
+        [
+          21,
+          -67
+        ],
+        [
+          22,
+          -67
+        ],
+        [
+          23,
+          -67
+        ],
+        [
+          25,
+          -67
+        ],
+        [
+          26,
+          -67
+        ],
+        [
+          28,
+          -67
+        ],
+        [
+          29,
+          -67
+        ],
+        [
+          30,
+          -68
+        ],
+        [
+          32,
+          -70
+        ],
+        [
+          32,
+          -71
+        ],
+        [
+          32,
+          -72
+        ],
+        [
+          32,
+          -73
+        ],
+        [
+          32,
+          -74
+        ],
+        [
+          32,
+          -75
+        ],
+        [
+          31,
+          -78
+        ],
+        [
+          31,
+          -79
+        ],
+        [
+          31,
+          -81
+        ],
+        [
+          30,
+          -82
+        ],
+        [
+          30,
+          -83
+        ],
+        [
+          30,
+          -85
+        ],
+        [
+          29,
+          -86
+        ],
+        [
+          29,
+          -87
+        ],
+        [
+          29,
+          -88
+        ],
+        [
+          29,
+          -89
+        ],
+        [
+          29,
+          -90
+        ],
+        [
+          28,
+          -91
+        ],
+        [
+          28,
+          -92
+        ],
+        [
+          29,
+          -93
+        ],
+        [
+          31,
+          -94
+        ],
+        [
+          34,
+          -95
+        ],
+        [
+          36,
+          -96
+        ],
+        [
+          37,
+          -96
+        ],
+        [
+          38,
+          -96
+        ],
+        [
+          41,
+          -96
+        ],
+        [
+          42,
+          -95
+        ],
+        [
+          43,
+          -95
+        ],
+        [
+          42,
+          -95
+        ],
+        [
+          40,
+          -93
+        ],
+        [
+          38,
+          -91
+        ],
+        [
+          37,
+          -90
+        ],
+        [
+          37,
+          -89
+        ],
+        [
+          36,
+          -88
+        ],
+        [
+          36,
+          -87
+        ],
+        [
+          36,
+          -86
+        ],
+        [
+          37,
+          -85
+        ],
+        [
+          39,
+          -84
+        ],
+        [
+          40,
+          -83
+        ],
+        [
+          40,
+          -82
+        ],
+        [
+          41,
+          -82
+        ],
+        [
+          41,
+          -81
+        ],
+        [
+          42,
+          -80
+        ],
+        [
+          42,
+          -78
+        ],
+        [
+          43,
+          -77
+        ],
+        [
+          43,
+          -75
+        ],
+        [
+          43,
+          -74
+        ],
+        [
+          43,
+          -73
+        ],
+        [
+          43,
+          -72
+        ],
+        [
+          43,
+          -71
+        ],
+        [
+          43,
+          -70
+        ],
+        [
+          43,
+          -69
+        ],
+        [
+          43,
+          -67
+        ],
+        [
+          43,
+          -66
+        ],
+        [
+          42,
+          -65
+        ],
+        [
+          41,
+          -64
+        ],
+        [
+          40,
+          -63
+        ],
+        [
+          39,
+          -62
+        ],
+        [
+          38,
+          -61
+        ],
+        [
+          37,
+          -61
+        ],
+        [
+          37,
+          -60
+        ],
+        [
+          36,
+          -60
+        ],
+        [
+          34,
+          -59
+        ],
+        [
+          32,
+          -59
+        ],
+        [
+          31,
+          -59
+        ],
+        [
+          30,
+          -59
+        ],
+        [
+          29,
+          -59
+        ],
+        [
+          28,
+          -59
+        ],
+        [
+          27,
+          -59
+        ],
+        [
+          26,
+          -59
+        ],
+        [
+          25,
+          -59
+        ],
+        [
+          24,
+          -59
+        ],
+        [
+          23,
+          -59
+        ],
+        [
+          22,
+          -58
+        ],
+        [
+          22,
+          -57
+        ],
+        [
+          22,
+          -55
+        ],
+        [
+          22,
+          -54
+        ],
+        [
+          22,
+          -52
+        ],
+        [
+          22,
+          -50
+        ],
+        [
+          22,
+          -48
+        ],
+        [
+          22,
+          -47
+        ],
+        [
+          22,
+          -45
+        ],
+        [
+          22,
+          -44
+        ],
+        [
+          22,
+          -42
+        ],
+        [
+          23,
+          -41
+        ],
+        [
+          24,
+          -40
+        ],
+        [
+          24,
+          -38
+        ],
+        [
+          25,
+          -37
+        ],
+        [
+          25,
+          -36
+        ],
+        [
+          26,
+          -34
+        ],
+        [
+          27,
+          -33
+        ],
+        [
+          28,
+          -32
+        ],
+        [
+          28,
+          -31
+        ],
+        [
+          28,
+          -30
+        ],
+        [
+          29,
+          -29
+        ],
+        [
+          29,
+          -28
+        ],
+        [
+          29,
+          -27
+        ],
+        [
+          29,
+          -26
+        ],
+        [
+          29,
+          -25
+        ],
+        [
+          29,
+          -23
+        ],
+        [
+          29,
+          -22
+        ],
+        [
+          29,
+          -20
+        ],
+        [
+          29,
+          -18
+        ],
+        [
+          29,
+          -17
+        ],
+        [
+          29,
+          -16
+        ],
+        [
+          28,
+          -15
+        ],
+        [
+          28,
+          -14
+        ],
+        [
+          27,
+          -13
+        ],
+        [
+          26,
+          -11
+        ],
+        [
+          26,
+          -10
+        ],
+        [
+          25,
+          -10
+        ],
+        [
+          25,
+          -9
+        ],
+        [
+          25,
+          -8
+        ],
+        [
+          24,
+          -7
+        ],
+        [
+          24,
+          -6
+        ],
+        [
+          22,
+          -5
+        ],
+        [
+          22,
+          -4
+        ],
+        [
+          22,
+          -4
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "3uWJqwT9ROe787Oo2_jEP",
+      "type": "freedraw",
+      "x": 835,
+      "y": 364,
+      "width": 3,
+      "height": 12,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "a9",
+      "roundness": null,
+      "seed": 703384411,
+      "version": 11,
+      "versionNonce": 1230333621,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503343667,
+      "created": 1794503343412,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -1,
+          0
+        ],
+        [
+          -3,
+          4
+        ],
+        [
+          -3,
+          5
+        ],
+        [
+          -3,
+          6
+        ],
+        [
+          -3,
+          7
+        ],
+        [
+          -3,
+          8
+        ],
+        [
+          -3,
+          10
+        ],
+        [
+          -2,
+          12
+        ],
+        [
+          -2,
+          12
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "kiPeNl78M-KuL2INpSyqu",
+      "type": "freedraw",
+      "x": 928,
+      "y": 303,
+      "width": 12,
+      "height": 19,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aA",
+      "roundness": null,
+      "seed": 2029583733,
+      "version": 26,
+      "versionNonce": 1203343189,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503346483,
+      "created": 1794503345771,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          7,
+          6
+        ],
+        [
+          9,
+          10
+        ],
+        [
+          9,
+          11
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          10,
+          15
+        ],
+        [
+          10,
+          16
+        ],
+        [
+          10,
+          17
+        ],
+        [
+          10,
+          18
+        ],
+        [
+          10,
+          19
+        ],
+        [
+          9,
+          19
+        ],
+        [
+          7,
+          19
+        ],
+        [
+          4,
+          16
+        ],
+        [
+          2,
+          14
+        ],
+        [
+          2,
+          13
+        ],
+        [
+          1,
+          11
+        ],
+        [
+          0,
+          10
+        ],
+        [
+          -1,
+          9
+        ],
+        [
+          -2,
+          9
+        ],
+        [
+          -2,
+          9
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "K78PVswkvBhhnoSLgCqyW",
+      "type": "freedraw",
+      "x": 920,
+      "y": 314,
+      "width": 12,
+      "height": 12,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aB",
+      "roundness": null,
+      "seed": 530808341,
+      "version": 20,
+      "versionNonce": 1559680981,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503347459,
+      "created": 1794503346900,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          4,
+          8
+        ],
+        [
+          4,
+          10
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          5,
+          12
+        ],
+        [
+          4,
+          12
+        ],
+        [
+          2,
+          10
+        ],
+        [
+          1,
+          10
+        ],
+        [
+          0,
+          9
+        ],
+        [
+          -2,
+          8
+        ],
+        [
+          -3,
+          8
+        ],
+        [
+          -5,
+          7
+        ],
+        [
+          -6,
+          7
+        ],
+        [
+          -7,
+          7
+        ],
+        [
+          -7,
+          7
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "zrblOnecNCB5gaur0cViE",
+      "type": "freedraw",
+      "x": 935,
+      "y": 301,
+      "width": 33,
+      "height": 71,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aC",
+      "roundness": null,
+      "seed": 596158101,
+      "version": 45,
+      "versionNonce": 280771323,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503348963,
+      "created": 1794503347899,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -1,
+          0
+        ],
+        [
+          -4,
+          0
+        ],
+        [
+          -6,
+          0
+        ],
+        [
+          -9,
+          2
+        ],
+        [
+          -12,
+          4
+        ],
+        [
+          -15,
+          7
+        ],
+        [
+          -17,
+          9
+        ],
+        [
+          -18,
+          11
+        ],
+        [
+          -21,
+          14
+        ],
+        [
+          -23,
+          16
+        ],
+        [
+          -24,
+          19
+        ],
+        [
+          -25,
+          21
+        ],
+        [
+          -27,
+          24
+        ],
+        [
+          -27,
+          27
+        ],
+        [
+          -28,
+          29
+        ],
+        [
+          -29,
+          30
+        ],
+        [
+          -31,
+          35
+        ],
+        [
+          -31,
+          38
+        ],
+        [
+          -31,
+          40
+        ],
+        [
+          -31,
+          41
+        ],
+        [
+          -32,
+          42
+        ],
+        [
+          -32,
+          44
+        ],
+        [
+          -32,
+          46
+        ],
+        [
+          -32,
+          47
+        ],
+        [
+          -32,
+          48
+        ],
+        [
+          -32,
+          49
+        ],
+        [
+          -32,
+          52
+        ],
+        [
+          -33,
+          54
+        ],
+        [
+          -33,
+          56
+        ],
+        [
+          -33,
+          57
+        ],
+        [
+          -33,
+          58
+        ],
+        [
+          -33,
+          59
+        ],
+        [
+          -33,
+          61
+        ],
+        [
+          -33,
+          62
+        ],
+        [
+          -33,
+          64
+        ],
+        [
+          -33,
+          65
+        ],
+        [
+          -32,
+          66
+        ],
+        [
+          -32,
+          67
+        ],
+        [
+          -32,
+          68
+        ],
+        [
+          -32,
+          69
+        ],
+        [
+          -32,
+          70
+        ],
+        [
+          -32,
+          71
+        ],
+        [
+          -32,
+          71
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "SIU5BX1SXLtBqJ1zExkZZ",
+      "type": "freedraw",
+      "x": 929,
+      "y": 316,
+      "width": 7,
+      "height": 6,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aD",
+      "roundness": null,
+      "seed": 1275066427,
+      "version": 13,
+      "versionNonce": 936640821,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503350915,
+      "created": 1794503350579,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -1,
+          0
+        ],
+        [
+          -1,
+          -1
+        ],
+        [
+          -2,
+          -1
+        ],
+        [
+          -2,
+          -2
+        ],
+        [
+          -3,
+          -3
+        ],
+        [
+          -4,
+          -3
+        ],
+        [
+          -5,
+          -4
+        ],
+        [
+          -6,
+          -4
+        ],
+        [
+          -7,
+          -5
+        ],
+        [
+          -7,
+          -6
+        ],
+        [
+          -7,
+          -6
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "mR8-31mPTgD9wSu0_MHFO",
+      "type": "freedraw",
+      "x": 944,
+      "y": 418,
+      "width": 25,
+      "height": 4,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aE",
+      "roundness": null,
+      "seed": 796063733,
+      "version": 37,
+      "versionNonce": 125195797,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503353988,
+      "created": 1794503353028,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          10,
+          1
+        ],
+        [
+          12,
+          1
+        ],
+        [
+          13,
+          1
+        ],
+        [
+          14,
+          1
+        ],
+        [
+          15,
+          1
+        ],
+        [
+          17,
+          1
+        ],
+        [
+          18,
+          1
+        ],
+        [
+          19,
+          1
+        ],
+        [
+          20,
+          1
+        ],
+        [
+          21,
+          1
+        ],
+        [
+          23,
+          1
+        ],
+        [
+          24,
+          1
+        ],
+        [
+          24,
+          2
+        ],
+        [
+          23,
+          2
+        ],
+        [
+          19,
+          3
+        ],
+        [
+          18,
+          3
+        ],
+        [
+          16,
+          4
+        ],
+        [
+          13,
+          4
+        ],
+        [
+          11,
+          4
+        ],
+        [
+          8,
+          4
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          5,
+          4
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          -1,
+          4
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "uPNR0qGQg5pijtQQ9-DDd",
+      "type": "freedraw",
+      "x": 933,
+      "y": 298,
+      "width": 79,
+      "height": 36,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aF",
+      "roundness": null,
+      "seed": 1382913237,
+      "version": 63,
+      "versionNonce": 1216374363,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503356228,
+      "created": 1794503354900,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -1,
+          0
+        ],
+        [
+          -4,
+          0
+        ],
+        [
+          -6,
+          0
+        ],
+        [
+          -9,
+          0
+        ],
+        [
+          -13,
+          0
+        ],
+        [
+          -16,
+          0
+        ],
+        [
+          -19,
+          0
+        ],
+        [
+          -22,
+          1
+        ],
+        [
+          -25,
+          1
+        ],
+        [
+          -29,
+          1
+        ],
+        [
+          -33,
+          2
+        ],
+        [
+          -35,
+          3
+        ],
+        [
+          -37,
+          3
+        ],
+        [
+          -38,
+          3
+        ],
+        [
+          -42,
+          5
+        ],
+        [
+          -44,
+          6
+        ],
+        [
+          -47,
+          7
+        ],
+        [
+          -50,
+          8
+        ],
+        [
+          -51,
+          9
+        ],
+        [
+          -53,
+          11
+        ],
+        [
+          -55,
+          11
+        ],
+        [
+          -57,
+          12
+        ],
+        [
+          -59,
+          14
+        ],
+        [
+          -60,
+          14
+        ],
+        [
+          -62,
+          16
+        ],
+        [
+          -64,
+          17
+        ],
+        [
+          -66,
+          18
+        ],
+        [
+          -67,
+          20
+        ],
+        [
+          -67,
+          21
+        ],
+        [
+          -68,
+          22
+        ],
+        [
+          -70,
+          23
+        ],
+        [
+          -71,
+          24
+        ],
+        [
+          -72,
+          25
+        ],
+        [
+          -73,
+          26
+        ],
+        [
+          -74,
+          28
+        ],
+        [
+          -75,
+          29
+        ],
+        [
+          -76,
+          30
+        ],
+        [
+          -77,
+          31
+        ],
+        [
+          -78,
+          32
+        ],
+        [
+          -79,
+          34
+        ],
+        [
+          -79,
+          35
+        ],
+        [
+          -79,
+          36
+        ],
+        [
+          -78,
+          33
+        ],
+        [
+          -77,
+          32
+        ],
+        [
+          -76,
+          29
+        ],
+        [
+          -73,
+          24
+        ],
+        [
+          -71,
+          22
+        ],
+        [
+          -69,
+          18
+        ],
+        [
+          -66,
+          16
+        ],
+        [
+          -63,
+          13
+        ],
+        [
+          -60,
+          11
+        ],
+        [
+          -57,
+          9
+        ],
+        [
+          -55,
+          8
+        ],
+        [
+          -53,
+          7
+        ],
+        [
+          -52,
+          6
+        ],
+        [
+          -48,
+          5
+        ],
+        [
+          -45,
+          5
+        ],
+        [
+          -38,
+          3
+        ],
+        [
+          -36,
+          3
+        ],
+        [
+          -35,
+          3
+        ],
+        [
+          -35,
+          3
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "1kZa1aQ3mrzXe-mcnlFgL",
+      "type": "freedraw",
+      "x": 936,
+      "y": 299,
+      "width": 47,
+      "height": 17,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aG",
+      "roundness": null,
+      "seed": 1148767131,
+      "version": 43,
+      "versionNonce": 320612469,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503357955,
+      "created": 1794503356980,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -2
+        ],
+        [
+          -1,
+          -4
+        ],
+        [
+          -2,
+          -4
+        ],
+        [
+          -2,
+          -5
+        ],
+        [
+          -2,
+          -6
+        ],
+        [
+          -3,
+          -6
+        ],
+        [
+          -5,
+          -8
+        ],
+        [
+          -6,
+          -8
+        ],
+        [
+          -6,
+          -9
+        ],
+        [
+          -8,
+          -9
+        ],
+        [
+          -9,
+          -9
+        ],
+        [
+          -10,
+          -10
+        ],
+        [
+          -12,
+          -11
+        ],
+        [
+          -13,
+          -11
+        ],
+        [
+          -14,
+          -11
+        ],
+        [
+          -15,
+          -11
+        ],
+        [
+          -16,
+          -11
+        ],
+        [
+          -19,
+          -11
+        ],
+        [
+          -21,
+          -11
+        ],
+        [
+          -23,
+          -10
+        ],
+        [
+          -24,
+          -10
+        ],
+        [
+          -25,
+          -9
+        ],
+        [
+          -28,
+          -7
+        ],
+        [
+          -30,
+          -6
+        ],
+        [
+          -31,
+          -6
+        ],
+        [
+          -32,
+          -5
+        ],
+        [
+          -33,
+          -5
+        ],
+        [
+          -34,
+          -3
+        ],
+        [
+          -36,
+          -3
+        ],
+        [
+          -37,
+          -2
+        ],
+        [
+          -38,
+          -1
+        ],
+        [
+          -39,
+          -1
+        ],
+        [
+          -41,
+          0
+        ],
+        [
+          -42,
+          1
+        ],
+        [
+          -44,
+          3
+        ],
+        [
+          -45,
+          4
+        ],
+        [
+          -46,
+          5
+        ],
+        [
+          -47,
+          5
+        ],
+        [
+          -47,
+          6
+        ],
+        [
+          -47,
+          6
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "s15Uy2AtOqy4nbcKAwiFU",
+      "type": "freedraw",
+      "x": 933,
+      "y": 296,
+      "width": 84,
+      "height": 90,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aH",
+      "roundness": null,
+      "seed": 298471221,
+      "version": 93,
+      "versionNonce": 680117083,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503360228,
+      "created": 1794503358620,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -1,
+          -1
+        ],
+        [
+          -2,
+          -1
+        ],
+        [
+          -3,
+          -2
+        ],
+        [
+          -4,
+          -3
+        ],
+        [
+          -4,
+          -4
+        ],
+        [
+          -6,
+          -4
+        ],
+        [
+          -7,
+          -5
+        ],
+        [
+          -8,
+          -6
+        ],
+        [
+          -9,
+          -6
+        ],
+        [
+          -11,
+          -7
+        ],
+        [
+          -12,
+          -7
+        ],
+        [
+          -13,
+          -7
+        ],
+        [
+          -14,
+          -7
+        ],
+        [
+          -16,
+          -7
+        ],
+        [
+          -17,
+          -7
+        ],
+        [
+          -18,
+          -7
+        ],
+        [
+          -19,
+          -7
+        ],
+        [
+          -21,
+          -7
+        ],
+        [
+          -22,
+          -7
+        ],
+        [
+          -23,
+          -7
+        ],
+        [
+          -25,
+          -7
+        ],
+        [
+          -27,
+          -7
+        ],
+        [
+          -29,
+          -6
+        ],
+        [
+          -31,
+          -6
+        ],
+        [
+          -32,
+          -5
+        ],
+        [
+          -34,
+          -5
+        ],
+        [
+          -36,
+          -5
+        ],
+        [
+          -38,
+          -4
+        ],
+        [
+          -40,
+          -3
+        ],
+        [
+          -42,
+          -2
+        ],
+        [
+          -43,
+          0
+        ],
+        [
+          -45,
+          0
+        ],
+        [
+          -47,
+          1
+        ],
+        [
+          -50,
+          3
+        ],
+        [
+          -51,
+          4
+        ],
+        [
+          -52,
+          5
+        ],
+        [
+          -54,
+          6
+        ],
+        [
+          -56,
+          7
+        ],
+        [
+          -58,
+          9
+        ],
+        [
+          -59,
+          10
+        ],
+        [
+          -61,
+          11
+        ],
+        [
+          -62,
+          12
+        ],
+        [
+          -64,
+          13
+        ],
+        [
+          -66,
+          15
+        ],
+        [
+          -67,
+          17
+        ],
+        [
+          -69,
+          18
+        ],
+        [
+          -70,
+          19
+        ],
+        [
+          -72,
+          21
+        ],
+        [
+          -74,
+          23
+        ],
+        [
+          -75,
+          25
+        ],
+        [
+          -76,
+          26
+        ],
+        [
+          -76,
+          28
+        ],
+        [
+          -77,
+          28
+        ],
+        [
+          -78,
+          30
+        ],
+        [
+          -78,
+          31
+        ],
+        [
+          -79,
+          33
+        ],
+        [
+          -80,
+          35
+        ],
+        [
+          -81,
+          37
+        ],
+        [
+          -81,
+          38
+        ],
+        [
+          -81,
+          40
+        ],
+        [
+          -82,
+          41
+        ],
+        [
+          -82,
+          44
+        ],
+        [
+          -83,
+          46
+        ],
+        [
+          -83,
+          47
+        ],
+        [
+          -84,
+          48
+        ],
+        [
+          -84,
+          50
+        ],
+        [
+          -84,
+          52
+        ],
+        [
+          -84,
+          53
+        ],
+        [
+          -84,
+          55
+        ],
+        [
+          -84,
+          58
+        ],
+        [
+          -84,
+          59
+        ],
+        [
+          -84,
+          60
+        ],
+        [
+          -84,
+          62
+        ],
+        [
+          -84,
+          63
+        ],
+        [
+          -84,
+          64
+        ],
+        [
+          -84,
+          66
+        ],
+        [
+          -84,
+          67
+        ],
+        [
+          -84,
+          69
+        ],
+        [
+          -84,
+          70
+        ],
+        [
+          -84,
+          71
+        ],
+        [
+          -84,
+          72
+        ],
+        [
+          -84,
+          74
+        ],
+        [
+          -84,
+          75
+        ],
+        [
+          -83,
+          75
+        ],
+        [
+          -83,
+          76
+        ],
+        [
+          -83,
+          77
+        ],
+        [
+          -83,
+          78
+        ],
+        [
+          -83,
+          79
+        ],
+        [
+          -81,
+          81
+        ],
+        [
+          -80,
+          83
+        ],
+        [
+          -80,
+          83
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "gChDT7RhXli6SaaQ6ut6Y",
+      "type": "freedraw",
+      "x": 866,
+      "y": 415,
+      "width": 99,
+      "height": 32,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aI",
+      "roundness": null,
+      "seed": 764340379,
+      "version": 71,
+      "versionNonce": 841382843,
+      "isDeleted": true,
+      "boundElements": null,
+      "updated": 1794503363805,
+      "created": 1794503360924,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          0,
+          8
+        ],
+        [
+          0,
+          9
+        ],
+        [
+          1,
+          10
+        ],
+        [
+          1,
+          12
+        ],
+        [
+          2,
+          13
+        ],
+        [
+          3,
+          14
+        ],
+        [
+          3,
+          15
+        ],
+        [
+          4,
+          16
+        ],
+        [
+          5,
+          17
+        ],
+        [
+          6,
+          18
+        ],
+        [
+          7,
+          19
+        ],
+        [
+          8,
+          19
+        ],
+        [
+          9,
+          20
+        ],
+        [
+          11,
+          21
+        ],
+        [
+          12,
+          22
+        ],
+        [
+          14,
+          23
+        ],
+        [
+          15,
+          23
+        ],
+        [
+          16,
+          24
+        ],
+        [
+          18,
+          24
+        ],
+        [
+          19,
+          25
+        ],
+        [
+          22,
+          26
+        ],
+        [
+          24,
+          26
+        ],
+        [
+          25,
+          27
+        ],
+        [
+          26,
+          27
+        ],
+        [
+          29,
+          27
+        ],
+        [
+          30,
+          27
+        ],
+        [
+          32,
+          27
+        ],
+        [
+          33,
+          27
+        ],
+        [
+          35,
+          27
+        ],
+        [
+          38,
+          27
+        ],
+        [
+          41,
+          27
+        ],
+        [
+          43,
+          26
+        ],
+        [
+          45,
+          26
+        ],
+        [
+          47,
+          26
+        ],
+        [
+          49,
+          25
+        ],
+        [
+          52,
+          24
+        ],
+        [
+          54,
+          24
+        ],
+        [
+          56,
+          24
+        ],
+        [
+          57,
+          23
+        ],
+        [
+          59,
+          23
+        ],
+        [
+          61,
+          23
+        ],
+        [
+          62,
+          22
+        ],
+        [
+          65,
+          21
+        ],
+        [
+          68,
+          19
+        ],
+        [
+          71,
+          18
+        ],
+        [
+          73,
+          17
+        ],
+        [
+          75,
+          16
+        ],
+        [
+          77,
+          15
+        ],
+        [
+          78,
+          14
+        ],
+        [
+          79,
+          14
+        ],
+        [
+          81,
+          13
+        ],
+        [
+          83,
+          13
+        ],
+        [
+          85,
+          11
+        ],
+        [
+          87,
+          9
+        ],
+        [
+          89,
+          8
+        ],
+        [
+          91,
+          6
+        ],
+        [
+          96,
+          1
+        ],
+        [
+          98,
+          -1
+        ],
+        [
+          99,
+          -2
+        ],
+        [
+          99,
+          -3
+        ],
+        [
+          99,
+          -4
+        ],
+        [
+          98,
+          -5
+        ],
+        [
+          98,
+          -5
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "nqhtLhrRInM1gyOJXXIJY",
+      "type": "freedraw",
+      "x": 874,
+      "y": 418,
+      "width": 78,
+      "height": 6,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aJ",
+      "roundness": null,
+      "seed": 2098756309,
+      "version": 61,
+      "versionNonce": 1324994491,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503366075,
+      "created": 1794503364931,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          9,
+          2
+        ],
+        [
+          10,
+          2
+        ],
+        [
+          11,
+          2
+        ],
+        [
+          13,
+          3
+        ],
+        [
+          14,
+          3
+        ],
+        [
+          16,
+          3
+        ],
+        [
+          18,
+          3
+        ],
+        [
+          19,
+          3
+        ],
+        [
+          20,
+          3
+        ],
+        [
+          21,
+          3
+        ],
+        [
+          22,
+          4
+        ],
+        [
+          23,
+          4
+        ],
+        [
+          24,
+          4
+        ],
+        [
+          25,
+          4
+        ],
+        [
+          27,
+          5
+        ],
+        [
+          29,
+          5
+        ],
+        [
+          30,
+          5
+        ],
+        [
+          31,
+          5
+        ],
+        [
+          32,
+          5
+        ],
+        [
+          33,
+          6
+        ],
+        [
+          35,
+          6
+        ],
+        [
+          36,
+          6
+        ],
+        [
+          38,
+          6
+        ],
+        [
+          40,
+          6
+        ],
+        [
+          42,
+          6
+        ],
+        [
+          43,
+          6
+        ],
+        [
+          44,
+          6
+        ],
+        [
+          46,
+          6
+        ],
+        [
+          48,
+          6
+        ],
+        [
+          49,
+          6
+        ],
+        [
+          51,
+          6
+        ],
+        [
+          52,
+          6
+        ],
+        [
+          54,
+          6
+        ],
+        [
+          56,
+          6
+        ],
+        [
+          57,
+          6
+        ],
+        [
+          59,
+          6
+        ],
+        [
+          60,
+          6
+        ],
+        [
+          61,
+          6
+        ],
+        [
+          62,
+          6
+        ],
+        [
+          64,
+          6
+        ],
+        [
+          65,
+          6
+        ],
+        [
+          66,
+          6
+        ],
+        [
+          68,
+          6
+        ],
+        [
+          69,
+          6
+        ],
+        [
+          71,
+          6
+        ],
+        [
+          72,
+          6
+        ],
+        [
+          73,
+          6
+        ],
+        [
+          74,
+          6
+        ],
+        [
+          75,
+          6
+        ],
+        [
+          76,
+          6
+        ],
+        [
+          78,
+          5
+        ],
+        [
+          78,
+          4
+        ],
+        [
+          78,
+          3
+        ],
+        [
+          78,
+          3
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "0UdYdWOIWE1qRkMRp1KWE",
+      "type": "freedraw",
+      "x": 900,
+      "y": 301,
+      "width": 72,
+      "height": 72,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aK",
+      "roundness": null,
+      "seed": 1911512315,
+      "version": 347,
+      "versionNonce": 1062599189,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503378556,
+      "created": 1794503370564,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          4,
+          -4
+        ],
+        [
+          8,
+          -6
+        ],
+        [
+          9,
+          -7
+        ],
+        [
+          9,
+          -8
+        ],
+        [
+          9,
+          -7
+        ],
+        [
+          6,
+          -5
+        ],
+        [
+          3,
+          -2
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          -1,
+          0
+        ],
+        [
+          -1,
+          1
+        ],
+        [
+          -2,
+          1
+        ],
+        [
+          -3,
+          1
+        ],
+        [
+          -3,
+          -1
+        ],
+        [
+          -3,
+          -2
+        ],
+        [
+          -2,
+          -2
+        ],
+        [
+          -2,
+          -3
+        ],
+        [
+          -3,
+          -3
+        ],
+        [
+          -5,
+          -2
+        ],
+        [
+          -6,
+          -1
+        ],
+        [
+          -6,
+          -2
+        ],
+        [
+          -3,
+          -5
+        ],
+        [
+          -2,
+          -6
+        ],
+        [
+          -1,
+          -6
+        ],
+        [
+          -4,
+          -5
+        ],
+        [
+          -5,
+          -4
+        ],
+        [
+          -9,
+          -2
+        ],
+        [
+          -11,
+          0
+        ],
+        [
+          -13,
+          0
+        ],
+        [
+          -12,
+          0
+        ],
+        [
+          -9,
+          -2
+        ],
+        [
+          -4,
+          -5
+        ],
+        [
+          0,
+          -6
+        ],
+        [
+          2,
+          -7
+        ],
+        [
+          3,
+          -7
+        ],
+        [
+          -2,
+          -4
+        ],
+        [
+          -6,
+          -3
+        ],
+        [
+          -8,
+          -1
+        ],
+        [
+          -10,
+          0
+        ],
+        [
+          -11,
+          0
+        ],
+        [
+          -11,
+          1
+        ],
+        [
+          -10,
+          0
+        ],
+        [
+          -10,
+          -1
+        ],
+        [
+          -6,
+          -4
+        ],
+        [
+          -4,
+          -5
+        ],
+        [
+          -3,
+          -6
+        ],
+        [
+          -2,
+          -6
+        ],
+        [
+          -1,
+          -7
+        ],
+        [
+          0,
+          -7
+        ],
+        [
+          0,
+          -8
+        ],
+        [
+          -2,
+          -7
+        ],
+        [
+          -3,
+          -6
+        ],
+        [
+          -9,
+          -3
+        ],
+        [
+          -14,
+          0
+        ],
+        [
+          -18,
+          3
+        ],
+        [
+          -21,
+          4
+        ],
+        [
+          -22,
+          4
+        ],
+        [
+          -23,
+          4
+        ],
+        [
+          -23,
+          5
+        ],
+        [
+          -20,
+          5
+        ],
+        [
+          -18,
+          5
+        ],
+        [
+          -13,
+          5
+        ],
+        [
+          -7,
+          4
+        ],
+        [
+          -1,
+          3
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          6,
+          -1
+        ],
+        [
+          8,
+          -2
+        ],
+        [
+          -3,
+          6
+        ],
+        [
+          -17,
+          16
+        ],
+        [
+          -27,
+          22
+        ],
+        [
+          -30,
+          24
+        ],
+        [
+          -30,
+          25
+        ],
+        [
+          -27,
+          23
+        ],
+        [
+          -24,
+          20
+        ],
+        [
+          -4,
+          7
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          9,
+          0
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          0,
+          14
+        ],
+        [
+          -6,
+          24
+        ],
+        [
+          -9,
+          27
+        ],
+        [
+          -10,
+          28
+        ],
+        [
+          -6,
+          25
+        ],
+        [
+          -2,
+          15
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          9,
+          0
+        ],
+        [
+          10,
+          -1
+        ],
+        [
+          8,
+          2
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          -3,
+          19
+        ],
+        [
+          -10,
+          27
+        ],
+        [
+          -13,
+          31
+        ],
+        [
+          -13,
+          32
+        ],
+        [
+          -12,
+          32
+        ],
+        [
+          -5,
+          21
+        ],
+        [
+          3,
+          10
+        ],
+        [
+          9,
+          2
+        ],
+        [
+          12,
+          -1
+        ],
+        [
+          8,
+          6
+        ],
+        [
+          0,
+          18
+        ],
+        [
+          -7,
+          27
+        ],
+        [
+          -11,
+          31
+        ],
+        [
+          -9,
+          31
+        ],
+        [
+          -3,
+          20
+        ],
+        [
+          8,
+          5
+        ],
+        [
+          19,
+          -3
+        ],
+        [
+          24,
+          -7
+        ],
+        [
+          25,
+          -7
+        ],
+        [
+          23,
+          -3
+        ],
+        [
+          16,
+          5
+        ],
+        [
+          8,
+          15
+        ],
+        [
+          -1,
+          23
+        ],
+        [
+          -2,
+          24
+        ],
+        [
+          2,
+          18
+        ],
+        [
+          7,
+          9
+        ],
+        [
+          13,
+          2
+        ],
+        [
+          16,
+          -2
+        ],
+        [
+          17,
+          -2
+        ],
+        [
+          17,
+          -1
+        ],
+        [
+          13,
+          5
+        ],
+        [
+          8,
+          12
+        ],
+        [
+          3,
+          18
+        ],
+        [
+          1,
+          21
+        ],
+        [
+          2,
+          20
+        ],
+        [
+          4,
+          17
+        ],
+        [
+          8,
+          11
+        ],
+        [
+          11,
+          7
+        ],
+        [
+          14,
+          4
+        ],
+        [
+          14,
+          3
+        ],
+        [
+          12,
+          3
+        ],
+        [
+          11,
+          3
+        ],
+        [
+          10,
+          2
+        ],
+        [
+          8,
+          0
+        ],
+        [
+          8,
+          -1
+        ],
+        [
+          8,
+          -2
+        ],
+        [
+          8,
+          -3
+        ],
+        [
+          8,
+          -5
+        ],
+        [
+          8,
+          -6
+        ],
+        [
+          9,
+          -7
+        ],
+        [
+          10,
+          -7
+        ],
+        [
+          11,
+          -8
+        ],
+        [
+          15,
+          -9
+        ],
+        [
+          17,
+          -11
+        ],
+        [
+          18,
+          -11
+        ],
+        [
+          19,
+          -11
+        ],
+        [
+          20,
+          -11
+        ],
+        [
+          22,
+          -9
+        ],
+        [
+          24,
+          -9
+        ],
+        [
+          25,
+          -9
+        ],
+        [
+          24,
+          -8
+        ],
+        [
+          20,
+          -7
+        ],
+        [
+          17,
+          -6
+        ],
+        [
+          15,
+          -6
+        ],
+        [
+          13,
+          -6
+        ],
+        [
+          12,
+          -6
+        ],
+        [
+          13,
+          -6
+        ],
+        [
+          19,
+          -6
+        ],
+        [
+          23,
+          -6
+        ],
+        [
+          24,
+          -6
+        ],
+        [
+          24,
+          -5
+        ],
+        [
+          24,
+          -3
+        ],
+        [
+          21,
+          -1
+        ],
+        [
+          20,
+          0
+        ],
+        [
+          18,
+          0
+        ],
+        [
+          17,
+          0
+        ],
+        [
+          17,
+          -1
+        ],
+        [
+          22,
+          -4
+        ],
+        [
+          25,
+          -5
+        ],
+        [
+          26,
+          -5
+        ],
+        [
+          25,
+          -5
+        ],
+        [
+          16,
+          -1
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          -1
+        ],
+        [
+          5,
+          -3
+        ],
+        [
+          8,
+          -3
+        ],
+        [
+          12,
+          -5
+        ],
+        [
+          12,
+          -1
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          -4,
+          15
+        ],
+        [
+          -10,
+          18
+        ],
+        [
+          -11,
+          19
+        ],
+        [
+          -10,
+          12
+        ],
+        [
+          -5,
+          4
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          3,
+          -1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          -5,
+          15
+        ],
+        [
+          -16,
+          26
+        ],
+        [
+          -26,
+          32
+        ],
+        [
+          -30,
+          34
+        ],
+        [
+          -29,
+          31
+        ],
+        [
+          -28,
+          27
+        ],
+        [
+          -24,
+          19
+        ],
+        [
+          -17,
+          12
+        ],
+        [
+          -15,
+          9
+        ],
+        [
+          -15,
+          11
+        ],
+        [
+          -19,
+          19
+        ],
+        [
+          -25,
+          26
+        ],
+        [
+          -29,
+          30
+        ],
+        [
+          -29,
+          31
+        ],
+        [
+          -29,
+          29
+        ],
+        [
+          -26,
+          21
+        ],
+        [
+          -22,
+          14
+        ],
+        [
+          -20,
+          12
+        ],
+        [
+          -20,
+          11
+        ],
+        [
+          -20,
+          10
+        ],
+        [
+          -20,
+          11
+        ],
+        [
+          -24,
+          19
+        ],
+        [
+          -33,
+          29
+        ],
+        [
+          -43,
+          36
+        ],
+        [
+          -46,
+          38
+        ],
+        [
+          -42,
+          30
+        ],
+        [
+          -34,
+          19
+        ],
+        [
+          -25,
+          9
+        ],
+        [
+          -16,
+          3
+        ],
+        [
+          -13,
+          1
+        ],
+        [
+          -12,
+          1
+        ],
+        [
+          -15,
+          11
+        ],
+        [
+          -24,
+          26
+        ],
+        [
+          -32,
+          36
+        ],
+        [
+          -35,
+          40
+        ],
+        [
+          -36,
+          41
+        ],
+        [
+          -33,
+          35
+        ],
+        [
+          -28,
+          29
+        ],
+        [
+          -23,
+          20
+        ],
+        [
+          -20,
+          17
+        ],
+        [
+          -19,
+          15
+        ],
+        [
+          -19,
+          14
+        ],
+        [
+          -21,
+          17
+        ],
+        [
+          -24,
+          21
+        ],
+        [
+          -36,
+          35
+        ],
+        [
+          -40,
+          41
+        ],
+        [
+          -40,
+          42
+        ],
+        [
+          -35,
+          37
+        ],
+        [
+          -25,
+          24
+        ],
+        [
+          -11,
+          10
+        ],
+        [
+          -4,
+          4
+        ],
+        [
+          -3,
+          2
+        ],
+        [
+          -6,
+          10
+        ],
+        [
+          -12,
+          24
+        ],
+        [
+          -19,
+          41
+        ],
+        [
+          -21,
+          44
+        ],
+        [
+          -21,
+          45
+        ],
+        [
+          -20,
+          42
+        ],
+        [
+          -16,
+          33
+        ],
+        [
+          -11,
+          24
+        ],
+        [
+          -7,
+          19
+        ],
+        [
+          -6,
+          18
+        ],
+        [
+          -6,
+          19
+        ],
+        [
+          -9,
+          28
+        ],
+        [
+          -13,
+          39
+        ],
+        [
+          -18,
+          49
+        ],
+        [
+          -18,
+          50
+        ],
+        [
+          -18,
+          49
+        ],
+        [
+          -13,
+          36
+        ],
+        [
+          -6,
+          21
+        ],
+        [
+          -1,
+          12
+        ],
+        [
+          1,
+          9
+        ],
+        [
+          1,
+          11
+        ],
+        [
+          0,
+          24
+        ],
+        [
+          -5,
+          43
+        ],
+        [
+          -7,
+          49
+        ],
+        [
+          -8,
+          51
+        ],
+        [
+          -7,
+          47
+        ],
+        [
+          -6,
+          40
+        ],
+        [
+          -4,
+          32
+        ],
+        [
+          -2,
+          29
+        ],
+        [
+          -1,
+          28
+        ],
+        [
+          -1,
+          32
+        ],
+        [
+          -2,
+          46
+        ],
+        [
+          -3,
+          55
+        ],
+        [
+          -4,
+          58
+        ],
+        [
+          -4,
+          59
+        ],
+        [
+          -4,
+          58
+        ],
+        [
+          -4,
+          54
+        ],
+        [
+          -4,
+          44
+        ],
+        [
+          -4,
+          34
+        ],
+        [
+          -3,
+          30
+        ],
+        [
+          -3,
+          29
+        ],
+        [
+          -3,
+          33
+        ],
+        [
+          -3,
+          49
+        ],
+        [
+          -6,
+          57
+        ],
+        [
+          -7,
+          60
+        ],
+        [
+          -8,
+          61
+        ],
+        [
+          -8,
+          57
+        ],
+        [
+          -9,
+          46
+        ],
+        [
+          -10,
+          32
+        ],
+        [
+          -10,
+          21
+        ],
+        [
+          -10,
+          19
+        ],
+        [
+          -10,
+          18
+        ],
+        [
+          -16,
+          29
+        ],
+        [
+          -21,
+          45
+        ],
+        [
+          -24,
+          55
+        ],
+        [
+          -27,
+          61
+        ],
+        [
+          -28,
+          61
+        ],
+        [
+          -28,
+          58
+        ],
+        [
+          -28,
+          49
+        ],
+        [
+          -28,
+          39
+        ],
+        [
+          -28,
+          35
+        ],
+        [
+          -28,
+          34
+        ],
+        [
+          -28,
+          40
+        ],
+        [
+          -29,
+          48
+        ],
+        [
+          -30,
+          51
+        ],
+        [
+          -30,
+          52
+        ],
+        [
+          -30,
+          49
+        ],
+        [
+          -30,
+          46
+        ],
+        [
+          -26,
+          35
+        ],
+        [
+          -21,
+          25
+        ],
+        [
+          -16,
+          19
+        ],
+        [
+          -15,
+          18
+        ],
+        [
+          -17,
+          27
+        ],
+        [
+          -22,
+          42
+        ],
+        [
+          -28,
+          52
+        ],
+        [
+          -31,
+          55
+        ],
+        [
+          -32,
+          56
+        ],
+        [
+          -32,
+          55
+        ],
+        [
+          -32,
+          47
+        ],
+        [
+          -29,
+          34
+        ],
+        [
+          -25,
+          25
+        ],
+        [
+          -23,
+          23
+        ],
+        [
+          -23,
+          22
+        ],
+        [
+          -22,
+          23
+        ],
+        [
+          -20,
+          36
+        ],
+        [
+          -20,
+          40
+        ],
+        [
+          -20,
+          43
+        ],
+        [
+          -20,
+          44
+        ],
+        [
+          -19,
+          44
+        ],
+        [
+          -18,
+          44
+        ],
+        [
+          -14,
+          41
+        ],
+        [
+          -8,
+          35
+        ],
+        [
+          -5,
+          32
+        ],
+        [
+          -4,
+          31
+        ],
+        [
+          -4,
+          32
+        ],
+        [
+          -6,
+          43
+        ],
+        [
+          -8,
+          46
+        ],
+        [
+          -10,
+          48
+        ],
+        [
+          -10,
+          47
+        ],
+        [
+          -10,
+          47
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "U6mipptdI_0EM2mkT5cQc",
+      "type": "freedraw",
+      "x": 927,
+      "y": 306,
+      "width": 14,
+      "height": 13,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aL",
+      "roundness": null,
+      "seed": 1236547797,
+      "version": 38,
+      "versionNonce": 1946325723,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503380211,
+      "created": 1794503379259,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          7,
+          6
+        ],
+        [
+          8,
+          8
+        ],
+        [
+          10,
+          9
+        ],
+        [
+          11,
+          9
+        ],
+        [
+          11,
+          10
+        ],
+        [
+          9,
+          10
+        ],
+        [
+          5,
+          8
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          -1,
+          4
+        ],
+        [
+          -1,
+          3
+        ],
+        [
+          -1,
+          2
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          6,
+          10
+        ],
+        [
+          8,
+          12
+        ],
+        [
+          8,
+          13
+        ],
+        [
+          9,
+          13
+        ],
+        [
+          7,
+          13
+        ],
+        [
+          6,
+          13
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          4,
+          9
+        ],
+        [
+          3,
+          8
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          -2,
+          1
+        ],
+        [
+          -3,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "94xYYYHBEbcslV-23V1N0",
+      "type": "freedraw",
+      "x": 917,
+      "y": 311,
+      "width": 9,
+      "height": 12,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aM",
+      "roundness": null,
+      "seed": 901371931,
+      "version": 18,
+      "versionNonce": 7958971,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503381011,
+      "created": 1794503380500,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          7,
+          7
+        ],
+        [
+          9,
+          10
+        ],
+        [
+          9,
+          12
+        ],
+        [
+          7,
+          12
+        ],
+        [
+          4,
+          12
+        ],
+        [
+          1,
+          11
+        ],
+        [
+          0,
+          9
+        ],
+        [
+          1,
+          9
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          3,
+          9
+        ],
+        [
+          3,
+          10
+        ],
+        [
+          3,
+          10
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "0EHbOTihhQEXi29nrgR0t",
+      "type": "freedraw",
+      "x": 929,
+      "y": 423,
+      "width": 127,
+      "height": 39,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aN",
+      "roundness": null,
+      "seed": 493780731,
+      "version": 110,
+      "versionNonce": 596276571,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503384468,
+      "created": 1794503382163,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -1,
+          0
+        ],
+        [
+          -4,
+          0
+        ],
+        [
+          -12,
+          0
+        ],
+        [
+          -19,
+          0
+        ],
+        [
+          -26,
+          0
+        ],
+        [
+          -31,
+          0
+        ],
+        [
+          -35,
+          2
+        ],
+        [
+          -37,
+          3
+        ],
+        [
+          -40,
+          6
+        ],
+        [
+          -43,
+          9
+        ],
+        [
+          -44,
+          11
+        ],
+        [
+          -46,
+          12
+        ],
+        [
+          -46,
+          14
+        ],
+        [
+          -46,
+          15
+        ],
+        [
+          -46,
+          17
+        ],
+        [
+          -47,
+          18
+        ],
+        [
+          -48,
+          20
+        ],
+        [
+          -49,
+          22
+        ],
+        [
+          -53,
+          23
+        ],
+        [
+          -57,
+          24
+        ],
+        [
+          -63,
+          24
+        ],
+        [
+          -70,
+          25
+        ],
+        [
+          -76,
+          26
+        ],
+        [
+          -78,
+          27
+        ],
+        [
+          -79,
+          28
+        ],
+        [
+          -79,
+          27
+        ],
+        [
+          -77,
+          25
+        ],
+        [
+          -74,
+          21
+        ],
+        [
+          -71,
+          19
+        ],
+        [
+          -69,
+          16
+        ],
+        [
+          -64,
+          15
+        ],
+        [
+          -59,
+          13
+        ],
+        [
+          -53,
+          12
+        ],
+        [
+          -51,
+          11
+        ],
+        [
+          -48,
+          10
+        ],
+        [
+          -46,
+          9
+        ],
+        [
+          -45,
+          8
+        ],
+        [
+          -43,
+          8
+        ],
+        [
+          -40,
+          6
+        ],
+        [
+          -38,
+          5
+        ],
+        [
+          -35,
+          3
+        ],
+        [
+          -34,
+          1
+        ],
+        [
+          -33,
+          0
+        ],
+        [
+          -33,
+          -1
+        ],
+        [
+          -33,
+          -2
+        ],
+        [
+          -33,
+          -3
+        ],
+        [
+          -33,
+          -6
+        ],
+        [
+          -35,
+          -5
+        ],
+        [
+          -36,
+          -3
+        ],
+        [
+          -37,
+          -3
+        ],
+        [
+          -38,
+          -2
+        ],
+        [
+          -39,
+          -2
+        ],
+        [
+          -40,
+          -2
+        ],
+        [
+          -41,
+          -2
+        ],
+        [
+          -42,
+          -2
+        ],
+        [
+          -45,
+          -2
+        ],
+        [
+          -48,
+          -2
+        ],
+        [
+          -50,
+          -2
+        ],
+        [
+          -54,
+          -2
+        ],
+        [
+          -55,
+          -2
+        ],
+        [
+          -57,
+          -2
+        ],
+        [
+          -58,
+          -2
+        ],
+        [
+          -62,
+          -2
+        ],
+        [
+          -66,
+          0
+        ],
+        [
+          -69,
+          2
+        ],
+        [
+          -73,
+          6
+        ],
+        [
+          -77,
+          10
+        ],
+        [
+          -80,
+          13
+        ],
+        [
+          -81,
+          15
+        ],
+        [
+          -83,
+          16
+        ],
+        [
+          -84,
+          17
+        ],
+        [
+          -86,
+          19
+        ],
+        [
+          -89,
+          22
+        ],
+        [
+          -92,
+          24
+        ],
+        [
+          -97,
+          28
+        ],
+        [
+          -99,
+          30
+        ],
+        [
+          -102,
+          31
+        ],
+        [
+          -104,
+          32
+        ],
+        [
+          -105,
+          32
+        ],
+        [
+          -107,
+          32
+        ],
+        [
+          -113,
+          32
+        ],
+        [
+          -121,
+          32
+        ],
+        [
+          -125,
+          32
+        ],
+        [
+          -127,
+          32
+        ],
+        [
+          -127,
+          31
+        ],
+        [
+          -126,
+          29
+        ],
+        [
+          -125,
+          28
+        ],
+        [
+          -123,
+          27
+        ],
+        [
+          -119,
+          24
+        ],
+        [
+          -115,
+          20
+        ],
+        [
+          -111,
+          17
+        ],
+        [
+          -107,
+          14
+        ],
+        [
+          -104,
+          12
+        ],
+        [
+          -99,
+          8
+        ],
+        [
+          -96,
+          6
+        ],
+        [
+          -95,
+          5
+        ],
+        [
+          -94,
+          5
+        ],
+        [
+          -93,
+          4
+        ],
+        [
+          -91,
+          2
+        ],
+        [
+          -88,
+          0
+        ],
+        [
+          -86,
+          -1
+        ],
+        [
+          -85,
+          -3
+        ],
+        [
+          -84,
+          -4
+        ],
+        [
+          -84,
+          -5
+        ],
+        [
+          -83,
+          -5
+        ],
+        [
+          -83,
+          -6
+        ],
+        [
+          -83,
+          -7
+        ],
+        [
+          -83,
+          -7
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "rxhmTmPNq_l-kwg6MY68n",
+      "type": "freedraw",
+      "x": 906,
+      "y": 334,
+      "width": 25,
+      "height": 20,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aO",
+      "roundness": null,
+      "seed": 1636506267,
+      "version": 31,
+      "versionNonce": 698733877,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503387531,
+      "created": 1794503386740,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          8,
+          2
+        ],
+        [
+          10,
+          4
+        ],
+        [
+          12,
+          7
+        ],
+        [
+          14,
+          9
+        ],
+        [
+          15,
+          11
+        ],
+        [
+          16,
+          13
+        ],
+        [
+          17,
+          15
+        ],
+        [
+          18,
+          17
+        ],
+        [
+          19,
+          19
+        ],
+        [
+          19,
+          20
+        ],
+        [
+          18,
+          20
+        ],
+        [
+          17,
+          18
+        ],
+        [
+          15,
+          16
+        ],
+        [
+          14,
+          15
+        ],
+        [
+          11,
+          13
+        ],
+        [
+          10,
+          11
+        ],
+        [
+          9,
+          11
+        ],
+        [
+          8,
+          10
+        ],
+        [
+          6,
+          9
+        ],
+        [
+          5,
+          9
+        ],
+        [
+          3,
+          9
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          1,
+          9
+        ],
+        [
+          0,
+          9
+        ],
+        [
+          -4,
+          10
+        ],
+        [
+          -6,
+          11
+        ],
+        [
+          -6,
+          11
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "r9pCHP6i15a06nhg2rCz6",
+      "type": "freedraw",
+      "x": 948,
+      "y": 373,
+      "width": 21,
+      "height": 14,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aP",
+      "roundness": null,
+      "seed": 1306512373,
+      "version": 26,
+      "versionNonce": 1367920085,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503390059,
+      "created": 1794503389348,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -1,
+          -1
+        ],
+        [
+          -3,
+          -4
+        ],
+        [
+          -6,
+          -7
+        ],
+        [
+          -9,
+          -9
+        ],
+        [
+          -11,
+          -12
+        ],
+        [
+          -12,
+          -13
+        ],
+        [
+          -13,
+          -14
+        ],
+        [
+          -12,
+          -14
+        ],
+        [
+          -10,
+          -14
+        ],
+        [
+          -6,
+          -14
+        ],
+        [
+          -4,
+          -14
+        ],
+        [
+          -3,
+          -14
+        ],
+        [
+          -2,
+          -13
+        ],
+        [
+          1,
+          -10
+        ],
+        [
+          4,
+          -7
+        ],
+        [
+          4,
+          -6
+        ],
+        [
+          5,
+          -6
+        ],
+        [
+          5,
+          -5
+        ],
+        [
+          6,
+          -5
+        ],
+        [
+          7,
+          -5
+        ],
+        [
+          7,
+          -4
+        ],
+        [
+          8,
+          -2
+        ],
+        [
+          8,
+          -1
+        ],
+        [
+          8,
+          -1
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "Cf6BmgMHqF5U45PGnDQnQ",
+      "type": "freedraw",
+      "x": 966,
+      "y": 372,
+      "width": 11,
+      "height": 15,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aQ",
+      "roundness": null,
+      "seed": 1217731733,
+      "version": 22,
+      "versionNonce": 2068725275,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503390827,
+      "created": 1794503390404,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -1,
+          -3
+        ],
+        [
+          -3,
+          -7
+        ],
+        [
+          -5,
+          -9
+        ],
+        [
+          -6,
+          -12
+        ],
+        [
+          -7,
+          -13
+        ],
+        [
+          -8,
+          -13
+        ],
+        [
+          -8,
+          -14
+        ],
+        [
+          -9,
+          -15
+        ],
+        [
+          -7,
+          -15
+        ],
+        [
+          -6,
+          -13
+        ],
+        [
+          -4,
+          -11
+        ],
+        [
+          -2,
+          -8
+        ],
+        [
+          -1,
+          -5
+        ],
+        [
+          0,
+          -4
+        ],
+        [
+          1,
+          -4
+        ],
+        [
+          1,
+          -3
+        ],
+        [
+          2,
+          -2
+        ],
+        [
+          2,
+          -1
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "QQZpwzK8GExDSeGGNtWH2",
+      "type": "rectangle",
+      "x": 492,
+      "y": 376,
+      "width": 250.00000000000003,
+      "height": 42,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aR",
+      "roundness": {
+        "type": 3
+      },
+      "seed": 1946399579,
+      "version": 80,
+      "versionNonce": 1752175061,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503419163,
+      "created": 1794503400268,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "Pp186OIVtaEDsxrdwf0lP",
+      "type": "text",
+      "x": 659,
+      "y": 387.5,
+      "width": 8,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aS",
+      "roundness": null,
+      "seed": 643471003,
+      "version": 3,
+      "versionNonce": 1026921301,
+      "isDeleted": true,
+      "boundElements": null,
+      "updated": 1794503407461,
+      "created": 1794503406622,
+      "link": null,
+      "locked": false,
+      "text": "",
+      "fontSize": 20,
+      "baseFontSize": null,
+      "fontFamily": 5,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "labelPosition": null
+    },
+    {
+      "id": "cZdfI2_Rh6jlZ51Es1JRL",
+      "type": "text",
+      "x": 577,
+      "y": 384.5,
+      "width": 81.49992370605469,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aT",
+      "roundness": null,
+      "seed": 214046139,
+      "version": 17,
+      "versionNonce": 217178011,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503420521,
+      "created": 1794503408070,
+      "link": null,
+      "locked": false,
+      "text": "Weapons",
+      "fontSize": 20,
+      "baseFontSize": null,
+      "fontFamily": 5,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "Weapons",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "labelPosition": null
+    },
+    {
+      "id": "-trSY2xZ0rUrR0J--US1f",
+      "type": "freedraw",
+      "x": 548,
+      "y": 283,
+      "width": 3,
+      "height": 23,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aU",
+      "roundness": null,
+      "seed": 256701659,
+      "version": 10,
+      "versionNonce": 1456104181,
+      "isDeleted": true,
+      "boundElements": null,
+      "updated": 1794503438156,
+      "created": 1794503434020,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          2,
+          16
+        ],
+        [
+          3,
+          20
+        ],
+        [
+          3,
+          22
+        ],
+        [
+          3,
+          23
+        ],
+        [
+          3,
+          23
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "ryC1hH9bxVZlbjCsnIYQ1",
+      "type": "freedraw",
+      "x": 543,
+      "y": 294,
+      "width": 16,
+      "height": 1,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aV",
+      "roundness": null,
+      "seed": 215815829,
+      "version": 9,
+      "versionNonce": 1152753051,
+      "isDeleted": true,
+      "boundElements": null,
+      "updated": 1794503437339,
+      "created": 1794503434364,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          8,
+          0
+        ],
+        [
+          12,
+          -1
+        ],
+        [
+          15,
+          -1
+        ],
+        [
+          16,
+          -1
+        ],
+        [
+          16,
+          -1
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "uqiPEkYFQ6wquw2dpHwsC",
+      "type": "freedraw",
+      "x": 563,
+      "y": 292,
+      "width": 15,
+      "height": 7,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aW",
+      "roundness": null,
+      "seed": 431121109,
+      "version": 25,
+      "versionNonce": 896585429,
+      "isDeleted": true,
+      "boundElements": null,
+      "updated": 1794503437148,
+      "created": 1794503434692,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          5,
+          -1
+        ],
+        [
+          5,
+          -2
+        ],
+        [
+          4,
+          -2
+        ],
+        [
+          3,
+          -2
+        ],
+        [
+          2,
+          -2
+        ],
+        [
+          0,
+          -2
+        ],
+        [
+          -1,
+          -2
+        ],
+        [
+          -1,
+          0
+        ],
+        [
+          -1,
+          1
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          7,
+          5
+        ],
+        [
+          10,
+          5
+        ],
+        [
+          13,
+          5
+        ],
+        [
+          14,
+          5
+        ],
+        [
+          14,
+          5
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "Akae2FwftBz7ghuG-EyR7",
+      "type": "freedraw",
+      "x": 578,
+      "y": 292,
+      "width": 8,
+      "height": 15,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aX",
+      "roundness": null,
+      "seed": 111237653,
+      "version": 13,
+      "versionNonce": 1807247291,
+      "isDeleted": true,
+      "boundElements": null,
+      "updated": 1794503436940,
+      "created": 1794503435260,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          -7
+        ],
+        [
+          4,
+          -11
+        ],
+        [
+          6,
+          -12
+        ],
+        [
+          7,
+          -12
+        ],
+        [
+          8,
+          -12
+        ],
+        [
+          8,
+          -12
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "JYWk_GeulDStJaLIMovCF",
+      "type": "freedraw",
+      "x": 595,
+      "y": 288,
+      "width": 7,
+      "height": 8,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aY",
+      "roundness": null,
+      "seed": 1338389781,
+      "version": 11,
+      "versionNonce": 1342025397,
+      "isDeleted": true,
+      "boundElements": null,
+      "updated": 1794503436748,
+      "created": 1794503435652,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          -1
+        ],
+        [
+          -1,
+          -4
+        ],
+        [
+          -1,
+          -6
+        ],
+        [
+          1,
+          -7
+        ],
+        [
+          5,
+          -7
+        ],
+        [
+          6,
+          -7
+        ],
+        [
+          6,
+          -7
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "UoOlt4OrF67NtVYbHQmD3",
+      "type": "text",
+      "x": 513,
+      "y": 299,
+      "width": 206,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aZ",
+      "roundness": null,
+      "seed": 1097080699,
+      "version": 96,
+      "versionNonce": 1065979547,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503459212,
+      "created": 1794503439157,
+      "link": null,
+      "locked": false,
+      "text": "(terra blade sprite )",
+      "fontSize": 20,
+      "baseFontSize": null,
+      "fontFamily": 5,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "(terra blade sprite )",
+      "autoResize": false,
+      "lineHeight": 1.25,
+      "labelPosition": null
+    },
+    {
+      "id": "KWyMv0KcYvO4gGSO68zMJ",
+      "type": "text",
+      "x": 1085,
+      "y": 271,
+      "width": 203,
+      "height": 125,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aa",
+      "roundness": null,
+      "seed": 1963254747,
+      "version": 147,
+      "versionNonce": 1059977013,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503563188,
+      "created": 1794503467468,
+      "link": null,
+      "locked": false,
+      "text": "Custom\nbackgrounds; colored\nfor active features\nfully black for\nupcoming features",
+      "fontSize": 20,
+      "baseFontSize": null,
+      "fontFamily": 5,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "Custom backgrounds; colored for active features fully black for upcoming features",
+      "autoResize": false,
+      "lineHeight": 1.25,
+      "labelPosition": null
+    },
+    {
+      "id": "5DpHRzmsVhWDlKibUJ0m8",
+      "type": "rectangle",
+      "x": 498,
+      "y": 662,
+      "width": 247,
+      "height": 36,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "ab",
+      "roundness": {
+        "type": 3
+      },
+      "seed": 315832603,
+      "version": 75,
+      "versionNonce": 397827003,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503504271,
+      "created": 1794503500892,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "IN9-IfqnqFBL7id8gGZSR",
+      "type": "text",
+      "x": 582,
+      "y": 667.5,
+      "width": 66.95994567871094,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "ac",
+      "roundness": null,
+      "seed": 1629648949,
+      "version": 38,
+      "versionNonce": 1477333499,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503509876,
+      "created": 1794503504823,
+      "link": null,
+      "locked": false,
+      "text": "Biomes",
+      "fontSize": 20,
+      "baseFontSize": null,
+      "fontFamily": 5,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "Biomes",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "labelPosition": null
+    },
+    {
+      "id": "9Cpr0bXq6BWcrSn3IucTB",
+      "type": "rectangle",
+      "x": 767,
+      "y": 665,
+      "width": 258,
+      "height": 35,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "ad",
+      "roundness": {
+        "type": 3
+      },
+      "seed": 1492668219,
+      "version": 50,
+      "versionNonce": 1263622331,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "type": "text",
+          "id": "CYuWfIFLq24VzDzSbMxm0"
+        }
+      ],
+      "updated": 1794503532190,
+      "created": 1794503529364,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "CYuWfIFLq24VzDzSbMxm0",
+      "type": "text",
+      "x": 867.5400161743164,
+      "y": 670,
+      "width": 56.91996765136719,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "ae",
+      "roundness": null,
+      "seed": 305303317,
+      "version": 7,
+      "versionNonce": 1924352181,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503556141,
+      "created": 1794503532190,
+      "link": null,
+      "locked": false,
+      "text": "Other",
+      "fontSize": 20,
+      "baseFontSize": null,
+      "fontFamily": 5,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "9Cpr0bXq6BWcrSn3IucTB",
+      "originalText": "Other",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "labelPosition": null
+    },
+    {
+      "id": "w-T9Ea_-BcS5x7_F1zUFK",
+      "type": "text",
+      "x": 1068,
+      "y": 518,
+      "width": 322.99999999999994,
+      "height": 75,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "af",
+      "roundness": null,
+      "seed": 396777435,
+      "version": 156,
+      "versionNonce": 120097621,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503788890,
+      "created": 1794503564670,
+      "link": null,
+      "locked": false,
+      "text": "Repeat for more selections (ex.\nweapons -> melee, ranged, magic,\nsummon ",
+      "fontSize": 20,
+      "baseFontSize": null,
+      "fontFamily": 5,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "Repeat for more selections (ex. weapons -> melee, ranged, magic, summon ",
+      "autoResize": false,
+      "lineHeight": 1.25,
+      "labelPosition": null
+    },
+    {
+      "id": "badelm_1Y7tb7WoWFN0Jr",
+      "type": "arrow",
+      "x": 546,
+      "y": 199,
+      "width": 59,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "ag",
+      "roundness": {
+        "type": 2
+      },
+      "seed": 346165275,
+      "version": 58,
+      "versionNonce": 913497499,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503584672,
+      "created": 1794503581597,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -59,
+          0
+        ]
+      ],
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false
+    },
+    {
+      "id": "v3R5eEvPlo4kFfxvajphk",
+      "type": "freedraw",
+      "x": 524,
+      "y": 186,
+      "width": 23,
+      "height": 73,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "ah",
+      "roundness": null,
+      "seed": 791048923,
+      "version": 25,
+      "versionNonce": 1911866581,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503590725,
+      "created": 1794503590245,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          -5
+        ],
+        [
+          2,
+          -9
+        ],
+        [
+          2,
+          -16
+        ],
+        [
+          2,
+          -21
+        ],
+        [
+          2,
+          -24
+        ],
+        [
+          2,
+          -26
+        ],
+        [
+          2,
+          -27
+        ],
+        [
+          0,
+          -31
+        ],
+        [
+          -2,
+          -35
+        ],
+        [
+          -3,
+          -39
+        ],
+        [
+          -3,
+          -43
+        ],
+        [
+          -3,
+          -47
+        ],
+        [
+          -3,
+          -50
+        ],
+        [
+          -2,
+          -54
+        ],
+        [
+          0,
+          -58
+        ],
+        [
+          3,
+          -62
+        ],
+        [
+          9,
+          -68
+        ],
+        [
+          14,
+          -71
+        ],
+        [
+          17,
+          -72
+        ],
+        [
+          19,
+          -72
+        ],
+        [
+          19,
+          -73
+        ],
+        [
+          20,
+          -73
+        ],
+        [
+          20,
+          -73
+        ]
+      ],
+      "pressures": [],
+      "simulatePressure": true,
+      "strokeOptions": {
+        "variability": "constant",
+        "streamline": 0.5
+      }
+    },
+    {
+      "id": "RH9fstuNhE6TpZcUvt5lQ",
+      "type": "text",
+      "x": 548,
+      "y": 100,
+      "width": 227.99999999999994,
+      "height": 50,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "ai",
+      "roundness": null,
+      "seed": 1504662421,
+      "version": 78,
+      "versionNonce": 283616187,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503601038,
+      "created": 1794503592053,
+      "link": null,
+      "locked": false,
+      "text": "return button to undo\nselection",
+      "fontSize": 20,
+      "baseFontSize": null,
+      "fontFamily": 5,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "return button to undo selection",
+      "autoResize": false,
+      "lineHeight": 1.25,
+      "labelPosition": null
+    },
+    {
+      "id": "74XtiLsRTxo2Y3kdLD72h",
+      "type": "text",
+      "x": 1435,
+      "y": 431,
+      "width": 179.99999999999997,
+      "height": 25,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "aj",
+      "roundness": null,
+      "seed": 290553243,
+      "version": 65,
+      "versionNonce": 686073723,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1794503810286,
+      "created": 1794503801166,
+      "link": null,
+      "locked": false,
+      "text": "(previewer side)",
+      "fontSize": 20,
+      "baseFontSize": null,
+      "fontFamily": 5,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "(previewer side)",
+      "autoResize": false,
+      "lineHeight": 1.25,
+      "labelPosition": null
+    }
+  ],
+  "appState": {
+    "gridSize": 20,
+    "gridStep": 5,
+    "gridModeEnabled": false,
+    "viewBackgroundColor": "#ffffff",
+    "lockedMultiSelections": {}
+  },
+  "files": {}
+}
