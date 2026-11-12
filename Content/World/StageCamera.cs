@@ -1,4 +1,6 @@
+using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Graphics;
 using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.UI;
 using ZensLiveWorkshop.Content.Workshop.Definitions;
@@ -17,6 +19,22 @@ namespace ZensLiveWorkshop.Content.World
     /// </summary>
     public class StageCamera : ModSystem
     {
+        /// <summary>
+        /// In the arena the view is drawn at the default zoom (the zoom setting at 100%), whatever the player's zoom
+        /// setting is, so the stage is framed the same for everyone and nobody is confused by a zoomed-in view. Only the
+        /// drawing changes: Main.GameZoomTarget (the setting, saved to the config) is never touched, so leaving the arena
+        /// "restores" it by itself and quitting inside can't save a wrong value. Main.DoDraw sets GameViewMatrix.Zoom =
+        /// ForcedMinimumZoom * clamp(GameZoomTarget, 1, 2) and then calls this; the mouse's world position
+        /// (PlayerInput.SetZoom_MouseInWorld) reads the same GameViewMatrix.Zoom, so aiming matches what is drawn.
+        /// </summary>
+        public override void ModifyTransformMatrix(ref SpriteViewMatrix Transform)
+        {
+            if (!WorkshopArena.IsPlayerInside)
+                return;
+
+            Transform.Zoom = new Vector2(Main.ForcedMinimumZoom);
+        }
+
         public override void ModifyScreenPosition()
         {
             if (!WorkshopArena.IsPlayerInside)

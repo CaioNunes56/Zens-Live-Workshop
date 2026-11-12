@@ -93,6 +93,14 @@ All from tModLoader.dll 2026.9 IL (Mono.Cecil, 2026-11-11):
 - The horizontal centre (2026-11-12): centring the spawn cut the dummy off on narrow screens (the uncovered half is
   ~40 tiles wide at 1280-1366 px, 60 at 1920) once it stood 28 tiles out; the scene's midpoint keeps both ends equally
   far from the edges. The scene must still fit: player-to-dummy distance + ~3 tiles under the uncovered width.
+- The zoom setting ignored in the arena (2026-11-12, tested in-game: works): `ModSystem.ModifyTransformMatrix(ref
+  SpriteViewMatrix Transform)` with `Transform.Zoom = new Vector2(Main.ForcedMinimumZoom)` = the 100% zoom. From the
+  IL: `Main.DoDraw` sets `GameViewMatrix.Zoom = ForcedMinimumZoom * MathHelper.Clamp(GameZoomTarget, 1, 2)`, then calls
+  `SystemLoader.ModifyTransformMatrix(ref GameViewMatrix)`; `PlayerInput.SetZoom_MouseInWorld` reads
+  `GameViewMatrix.Zoom`, so the mouse matches. Don't write `Main.GameZoomTarget` instead: it is the setting,
+  `Main.SaveSettings` writes it to the config (quitting inside the arena would save the forced value) and it would
+  need restoring on exit. `ModifyScreenPosition` runs earlier in DoDraw (`DoDraw_UpdateCameraPosition`), so it sees
+  the previous frame's zoom: one frame off on entry only.
 - The vertical lock (2026-11-11): the floor under the stage spot is held at `StageFloorScreenFraction` (2/3) of the
   visible height, so the view is mostly air above the stage instead of ground under it; vanilla's player follow and
   its lerp are simply overwritten (the player is pinned, so nothing is lost). Same zoom convention as X (UNVERIFIED for

@@ -18,8 +18,19 @@ warnings. Member names checked against tModLoader.dll (compiler + metadata strin
 ```csharp
 public class StageDummy : ModNPC
 {
-    // Vanilla's look without shipping a .png (a vanilla texture path; UNVERIFIED that the item image is the right look)
-    public override string Texture => $"Terraria/Images/Item_{ItemID.TargetDummy}";
+    // Vanilla's look without shipping a .png: the placed dummy's tile sheet (the item icon was too small, 2026-11-12)
+    public override string Texture => $"Terraria/Images/Tiles_{TileID.TargetDummy}";
+    public override void SetStaticDefaults()           // out of the Bestiary (tested in-game 2026-11-12: works)
+        => NPCID.Sets.NPCBestiaryDrawOffset[Type] = new NPCID.Sets.NPCBestiaryDrawModifiers() { Hide = true };
+    public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
+    {   // tested in-game 2026-11-12 (works): draw the tile's cells like the tile renderer
+        TileObjectData data = TileObjectData.GetTileData(TileID.TargetDummy, 0);
+        Main.instance.LoadTiles(TileID.TargetDummy);                     // tile textures load on demand
+        Texture2D sheet = TextureAssets.Tile[TileID.TargetDummy].Value;
+        // cell (column, row): source x = column * (CoordinateWidth + CoordinatePadding), source y = sum of the rows
+        // above (CoordinateHeights[r] + CoordinatePadding); drawn 16 px apart from NPC.Bottom - (Width*8, Height*16)
+        return false;                                                     // skip vanilla's NPC drawing
+    }
     public override void SetDefaults()
     {
         NPC.width = 32; NPC.height = 48;   // 2 x 3 tiles, like the placed vanilla dummy
@@ -64,6 +75,12 @@ public class StageDummySystem : ModSystem
   slot is free (from memory of vanilla, UNVERIFIED; `Place` sets `Bottom` right after anyway).
 - `netUpdate = true` makes the server send the NPC on its next update; an NPC set inactive is no longer updated, so its
   removal is sent by hand (`MessageID.SyncNPC`).
+- Bestiary (tModLoader.dll IL, 2026-11-12): `NPCID.Sets.NPCBestiaryDrawOffset` is a `Dictionary<int,
+  NPCBestiaryDrawModifiers>`; `BestiaryDatabaseNPCsPopulator.GetExclusions` and `ContentSamples.BestiaryHelper
+  .ShouldHideBestiaryEntry` (`TryGetValue(npc.netID)` -> `.Hide`) read it. Use the parameterless constructor.
+- Tile art in an NPC: `TileObjectData.GetTileData(type, style)` gives `Width`/`Height` (in tiles), `CoordinateWidth`,
+  `CoordinateHeights[]` and `CoordinatePadding`, so cell sizes aren't hard-coded; a bottom cell 18 px tall reaches 2 px
+  into the floor, as on a real tile.
 - `immortal`: tested in-game 2026-11-12: it shows damage numbers and keeps life above 0 like vanilla's dummy (vanilla's
   Target Dummy NPC is the reference); test it.
 

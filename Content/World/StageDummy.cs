@@ -1,7 +1,10 @@
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Terraria.ObjectData;
 
 namespace ZensLiveWorkshop.Content.World
 {
@@ -12,7 +15,8 @@ namespace ZensLiveWorkshop.Content.World
     /// tile entity, which the frozen arena doesn't update and which can't be moved by the position buttons.
     /// <see cref="StageDummySystem"/> spawns, places and removes them; this class only holds them still.
     /// A dummy in the world is what finally lets the workshop's "On hit NPC" event run (the menu previewer has no NPCs).
-    /// Sprite: vanilla's Target Dummy item image (<see cref="Texture"/>), so it looks like the real dummy.
+    /// Sprite: the placed Target Dummy tile's art (<see cref="PreDraw"/>), the same size as the hitbox. Hidden from the
+    /// Bestiary (<see cref="SetStaticDefaults"/>): it only exists in the arena.
     /// </summary>
     public class StageDummy : ModNPC
     {
@@ -20,10 +24,18 @@ namespace ZensLiveWorkshop.Content.World
         private const int HitboxWidth = 32;
         private const int HitboxHeight = 48;
 
-        /// <summary>A vanilla texture path instead of a .png next to this file (UNVERIFIED that it is the dummy's look).</summary>
-        public override string Texture => $"Terraria/Images/Item_{ItemID.TargetDummy}";
+        /// <summary>The placed dummy's tile sheet (a vanilla texture path instead of a .png next to this file).</summary>
+        public override string Texture => $"Terraria/Images/Tiles_{TileID.TargetDummy}";
         /// <summary>Never reached in practice (immortal), but Terraria needs a positive maximum.</summary>
         private const int DummyLifeMax = 1000;
+        /// <summary>The tile style drawn (0 = the only Target Dummy style), its first frame (facing as placed).</summary>
+        private const int TileStyle = 0;
+
+        public override void SetStaticDefaults()
+        {
+            // Hide = true: BestiaryDatabaseNPCsPopulator leaves it out and ContentSamples.BestiaryHelper hides it.
+            NPCID.Sets.NPCBestiaryDrawOffset[Type] = new NPCID.Sets.NPCBestiaryDrawModifiers() { Hide = true };
+        }
 
         public override void SetDefaults()
         {
@@ -54,5 +66,35 @@ namespace ZensLiveWorkshop.Content.World
 
         /// <summary>No health bar, like vanilla's dummy.</summary>
         public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position) => false;
+
+        /// <summary>
+        /// Draws the placed dummy the way the tile is drawn: each cell of the first frame from the tile sheet, one tile
+        /// apart, bottom row on the NPC's bottom (a cell taller than a tile reaches into the floor, as on a real tile).
+        /// Cell sizes come from the tile's TileObjectData, not hard-coded. False = skip vanilla's NPC drawing.
+        /// </summary>
+        public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
+        {
+            TileObjectData data = TileObjectData.GetTileData(TileID.TargetDummy, TileStyle);
+            if (data == null)
+                return true;
+
+            Main.instance.LoadTiles(TileID.TargetDummy);
+            Texture2D sheet = TextureAssets.Tile[TileID.TargetDummy].Value;
+
+            Vector2 topLeft = NPC.Bottom - new Vector2(data.Width * ArenaLayout.TilePixels / 2f, data.Height * ArenaLayout.TilePixels) - screenPos;
+            int sourceY = 0;
+            for (int row = 0; row < data.Height; row++)
+            {
+                int cellHeight = data.CoordinateHeights[row];
+                for (int column = 0; column < data.Width; column++)
+                {
+                    Rectangle source = new Rectangle(column * (data.CoordinateWidth + data.CoordinatePadding), sourceY, data.CoordinateWidth, cellHeight);
+                    Vector2 cellPosition = topLeft + new Vector2(column * ArenaLayout.TilePixels, row * ArenaLayout.TilePixels);
+                    spriteBatch.Draw(sheet, cellPosition, source, drawColor);
+                }
+                sourceY += cellHeight + data.CoordinatePadding;
+            }
+            return false;
+        }
     }
 }
