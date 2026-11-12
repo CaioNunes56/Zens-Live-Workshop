@@ -68,7 +68,7 @@ New folder `Content/UI/SelectionCards/`:
   `cardHeight = cardWidth * 1.1`; one column below `MinCardWidth`; scrolls when rows don't fit; grid top-left.
 - **`Content/UI/Windows/CreationSelectionWindow : UIElement`** (replaces `ClassSelectionWindow`): background `UIPanel`
   with a `StackPanel`: header `Row` (back button + path title: "Create" / "Create > Weapons" /
-  "Create > Weapons > Melee: choose a sprite"), then the content area: a `SelectionCardGrid` or the
+  "Create > Weapons > Melee: Select a sprite"; wording decided by the user in `Plans/SpriteSelectionMenu.md` Q7), then the content area: a `SelectionCardGrid` or the
   `SpritePickerWindow`. Navigation = `Stack<CreationCategory>`: non-leaf click pushes + rebuilds; leaf click sets the
   class and shows the sprite picker; Back pops one level (sprite picker -> Weapons level -> root); hidden at the root.
   Back button = `LabeledButton("<", ...)` (no arrow texture in the repo yet). Event `SpriteSelected(string path)`
