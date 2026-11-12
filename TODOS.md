@@ -179,7 +179,7 @@ Results of manual QA tests done concerning the main functionality of the app whi
   - Add a way to reopen the file explorer after selection in case the user accidently chooses the wrong location. Next to whatever button maybe display the mods name and its full path
   - The icon of the current block of a timeline is clipping out of the box
   - large sprites are overflowing in the sprite selection menu. Cut them instead if they are bigger than their container.The names of the files are very tiny too. Their design will be in /Plans
-  - FIXED 2026-11-11 (item stats step 3, NOT yet tested in-game): both generated files use the output folder's path inside ModSources as the namespace (`GeneratedIdentifiers.NamespaceForFolder`, e.g. `MyMod.Content.Items`), a warning in the log for a folder outside ModSources or with a name that isn't an identifier. Original note: Namespace in the generated porjectile file is "ArsTest" which is a test mod i was using. Make it match the selected mod which is good for the Test.cs sword.
+  - FIXED 2026-11-11 (item stats step 3, tested in-game 2026-11-11: works): both generated files use the output folder's path inside ModSources as the namespace (`GeneratedIdentifiers.NamespaceForFolder`, e.g. `MyMod.Content.Items`), a warning in the log for a folder outside ModSources or with a name that isn't an identifier. Original note: Namespace in the generated porjectile file is "ArsTest" which is a test mod i was using. Make it match the selected mod which is good for the Test.cs sword.
   
  
  
