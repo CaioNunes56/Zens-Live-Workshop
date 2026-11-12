@@ -130,9 +130,16 @@ namespace ZensLiveWorkshop.Content.UI
 
             _wasInArena = inArena;
             if (inArena)
+            {
+                ArenaUIScale.Enter();   // before Open: SetState lays the UI out at the arena's scale
                 Open();
-            else if (IsOpen)
-                Close();
+            }
+            else
+            {
+                if (IsOpen)
+                    Close();
+                ArenaUIScale.Leave();
+            }
         }
 
         public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)

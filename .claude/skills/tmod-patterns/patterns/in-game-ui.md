@@ -104,6 +104,12 @@ Open with `_interface.SetState(_state)`, close with `SetState(null)`.
   container's margins, it is a UI click. Layout is a host decision: `WorkshopUIState(WorkshopUILayout)` is given
   `FullScreen` by `WorkshopMenuSystem` and `ArenaLeftPart` by `WorkshopWorldUISystem`; the UI never reads
   `WorkshopValues` or SubworldLibrary to find out where it is.
+- UI scale in the arena (2026-11-12, DRAFT, not tested in-game): `UI/ArenaUIScale` sets 100% on entry and puts the
+  player's scale back on leaving / world unload / mod unload. Only `Main.UIScale`'s setter is public (`_uiScaleWanted`,
+  `_uiScaleUsed`, `_uiScaleMatrix` are private), and it writes the saved setting, so vanilla's own trick in
+  `PreDrawMenu` (set the scale, then restore `_uiScaleWanted`) isn't available. Call `Enter` before `SetState`:
+  `UserInterface.SetState` runs `Activate` + `Recalculate`, so the state is laid out at the new scale. In a world,
+  `Main.SaveSettings` runs only from `IngameOptions.Close` and `UpdateSettingUnlocks`; `Main_Exiting` doesn't save.
 
 ## Common mistakes (compile but fail in-game)
 - Forgetting `mouseInterface`: every click on the UI also swings the weapon.
