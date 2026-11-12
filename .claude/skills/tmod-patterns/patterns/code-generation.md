@@ -25,7 +25,7 @@ MotionPipelineCodeGenerator pipeline = new MotionPipelineCodeGenerator(WorkshopV
 behavior.AppendFields(codeBuilder);         // trigger counters, delay/repeat fire ticks, condition counters, GravityOn
 
 motion.AppendMembers(codeBuilder);          // per-sprite tables, consts (Gravity, AirDrag | rigid-body values + tables), state fields
-// SetDefaults: Projectile.width/height = motion.InitialHitboxSize (ProjectileHitbox: square, side = smaller frame dimension)
+// SetDefaults: Projectile.width/height = motion.InitialHitbox.Width/.Height (ProjectileHitbox.ForFrame: the user's box or the automatic square; projectile-hitbox.md)
 // AI(): animation, motion.AppendAIStart (launch rotation/spin once), elapsedTicks, pipeline.AppendTickStart
 //       (velocitySet), behavior.AppendAIFlow, pipeline.AppendTimelinePass (behavior.TimelineActionCode per action),
 //       pipeline.AppendStages (1. motion.AppendDefaultForces, 2. steering, 3. overrides, 4. motion.AppendRotation)
@@ -65,10 +65,11 @@ public override bool PreDraw(ref Color lightColor)
   depend on the sprite and the sliders are baked in through the same helpers Step uses (`DragCoefficient`, `Mass`,
   `Inertia`, `SpinDamping`). The silhouette's 64 shadow samples are written as `float[]` tables, and the
   interpolation is `SpriteSilhouette.Lerp` copied verbatim. If you change Step or Lerp, change the generator.
-- **Hitbox:** Terraria hitboxes are axis-aligned and don't rotate, so a frame-sized box only fits one orientation.
-  `ProjectileHitbox.SizeForFrame` uses a square with side = the drawn frame's smaller dimension, centered on the
-  center of mass. The previewer collision uses the same size, computed from the frame it draws, so impacts line up.
-  With no readable sprite, the old 16 px is used.
+- **Hitbox** (projectile-hitbox.md): Terraria hitboxes are axis-aligned and don't rotate, so the box is always centred
+  on the center of mass (the draw origin, the only point that stays put when the sprite turns) and has no draw offset.
+  `ExportSprite.Hitbox = sprite.HitboxForFrame(frameWidth, frameHeight)` = the user's custom W x H clamped to the frame,
+  else the automatic square (side = the frame's smaller dimension). The previewer collision resolves the same box from
+  the frame it draws, so impacts line up. With no readable sprite, `ProjectileHitbox.Default` (the old 16 px) is used.
 - **Drawing:** the default ModProjectile drawing (`Main.DrawProj_DrawNormalProjs`) rotates around an origin built
   from vanilla locals (`num138`) plus `DrawOffsetX` / `DrawOriginOffsetY` / `DrawOriginOffsetX`, applied in
   `ProjectileLoader.DrawOffset`. The initial value of `num138` is unpatched vanilla code that isn't in the local
@@ -121,13 +122,13 @@ public override bool PreDraw(ref Color lightColor)
   TransformBlock with a readable sprite, in timeline order. It also sets `TransformBlock.ExportSpriteIndex`. The code
   (`GenerateProjectileCode`) and the files (`SaveGeneratedWeaponCode`) each build it the same way, so indices and
   file names agree.
-- Everything per sprite is an array indexed by `_spriteIndex`: `SpriteFrameCounts`, `SpriteHitboxSizes`,
-  `SpriteFacings`, `SpriteOrigins`, plus the rigid-body `SpriteUsesRigidBody`, `BodyMasses`, `BodyInertias`,
-  `CenterOfMassOffsets`, `ShadowWidths[][]` and `ShadowCenters[][]`.
+- Everything per sprite is an array indexed by `_spriteIndex`: `SpriteFrameCounts`, `SpriteHitboxWidths`,
+  `SpriteHitboxHeights`, `SpriteFacings`, `SpriteOrigins`, plus the rigid-body `SpriteUsesRigidBody`, `BodyMasses`,
+  `BodyInertias`, `CenterOfMassOffsets`, `ShadowWidths[][]` and `ShadowCenters[][]`.
 - Textures: `<Class>_Transform<i>.png` next to the main texture (vertical strip when animated), loaded with
   `ModContent.Request<Texture2D>(Texture + suffix)` in `Load()` (see extra-textures.md).
 - The generated `SetSprite(index)` mirrors `SimulatorProjectile.SwitchSprite`: index, `frame = frameCounter = 0`,
-  and `Projectile.Resize(size, size)`. Resize is vanilla; tModLoader's doc comment in `Projectile.cs.patch` says
+  and `Projectile.Resize(SpriteHitboxWidths[index], SpriteHitboxHeights[index])`. Resize is vanilla; tModLoader's doc comment in `Projectile.cs.patch` says
   it "Changes the width and height of the projectile while preserving the Center".
 - UNVERIFIED in-game: a hitbox that grows next to a wall. The previewer clamps the projectile back inside the box
   (`KeepHitboxInsideBounds`); in-game, `Resize` keeps the center and nothing pushes the projectile out of a tile it

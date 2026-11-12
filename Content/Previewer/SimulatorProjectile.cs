@@ -53,8 +53,8 @@ namespace ZensLiveWorkshop.Content.Previewer
         private SpriteSilhouette _silhouette;
         /// <summary>Rigid body: angular velocity in radians per tick (screen space, positive = clockwise).</summary>
         private float _spin;
-        /// <summary>Side of the square collision hitbox, centered on the projectile's position (see ProjectileHitbox).</summary>
-        private int _hitboxSize;
+        /// <summary>The collision box, centered on the projectile's position (ProjectileHitbox: the current sprite's custom or automatic box).</summary>
+        private ProjectileHitbox _hitbox;
 
         /// <summary>
         /// Draw rotation, in screen space. In Simple mode it follows the velocity (facing side first) while
@@ -133,6 +133,9 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         public Texture2D Texture { get; private set; }
 
+        /// <summary>The collision box (frame pixels), centered on <see cref="Center"/>: the generated Projectile.width/height.</summary>
+        public ProjectileHitbox Hitbox => _hitbox;
+
         public bool Active { get; private set; } = true;
 
         /// <summary>
@@ -166,7 +169,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             Velocity = initialVelocity;
             LifeTime = lifeTime;
             LifetimeTicks = WeaponCompiler.LifetimeTicks(lifeTime);
-            ApplySprite(WorkshopValues.RuntimeProjectileTexturePath, WorkshopValues.ProjectileSpriteCut);
+            ApplySprite(ProjectileSprite.FromWorkshop());
             _runner = new BehaviorRunner(WorkshopValues.Behavior, this, this, BehaviorActivity.Listener);
             _runner.OnSpawn();
 
@@ -252,9 +255,9 @@ namespace ZensLiveWorkshop.Content.Previewer
                 return;
 
             // The hitbox is centered on the draw position: its center can get this close to an edge.
-            float halfHitbox = _hitboxSize / 2f;
-            Vector2 contactMin = CollisionMin + new Vector2(halfHitbox);
-            Vector2 contactMax = CollisionMax - new Vector2(halfHitbox);
+            Vector2 halfHitbox = HalfHitbox;
+            Vector2 contactMin = CollisionMin + halfHitbox;
+            Vector2 contactMax = CollisionMax - halfHitbox;
 
             Vector2 oldVelocity = _currentVelocity;
             _currentVelocity.X = ClipToWalls(_center.X, _currentVelocity.X, contactMin.X, contactMax.X);
@@ -393,24 +396,32 @@ namespace ZensLiveWorkshop.Content.Previewer
                 return;
 
             _transformSprite = sprite;
-            ApplySprite(sprite.TexturePath, sprite.Cut);
+            ApplySprite(sprite);
             KeepHitboxInsideBounds();
         }
 
-        /// <summary>Loads the image, cut, shape and hitbox of a sprite, and restarts its animation.</summary>
-        private void ApplySprite(string texturePath, SpriteSheetCut cut)
+        /// <summary>
+        /// Loads the image, cut, shape and hitbox of a sprite, and restarts its animation. Only the image, cut and
+        /// hitbox are taken from <paramref name="sprite"/> (a snapshot, like the generated code's per-sprite tables);
+        /// the own sprite's facing and center of mass stay live reads of WorkshopValues.
+        /// </summary>
+        private void ApplySprite(ProjectileSprite sprite)
         {
-            Texture = PreviewTextureCache.Get(texturePath);
+            Texture = PreviewTextureCache.Get(sprite.TexturePath);
             _hasTexture = Texture != null;
-            _spriteCut = cut;
+            _spriteCut = sprite.Cut;
             _frameIndex = 0;
             _frameTickCounter = 0;
-            _silhouette = SpriteSilhouette.Get(texturePath, cut);
+            _silhouette = SpriteSilhouette.Get(sprite.TexturePath, sprite.Cut);
 
-            // Same rule as the generated Projectile.width/height (ProjectileHitbox): from the drawn frame.
+            // Same rule as the generated Projectile.width/height (ProjectileHitbox.ForFrame): the sprite's custom box
+            // clamped to the drawn frame, else the automatic square.
             Rectangle frame = SourceRectangle;
-            _hitboxSize = _hasTexture ? ProjectileHitbox.SizeForFrame(frame.Width, frame.Height) : ProjectileHitbox.DefaultSize;
+            _hitbox = _hasTexture ? sprite.HitboxForFrame(frame.Width, frame.Height) : ProjectileHitbox.Default;
         }
+
+        /// <summary>Half the hitbox on each axis: how close <see cref="Center"/> can get to a wall.</summary>
+        private Vector2 HalfHitbox => new Vector2(_hitbox.Width / 2f, _hitbox.Height / 2f);
 
         /// <summary>
         /// After the hitbox grew, a projectile close to an edge would overlap it, and the collision (which never
@@ -422,9 +433,9 @@ namespace ZensLiveWorkshop.Content.Previewer
             if (!HasCollisionBounds)
                 return;
 
-            float halfHitbox = _hitboxSize / 2f;
-            Vector2 contactMin = CollisionMin + new Vector2(halfHitbox);
-            Vector2 contactMax = CollisionMax - new Vector2(halfHitbox);
+            Vector2 halfHitbox = HalfHitbox;
+            Vector2 contactMin = CollisionMin + halfHitbox;
+            Vector2 contactMax = CollisionMax - halfHitbox;
             if (contactMin.X > contactMax.X || contactMin.Y > contactMax.Y)
                 return;
 

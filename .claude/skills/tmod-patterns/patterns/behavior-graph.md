@@ -210,7 +210,9 @@ before and after the runner refactor) and, with a third argument, also dumps `Ge
   reflection (`ModType<Projectile, ModProjectile>.Entity` has an internal setter). Diff the two mark lists.
 - Motion, tick by tick (scratchpad `motioncheck`): same set-up as `repeatcheck`, plus a box clip standing in for
   Terraria's tile collision, and it compares `Center`, `velocity`, rotation and spin after every tick with float `==`.
-  Give both sides a 0x0 hitbox (previewer `_hitboxSize`, generated `Projectile.width/height` after SetDefaults):
+  Give both sides a 0x0 hitbox (previewer: write `default(ProjectileHitbox)` into the private `_hitbox` field by
+  reflection, since the constructor clamps to `MinSide` = 1 and `default` skips it; generated `Projectile.width/height`
+  after SetDefaults):
   Terraria stores the top-left `position` and the previewer the center, so any other size rounds the two sums
   differently (~1e-7 px). `Main.player` needs `Terraria.Program.SavePath` set (Main's static constructor combines paths
   with it) and a `Player` from `RuntimeHelpers.GetUninitializedObject` (its constructor loads content). Test blocks

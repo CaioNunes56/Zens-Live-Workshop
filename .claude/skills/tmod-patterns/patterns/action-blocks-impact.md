@@ -120,8 +120,8 @@ An unlimited block is emitted without the `if` (just `impactBlockRan = true;` + 
   - `SimulatorProjectile.HandleImpact` runs after the runner's AI tick (the motion pipeline's stages, motion-pipeline.md;
     impact blocks are its `Collision` stage) and before the move. Like
     `Collision.TileCollision` it works per axis (`ClipToWalls`): a component that would carry the hitbox
-    (`ProjectileHitbox`: a square, side = the drawn frame's smaller dimension, also the generated
-    `Projectile.width/height`) through an edge is cut so
+    (`ProjectileHitbox`: the user's W x H or the automatic square with the drawn frame's smaller side, centred on the
+    center of mass, also the generated `Projectile.width/height`; projectile-hitbox.md) through an edge is cut so
     the hitbox stops on it. X is cut for the side walls, Y for the floor/ceiling, both in a corner. If the velocity
     changed, it sets `ImpactOldVelocity` and calls `BehaviorRunner.OnTileCollide()` (behavior-runner.md), which runs the
     TileImpact links (limits, votes) and returns true to kill. With no impact blocks the projectile dies, the same as

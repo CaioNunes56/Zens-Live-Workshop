@@ -71,6 +71,13 @@ namespace ZensLiveWorkshop.Content.Workshop
         /// <summary>Direction the art points in the frame (radians, 0 = right, Y down). The projectile flies with this side first.</summary>
         public static float SpriteFacing = DefaultSpriteFacing;
 
+        /// <summary>
+        /// The user's collision box for the own sprite, in frame pixels and centred on <see cref="CenterOfMass"/>
+        /// (motion panel, Hitbox mode). Null = automatic: a square with the frame's smaller side
+        /// (<see cref="ProjectileHitbox.Automatic"/>). Cleared when another sprite is chosen (WorkshopUIState).
+        /// </summary>
+        public static ProjectileHitbox? CustomHitbox;
+
         /// <summary>Rigid body: mass per opaque pixel. Heavier projectiles lose less speed to drag.</summary>
         public static float BodyWeight = 1f;
 

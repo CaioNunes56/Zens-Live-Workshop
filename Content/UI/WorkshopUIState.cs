@@ -105,6 +105,12 @@ namespace ZensLiveWorkshop.Content.UI
 
         private void LoadWeaponWorkshop(string path)
         {
+            // A custom hitbox is in the sprite's frame pixels: it belongs to the sprite it was drawn on. Re-entering
+            // with the same sprite keeps it; another image starts from the automatic box again.
+            if (path != WorkshopValues.RuntimeProjectileTexturePath)
+            {
+                WorkshopValues.CustomHitbox = null;
+            }
             WorkshopValues.RuntimeProjectileTexturePath = path;
 
             _backgroundContainer.RemoveAllChildren();
