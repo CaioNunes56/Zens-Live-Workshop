@@ -1,7 +1,7 @@
 # Pattern: A target dummy NPC kept on spots by a ModSystem (immortal, still, never despawns)
 
-Status: DRAFT
-Verified on: NOT tested in-game. Written 2026-11-11 (stage mode step 4) against tModLoader 2026.9; compiles with no
+Status: VERIFIED
+Verified on: tested in-game by the user on 2026-11-11 (tModLoader 2026.9): works. Earlier note: NOT tested in-game. Written 2026-11-11 (stage mode step 4) against tModLoader 2026.9; compiles with no
 warnings. Member names checked against tModLoader.dll (compiler + metadata strings), behaviour not checked.
 
 ## Use when

@@ -1,7 +1,7 @@
 # Stage mode in the workshop arena (spike step 3c)
 
 Sketch: [ArenaUIDesign.PNG](ArenaUIDesign.PNG) (by the user, 2026-11-08). This file is the written version, the user's
-decisions, and a build order. Built so far (2026-11-11): steps 1 and 2 (tested in-game: work; the arena UI layout itself still needs a redesign, TODOS), steps 3, 4 and 5 (not tested yet). Stage mode is fully built.
+decisions, and a build order. Built so far (2026-11-11): steps 1 and 2 (tested in-game: work; the arena UI layout itself still needs a redesign, TODOS), steps 3 to 7 (tested in-game 2026-11-11: work, the user's map loads). Stage mode is fully built.
 
 ## What the sketch says
 
@@ -58,9 +58,9 @@ decisions, and a build order. Built so far (2026-11-11): steps 1 and 2 (tested i
    workshop weapon, and nothing else is allowed.
 
 6. More space between the player and the dummies (the user, 2026-11-11): side spots 10 tiles from the stage centre
-   (`ArenaLayout.StageSideOffsetTiles`), stage pad widened to match. Built, not tested.
+   (`ArenaLayout.StageSideOffsetTiles`), stage pad widened to match. Built, tested 2026-11-11.
 7. The user's own arena map instead of the generated one (decided 2026-11-11: load its tiles in our gen pass, the
-   recommended option). Built, not tested: the map moved to `Content/World/WorkshopArena.wld` (shipped in the mod), its
+   recommended option). Built, tested 2026-11-11 (loads): the map moved to `Content/World/WorkshopArena.wld` (shipped in the mod), its
    spawn point is the stage spot, dummies stand on the first floor under their spot (positions to be chosen by the
    user later). Step 6 (spacing) didn't go far enough; the dummy spots get redone with the map. The map must be saved
    from TEdit as Terraria 1.4.4.9 (world version 279): the current file is version 326 and is refused (client.log says

@@ -1,7 +1,7 @@
 # Pattern: A prebuilt map (TEdit .wld shipped in the mod) as a subworld's tiles
 
-Status: DRAFT
-Verified on: NOT tested in-game. Written 2026-11-11 (stage mode step 7) against tModLoader 2026.9 (Terraria 1.4.4.9,
+Status: VERIFIED
+Verified on: tested in-game by the user on 2026-11-11 (tModLoader 2026.9): works. Earlier note: NOT tested in-game. Written 2026-11-11 (stage mode step 7) against tModLoader 2026.9 (Terraria 1.4.4.9,
 world version 279). WorldFile members and the header field order read from tModLoader.dll's IL with Mono.Cecil; the
 hand-read header checked in Python on a tModLoader-saved world (`Worlds/ArsTest.wld`: sensible size and spawn).
 

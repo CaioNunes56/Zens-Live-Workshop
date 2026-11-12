@@ -1,7 +1,7 @@
 # Pattern: Projectile hitbox (the collision box in the previewer, the interpreter and the generated code)
 
-Status: DRAFT
-Verified on: not yet tested in-game. Written with the code on 2026-11-11 (hitbox editor, TODOS "Improve collision/projectile
+Status: VERIFIED
+Verified on: tested in-game by the user on 2026-11-11 (tModLoader 2026.9): works. Earlier note: not yet tested in-game. Written with the code on 2026-11-11 (hitbox editor, TODOS "Improve collision/projectile
 hitbox"); compiles on tModLoader TML_2026_09. The automatic square it replaces was in use since the ImpactActionBlock commit.
 
 ## Use when
@@ -86,7 +86,7 @@ HitboxOverlay.Draw(Main.spriteBatch, HitboxOverlay.CenteredOn(_projectile.Center
 - **Debug view in a world** draws the REAL box (`Projectile.width/height` around `Center`), not a recomputed one, so it
   shows what tile collision uses; no `gfxOffY` (that offset is visual only). It draws with `Main.spriteBatch` from
   `PreDraw`, where the batch is already begun with the game's zoom matrix (the same batch `Main.EntitySpriteDraw` uses):
-  UNVERIFIED in-game. Without a readable sprite, Terraria draws the placeholder after PreDraw, over the box.
+  works in-game (tested 2026-11-11). Without a readable sprite, Terraria draws the placeholder after PreDraw, over the box.
 
 ## Common mistakes (compile but fail in-game)
 - Reading `ProjectileSprite.Hitbox` raw (null for automatic, never clamped): always go through `HitboxForFrame` / `ForFrame`.

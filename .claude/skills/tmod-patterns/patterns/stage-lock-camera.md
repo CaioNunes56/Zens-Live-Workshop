@@ -1,7 +1,7 @@
 # Pattern: Stage lock and camera (freeze the player's controls, pin them in place, frame the camera, hide vanilla HUD)
 
-Status: DRAFT
-Verified on: NOT tested in-game. Written 2026-11-11 (stage mode step 2, Plans/StageMode.md) against tModLoader 2026.9:
+Status: VERIFIED
+Verified on: tested in-game by the user on 2026-11-11 (tModLoader 2026.9): works. Earlier note: NOT tested in-game. Written 2026-11-11 (stage mode step 2, Plans/StageMode.md) against tModLoader 2026.9:
 every member and the hook call sites below were read from tModLoader.dll's IL with Mono.Cecil; compiles with no warnings.
 
 ## Use when
