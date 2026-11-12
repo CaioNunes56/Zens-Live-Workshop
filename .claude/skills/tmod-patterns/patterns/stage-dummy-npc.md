@@ -24,7 +24,7 @@ public class StageDummy : ModNPC
     {
         NPC.width = 32; NPC.height = 48;   // 2 x 3 tiles, like the placed vanilla dummy
         NPC.lifeMax = 1000;
-        NPC.immortal = true;                           // takes hits + damage numbers, never dies (UNVERIFIED in-game)
+        NPC.immortal = true;                           // takes hits + damage numbers, never dies (tested in-game 2026-11-12)
         NPC.damage = 0; NPC.defense = 0; NPC.knockBackResist = 0f;
         NPC.aiStyle = -1; NPC.noGravity = true; NPC.noTileCollide = true;
         NPC.friendly = false; NPC.value = 0f; NPC.npcSlots = 0f; NPC.HitSound = SoundID.NPCHit1;
@@ -64,7 +64,7 @@ public class StageDummySystem : ModSystem
   slot is free (from memory of vanilla, UNVERIFIED; `Place` sets `Bottom` right after anyway).
 - `netUpdate = true` makes the server send the NPC on its next update; an NPC set inactive is no longer updated, so its
   removal is sent by hand (`MessageID.SyncNPC`).
-- `immortal`: UNVERIFIED in-game that it shows damage numbers and keeps life above 0 like vanilla's dummy (vanilla's
+- `immortal`: tested in-game 2026-11-12: it shows damage numbers and keeps life above 0 like vanilla's dummy (vanilla's
   Target Dummy NPC is the reference); test it.
 
 ## Common mistakes (compile but fail in-game)

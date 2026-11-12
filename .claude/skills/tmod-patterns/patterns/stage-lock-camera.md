@@ -58,7 +58,7 @@ public class StageCamera : ModSystem
         float covered = WorkshopWorldUISystem.IsOpen ? ArenaLayout.UIScreenWidthFraction : 0f;
         float w = Main.screenWidth, zoom = Main.GameViewMatrix.Zoom.X;
         // the scene's middle (player + dummies, ArenaLayout.SceneCentreWorldX), not the spawn: stays in view at any
-        // resolution / spacing (2026-11-12, UNVERIFIED in-game)
+        // resolution / spacing (2026-11-12, tested in-game: works)
         float centreX = ArenaLayout.SceneCentreWorldX(WorkshopProject.Current.Stage.PlayerPosition);
         Main.screenPosition.X = centreX - w / 2f - covered * w / (2f * zoom);
         float h = Main.screenHeight, floorY = ArenaLayout.FloorWorldYAt(ArenaLayout.StageSpotWorldX);
@@ -134,7 +134,7 @@ All from tModLoader.dll 2026.9 IL (Mono.Cecil, 2026-11-11):
   (pattern `in-game-ui.md`). Don't add a UI-hover guard here: `IsElementUnderMouse()` is what was broken.
 - Holding `controlUseItem` down alone for auto-swing: a non-autoReuse item swings once, then waits for a release.
   Setting `releaseUseItem = true` with it every tick starts the next swing as soon as `itemAnimation` is back to 0
-  (UNVERIFIED in-game, 2026-11-11: vanilla's start-use condition from memory, `releaseUseItem` checked in tModLoader.dll).
+  (tested in-game 2026-11-12: works; vanilla's start-use condition from memory, `releaseUseItem` checked in tModLoader.dll).
 - Auto-swing with the cursor over the UI: vanilla turns the player toward the cursor when a use starts and shoots at
   it; turn back in `PostItemCheck` and aim in `ModItem.ModifyShootStats` (the first frame of a swing may still face
   the cursor: UNVERIFIED).

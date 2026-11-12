@@ -62,7 +62,7 @@ decisions, and a build order. Built so far (2026-11-11): steps 1 and 2 (tested i
    the map's spots (step 7): `ArenaLayout.LeftSpotOffsetTiles` (-10) and `RightSpotOffsetTiles` (+28, just left of the
    picnic table), chosen by the user. Left = player left, dummy right; Right = swapped; Center = player halfway, a
    dummy on each. The camera centres the scene (player + dummies, `ArenaLayout.SceneCentreWorldX`) instead of the
-   spawn, so it fits on narrow screens too. Built, not tested in-game.
+   spawn, so it fits on narrow screens too. Built, tested in-game 2026-11-12 (works).
 7. The user's own arena map instead of the generated one (decided 2026-11-11: load its tiles in our gen pass, the
    recommended option). Built, tested 2026-11-11 (loads): the map moved to `Content/World/WorkshopArena.wld` (shipped in the mod), its
    spawn point is the stage spot, dummies stand on the first floor under their spot (positions to be chosen by the
