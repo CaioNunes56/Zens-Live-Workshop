@@ -62,6 +62,13 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
 
         public abstract string BlockName { get; }
 
+        /// <summary>
+        /// What the block does, for the block picker: it is listed under this group's header (<see cref="BlockGroup"/>,
+        /// UI/BlockPicker/BlockGroupPicker). Abstract on purpose, so a new block can't land in a silent "other" bucket.
+        /// View data only: neither the previewer nor the generated code reads it.
+        /// </summary>
+        public abstract BlockGroup Group { get; }
+
         public float StartTime { get; set; }
 
         // --- Timeline ticks. One place for the tick rules the generated AI() writes and the previewer applies to its

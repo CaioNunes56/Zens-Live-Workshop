@@ -1,53 +1,61 @@
-﻿using Microsoft.Xna.Framework.Graphics;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Terraria.GameContent;
-using Terraria.UI;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using System;
+using Terraria.GameContent;
 using Terraria.GameContent.UI.Elements;
+using Terraria.UI;
+using ZensLiveWorkshop.Content.UI.ControlPanels;
 
 namespace ZensLiveWorkshop.Content.UI.Timeline
 {
+    /// <summary>
+    /// One tick of a timeline track's scale: a thin bar from the top of the track, centred on its time. A major tick
+    /// is taller and has its time label under it, inside the track. Sizes: <see cref="BehaviourPanelLayout"/>.
+    /// </summary>
     internal class TimelineDivision : UIElement
     {
-        private const float TickWidth = 10f;
-        /// <summary>Tick heights as a fraction of the lane's track height (lanes are only <see cref="TimelineLane.LaneHeight"/> px tall).</summary>
-        private const float MinorTickHeightFraction = 0.5f;
-        private const float MajorTickHeightFraction = 1f;
-        /// <summary>The time label sits to the right of the major tick, inside the lane, so it never overlaps the next lane.</summary>
-        private const float LabelTextScale = 0.5f;
-        private const float LabelGap = 2f;
+        private readonly float _tickWidth;
+        private readonly float _tickHeightFraction;
 
-        private readonly bool _isMajor;
-        private readonly UIText _value = null;
-
-        public TimelineDivision()
+        /// <summary>A minor tick at <paramref name="fraction"/> (0..1) of the track's time axis.</summary>
+        public TimelineDivision(float fraction)
+            : this(fraction, BehaviourPanelLayout.MinorTickWidth, BehaviourPanelLayout.MinorTickHeightFraction)
         {
-            Width.Set(TickWidth, 0);
-            Height.Set(0f, MinorTickHeightFraction);
         }
 
-        public TimelineDivision(bool isMajor, float value) : this()
+        /// <summary>A major tick with its label.</summary>
+        /// <param name="labelAlign">Where the label sits on the tick: 0 = starts at it (the first tick), 0.5 = centred,
+        /// 1 = ends at it (a tick on the track's end), so no label leaves the track.</param>
+        public TimelineDivision(float fraction, string label, float labelAlign)
+            : this(fraction, BehaviourPanelLayout.MajorTickWidth, BehaviourPanelLayout.MajorTickHeightFraction)
         {
-            if (isMajor)
-            {
-                Height.Set(0f, MajorTickHeightFraction);
-            }
-            _isMajor = isMajor;
+            UIText text = new UIText(label, BehaviourPanelLayout.LabelTextScale).WithAlign(labelAlign, 1f);
+            text.IgnoresMouseInteraction = true;
+            Append(text);
+        }
 
-            _value = isMajor ? new UIText($"{value.ToString()}s", LabelTextScale) : new("");
-            _value.Left.Set(TickWidth + LabelGap, 0f);
-            _value.VAlign = 0.5f;
-            Append(_value);
+        private TimelineDivision(float fraction, float tickWidth, float tickHeightFraction)
+        {
+            _tickWidth = tickWidth;
+            _tickHeightFraction = tickHeightFraction;
+
+            // Centred on its time; as tall as the track's inner area so the label can sit at its bottom.
+            this.WithSize(Dim.Px(tickWidth), Dim.Fill()).WithLeft(Dim.Of(-tickWidth / 2f, fraction));
+            IgnoresMouseInteraction = true;
         }
 
         protected override void DrawSelf(SpriteBatch spriteBatch)
         {
-            base.DrawSelf(spriteBatch);
-            spriteBatch.Draw(TextureAssets.MagicPixel.Value, GetDimensions().ToRectangle(), Color.White);
+            CalculatedStyle area = GetDimensions();
+            float centreX = area.X + (area.Width / 2f);
+
+            Rectangle tick = new Rectangle(
+                (int)MathF.Round(centreX - (_tickWidth / 2f)),
+                (int)area.Y,
+                (int)_tickWidth,
+                (int)(area.Height * _tickHeightFraction));
+
+            spriteBatch.Draw(TextureAssets.MagicPixel.Value, tick, Color.White);
         }
     }
 }

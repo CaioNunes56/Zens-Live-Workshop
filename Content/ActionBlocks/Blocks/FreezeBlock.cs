@@ -18,6 +18,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         public override string BlockName => "Freeze Block";
 
+        public override BlockGroup Group => BlockGroup.Motion;
+
         /// <summary>
         /// Holds the projectile still: an override, run in the pipeline's last velocity stage on every tick of its window,
         /// so nothing else moves it then; as an override it also stops the default forces on those ticks.

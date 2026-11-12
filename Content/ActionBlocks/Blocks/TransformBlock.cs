@@ -53,6 +53,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         public override string BlockName => "Transform Block";
 
+        public override BlockGroup Group => BlockGroup.Appearance;
+
         /// <summary>The chosen sprite, always pointing in <see cref="Facing"/> (also when Facing was set by key).</summary>
         public ProjectileSprite Sprite
         {

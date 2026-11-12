@@ -51,6 +51,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         public override string BlockName => "Speed Block";
 
+        public override BlockGroup Group => BlockGroup.Motion;
+
         /// <summary>
         /// Both modes set the velocity outright, so the block is an override: on the tick it runs in AI() it has the last
         /// word (no gravity, drag or steering after it that tick; MotionPipeline.ClaimsVelocity), wherever it is reached

@@ -1,34 +1,41 @@
-﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using Newtonsoft.Json.Linq;
 using System;
-using System.Collections.Generic;
-using System.Reflection.Emit;
+using System.Globalization;
 using Terraria;
+using Terraria.GameContent;
 using Terraria.GameContent.UI.Elements;
-using Terraria.ModLoader.UI;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.ActionBlocks;
+using ZensLiveWorkshop.Content.UI.Components;
+using ZensLiveWorkshop.Content.UI.ControlPanels;
 
 namespace ZensLiveWorkshop.Content.UI.Timeline
 {
+    /// <summary>
+    /// One time of a block on a lane's track, drawn as a needle with a counter: a thin bar in the block's
+    /// <see cref="ActionBlock.DisplayColor"/> over the track's height, centred on the time, and under it a bubble with
+    /// the time in seconds ("1.23") and a grip, hanging <see cref="BehaviourPanelLayout.BubbleOverhang"/> px below the
+    /// track's outline. The whole element (the needle's column and the bubble) is the mouse target: drag = move the
+    /// time, double-click = the block's config menu, right click = delete the block.
+    /// It is a child of the <see cref="TimelineBlockSlider"/> (an instant block's time) or of a
+    /// <see cref="TimedBlockIndicator"/> (a timed block's start or end, sitting on the bar's ends).
+    /// </summary>
     internal class TimelineBlockIndicator : UIElement
     {
-        private const int KnobWidth = 10;
-        /// <summary>The value text sits to the right of the knob, inside the lane (lanes are only <see cref="TimelineLane.LaneHeight"/> px tall).</summary>
-        private const float ValueTextScale = 0.6f;
-        private const float ValueTextGap = 2f;
-        /// <summary>The mouse must move this far (px) after pressing before the knob starts dragging, so clicks and
-        /// double-clicks never move it.</summary>
-        private const float DragThresholdPixels = 3f;
+        private const string StartLabel = "START";
+        private const string StopLabel = "STOP";
+        /// <summary>The counter: seconds with two decimals, no unit (the track's scale has it).</summary>
+        private const string ValueFormat = "0.00";
 
         private readonly TimelineBlockSlider _parentSlider;
         private readonly ActionBlock _connectedBlock;
         private readonly Action<ActionBlock> _deleteHandler;
         private readonly Action<ActionBlock> _editHandler;
         private readonly bool _controlStartTime;
+        /// <summary>The duration bar this needle is an end of; null for an instant block's needle.</summary>
+        private readonly TimedBlockIndicator _timedBar;
         private readonly UIText _valueText;
-        private float _endTimeValue;
         private bool _pressed;
         private float _pressMouseX;
         private bool _dragging;
@@ -41,41 +48,61 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
 
         public string Label { get; private set; }
 
-        public TimelineBlockIndicator(ActionBlock connectedBlock, TimelineBlockSlider parentSlider, Action<ActionBlock> deleteHandler, Action<ActionBlock> editHandler, bool controlStartTime = true)
+        /// <param name="timedBar">The bar whose start or end this needle is: the needle then sits on that end of the
+        /// bar and asks the bar to follow while it is dragged.</param>
+        public TimelineBlockIndicator(ActionBlock connectedBlock, TimelineBlockSlider parentSlider, Action<ActionBlock> deleteHandler,
+            Action<ActionBlock> editHandler, bool controlStartTime = true, TimedBlockIndicator timedBar = null)
         {
             _deleteHandler = deleteHandler;
             _editHandler = editHandler;
             _connectedBlock = connectedBlock;
             _parentSlider = parentSlider;
+            _timedBar = timedBar;
             MinValue = parentSlider.MinValue;
             MaxValue = parentSlider.MaxValue;
 
-            Label = controlStartTime ? "START" : "STOP";
+            Label = controlStartTime ? StartLabel : StopLabel;
             _controlStartTime = controlStartTime;
 
-            if (_controlStartTime) Value = _connectedBlock.StartTime;
-            else if (_connectedBlock is TimedActionBlock timedBlock)
-            {
-                Value = timedBlock.StartTime + timedBlock.Duration;
-                _endTimeValue = Value;
-            }
+            Value = ReadBlockValue();
 
-            Width.Set(KnobWidth, 0);
-            Height.Set(4f, 1f);
-            Left.Set(0, Value / MaxValue);
+            this.WithSize(Dim.Px(BehaviourPanelLayout.BubbleWidth), Dim.Fill());
+            PlaceOnTimeAxis();
 
-            // The START/STOP label does not fit in a lane (TimelineLane.LaneHeight); it is shown as hover text in DrawSelf instead.
-            _valueText = new UIText($"{Value}s", ValueTextScale);
-            _valueText.Left.Set(KnobWidth + ValueTextGap, 0f);
-            _valueText.VAlign = 0.5f;
-            // The knob is the mouse target, not its text (double-click checks evt.Target).
+            // Inside the bubble, above the grip. The needle element is the mouse target, not its text
+            // (double-click checks evt.Target).
+            _valueText = new UIText(FormatValue(), BehaviourPanelLayout.ValueTextScale)
+                .WithAlign(0.5f, 1f)
+                .WithTop(Dim.Px(-(BehaviourPanelLayout.GripLineHeight + BehaviourPanelLayout.GripBottomMargin)));
             _valueText.IgnoresMouseInteraction = true;
             Append(_valueText);
+        }
 
-            // --- Commented-out / temporary code ---
-            // (was right after MaxValue was assigned)
-            //Label = $"{_connectedBlock.BlockName}-({_connectedBlock.Duration}s)";
-            //Label = _connectedBlock.InfoTag;
+        private string FormatValue() => Value.ToString(ValueFormat, CultureInfo.InvariantCulture);
+
+        /// <summary>The time this needle shows, from the block: its start, or its end for the STOP needle of a timed block.</summary>
+        private float ReadBlockValue()
+        {
+            if (!_controlStartTime && _connectedBlock is TimedActionBlock timedBlock)
+                return timedBlock.StartTime + timedBlock.Duration;
+
+            return _connectedBlock.StartTime;
+        }
+
+        /// <summary>
+        /// Puts the needle (the element's centre) on its time. On a duration bar the bar's own rectangle already starts
+        /// half a bubble before the start time and ends half a bubble after the end time, so the needles sit on its ends.
+        /// </summary>
+        private void PlaceOnTimeAxis()
+        {
+            if (_timedBar != null)
+            {
+                if (_controlStartTime) Left.Set(0f, 0f);
+                else Left.Set(-BehaviourPanelLayout.BubbleWidth, 1f);
+                return;
+            }
+
+            Left.Set(-BehaviourPanelLayout.BubbleWidth / 2f, _parentSlider.FractionOf(Value));
         }
 
         public override void LeftMouseDown(UIMouseEvent evt)
@@ -100,7 +127,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
             _pressed = false;
             _dragging = false;
 
-            // Events bubble up to parents; only react when this knob itself was double-clicked.
+            // Events bubble up to parents; only react when this needle itself was double-clicked.
             if (evt.Target == this)
             {
                 _editHandler?.Invoke(_connectedBlock);
@@ -119,110 +146,95 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
 
             TimedActionBlock timedBlock = _connectedBlock as TimedActionBlock;
 
-            // The release may happen outside the knob (no LeftMouseUp here), so also stop when the button is up.
+            // The release may happen outside the needle (no LeftMouseUp here), so also stop when the button is up.
             if (_pressed && !Main.mouseLeft)
             {
                 _pressed = false;
                 _dragging = false;
             }
 
-            if (_pressed && !_dragging && Math.Abs(Main.MouseScreen.X - _pressMouseX) >= DragThresholdPixels)
+            if (_pressed && !_dragging && Math.Abs(Main.MouseScreen.X - _pressMouseX) >= BehaviourPanelLayout.DragThresholdPixels)
             {
                 _dragging = true;
             }
 
-            if (_dragging)
+            if (!_dragging)
             {
-                Rectangle sliderRect = _parentSlider.GetDimensions().ToRectangle();
+                Value = ReadBlockValue();
+                _valueText.SetText(FormatValue());
+                PlaceOnTimeAxis();
+                return;
+            }
 
-                if (sliderRect.Width > 0)
+            // The slider's inner area is the time axis (its padding keeps the axis inside the track's outline).
+            CalculatedStyle axis = _parentSlider.GetInnerDimensions();
+            if (axis.Width <= 0f)
+                return;
+
+            float percentage = MathHelper.Clamp((Main.MouseScreen.X - axis.X) / axis.Width, 0f, 1f);
+            Value = MinValue + percentage * (MaxValue - MinValue);
+
+            if (_controlStartTime)
+            {
+                if (timedBlock != null)
                 {
-                    float mouseX = Main.MouseScreen.X - sliderRect.X;
-                    float percentage = mouseX / sliderRect.Width;
-                    percentage = MathHelper.Clamp(percentage, 0f, 1f);
-
-                    Value = MinValue + percentage * (MaxValue - MinValue);
-
-                    if (_controlStartTime)
-                    {
-                        if (timedBlock != null)
-                        {
-                            float maxAllowedStart = timedBlock.StartTime + timedBlock.Duration;
-                            Value = MathHelper.Clamp(Value, MinValue, maxAllowedStart);
-                            timedBlock.Duration = maxAllowedStart - Value;
-                        }
-                        _connectedBlock.StartTime = Value;
-                    }
-                    else
-                    {
-                        if (timedBlock != null)
-                        {
-                            Value = MathHelper.Max(Value, timedBlock.StartTime);
-                            timedBlock.Duration = Value - timedBlock.StartTime;
-                        }
-                    }
-
-                    _valueText.SetText($"{Math.Round(Value, 2)}s");
-
-                    if (Parent is TimedBlockIndicator compoundBox)
-                    {
-                        float totalRange = _parentSlider.MaxValue - _parentSlider.MinValue;
-                        if (totalRange > 0)
-                        {
-                            float startPercent = _connectedBlock.StartTime / totalRange;
-
-                            float currentDuration = timedBlock != null ? timedBlock.Duration : 0f;
-                            float widthPercent = currentDuration / totalRange;
-
-                            // Apply the new dimensions instantly to the layout container box
-                            compoundBox.Left.Set(0f, startPercent);
-                            compoundBox.Width.Set(KnobWidth, widthPercent);
-                        }
-
-                        // Force the layout engine to refresh visual bounds mid-frame
-                        _parentSlider.Recalculate();
-                    }
-                    else
-                    {
-                        Left.Set(0f, (Value - MinValue) / (MaxValue - MinValue));
-                        Recalculate();
-                    }
+                    float maxAllowedStart = timedBlock.StartTime + timedBlock.Duration;
+                    Value = MathHelper.Clamp(Value, MinValue, maxAllowedStart);
+                    timedBlock.Duration = maxAllowedStart - Value;
                 }
+                _connectedBlock.StartTime = Value;
+            }
+            else if (timedBlock != null)
+            {
+                Value = MathHelper.Max(Value, timedBlock.StartTime);
+                timedBlock.Duration = Value - timedBlock.StartTime;
+            }
+
+            _valueText.SetText(FormatValue());
+
+            if (_timedBar != null)
+            {
+                // The bar follows its block; this needle stays on the bar's end. Refresh the layout mid-frame.
+                _timedBar.FollowBlock();
+                _parentSlider.Recalculate();
             }
             else
             {
-                if (_controlStartTime)
-                {
-                    Value = _connectedBlock.StartTime;
-                }
-                else if (timedBlock != null)
-                {
-                    Value = timedBlock.StartTime + timedBlock.Duration;
-                }
-
-                _valueText.SetText($"{Math.Round(Value, 2)}s");
-
-                if (Parent is TimedBlockIndicator)
-                {
-                    if (_controlStartTime) Left.Set(0f, 0f);
-                    else Left.Set(-KnobWidth, 1f);
-                }
-                else
-                {
-                    Left.Set(0f, (Value - MinValue) / (MaxValue - MinValue));
-                }
+                PlaceOnTimeAxis();
+                Recalculate();
             }
         }
 
         protected override void DrawSelf(SpriteBatch spriteBatch)
         {
-            base.DrawSelf(spriteBatch);
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            Rectangle area = GetDimensions().ToRectangle();
+            int centreX = area.X + (area.Width / 2);
 
-            spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, this.GetDimensions().ToRectangle(), _connectedBlock.DisplayColor);
+            // The needle: over the track's inner height, centred on the time.
+            int needleWidth = (int)BehaviourPanelLayout.NeedleWidth;
+            Rectangle needle = new Rectangle(centreX - (needleWidth / 2), area.Y, needleWidth, (int)BehaviourPanelLayout.TrackInnerHeight);
+            spriteBatch.Draw(pixel, needle, _connectedBlock.DisplayColor);
+
+            // The bubble: at the element's bottom, which is the lane's bottom (below the track's outline).
+            int bubbleHeight = (int)BehaviourPanelLayout.BubbleHeight;
+            Rectangle bubble = new Rectangle(area.X, area.Bottom - bubbleHeight, area.Width, bubbleHeight);
+            Utils.DrawInvBG(spriteBatch, bubble, IsMouseHovering || _dragging ? LabeledButton.HoverBackground : LabeledButton.IdleBackground);
+
+            // The grip: short vertical lines centred under the counter.
+            int gripWidth = ((BehaviourPanelLayout.GripLines - 1) * BehaviourPanelLayout.GripLineSpacing) + BehaviourPanelLayout.GripLineWidth;
+            int gripLeft = centreX - (gripWidth / 2);
+            int gripTop = bubble.Bottom - BehaviourPanelLayout.GripBottomMargin - BehaviourPanelLayout.GripLineHeight;
+            for (int line = 0; line < BehaviourPanelLayout.GripLines; line++)
+            {
+                Rectangle gripLine = new Rectangle(gripLeft + (line * BehaviourPanelLayout.GripLineSpacing), gripTop,
+                    BehaviourPanelLayout.GripLineWidth, BehaviourPanelLayout.GripLineHeight);
+                spriteBatch.Draw(pixel, gripLine, Color.White);
+            }
 
             if (IsMouseHovering)
             {
-                Main.instance.MouseText($"{Label}: {Math.Round(Value, 2)}s");
+                Main.instance.MouseText($"{Label}: {FormatValue()}s");
             }
         }
     }

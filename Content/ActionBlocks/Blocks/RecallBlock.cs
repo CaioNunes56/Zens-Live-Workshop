@@ -49,6 +49,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         public override string BlockName => "Recall Block";
 
+        public override BlockGroup Group => BlockGroup.Motion;
+
         /// <summary>Blends the velocity towards the owner every tick of its window: a steering block (after the default forces, before the overrides).</summary>
         public override MotionStage MotionStage => MotionStage.Steering;
 

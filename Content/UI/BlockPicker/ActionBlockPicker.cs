@@ -1,88 +1,50 @@
-﻿using Microsoft.Xna.Framework.Graphics;
 using System;
-using System.Linq;
-using System.Text;
 using Terraria.GameContent.UI.Elements;
-using Terraria.ModLoader.UI.Elements;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.UI.Components;
-using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.UI.ControlPanels;
 
 namespace ZensLiveWorkshop.Content.UI.BlockPicker
 {
     /// <summary>
-    /// All the registered ActionBlocks as buttons, in a vertical, scrollable, multi-column grid that fills this element.
-    /// This is the selector used when adding blocks to the timeline. The caller sizes this element.
+    /// The blocks of ONE group (<see cref="BlockGroup"/>) as buttons, in a vertical, scrollable, multi-column grid that
+    /// fills this element: the open section of the <see cref="BlockGroupPicker"/>. The caller sizes this element; the
+    /// grid only scrolls when the group has more blocks than fit.
     /// </summary>
     internal class ActionBlockPicker : UIElement
     {
-        /// <summary>Same scrollbar width as the other scrollable lists (SpritePickerWindow, SelectionCardGrid).</summary>
-        private const float ScrollbarWidth = 15f;
-        private const float ScrollbarGap = 5f;
-        /// <summary>Space between two buttons (their borders are inside the button), also used between rows.</summary>
-        private const float ButtonGap = 4f;
+        private readonly ScrollRefreshingGrid _grid;
 
-        private readonly UIGrid _grid;
-        private readonly UIScrollbar _scrollbar;
-
+        /// <summary>A block button was clicked: a fresh instance of its block, not added to anything yet.</summary>
         public event Action<ActionBlock> BlockPicked;
-
-        /// <summary>Extra width so float rounding never makes the grid wrap one column early.</summary>
-        private const float ColumnFitSlack = 1f;
 
         /// <summary>Smallest picker width that fits <paramref name="columns"/> button columns plus the scrollbar.</summary>
         public static float WidthForColumns(int columns)
         {
             return (columns * ActionBlockButton.ButtonSize)
-                + ((columns - 1) * ButtonGap)
-                + ScrollbarGap + ScrollbarWidth
-                + ColumnFitSlack;
+                + ((columns - 1) * BehaviourPanelLayout.PickerButtonGap)
+                + BehaviourPanelLayout.ScrollbarGap + BehaviourPanelLayout.ScrollbarWidth
+                + BehaviourPanelLayout.ColumnFitSlack;
         }
 
-        public ActionBlockPicker()
+        public ActionBlockPicker(BlockGroup group)
         {
-            _grid = new ScrollRefreshingGrid();
-            _grid.Width.Set(-(ScrollbarWidth + ScrollbarGap), 1f);
-            _grid.Height.Set(0f, 1f);
-            _grid.ListPadding = ButtonGap;
-            base.Append(_grid);
+            _grid = UIFactory.Create<ScrollRefreshingGrid>(
+                Dim.Fill(-(BehaviourPanelLayout.ScrollbarWidth + BehaviourPanelLayout.ScrollbarGap)), Dim.Fill());
+            _grid.ListPadding = BehaviourPanelLayout.PickerButtonGap;
+            Append(_grid);
 
-            _scrollbar = new UIScrollbar();
-            _scrollbar.HAlign = 1f;
-            _scrollbar.Width.Set(ScrollbarWidth, 0f);
-            _scrollbar.Height.Set(0f, 1f);
-            base.Append(_scrollbar);
+            UIScrollbar scrollbar = UIFactory.Create<UIScrollbar>(Dim.Px(BehaviourPanelLayout.ScrollbarWidth), Dim.Fill()).WithHAlign(1f);
+            Append(scrollbar);
+            _grid.SetScrollbar(scrollbar);
 
-            _grid.SetScrollbar(_scrollbar);
-        }
-
-        public void PopulateButtons()
-        {
-            _grid.Clear();
-
-            StringBuilder logBuilder = new StringBuilder();
-            var templates = ActionBlockLoader.GetTemplates().ToList();
-
-            logBuilder.AppendLine($"[Picker Log] Found {templates.Count} templates in Loader.");
-
-            foreach (var block in templates)
+            foreach (ActionBlock template in ActionBlockLoader.GetTemplates(group))
             {
-                ActionBlockButton actionBlockButton = new ActionBlockButton(block.Type);
-
-                actionBlockButton.BlockSelected += (clonedBlock) =>
-                {
-                    BlockPicked?.Invoke(clonedBlock);
-                };
-
-                _grid.Add(actionBlockButton);
-
-                logBuilder.AppendLine($"-> Built Button for: {block.BlockName} (Type ID: {block.Type})");
+                ActionBlockButton button = new ActionBlockButton(template.Type);
+                button.BlockSelected += freshBlock => BlockPicked?.Invoke(freshBlock);
+                _grid.Add(button);
             }
-
-            WorkshopValues.TempLog2 = logBuilder.ToString();
-
-            Recalculate();
         }
     }
 }

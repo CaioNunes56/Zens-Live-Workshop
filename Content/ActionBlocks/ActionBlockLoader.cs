@@ -1,6 +1,8 @@
 ﻿using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Terraria.ModLoader;
 
 namespace ZensLiveWorkshop.Content.ActionBlocks
@@ -41,6 +43,24 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         public static IEnumerable<ActionBlock> GetTemplates()
         {
             return _registeredBlocks.AsReadOnly();
+        }
+
+        /// <summary>The templates of one group (<see cref="ActionBlock.Group"/>), in registration order.</summary>
+        public static IEnumerable<ActionBlock> GetTemplates(BlockGroup group)
+        {
+            return _registeredBlocks.Where(block => block.Group == group).ToList();
+        }
+
+        /// <summary>The groups with at least one registered block, in <see cref="BlockGroup"/> order (the picker never shows an empty group).</summary>
+        public static IReadOnlyList<BlockGroup> GroupsInUse()
+        {
+            List<BlockGroup> groups = new();
+            foreach (BlockGroup group in Enum.GetValues<BlockGroup>())
+            {
+                if (_registeredBlocks.Any(block => block.Group == group))
+                    groups.Add(group);
+            }
+            return groups;
         }
 
         internal static int Register(ActionBlock block)

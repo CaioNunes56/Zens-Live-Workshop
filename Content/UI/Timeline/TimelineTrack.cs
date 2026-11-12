@@ -1,21 +1,25 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Net.NetworkInformation;
-using System.Text;
-using System.Threading.Tasks;
-using Terraria.GameContent.Generation;
-using Terraria.GameContent.UI.Elements;
-using Terraria.ModLoader.UI;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.ActionBlocks;
+using ZensLiveWorkshop.Content.UI.ControlPanels;
 using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.UI.Timeline
 {
+    /// <summary>
+    /// The inside of a lane's track: the time scale (ticks and labels, <see cref="TimelineScale"/>) and, over it, the
+    /// <see cref="TimelineBlockSlider"/> with one needle per block. The owner sizes it to the whole track cell (the
+    /// outlined panel plus the strip below it where the needles' bubbles hang). The time axis is inset by
+    /// <see cref="BehaviourPanelLayout.TrackPadding"/> on both sides, so 0 s and the last tick sit inside the outline;
+    /// the slider's inner area is that same axis.
+    /// </summary>
     internal class TimelineTrack : UIElement
     {
-        private readonly UIElement _timeLineContainer = new UIElement();
+        /// <summary>A label within this fraction of the axis' end counts as "on the end" and is right-aligned on its tick.</summary>
+        private const float EndTolerance = 0.001f;
+
+        private readonly UIElement _divisions;
         private readonly TimelineBlockSlider _blockSlider;
 
         /// <summary>Forwarded from the block slider: the user deleted this block's marker.</summary>
@@ -26,45 +30,40 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
 
         public TimelineTrack(IReadOnlyList<ActionBlock> blocks)
         {
-            _blockSlider = new(0, WorkshopValues.Lifetime, blocks);
+            float lifetime = WorkshopValues.Lifetime;
+
+            _divisions = UIFactory.Create<UIElement>(Dim.Fill(-2f * BehaviourPanelLayout.TrackPadding), Dim.Px(BehaviourPanelLayout.TrackInnerHeight))
+                .WithPosition(Dim.Px(BehaviourPanelLayout.TrackPadding), Dim.Px(BehaviourPanelLayout.TrackPanelPadding));
+            _divisions.IgnoresMouseInteraction = true;
+            AddTimeDivisions(lifetime);
+            Append(_divisions);
+
+            // Appended last: the needles are drawn over the scale and get the mouse.
+            _blockSlider = new TimelineBlockSlider(0, lifetime, blocks).WithSize(Dim.Fill(), Dim.Fill());
             _blockSlider.BlockDeleteRequested += block => BlockDeleteRequested?.Invoke(block);
             _blockSlider.BlockEditRequested += block => BlockEditRequested?.Invoke(block);
-            _blockSlider.VAlign = 0.5f;
-            _blockSlider.Height.Set(0f, 1f);
-            _blockSlider.Width.Set(0, 1f);
-
-            _timeLineContainer.Width.Set(0, 1f);
-            _timeLineContainer.Height.Set(0, 1f);
-            DrawTimeDivisions();
-            _timeLineContainer.Append(_blockSlider);
-
-            Append(_timeLineContainer);
+            Append(_blockSlider);
         }
 
-        private void DrawTimeDivisions()
+        private void AddTimeDivisions(float lifetime)
         {
-            TimelineDivision division;
+            TimelineScale scale = TimelineScale.For(lifetime);
+            int tickCount = scale.TickCount(lifetime);
 
-            for (float j = 0; j < 5; j++)
+            for (int index = 0; index < tickCount; index++)
             {
-                for (float i = 0; i < 5; i++)
+                float time = scale.TimeOf(index);
+                float fraction = Math.Min(time / lifetime, 1f);
+
+                if (!scale.IsMajor(index))
                 {
-                    TimelineDivision divisionNext = new();
-                    divisionNext.Left.Set(0f, (0.04f * i) + (0.2f * j));
-                    divisionNext.VAlign = 0.5f;
-                    _timeLineContainer.Append(divisionNext);
+                    _divisions.Append(new TimelineDivision(fraction));
+                    continue;
                 }
 
-                division = new(true, (WorkshopValues.Lifetime / 5) * j);
-                division.Left.Set(0f, 0.2f * j);
-                division.VAlign = 0.5f;
-                _timeLineContainer.Append(division);
+                float labelAlign = index == 0 ? 0f : fraction >= 1f - EndTolerance ? 1f : 0.5f;
+                _divisions.Append(new TimelineDivision(fraction, TimelineScale.Label(time), labelAlign));
             }
-
-            division = new(true, WorkshopValues.Lifetime);
-            division.Left.Set(0f, 1f);
-            division.VAlign = 0.5f;
-            _timeLineContainer.Append(division);
         }
     }
 }

@@ -1,75 +1,66 @@
-﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using Newtonsoft.Json.Linq;
 using System;
-using System.Collections.Generic;
-using System.Reflection.Emit;
-using Terraria;
-using Terraria.GameContent.UI.Elements;
-using Terraria.ModLoader.UI;
+using Terraria.GameContent;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.ActionBlocks;
+using ZensLiveWorkshop.Content.UI.ControlPanels;
 
 namespace ZensLiveWorkshop.Content.UI.Timeline
 {
+    /// <summary>
+    /// A timed block on a lane's track: a translucent bar from its start to its end with a needle
+    /// (<see cref="TimelineBlockIndicator"/>) on each. The element is half a bubble wider than the bar on both sides,
+    /// so the needles' bubbles lie inside it (a child outside its parent's rectangle gets no mouse). The end needle is
+    /// appended last: where the two bubbles overlap (a short duration) it is on top and it is the one the mouse grabs;
+    /// the start needle is reached by dragging the end away first.
+    /// </summary>
     internal class TimedBlockIndicator : UIElement
     {
-        /// <summary>The duration bar uses the block's DisplayColor at this opacity, so the knobs stand out.</summary>
-        private const float BarOpacity = 0.4f;
-
         private readonly TimedActionBlock _connectedBlock;
+        private readonly TimelineBlockSlider _parentSlider;
         private readonly TimelineBlockIndicator _startTimeIndicator;
         private readonly TimelineBlockIndicator _endTimeIndicator;
-        private readonly Action<ActionBlock> _deleteHandler;
         private readonly Action<ActionBlock> _editHandler;
-
-        public float StartTimeValue { get; private set; }
-
-        public float DurationValue { get; private set; }
 
         public TimedBlockIndicator(TimedActionBlock connectedBlock, TimelineBlockSlider parentSlider, Action<ActionBlock> deleteHandler, Action<ActionBlock> editHandler)
         {
             _connectedBlock = connectedBlock;
-            _deleteHandler = deleteHandler;
+            _parentSlider = parentSlider;
             _editHandler = editHandler;
 
-            Height.Set(4f, 1f);
+            this.WithHeight(Dim.Fill());
+            FollowBlock();
 
-            Left.Set(0f, _connectedBlock.StartTime / parentSlider.MaxValue);
-            Width.Set(0f, _connectedBlock.Duration / parentSlider.MaxValue);
-
-            _startTimeIndicator = new(connectedBlock, parentSlider, deleteHandler, editHandler);
-            _endTimeIndicator = new(connectedBlock, parentSlider, deleteHandler, editHandler, false);
-
-            StartTimeValue = _connectedBlock.StartTime;
+            _startTimeIndicator = new(connectedBlock, parentSlider, deleteHandler, editHandler, controlStartTime: true, timedBar: this);
+            _endTimeIndicator = new(connectedBlock, parentSlider, deleteHandler, editHandler, controlStartTime: false, timedBar: this);
 
             Append(_startTimeIndicator);
             Append(_endTimeIndicator);
+        }
 
-            // --- Commented-out / temporary code ---
-            // (was right after the indicators were created)
-            //Label = $"{_connectedBlock.BlockName}-({_connectedBlock.Duration}s)";
+        /// <summary>
+        /// Sizes the element from the block's start and duration on the slider's time axis: from half a bubble before
+        /// the start to half a bubble after the end. Runtime layout; the caller recalculates.
+        /// </summary>
+        public void FollowBlock()
+        {
+            float totalRange = _parentSlider.MaxValue - _parentSlider.MinValue;
+            if (totalRange <= 0f)
+                return;
+
+            Left.Set(-BehaviourPanelLayout.BubbleWidth / 2f, _connectedBlock.StartTime / totalRange);
+            Width.Set(BehaviourPanelLayout.BubbleWidth, _connectedBlock.Duration / totalRange);
         }
 
         public override void Update(GameTime gameTime)
         {
             base.Update(gameTime);
-            if (Parent is TimelineBlockSlider slider)
-            {
-                float totalRange = slider.MaxValue - slider.MinValue;
-                if (totalRange > 0)
-                {
-                    float startPercent = _connectedBlock.StartTime / totalRange;
-                    float widthPercent = (_connectedBlock is TimedActionBlock t ? t.Duration : 0f) / totalRange;
-
-                    Left.Set(0f, startPercent);
-                    Width.Set(10f, widthPercent);
-                    Recalculate();
-                }
-            }
+            FollowBlock();
+            Recalculate();
         }
 
-        /// <summary>Double-clicking the bar (between the knobs) opens the config menu. Knob double-clicks are handled by the knobs.</summary>
+        /// <summary>Double-clicking the bar (between the needles) opens the config menu. Needle double-clicks are handled by the needles.</summary>
         public override void LeftDoubleClick(UIMouseEvent evt)
         {
             base.LeftDoubleClick(evt);
@@ -82,15 +73,13 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
 
         protected override void DrawSelf(SpriteBatch spriteBatch)
         {
-            Color barColor = _connectedBlock.DisplayColor * BarOpacity;
-            spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, GetInnerDimensions().ToRectangle(), barColor);
+            // The bar itself: between the two needles, over the track's inner height.
+            Rectangle area = GetDimensions().ToRectangle();
+            int halfBubble = (int)(BehaviourPanelLayout.BubbleWidth / 2f);
+            Rectangle bar = new Rectangle(area.X + halfBubble, area.Y, Math.Max(0, area.Width - (2 * halfBubble)), (int)BehaviourPanelLayout.TrackInnerHeight);
+
+            Color barColor = _connectedBlock.DisplayColor * BehaviourPanelLayout.DurationBarOpacity;
+            spriteBatch.Draw(TextureAssets.MagicPixel.Value, bar, barColor);
         }
-
-        // --- Commented-out / temporary code ---
-
-        //private float GetDistanceBetweenKnobs()
-        //{
-        //    //return _endTimeIndicator.
-        //}
     }
 }

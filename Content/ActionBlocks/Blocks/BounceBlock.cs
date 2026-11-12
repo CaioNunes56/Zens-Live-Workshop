@@ -30,6 +30,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         public override string BlockName => "Bounce Block";
 
+        public override BlockGroup Group => BlockGroup.Collision;
+
         public override bool KillsProjectile => false;
 
         /// <summary>

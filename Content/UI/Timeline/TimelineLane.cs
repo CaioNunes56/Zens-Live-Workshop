@@ -1,39 +1,37 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net.NetworkInformation;
-using System.Text;
-using System.Threading.Tasks;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using System;
+using System.Collections.Generic;
+using Terraria;
 using Terraria.GameContent.UI.Elements;
-using Terraria.ModLoader.UI;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.UI.Components;
-using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.UI.Components.Layout;
+using ZensLiveWorkshop.Content.UI.ControlPanels;
 
 namespace ZensLiveWorkshop.Content.UI.Timeline
 {
+    /// <summary>
+    /// One lane of the timeline: every block of one type sitting directly on the timeline. A <see cref="Row"/> of
+    /// three parts: the active box (the block's icon and "active: N", N = how many of them the lane holds), the track
+    /// (the time scale with one needle per block, filling the width) and, at the side, the remove button (removes every
+    /// block of the lane). The lane is taller than the track's outline (<see cref="BehaviourPanelLayout.LaneHeight"/>):
+    /// the needles' counter bubbles hang below the outline and must stay inside the lane's own rectangle, because the
+    /// lanes' UIList only draws and hit-tests its items' rectangles.
+    /// A view only: it raises requests, the owner changes WorkshopValues.Behavior and rebuilds the lanes.
+    /// </summary>
     internal class TimelineLane : UIElement
     {
-        /// <summary>Fixed height of every lane, in pixels.</summary>
-        public const float LaneHeight = 28f;
-
-        /// <summary>Padding inside the two lane panels. UIPanel's default padding is too large for a lane this short.</summary>
-        private const float LanePanelPadding = 2f;
-        /// <summary>Size of the block icon and the remove button: the lane's inner height.</summary>
-        private const float LaneIconSize = LaneHeight - (2f * LanePanelPadding);
-        private const float BlockCountTextScale = 0.6f;
-        private const float BlockDisplayWidthFraction = 0.2f;
+        private const string ActiveCountFormat = "active: {0}";
+        /// <summary>The active box's hover text: block name, count.</summary>
+        private const string ActiveHoverFormat = "{0}: {1} on the timeline";
+        /// <summary>The remove button's hover text: block name.</summary>
+        private const string RemoveHoverFormat = "Removes every {0} on the timeline";
 
         /// <summary>This lane's blocks: a snapshot of the timeline actions (WorkshopValues.Behavior) filtered by <see cref="LaneType"/>.
         /// The lane never changes it; the owner rebuilds the lanes after every change to the graph.</summary>
         private readonly IReadOnlyList<ActionBlock> _blocks;
-        private readonly UIPanel _blockDisplayBackground;
-        private readonly UIPanel _timeLineDisplayPanelBackground;
-        private ScaledIcon _removeLaneButton;
-        private UIText _blockAmount;
-        private TimelineTrack _timeLine;
 
         /// <summary>The ActionBlock type (ActionBlockLoader id) shown in this lane.</summary>
         public int LaneType { get; }
@@ -52,88 +50,100 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
             LaneType = laneType;
             _blocks = blocks;
 
-            Width.Set(0, 1f);
-            Height.Set(LaneHeight, 0f);
+            this.WithSize(Dim.Fill(), Dim.Px(BehaviourPanelLayout.LaneHeight));
 
-            _blockDisplayBackground = new UIPanel();
-            _blockDisplayBackground.SetPadding(LanePanelPadding);
-            _blockDisplayBackground.Height.Set(0, 1f);
-            _blockDisplayBackground.Width.Set(0, BlockDisplayWidthFraction);
+            Row parts = new Row(BehaviourPanelLayout.LaneGap).WithHeight(Dim.Fill());
+            parts.AutoHeight = false;
 
-            _blockDisplayBackground.HAlign = 0f;
+            parts.InsertChild(BuildActiveBox());
+            parts.InsertFillingChild(BuildTrackCell());
+            parts.InsertChild(BuildRemoveButton());
 
-            _timeLineDisplayPanelBackground = new UIPanel();
-            _timeLineDisplayPanelBackground.SetPadding(LanePanelPadding);
-            _timeLineDisplayPanelBackground.Width.Set(0, 1f - BlockDisplayWidthFraction);
-            _timeLineDisplayPanelBackground.Height.Set(0, 1f);
-            _timeLineDisplayPanelBackground.HAlign = 1f;
-
-            SetupLane();
-
-            Append(_blockDisplayBackground);
-            Append(_timeLineDisplayPanelBackground);
+            Append(parts);
         }
 
-        private void SetupLane()
+        private UIElement BuildActiveBox()
         {
-            ScaledIcon actionBlockImage = new ScaledIcon(ActionBlockLoader.GetTexture(LaneType), LaneIconSize);
-            _blockAmount = new(_blocks.Count.ToString(), BlockCountTextScale);
-            _blockAmount.HAlign = 0.5f;
-            _blockAmount.VAlign = 0.5f;
+            string blockName = ActionBlockLoader.GetDescription(LaneType);
+            HoverPanel box = new HoverPanel(string.Format(ActiveHoverFormat, blockName, _blocks.Count), highlightOnHover: false)
+                .WithSize(Dim.Px(BehaviourPanelLayout.ActiveBoxWidth), Dim.Px(BehaviourPanelLayout.TrackHeight))
+                .WithPadding(BehaviourPanelLayout.ActiveBoxPadding);
 
-            _timeLine = new(_blocks);
-            _timeLine.BlockDeleteRequested += block => BlockDeleteRequested?.Invoke(block);
-            _timeLine.BlockEditRequested += block => BlockEditRequested?.Invoke(block);
-            _timeLine.Height.Set(0, 1f);
-            _timeLine.Width.Set(0, 1f);
-            _timeLine.HAlign = 0.5f;
-            _timeLine.VAlign = 0.5f;
+            Row content = new Row(BehaviourPanelLayout.ActiveBoxGap).WithHeight(Dim.Fill());
+            content.AutoHeight = false;
 
-            _timeLineDisplayPanelBackground.Append(_timeLine);
+            // The box is the hover target, not its icon or text.
+            ScaledIcon icon = new ScaledIcon(ActionBlockLoader.GetTexture(LaneType), BehaviourPanelLayout.LaneIconSize).WithVAlign(0.5f);
+            icon.IgnoresMouseInteraction = true;
+            content.InsertChild(icon);
 
-            _removeLaneButton = new(TextureFetcher.RemoveLaneButton, LaneIconSize);
-            _removeLaneButton.IdleColor = Color.LightGray;
-            _removeLaneButton.HAlign = 1f;
-            _removeLaneButton.VAlign = 0.5f;
-            _removeLaneButton.OnLeftClick += (sender, e) =>
-            {
-                RemoveRequested?.Invoke(this);
-            };
-            _blockDisplayBackground.Append(_removeLaneButton);
-            _blockDisplayBackground.Append(_blockAmount);
+            UIText count = new UIText(string.Format(ActiveCountFormat, _blocks.Count), BehaviourPanelLayout.ActiveTextScale).WithVAlign(0.5f);
+            count.IgnoresMouseInteraction = true;
+            content.InsertChild(count);
 
-            actionBlockImage.VAlign = 0.5f;
-            actionBlockImage.HAlign = 0f;
-            _blockDisplayBackground.Append(actionBlockImage);
-
-            // --- Commented-out / temporary code ---
-            //DrawTimeDivisons();
+            box.Append(content);
+            return box;
         }
 
-        private void DrawTimeDivisions()
+        /// <summary>
+        /// The track: the outlined panel (<see cref="BehaviourPanelLayout.TrackHeight"/> tall) as a background only,
+        /// and over it the <see cref="TimelineTrack"/> filling the whole cell (the lane's full height), so the bubbles
+        /// under the outline are still inside their parents and get the mouse.
+        /// </summary>
+        private UIElement BuildTrackCell()
         {
-            TimelineDivision division;
+            UIElement cell = new UIElement().WithHeight(Dim.Fill());
 
-            for (float j = 0; j < 5; j++)
+            UIPanel outline = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Px(BehaviourPanelLayout.TrackHeight));
+            outline.IgnoresMouseInteraction = true;
+            cell.Append(outline);
+
+            TimelineTrack track = new TimelineTrack(_blocks).WithSize(Dim.Fill(), Dim.Fill());
+            track.BlockDeleteRequested += block => BlockDeleteRequested?.Invoke(block);
+            track.BlockEditRequested += block => BlockEditRequested?.Invoke(block);
+            cell.Append(track);
+
+            return cell;
+        }
+
+        private UIElement BuildRemoveButton()
+        {
+            string blockName = ActionBlockLoader.GetDescription(LaneType);
+            HoverPanel button = new HoverPanel(string.Format(RemoveHoverFormat, blockName), highlightOnHover: true)
+                .WithSize(Dim.Px(BehaviourPanelLayout.DeleteWidth), Dim.Px(BehaviourPanelLayout.TrackHeight))
+                .WithPadding(0f);
+
+            // The panel is the click target, not the icon.
+            ScaledIcon icon = new ScaledIcon(TextureFetcher.RemoveLaneButton, BehaviourPanelLayout.LaneIconSize).WithAlign(0.5f, 0.5f);
+            icon.IgnoresMouseInteraction = true;
+            button.Append(icon);
+
+            button.OnLeftClick += (evt, element) => RemoveRequested?.Invoke(this);
+            return button;
+        }
+
+        /// <summary>A panel that shows a tooltip while hovered and, as a button, the shared button tones.</summary>
+        private sealed class HoverPanel : UIPanel
+        {
+            private readonly string _hoverText;
+            private readonly bool _highlightOnHover;
+
+            public HoverPanel(string hoverText, bool highlightOnHover)
             {
-                for (float i = 0; i < 5; i++)
-                {
-                    TimelineDivision divisionNext = new();
-                    divisionNext.Left.Set(0f, (0.04f * i) + (0.2f * j));
-                    divisionNext.VAlign = 0.5f;
-                    _timeLineDisplayPanelBackground.Append(divisionNext);
-                }
-
-                division = new(true, (WorkshopValues.Lifetime / 5) * j);
-                division.Left.Set(0f, 0.2f * j);
-                division.VAlign = 0.5f;
-                _timeLineDisplayPanelBackground.Append(division);
+                _hoverText = hoverText;
+                _highlightOnHover = highlightOnHover;
             }
 
-            division = new(true, WorkshopValues.Lifetime);
-            division.Left.Set(0f, 1f);
-            division.VAlign = 0.5f;
-            _timeLineDisplayPanelBackground.Append(division);
+            protected override void DrawSelf(SpriteBatch spriteBatch)
+            {
+                if (_highlightOnHover)
+                    BackgroundColor = IsMouseHovering ? LabeledButton.HoverBackground : LabeledButton.IdleBackground;
+
+                base.DrawSelf(spriteBatch);
+
+                if (IsMouseHovering)
+                    Main.instance.MouseText(_hoverText);
+            }
         }
     }
 }
