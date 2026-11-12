@@ -1,11 +1,13 @@
 using Terraria;
 using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.UI;
+using ZensLiveWorkshop.Content.Workshop.Definitions;
 
 namespace ZensLiveWorkshop.Content.World
 {
     /// <summary>
-    /// Stage mode step 2: in the arena the camera keeps the stage spot (<see cref="ArenaLayout.StageSpotWorldX"/>) in the
+    /// Stage mode step 2: in the arena the camera keeps the scene (the player and the dummies,
+    /// <see cref="ArenaLayout.SceneCentreWorldX"/>: their midpoint, so it follows the position buttons) in the
     /// middle of the part of the screen the workshop UI doesn't cover (the UI covers the left
     /// <see cref="ArenaLayout.UIScreenWidthFraction"/>; it is always open in the arena, but if it isn't, e.g. for a
     /// frame around entering, the stage is centred). Vertically the floor under the stage spot is held at
@@ -28,7 +30,8 @@ namespace ZensLiveWorkshop.Content.World
             float zoom = Main.GameViewMatrix.Zoom.X;
             float uncoveredCentreOffset = coveredFraction * screenWidth / (2f * zoom);
 
-            Main.screenPosition.X = ArenaLayout.StageSpotWorldX - (screenWidth / 2f) - uncoveredCentreOffset;
+            float sceneCentreX = ArenaLayout.SceneCentreWorldX(WorkshopProject.Current.Stage.PlayerPosition);
+            Main.screenPosition.X = sceneCentreX - (screenWidth / 2f) - uncoveredCentreOffset;
 
             // Same for the height: the visible world is screenHeight / zoom tall around the screen's centre, and the
             // floor goes (StageFloorScreenFraction - 0.5) of that height below the centre.

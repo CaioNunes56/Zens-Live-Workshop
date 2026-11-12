@@ -57,7 +57,10 @@ public class StageCamera : ModSystem
         if (!WorkshopArena.IsPlayerInside) return;
         float covered = WorkshopWorldUISystem.IsOpen ? ArenaLayout.UIScreenWidthFraction : 0f;
         float w = Main.screenWidth, zoom = Main.GameViewMatrix.Zoom.X;
-        Main.screenPosition.X = ArenaLayout.StageSpotWorldX - w / 2f - covered * w / (2f * zoom);
+        // the scene's middle (player + dummies, ArenaLayout.SceneCentreWorldX), not the spawn: stays in view at any
+        // resolution / spacing (2026-11-12, UNVERIFIED in-game)
+        float centreX = ArenaLayout.SceneCentreWorldX(WorkshopProject.Current.Stage.PlayerPosition);
+        Main.screenPosition.X = centreX - w / 2f - covered * w / (2f * zoom);
         float h = Main.screenHeight, floorY = ArenaLayout.FloorWorldYAt(ArenaLayout.StageSpotWorldX);
         Main.screenPosition.Y = floorY - h / 2f - (ArenaLayout.StageFloorScreenFraction - 0.5f) * h / Main.GameViewMatrix.Zoom.Y;
     }
@@ -87,6 +90,9 @@ All from tModLoader.dll 2026.9 IL (Mono.Cecil, 2026-11-11):
   whatever is written is used, then clamped to the world. `Main.screenPosition` is the camera's top-left in world
   pixels; the visible world is `screenWidth / zoom` wide, centred on `screenPosition + screenWidth / 2`
   (`Main.GameViewMatrix.Zoom` is a `Vector2`; the zoom convention is UNVERIFIED for zoom != 1).
+- The horizontal centre (2026-11-12): centring the spawn cut the dummy off on narrow screens (the uncovered half is
+  ~40 tiles wide at 1280-1366 px, 60 at 1920) once it stood 28 tiles out; the scene's midpoint keeps both ends equally
+  far from the edges. The scene must still fit: player-to-dummy distance + ~3 tiles under the uncovered width.
 - The vertical lock (2026-11-11): the floor under the stage spot is held at `StageFloorScreenFraction` (2/3) of the
   visible height, so the view is mostly air above the stage instead of ground under it; vanilla's player follow and
   its lerp are simply overwritten (the player is pinned, so nothing is lost). Same zoom convention as X (UNVERIFIED for

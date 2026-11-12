@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -37,7 +38,7 @@ namespace ZensLiveWorkshop.Content.World
         // Stage: where the player spawns (Main.spawnTileX/Y: the tile under the player's feet, centred), on a pad of
         // a different block so it's easy to find. Nothing is built above it.
         public const int StageCenterX = 200;
-        public const int StageHalfWidth = 11;   // wide enough for the side spots (StageSideOffsetTiles)
+        public const int StageHalfWidth = 11;   // the generated arena's pad (the side spots are set for the user's map)
         public const int StageLeftX = StageCenterX - StageHalfWidth;
         public const int StageWidth = StageHalfWidth + 1 + StageHalfWidth;   // both halves + the centre column
 
@@ -107,19 +108,23 @@ namespace ZensLiveWorkshop.Content.World
         public const int TilePixels = 16;
 
         /// <summary>
-        /// The stage spot in world pixels: the centre of the stage's centre column (the spawn tile). <see cref="StagePlayer"/>
-        /// keeps the player's centre on it and <see cref="StageCamera"/> frames it. The Left / Right player spots and the
-        /// dummies (<see cref="PlayerSpotWorldX"/>, <see cref="DummySpotsWorldX"/>) are offsets from here.
+        /// The stage spot in world pixels: the centre of the spawn tile's column. The two side spots, where the player and
+        /// the dummies stand (<see cref="PlayerSpotWorldX"/>, <see cref="DummySpotsWorldX"/>), are offsets from here.
         /// </summary>
         public static float StageSpotWorldX => (Main.spawnTileX + 0.5f) * TilePixels;
 
         /// <summary>
-        /// How far the side spots are from <see cref="StageSpotWorldX"/>, in tiles (inside the stage pad,
-        /// <see cref="StageHalfWidth"/>). Left / Right put the player on one side spot and a dummy on the other; Center puts
-        /// the player on the stage spot and a dummy on each side spot (decision 3).
+        /// The side spots, in tiles from <see cref="StageSpotWorldX"/> (negative = left), chosen by the user on their map
+        /// (2026-11-12): the left one on the stage pad, the right one just left of the picnic table. Every position uses
+        /// the same two spots, so the scene and the camera (<see cref="SceneCentreWorldX"/>) don't change with it
+        /// (decision 3): Left = player on the left spot, a dummy on the right one; Right = swapped; Center = the player
+        /// halfway between them and a dummy on each. Not mirrored around the spawn: on the map the building left of the
+        /// stage would put a dummy on its roof.
         /// </summary>
-        public const int StageSideOffsetTiles = 10;
-        public const float StageSideOffset = StageSideOffsetTiles * TilePixels;
+        public const int LeftSpotOffsetTiles = -10;
+        public const int RightSpotOffsetTiles = 28;
+        public static float LeftSpotWorldX => StageSpotWorldX + (LeftSpotOffsetTiles * TilePixels);
+        public static float RightSpotWorldX => StageSpotWorldX + (RightSpotOffsetTiles * TilePixels);
 
         /// <summary>How far above the spawn row the floor search starts (the player is 3 tiles tall).</summary>
         private const int FloorSearchStartAboveSpawn = 3;
@@ -150,18 +155,35 @@ namespace ZensLiveWorkshop.Content.World
         /// <summary>Where the player's centre stands for <paramref name="position"/>, in world pixels.</summary>
         public static float PlayerSpotWorldX(PlayerModelPosition position) => position switch
         {
-            PlayerModelPosition.Left => StageSpotWorldX - StageSideOffset,
-            PlayerModelPosition.Right => StageSpotWorldX + StageSideOffset,
-            _ => StageSpotWorldX,
+            PlayerModelPosition.Left => LeftSpotWorldX,
+            PlayerModelPosition.Right => RightSpotWorldX,
+            _ => (LeftSpotWorldX + RightSpotWorldX) / 2f,
         };
 
-        /// <summary>Where the dummies' centres stand for <paramref name="position"/>: the spots the player doesn't take.</summary>
+        /// <summary>Where the dummies' centres stand for <paramref name="position"/>: the side spots the player doesn't take.</summary>
         public static float[] DummySpotsWorldX(PlayerModelPosition position) => position switch
         {
-            PlayerModelPosition.Left => [StageSpotWorldX + StageSideOffset],
-            PlayerModelPosition.Right => [StageSpotWorldX - StageSideOffset],
-            _ => [StageSpotWorldX - StageSideOffset, StageSpotWorldX + StageSideOffset],
+            PlayerModelPosition.Left => [RightSpotWorldX],
+            PlayerModelPosition.Right => [LeftSpotWorldX],
+            _ => [LeftSpotWorldX, RightSpotWorldX],
         };
+
+        /// <summary>
+        /// The middle of the scene for <paramref name="position"/>, in world pixels: halfway between the leftmost and the
+        /// rightmost of the player's spot and the dummies' spots. <see cref="StageCamera"/> centres it in the uncovered
+        /// part of the screen, so the player and the dummies stay in view at any resolution and spacing (2026-11-12).
+        /// </summary>
+        public static float SceneCentreWorldX(PlayerModelPosition position)
+        {
+            float left = PlayerSpotWorldX(position);
+            float right = left;
+            foreach (float dummyX in DummySpotsWorldX(position))
+            {
+                left = MathF.Min(left, dummyX);
+                right = MathF.Max(right, dummyX);
+            }
+            return (left + right) / 2f;
+        }
 
         /// <summary>Row <paramref name="rowsAboveFloor"/> rows above the floor's top row (1 = the row just above the floor).</summary>
         public static int RowAboveFloor(int rowsAboveFloor) => FloorTopY - rowsAboveFloor;

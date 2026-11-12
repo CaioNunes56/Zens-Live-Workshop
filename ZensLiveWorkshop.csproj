@@ -24,4 +24,12 @@
 		</Reference>
 	</ItemGroup>
 
+	<!-- Overrides tMLMod.targets' BuildMod, which passes the project and dll paths unquoted: in a folder with spaces
+	     (e.g. "OneDrive - John Abbott College") the packager got a cut path and failed with TML002 "Failed to load
+	     precompiled". Same command with the paths quoted; MSBuildProjectDirectory has no trailing backslash, which
+	     would escape the closing quote. -->
+	<Target Name="BuildMod" AfterTargets="Build" Condition="'$(BuildMod)' == 'true'">
+		<Exec Command="dotnet $(tMLServerPath) -build &quot;$(MSBuildProjectDirectory)&quot; -eac &quot;$(TargetPath)&quot; -define &quot;$(DefineConstants)&quot; -unsafe $(AllowUnsafeBlocks) $(ExtraBuildModFlags)" WorkingDirectory="$(tMLSteamPath)"/>
+	</Target>
+
 </Project>
