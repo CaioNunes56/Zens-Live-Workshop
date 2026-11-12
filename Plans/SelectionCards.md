@@ -68,8 +68,10 @@ New folder `Content/UI/SelectionCards/`:
   only when active (ui-child-events).
 - **`SelectionCardGrid : UIElement`**: one level = one node's `Children`. `ScrollRefreshingGrid` (`UIGrid`) +
   `UIScrollbar` (option B; rejected: fixed 2 x 2 percent layout, StackPanel rows). Sizing (constants in the class):
-  `Columns = 2`; `cardWidth = clamp((innerWidth - scrollbar - gap) / 2, MinCardWidth 140, MaxCardWidth 300)`;
-  `cardHeight = cardWidth * 1.1`; one column below `MinCardWidth`; scrolls when rows don't fit; grid top-left.
+  ~~`Columns = 2`; `cardWidth = clamp(..., 140, 300)`; `cardHeight = cardWidth * 1.1`; grid top-left.~~ Changed after
+  the first in-game look (the user, 2026-11-12: "take the entire space", no empty chunk on the right): the cards fill
+  the whole area; the column count is the one whose cells are closest to the 1.1 shape (wide menu window: 1 row of 4;
+  arena half: 2 x 2); min 140 x 140, below that rows keep 140 px and scroll; no max.
 - **`Content/UI/Windows/CreationSelectionWindow : UIElement`** (replaces `ClassSelectionWindow`): background `UIPanel`
   with a `StackPanel`: header `Row` (back button + path title: "Create" / "Create > Weapons" /
   "Create > Weapons > Melee: Select a sprite"; wording decided by the user in `Plans/SpriteSelectionMenu.md` Q7), then the content area: a `SelectionCardGrid` or the

@@ -67,6 +67,7 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
         /// <summary>
         /// Adds a child whose width is set to the space left after the other children and the padding.
         /// Only one filling child is allowed, and only in <see cref="RowArrangement.Stack"/> mode.
+        /// Only the width is set: give the child a height yourself (e.g. <c>Dim.Fill()</c>), a bare UIElement is 0 px tall.
         /// </summary>
         public void InsertFillingChild(UIElement element)
         {

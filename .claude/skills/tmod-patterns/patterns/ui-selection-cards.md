@@ -45,14 +45,16 @@ protected override void DrawSelf(SpriteBatch spriteBatch)
     spriteBatch.Draw(_art.Value, TextureFit.FitInto(area, w, h, out _), upcoming ? UpcomingArtTint : Color.White);
 }
 
-// 3. One level = a scroll grid whose card size follows the width (SelectionCards/SelectionCardGrid.cs, ui-scroll-grid)
+// 3. One level = a scroll grid whose cards fill the whole area (SelectionCards/SelectionCardGrid.cs, ui-scroll-grid)
 public override void Recalculate()
 {
-    base.Recalculate();                                                  // grid width valid from here (ui-dimension-timing)
-    float cardWidth = MathF.Floor((_grid.GetInnerDimensions().Width - ((Columns - 1) * CardGap)) / Columns);
-    if (cardWidth < MinCardWidth) cardWidth = Math.Min(gridWidth, MinCardWidth);   // one column
-    cardWidth = Math.Clamp(cardWidth, 0f, MaxCardWidth);
-    foreach (SelectionCard card in _cards) card.WithSize(Dim.Px(cardWidth), Dim.Px(cardWidth * CardAspect));
+    base.Recalculate();                                                  // grid size valid from here (ui-dimension-timing)
+    CalculatedStyle area = _grid.GetInnerDimensions();
+    // Tries 1..n columns (cards >= MinCardWidth wide), rows share the height (>= MinCardHeight, else they scroll),
+    // keeps the column count whose cell shape is closest to CardAspect: |log(h / w / CardAspect)|. Floored sizes,
+    // so cols * w + (cols - 1) * CardGap <= width and UIGrid never wraps a row early.
+    ChooseCardSize(_cards.Count, area.Width, area.Height, out float cardWidth, out float cardHeight);
+    foreach (SelectionCard card in _cards) card.WithSize(Dim.Px(cardWidth), Dim.Px(cardHeight));
     _grid.Recalculate();
 }
 

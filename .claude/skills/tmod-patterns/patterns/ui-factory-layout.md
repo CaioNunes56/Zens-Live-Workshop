@@ -52,6 +52,8 @@ Full API (Content/UI/UIFactory.cs): `Create<T>(width, height)`, `WithSize(width,
   method named `Padding(...)`.
 
 ## Common mistakes (compile but fail in-game)
+- `Row.InsertFillingChild` sets only the width. A bare `UIElement` (e.g. a custom-drawn strip) stays 0 px tall and
+  draws nothing: give it `.WithHeight(Dim.Fill())` (SpriteFileRow's SheetPreviewStrip, found in-game 2026-11-12).
 - HAlign + Left: the offset is added to the aligned position. With `WithAlign(1f, ...)` a positive Left pushes
   the element out of the parent; use a negative one (`WithLeft(Dim.Px(-5f))`).
 - Percent sizes inside a UIPanel: UIPanel has default padding, so `Dim.Fill()` is smaller than the panel itself.

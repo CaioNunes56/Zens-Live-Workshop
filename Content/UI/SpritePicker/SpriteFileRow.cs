@@ -13,8 +13,8 @@ using ZensLiveWorkshop.Content.UI.Components.Layout;
 namespace ZensLiveWorkshop.Content.UI.SpritePicker
 {
     /// <summary>
-    /// One sprite file in the <see cref="SpritePickerWindow"/>'s list: the file name (shortened to its column, the full
-    /// name on hover) with the sheet's size under it, a divider, then the sheet itself (<see cref="SheetPreviewStrip"/>:
+    /// One sprite file in the <see cref="SpritePickerWindow"/>'s list: the file name on a coloured box (shortened to its column,
+    /// the full name on hover) with the sheet's size under it, a divider, then the sheet itself (<see cref="SheetPreviewStrip"/>:
     /// 1:1 from the top-left, cropped to the row). The panel is the one click and hover target: hover brightens it,
     /// the file in use is gold (<see cref="LabeledButton"/>'s tones), an unreadable file is greyed and never raises
     /// <see cref="Selected"/>. Rows sort by file name whatever the list does (<see cref="CompareTo"/>).
@@ -39,6 +39,10 @@ namespace ZensLiveWorkshop.Content.UI.SpritePicker
 
         private static readonly Color SizeTextColor = Color.LightGray;
         private static readonly Color UnreadableTextColor = Color.Gray;
+        /// <summary>The name box: a darker shade of the row's blue, so the name stands out in every row state.</summary>
+        private static readonly Color NameBackground = new Color(30, 40, 90) * 0.9f;
+        private static readonly Color UnreadableNameBackground = new Color(30, 30, 30) * 0.9f;
+        private static readonly Color NameBorder = Color.Transparent;
 
         private readonly string _path;
         private readonly string _fileName;
@@ -66,7 +70,11 @@ namespace ZensLiveWorkshop.Content.UI.SpritePicker
             // The panel is the click and hover target: nothing inside takes the mouse (as LabeledButton).
             row.IgnoresMouseInteraction = true;
 
-            UIElement nameColumn = UIFactory.Create<UIElement>(Dim.Px(NameColumnWidth), Dim.Fill());
+            // A coloured box behind the name, like the selection cards' label bar.
+            UIPanel nameColumn = UIFactory.Create<UIPanel>(Dim.Px(NameColumnWidth), Dim.Fill()).WithPadding(0f);
+            nameColumn.BackgroundColor = Readable ? NameBackground : UnreadableNameBackground;
+            nameColumn.BorderColor = NameBorder;
+            nameColumn.IgnoresMouseInteraction = true;
             float nameWidth = NameColumnWidth - (2f * NameInset);
             UIText name = new UIText(Shorten(Path.GetFileNameWithoutExtension(path), nameWidth, NameTextScale), NameTextScale)
                 .WithLeft(Dim.Px(NameInset)).WithVAlign(NameLineVAlign);
@@ -80,7 +88,8 @@ namespace ZensLiveWorkshop.Content.UI.SpritePicker
 
             row.InsertChild(nameColumn);
             row.InsertSpace(DividerWidth, withSeparator: true);
-            row.InsertFillingChild(new SheetPreviewStrip(texture));
+            // A Row only sets its filling child's width: the strip needs the full height or it has nothing to draw into.
+            row.InsertFillingChild(new SheetPreviewStrip(texture).WithHeight(Dim.Fill()));
             Append(row);
         }
 
