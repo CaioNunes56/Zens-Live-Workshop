@@ -60,6 +60,8 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
         private UIImageButton _changeWeaponButton;
 
+
+        private Row _topRow;
         //TEMP
         private bool _weaponSwitched = true;
 
@@ -100,10 +102,14 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             _screenHeader = new UIText("Motion Panel", 0.8f, large: false)
                 .WithHAlign(0.5f);
             _screenHeader.TextColor = Color.Gold;
-
             // Everything is laid out in side-by-side columns (the panel is wide but short):
             // three slider columns, then the sprite view and its controls.
-            _columns = new Row(0f);
+
+            _topRow = new Row(0f) { AutoHeight = false }.WithHeight(Dim.Px(LinearSlider.TotalHeight * 2 + 20));
+            _topRow.InsertChild(new SpriteBodyView().WithSize(Dim.Px(SpriteViewWidth), Dim.Fill()));
+            _topRow.InsertSpace(StackPadding);
+            _topRow.InsertFillingChild(CreateBodyControls());
+            _columns = new Row(0f) { AutoHeight = false };
             _columns.AutoHeight = false;
             _columns.InsertChild(CreateSliderColumn(_gravitySlider, _velocitySlider));
             _columns.InsertSpace(ColumnGap, true);
@@ -111,13 +117,14 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             _columns.InsertSpace(ColumnGap, true);
             _columns.InsertChild(CreateSliderColumn(_stabilitySlider, _launchSpinSlider));
             _columns.InsertSpace(ColumnGap, true);
-            _columns.InsertChild(new SpriteBodyView().WithSize(Dim.Px(SpriteViewWidth), Dim.Fill()));
-            _columns.InsertSpace(StackPadding);
-            _columns.InsertFillingChild(CreateBodyControls());
+            //_columns.InsertChild(new SpriteBodyView().WithSize(Dim.Px(SpriteViewWidth), Dim.Fill()));
+            //_columns.InsertSpace(StackPadding);
+            //_columns.InsertFillingChild(CreateBodyControls());
 
             _layout = new StackPanel(StackPadding).WithSize(Dim.Fill(), Dim.Fill());
             _layout.InsertChild(_screenHeader);
             _layout.InsertSpace(HeaderGap);
+            _layout.InsertChild(_topRow);
             _layout.InsertFillingChild(_columns);
 
             _backgroundPanel.Append(_layout);
