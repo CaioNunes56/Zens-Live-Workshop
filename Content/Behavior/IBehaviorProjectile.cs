@@ -71,6 +71,14 @@ namespace ZensLiveWorkshop.Content.Behavior
         void Kill();
 
         /// <summary>
+        /// Stops hitting anything (Stick to enemy: the hit that sticks is its last): <c>Projectile.damage = 0;
+        /// Projectile.penetrate = -1; Projectile.tileCollide = false;</c> (ExampleJavelinProjectile sets damage and
+        /// tileCollide the same way; penetrate -1 so running out of pierce never kills it). Nothing to do in the menu
+        /// previewer (it never deals damage).
+        /// </summary>
+        void StopDealingDamage();
+
+        /// <summary>
         /// This projectile's value of <paramref name="owner"/>'s <paramref name="slot"/> (the slot's initial value until
         /// written). The previewer keeps a StateStore per projectile; a real-Projectile wrapper keeps one on its
         /// ModProjectile instance (one per projectile). The generated code reads the matching field instead.

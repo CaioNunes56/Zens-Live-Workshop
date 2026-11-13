@@ -108,8 +108,7 @@ private static NPC FindNearestEnemy(Vector2 from, float maxDistance, bool needsL
 - Writing the helper's source in the block's `ToString()`: two blocks give two copies (compile error). Use
   `RequiredHelpers`.
 - Homing that uses `CanBeChasedBy` on the arena's dummies while they are `immortal`: nothing is ever found.
-- In the interpreter the aim slots are not sent to other machines until `InterpreterProjectile` has SendExtraAI /
-  ReceiveExtraAI (Plans/NewBlocks.md step 8); singleplayer works.
+- The interpreter sends the aim slots since step 8 (`InterpreterProjectile.SendExtraAI`); multiplayer is still untested.
 
 ## Real examples in this repo
 - Content/Behavior/Targets/TargetKind.cs, TargetSelector.cs

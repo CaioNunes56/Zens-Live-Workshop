@@ -26,6 +26,18 @@ namespace ZensLiveWorkshop.Content.State
             _values[Key(owner, slot)] = value;
         }
 
+        /// <summary>A value as an object (int, float, bool or Vector2), for code that handles any slot type (multiplayer sync).</summary>
+        public object GetBoxed(IStateOwner owner, StateSlot slot) =>
+            _values.TryGetValue(Key(owner, slot), out object value) ? value : slot.InitialValue;
+
+        /// <summary>Writes a value of the slot's type given as an object (multiplayer sync: what ReceiveExtraAI read).</summary>
+        public void SetBoxed(IStateOwner owner, StateSlot slot, object value)
+        {
+            if (value == null || value.GetType() != slot.ValueType)
+                throw new ArgumentException($"State slot \"{slot.Key}\" holds {slot.ValueType.Name}, not {value?.GetType().Name ?? "null"}.", nameof(value));
+            _values[Key(owner, slot)] = value;
+        }
+
         /// <summary>Back to the initial values (as for a new projectile).</summary>
         public void Clear() => _values.Clear();
 

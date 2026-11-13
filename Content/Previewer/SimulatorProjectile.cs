@@ -347,6 +347,11 @@ namespace ZensLiveWorkshop.Content.Previewer
                 applyLinear);
         }
 
+        /// <summary>Nothing to stop: the menu previewer has no NPCs and never deals damage (no tile collision change either: only Stick to enemy calls it, from On hit NPC).</summary>
+        public void StopDealingDamage()
+        {
+        }
+
         /// <summary>The projectile dies (once): the Death event's actions run (the runner's OnKill), as in the generated OnKill.</summary>
         public void Kill()
         {

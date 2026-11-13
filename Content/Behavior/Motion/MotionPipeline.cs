@@ -92,6 +92,74 @@ namespace ZensLiveWorkshop.Content.Behavior.Motion
         /// <summary>Whether a connected action can start a motion hold (the generated code then gets the hold's fields and checks).</summary>
         public static bool UsesHold(BehaviorGraph graph) => ConnectedActions(graph).Any(action => action.StartsMotionHold);
 
+        // ---------------------------------------------------------------- enemy hold (Plans/NewBlocks.md M5 enemy mode: Stick to enemy)
+
+        /// <summary>
+        /// Per projectile: the enemy it is stuck in, as its <c>Main.npc</c> index + 1 (0 = none). Synced: the owner decides it
+        /// in OnHitNPC (ExampleJavelinProjectile keeps it in ai[] and sets netUpdate), every machine follows that enemy.
+        /// </summary>
+        public static readonly StateSlot<int> HoldEnemySlot = new("Enemy", 0, StateSync.Synced);
+
+        /// <summary>Per projectile: where it sits relative to the enemy's centre. Synced with the enemy.</summary>
+        public static readonly StateSlot<Vector2> HoldOffsetSlot = new("Offset", default, StateSync.Synced);
+
+        /// <summary>
+        /// Per projectile: how many ticks it stays stuck. Synced as a length, never as a tick: each machine counts its own
+        /// elapsed ticks (they start counting when they receive the projectile), so each starts its own countdown on its
+        /// first held tick (<see cref="EnemyHoldUntilTickSlot"/>).
+        /// </summary>
+        public static readonly StateSlot<int> HoldDurationSlot = new("Duration", 0, StateSync.Synced);
+
+        /// <summary>Per projectile, per machine: the tick this machine releases it (<see cref="TickRule.NotScheduled"/> until its first held tick). Local.</summary>
+        public static readonly StateSlot<int> EnemyHoldUntilTickSlot = new("UntilTick", TickRule.NotScheduled);
+
+        /// <summary>
+        /// The state owner of the enemy hold (Stick to enemy): while stuck, the projectile follows the enemy (moved onto its
+        /// centre + offset after the overrides), gets no default forces or steering and ends every tick at zero velocity;
+        /// it dies when the time is up or the enemy is gone (<see cref="UpdateEnemyHold"/>). The generated fields
+        /// (<c>motionEnemyHold0Enemy</c>...) only exist when a connected block <see cref="ActionBlock.StartsEnemyHold"/>.
+        /// </summary>
+        public static readonly IStateOwner EnemyHold = new EnemyHoldOwner();
+
+        /// <summary>
+        /// The enemy hold's rule for this tick, at the start of the stages (generated twin: MotionPipelineCodeGenerator's
+        /// heldOnEnemy block): stuck in no enemy = not held; on this machine's first held tick its release tick is set
+        /// (elapsed + duration); before it and while the enemy is active = held (<paramref name="enemyCenter"/> = the
+        /// enemy's centre); otherwise the hold ends (enemy cleared, release tick unscheduled) and the projectile dies.
+        /// </summary>
+        public static bool UpdateEnemyHold(IBehaviorProjectile projectile, out Vector2 enemyCenter)
+        {
+            enemyCenter = Vector2.Zero;
+            int enemy = projectile.GetState(EnemyHold, HoldEnemySlot) - 1;
+            if (enemy < 0)
+                return false;
+
+            int untilTick = projectile.GetState(EnemyHold, EnemyHoldUntilTickSlot);
+            if (untilTick == TickRule.NotScheduled)
+            {
+                untilTick = TickRule.FireTick(projectile.ElapsedTicks, projectile.GetState(EnemyHold, HoldDurationSlot));
+                projectile.SetState(EnemyHold, EnemyHoldUntilTickSlot, untilTick);
+            }
+
+            if (projectile.ElapsedTicks < untilTick && projectile.World.TryGetEnemyCenter(enemy, out enemyCenter))
+                return true;
+
+            projectile.SetState(EnemyHold, HoldEnemySlot, 0);
+            projectile.SetState(EnemyHold, EnemyHoldUntilTickSlot, TickRule.NotScheduled);
+            projectile.Kill();
+            return false;
+        }
+
+        /// <summary>
+        /// A tick held on an enemy, after the overrides: moved onto the enemy's centre + the offset (a teleport, so the
+        /// velocity stays zero). Generated: <c>Projectile.position += center + offset - Projectile.Center;</c>.
+        /// </summary>
+        public static void FollowEnemy(IBehaviorProjectile projectile, Vector2 enemyCenter) =>
+            projectile.MoveBy(enemyCenter + projectile.GetState(EnemyHold, HoldOffsetSlot) - projectile.Center);
+
+        /// <summary>Whether a connected action can stick the projectile in an enemy (the generated code then gets the enemy hold).</summary>
+        public static bool UsesEnemyHold(BehaviorGraph graph) => ConnectedActions(graph).Any(action => action.StartsEnemyHold);
+
         /// <summary>
         /// Whether running <paramref name="action"/> in AI() claims the tick's velocity: an instant action that replaces
         /// the default forces (Speed). The tick then gets no default forces and no steering.
@@ -151,6 +219,14 @@ namespace ZensLiveWorkshop.Content.Behavior.Motion
 
         private static IEnumerable<ActionBlock> ConnectedActions(BehaviorGraph graph) =>
             graph.Nodes.OfType<ActionNode>().Where(node => graph.RootEvent(node) != null).Select(node => node.Action);
+
+        private sealed class EnemyHoldOwner : IStateOwner
+        {
+            // Order = field and sync order: the three Synced slots, then the Local release tick.
+            private static readonly StateSlot[] Slots = { HoldEnemySlot, HoldOffsetSlot, HoldDurationSlot, EnemyHoldUntilTickSlot };
+
+            public IReadOnlyList<StateSlot> StateSlots => Slots;
+        }
 
         private sealed class HoldOwner : IStateOwner
         {

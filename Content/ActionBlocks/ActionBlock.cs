@@ -111,6 +111,12 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         /// </summary>
         public virtual bool StartsMotionHold => false;
 
+        /// <summary>
+        /// Whether the block can stick the projectile in an enemy (<see cref="MotionPipeline.EnemyHold"/>:
+        /// StickToEnemyBlock); the generator only writes the enemy hold when a connected block says so.
+        /// </summary>
+        public virtual bool StartsEnemyHold => false;
+
         public bool IsConsumed { get; set; }
 
         public virtual string TexturePath => Texture;

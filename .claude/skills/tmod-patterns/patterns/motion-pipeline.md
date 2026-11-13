@@ -75,6 +75,7 @@ then         Terraria: tile collision + OnTileCollide (Collision stage: Bounce),
 | Homing (timed) | Steering | the "Flies on its own" setting (`ReplacesDefaultForces => IgnoreGravity`, asked on every use) | turns the velocity towards the target and keeps the speed; with gravity it still sinks (targets.md) |
 | Magnet (timed) | Steering | no | adds `direction * strength` towards (or away from) the target within its range; several Magnets and gravity add up |
 | Stick (impact) | Collision | - | starts the motion hold: zero velocity on impact, then held (no stages 1-2, zero velocity after stage 3) until its end tick |
+| Stick to enemy (instant, On hit NPC) | None | - | starts the enemy hold: rides along with the enemy, then dies |
 | Gravity (instant) | DefaultForces | no | runs before stage 1, so it applies that tick; from On impact it applies from the next tick (stage 1 already ran) |
 
 Motion hold (2026-11-13, Plans/NewBlocks.md M5, not tested in-game): one more piece of shared pipeline state, like
@@ -91,6 +92,15 @@ overrides run, then: if (held) velocity = Vector2.Zero   (runner also RotationFo
 Zero velocity = no move, no tile collision (so no new impact), and the rotation keeps its angle (Simple: the generated
 `velocity != Vector2.Zero` rule; rigid body: no airflow step). The fields (`motionHold0UntilTick`, `motionHold0Kills`)
 and the checks are only generated when `MotionPipeline.UsesHold(graph)`, so other projectiles generate byte-identical code.
+
+Enemy hold (2026-11-13, step 8, not tested in-game): owner `MotionPipeline.EnemyHold` (slots above in state-slots.md),
+started from On hit NPC by a block with `StartsEnemyHold => true` (StickToEnemyBlock). `MotionPipeline.UpdateEnemyHold`
+(generated: the `heldOnEnemy` block) runs right after `UpdateHold`: stuck in no enemy = not held; on this machine's
+first stuck tick its release tick = elapsed + duration; held while `elapsed < release` and the enemy is active
+(`World.TryGetEnemyCenter` / `Main.npc[i].active`); otherwise the enemy slot goes back to 0 and the projectile is
+killed. A tick held on an enemy is a held tick (no stages 1-2, zero velocity) and, after the overrides,
+`MotionPipeline.FollowEnemy` moves it onto `enemyCenter + offset` (`MoveBy(c + offset - Center)`; generated
+`Projectile.position += c + offset - Projectile.Center`, the same float order). Generated only when `UsesEnemyHold`.
 
 ## Why it works / undocumented details
 - **One set of rules:** `MotionPipeline` (static, `Content/Behavior/Motion/MotionPipeline.cs`) answers every question

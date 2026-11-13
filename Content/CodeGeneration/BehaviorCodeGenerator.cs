@@ -6,6 +6,7 @@ using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.Behavior.Conditions;
 using ZensLiveWorkshop.Content.Behavior.Motion;
+using ZensLiveWorkshop.Content.State;
 using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.CodeGeneration
@@ -48,7 +49,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         {
             SpawnFlowRanField, ImpactBlockRanVariable, ImpactKillVariable, WeaponCompiler.ElapsedTimeVariable, "LifeTime",
             MotionPipelineCodeGenerator.VelocitySetVariable, MotionPipelineCodeGenerator.ApplyDefaultForcesVariable,
-            MotionPipelineCodeGenerator.HeldVariable,
+            MotionPipelineCodeGenerator.HeldVariable, MotionPipelineCodeGenerator.HeldOnEnemyVariable, MotionPipelineCodeGenerator.HeldEnemyCenterVariable,
             // Generated helper methods (GeneratedHelper keys).
             Behavior.Targets.TargetSelector.FindNearestEnemyMethod,
         };
@@ -61,35 +62,16 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         {
             _graph = graph;
 
-            // One field per declared slot of every reached link and node, in run order (also the multiplayer sync order).
-            foreach (GraphLink link in graph.LinksInRunOrder())
+            // One field per declared slot of every reached link and node, in run order, then the motion pipeline's shared
+            // owners when needed (BehaviorStateOwners: also the multiplayer sync order the in-world interpreter uses).
+            foreach ((IStateOwner owner, string baseName) in BehaviorStateOwners.InRunOrder(graph))
             {
-                _state.Allocate(link, (link.From is EventNode eventNode ? eventNode.EventType.ToString() : string.Empty) + "Link");
-                switch (link.To)
-                {
-                    case ActionNode actionNode:
-                        _state.Allocate(actionNode.Action, actionNode.Action.BlockName);
-                        actionNode.Action.GeneratedState = _state;
-                        break;
-                    case FlowNode flowNode:
-                        _state.Allocate(flowNode, flowNode.DisplayName);
-                        // A condition's fields are named after its node (branch0Count).
-                        if (flowNode.ActiveCondition is BehaviorCondition condition)
-                        {
-                            _state.Allocate(condition, flowNode.DisplayName);
-                            condition.GeneratedState = _state;
-                        }
-                        break;
-                }
+                _state.Allocate(owner, baseName);
+                if (owner is ActionBlock action)
+                    action.GeneratedState = _state;
+                else if (owner is BehaviorCondition condition)
+                    condition.GeneratedState = _state;
             }
-
-            // The motion pipeline's own state, after the graph's (so the graph's field order is unchanged): only when a
-            // connected block changes the default forces (a Gravity Block).
-            if (MotionPipeline.ChangesDefaultForces(graph))
-                _state.Allocate(MotionPipeline.DefaultForces, "DefaultForces");
-            // The motion hold's state, only when a connected block can start a hold (a Stick Block).
-            if (MotionPipeline.UsesHold(graph))
-                _state.Allocate(MotionPipeline.Hold, "MotionHold");
 
             _spawnFlowLinks = graph.LinksFrom(graph.Event(GraphEventType.Spawn), GraphNode.ThenPin)
                 .Where(link => link.To is FlowNode)
@@ -104,6 +86,12 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
         /// <summary>The field holding <see cref="MotionPipeline.HoldUntilTickSlot"/>, or null when no connected block starts a hold.</summary>
         public string HoldUntilTickField => _state.TryGetName(MotionPipeline.Hold, MotionPipeline.HoldUntilTickSlot, out string name) ? name : null;
+
+        /// <summary>The generated field of a slot of a shared owner (the motion pipeline's enemy hold...), or null when it isn't allocated.</summary>
+        public string SharedStateField(IStateOwner owner, StateSlot slot) => _state.TryGetName(owner, slot, out string name) ? name : null;
+
+        /// <summary><c>field = value;</c> (+ netUpdate for a Synced slot) for a shared owner's allocated slot (3-tab indent).</summary>
+        public string SharedStateAssignment(IStateOwner owner, StateSlot slot, string valueExpression) => _state.Assignment(owner, slot, valueExpression);
 
         /// <summary>The field holding <see cref="MotionPipeline.HoldKillsSlot"/>, or null (see <see cref="HoldUntilTickField"/>).</summary>
         public string HoldKillsField => _state.TryGetName(MotionPipeline.Hold, MotionPipeline.HoldKillsSlot, out string name) ? name : null;

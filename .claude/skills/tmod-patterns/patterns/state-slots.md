@@ -74,6 +74,9 @@ public override void ReceiveExtraAI(BinaryReader reader)
   `projectile.GetState/SetState(MotionPipeline.DefaultForces, MotionPipeline.GravityOnSlot, ...)` and the
   `StateField(owner, slot)` / `StateAssignment(owner, slot, value)` overloads; `BehaviorCodeGenerator` allocates its
   field (`defaultForces0GravityOn`) after the graph's fields, only when a connected block is in the DefaultForces stage.
+- **Order:** `Content/Behavior/BehaviorStateOwners.InRunOrder(graph)` is the one list of (owner, base name) both the
+  generator (field allocation) and the in-world interpreter (sync) use; `SyncedSlots(graph)` = its Synced slots, each
+  owner once, in declaration order.
 - **Field names:** `GeneratedStateFields.Allocate(owner, baseName)` -> `{camelCase base}{n}{Key}`, numbered per base
   name over owners that have slots (`delay0FireTick`, `branch0Count`, `repeat0NextRunTick` + `repeat0RunsLeft`,
   `tileImpactLink0Triggers`, `bounceBlock0Hits`),
@@ -104,7 +107,12 @@ public override void ReceiveExtraAI(BinaryReader reader)
   `AimSlot` (Vector2), owned by the block using the Cursor target (Homing, Magnet, Orbit's Cursor centre), declared only
   in that mode. The owner writes them in AI when its mouse moved more than 16 px (`StateAssignment`: netUpdate after
   each write); every machine reads them. The generator then writes SendExtraAI / ReceiveExtraAI. The in-world
-  interpreter doesn't send them yet (no SendExtraAI on `InterpreterProjectile` until step 8): singleplayer only there.
+  interpreter sends them since step 8 (`InterpreterProjectile.SendExtraAI`, `BehaviorStateOwners.SyncedSlots`).
+- **Enemy hold (step 8, Stick to enemy):** owner `MotionPipeline.EnemyHold`: `HoldEnemySlot` (int, enemy index + 1),
+  `HoldOffsetSlot` (Vector2), `HoldDurationSlot` (int, a length in ticks) are Synced (decided by the owner in OnHitNPC,
+  ExampleJavelinProjectile's ai[] + netUpdate); `EnemyHoldUntilTickSlot` is Local: each machine sets its own release
+  tick on its first stuck tick (elapsed + duration), since elapsed ticks differ per machine. The release writes the
+  enemy slot back to 0 on every machine (a Synced write: netUpdate on the owner, right before the kill).
 - **Which slots are Synced (decision, step 7):** every built-in slot is **Local**:
   - Delay fire tick: delays can only follow Spawn and TileImpact (`GraphEventInfo.AllowsDelay`), and are checked in
     AI: every machine computes it. It is a tick of that machine's own `elapsedTicks` (other machines count from when they

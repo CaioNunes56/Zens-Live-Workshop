@@ -140,7 +140,12 @@ caller.Player.QuickSpawnItem(new EntitySource_DebugCommand("..."), ModContent.It
 ## Multiplayer (not done; what it needs, decision 3/5)
 - `WorkshopProject.Current` must be the synced project document on every machine (today each reads its own statics).
 - Several definitions: pass the definition id through `ai[]` at spawn so other clients pick the same one (TODOS.md).
-- Synced state slots: the interpreter has no SendExtraAI/ReceiveExtraAI yet (no built-in slot is Synced).
+- Synced state slots: done 2026-11-13 (Plans/NewBlocks.md step 8, headless round-trip only): `SendExtraAI` writes, and
+  `ReceiveExtraAI` reads, every Synced slot of the graph in `BehaviorStateOwners.SyncedSlots(graph)` order (the order
+  the generated SendExtraAI uses: links in run order, their nodes and conditions, then the motion pipeline's shared
+  owners), int / float / bool / Vector2 (X then Y) as the generated code writes them, through
+  `StateStore.GetBoxed` / `SetBoxed` (no netUpdate on the receiving side). Both machines must run the same graph, or
+  ProjectileLoader logs a read underflow (the project isn't synced in multiplayer yet).
 - OnHitNPC runs on the owner only: when an action there changes the motion the interpreter sets `netUpdate` (as the
   generated OnHitNPC does; fixed 2026-11-13, enemy-effects.md). The hit context (`World.HitEnemy` / `HitDamage`) is set
   around the runner's call.

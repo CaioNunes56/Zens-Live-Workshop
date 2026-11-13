@@ -103,7 +103,7 @@ namespace ZensLiveWorkshop.Content.Behavior.Targets
                 }
 
                 builder.Append($"{Indent3}{{\n");
-                builder.Append($"{Indent4}NPC {NpcVariable} = target; // {blockName}: the enemy hit\n");
+                builder.Append($"{Indent4}NPC {NpcVariable} = {GeneratedCodeConstants.OnHitNPCTargetParameter}; // {blockName}: the enemy hit\n");
                 builder.Append(GeneratedCodeFormat.Indent(npcStatements));
                 builder.Append($"{Indent3}}}\n");
                 return builder.ToString();

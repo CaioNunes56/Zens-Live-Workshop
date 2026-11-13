@@ -124,15 +124,24 @@ namespace ZensLiveWorkshop.Content.Projectiles
         /// <summary>Projectile.Kill(): its OnKill runs the Death event (InterpreterProjectile.OnKill); a second call does nothing.</summary>
         public void Kill() => _projectile.Kill();
 
+        /// <summary>The generated statements: damage 0, infinite pierce, no tile collision (on the owner's machine: OnHitNPC).</summary>
+        public void StopDealingDamage()
+        {
+            _projectile.damage = 0;
+            _projectile.penetrate = -1;
+            _projectile.tileCollide = false;
+        }
+
         /// <inheritdoc/>
         public T GetState<T>(IStateOwner owner, StateSlot<T> slot) where T : struct => _state.Get(owner, slot);
 
         /// <summary>
-        /// Writes this projectile's value; a Synced slot also sets Projectile.netUpdate, like the generated code.
-        /// Multiplayer: the interpreter has no SendExtraAI/ReceiveExtraAI yet, so a Synced value isn't sent. No built-in
-        /// slot is Synced today (state-slots pattern); the first one needs them, writing the Synced slots in the order
-        /// GeneratedStateFields uses.
+        /// Writes this projectile's value; a Synced slot also sets Projectile.netUpdate, like the generated code, and
+        /// InterpreterProjectile.SendExtraAI sends it (BehaviorStateOwners.SyncedSlots order, the generated one).
         /// </summary>
+        /// <summary>This projectile's state (the in-world interpreter's SendExtraAI / ReceiveExtraAI read and write it).</summary>
+        public StateStore State => _state;
+
         public void SetState<T>(IStateOwner owner, StateSlot<T> slot, T value) where T : struct
         {
             _state.Set(owner, slot, value);

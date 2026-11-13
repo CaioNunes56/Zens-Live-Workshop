@@ -28,6 +28,12 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// <summary>Generated AI() local: the motion hold holds the projectile this tick (runner: MotionPipeline.UpdateHold). Only with a hold.</summary>
         public const string HeldVariable = "held";
 
+        /// <summary>Generated AI() local: stuck in an enemy this tick (runner: MotionPipeline.UpdateEnemyHold). Only with Stick to enemy.</summary>
+        public const string HeldOnEnemyVariable = "heldOnEnemy";
+
+        /// <summary>Generated AI() local: the centre of the enemy it is stuck in, this tick.</summary>
+        public const string HeldEnemyCenterVariable = "heldEnemyCenter";
+
         private const string Indent3 = "\t\t\t";
 
         private readonly BehaviorGraph _graph;
@@ -90,9 +96,22 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 builder.AppendLine($"{Indent3}\t}}");
                 builder.AppendLine($"{Indent3}}}");
             }
-            string applyStart = _hasVelocityClaims ? "!" + VelocitySetVariable : "true";
+            string enemy = _behavior.SharedStateField(MotionPipeline.EnemyHold, MotionPipeline.HoldEnemySlot);
+            if (enemy != null)
+                AppendEnemyHold(builder, enemy);
+
+            // The locals that stop the motion this tick (runner: held, heldOnEnemy).
+            List<string> stillVariables = new List<string>();
             if (holdUntil != null)
-                applyStart = _hasVelocityClaims ? $"!{VelocitySetVariable} && !{HeldVariable}" : "!" + HeldVariable;
+                stillVariables.Add(HeldVariable);
+            if (enemy != null)
+                stillVariables.Add(HeldOnEnemyVariable);
+
+            List<string> notClaimedOrStill = new List<string>();
+            if (_hasVelocityClaims)
+                notClaimedOrStill.Add("!" + VelocitySetVariable);
+            notClaimedOrStill.AddRange(stillVariables.Select(variable => "!" + variable));
+            string applyStart = notClaimedOrStill.Count > 0 ? string.Join(" && ", notClaimedOrStill) : "true";
             builder.AppendLine($"{Indent3}bool {ApplyDefaultForcesVariable} = {applyStart};");
             foreach (TimedActionBlock replacer in MotionPipeline.DefaultForcesReplacers(_graph))
             {
@@ -107,13 +126,23 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             _motion.AppendDefaultForces(builder, ApplyDefaultForcesVariable);
             builder.AppendLine();
 
-            AppendStage(builder, MotionStage.Steering, "// 2. Steering", SteeringSkipCondition(holdUntil != null));
-            AppendStage(builder, MotionStage.Override, "// 3. Overrides: the last word on the velocity", null);
+            string steeringGuard = notClaimedOrStill.Count > 0 ? string.Join(" && ", notClaimedOrStill) : null;
+            AppendStage(builder, MotionStage.Steering, "// 2. Steering", steeringGuard, stillVariables.Count > 0);
+            AppendStage(builder, MotionStage.Override, "// 3. Overrides: the last word on the velocity", null, false);
 
-            if (holdUntil != null)
+            if (enemy != null)
+            {
+                // MotionPipeline.FollowEnemy: onto the enemy's centre + the offset (a teleport, same float order as MoveBy).
+                builder.AppendLine($"{Indent3}// Stuck in an enemy: ride along with it");
+                builder.AppendLine($"{Indent3}if ({HeldOnEnemyVariable})");
+                builder.AppendLine($"{Indent3}{{");
+                builder.AppendLine($"{Indent3}\t{GeneratedCodeConstants.ProjectilePosition} += {HeldEnemyCenterVariable} + {_behavior.SharedStateField(MotionPipeline.EnemyHold, MotionPipeline.HoldOffsetSlot)} - {GeneratedCodeConstants.ProjectileCenter};");
+                builder.AppendLine($"{Indent3}}}");
+            }
+            if (stillVariables.Count > 0)
             {
                 builder.AppendLine($"{Indent3}// Held: stays where it is and keeps its angle");
-                builder.AppendLine($"{Indent3}if ({HeldVariable})");
+                builder.AppendLine($"{Indent3}if ({string.Join(" || ", stillVariables)})");
                 builder.AppendLine($"{Indent3}{{");
                 builder.AppendLine($"{Indent3}\t{WeaponCompiler.ProjectileVelocityVariable} = Vector2.Zero;");
                 builder.AppendLine($"{Indent3}}}");
@@ -125,24 +154,48 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         }
 
         /// <summary>
-        /// Stage 2 or 3 (BehaviorRunner.RunMotionStage): the stage's timed timeline actions, each in its own window
-        /// guard, in timeline order. Nothing is written for an empty stage.
+        /// MotionPipeline.UpdateEnemyHold in generated code: stuck in an enemy (index + 1 in <paramref name="enemyField"/>),
+        /// this machine starts its own countdown on its first held tick, and the projectile dies when the time is up or the
+        /// enemy is gone.
         /// </summary>
-        /// <summary>
-        /// The steering stage's guard (runner: <c>!velocityClaimed &amp;&amp; !held</c>): not on a claimed tick, not while
-        /// held; null when neither can happen (then nothing is written, as before holds existed).
-        /// </summary>
-        private string SteeringSkipCondition(bool usesHold)
+        private void AppendEnemyHold(StringBuilder builder, string enemyField)
         {
-            if (_hasVelocityClaims && usesHold)
-                return $"!{VelocitySetVariable} && !{HeldVariable}";
-            if (_hasVelocityClaims)
-                return "!" + VelocitySetVariable;
-            return usesHold ? "!" + HeldVariable : null;
+            string notScheduled = TickRule.NotScheduled.ToString(CultureInfo.InvariantCulture);
+            string untilTick = _behavior.SharedStateField(MotionPipeline.EnemyHold, MotionPipeline.EnemyHoldUntilTickSlot);
+            string duration = _behavior.SharedStateField(MotionPipeline.EnemyHold, MotionPipeline.HoldDurationSlot);
+            string elapsed = WeaponCompiler.ElapsedTimeVariable;
+            const string Indent4 = "\t\t\t\t";
+            const string Indent5 = "\t\t\t\t\t";
+            builder.AppendLine($"{Indent3}// Stuck in an enemy (Stick to enemy): no gravity, drag or steering; it rides along until its time is up or the enemy is gone");
+            builder.AppendLine($"{Indent3}bool {HeldOnEnemyVariable} = false;");
+            builder.AppendLine($"{Indent3}Vector2 {HeldEnemyCenterVariable} = Vector2.Zero;");
+            builder.AppendLine($"{Indent3}if ({enemyField} != 0)");
+            builder.AppendLine($"{Indent3}{{");
+            builder.AppendLine($"{Indent4}if ({untilTick} == {notScheduled})");
+            builder.AppendLine($"{Indent4}{{");
+            builder.AppendLine($"{Indent5}{untilTick} = {elapsed} + {duration}; // each machine counts from its own first stuck tick");
+            builder.AppendLine($"{Indent4}}}");
+            builder.AppendLine($"{Indent4}NPC heldNpc = Main.npc[{enemyField} - 1];");
+            builder.AppendLine($"{Indent4}if ({elapsed} < {untilTick} && heldNpc.active)");
+            builder.AppendLine($"{Indent4}{{");
+            builder.AppendLine($"{Indent5}{HeldOnEnemyVariable} = true;");
+            builder.AppendLine($"{Indent5}{HeldEnemyCenterVariable} = heldNpc.Center;");
+            builder.AppendLine($"{Indent4}}}");
+            builder.AppendLine($"{Indent4}else");
+            builder.AppendLine($"{Indent4}{{");
+            builder.Append(GeneratedCodeFormat.Indent(GeneratedCodeFormat.Indent(_behavior.SharedStateAssignment(MotionPipeline.EnemyHold, MotionPipeline.HoldEnemySlot, "0"))));
+            builder.AppendLine($"{Indent5}{untilTick} = {notScheduled};");
+            builder.AppendLine($"{Indent5}{GeneratedCodeConstants.ProjectileKillCall};");
+            builder.AppendLine($"{Indent4}}}");
+            builder.AppendLine($"{Indent3}}}");
         }
 
-        /// <param name="skipCondition">The stage's guard (<see cref="SteeringSkipCondition"/>), or null for none.</param>
-        private void AppendStage(StringBuilder builder, MotionStage stage, string title, string skipCondition)
+        /// <summary>
+        /// Stage 2 or 3 (BehaviorRunner.RunMotionStage): the stage's timed timeline actions, each in its own window guard,
+        /// in timeline order, inside <paramref name="skipCondition"/> when there is one (steering: not on a claimed tick,
+        /// not while held). Nothing is written for an empty stage.
+        /// </summary>
+        private void AppendStage(StringBuilder builder, MotionStage stage, string title, string skipCondition, bool usesHold)
         {
             List<TimedActionBlock> actions = MotionPipeline.StageActions(_graph, stage).ToList();
             if (actions.Count == 0)
@@ -158,9 +211,9 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
             if (skipCondition != null)
             {
-                string why = skipCondition == "!" + VelocitySetVariable
+                string why = !usesHold
                     ? "not on a tick an instant override already set"
-                    : skipCondition == "!" + HeldVariable ? "not while held" : "not on a tick an instant override already set, nor while held";
+                    : _hasVelocityClaims ? "not on a tick an instant override already set, nor while held" : "not while held";
                 builder.AppendLine($"{Indent3}{title} ({why})");
                 builder.AppendLine($"{Indent3}if ({skipCondition})");
                 builder.AppendLine($"{Indent3}{{");

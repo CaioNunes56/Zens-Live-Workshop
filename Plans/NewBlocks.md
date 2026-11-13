@@ -9,7 +9,7 @@ by the user 2026-11-13 (good); the Gravity Block (step 1) is not tested in-game 
 Magnet, Orbit's Cursor centre, generated helpers, chaseable stage dummy) built 2026-11-13, not tested in-game. Step 5
 (hit context, enemy scope, Debuff, Lifesteal, On hit NPC texts + netUpdate) built 2026-11-13, not tested in-game. Step 6
 (Push, pushable dummies) built 2026-11-13, not tested in-game. Step 7 (motion hold, Stick) built 2026-11-13, not
-tested in-game. Written by a
+tested in-game. Step 8 (Stick to enemy, enemy hold, Synced slots in the interpreter) built 2026-11-13, not tested in-game. Written by a
 `tmod-expert` (Fable) pass that read the code, the patterns and tModLoader's source (`ModSources/TmodRepo`: ExampleMod
 and the patches).
 Source list: TODOS.md "# New action blocks", plus "Conditions for other nodes", "Add particles support", the release
@@ -488,7 +488,7 @@ Split into Stick (tiles, step 7) and Stick to enemy (step 8), both with a durati
 | 5 | M3 (hit context, enemy scope, `ActionStatements(eventType)`, OnHitNPC texts + netUpdate) + **Debuff** + **Lifesteal** (BUILT 2026-11-13, not tested in-game) | M-L | 3 | 6.5 |
 | 6 | **Push** + M7 (pushable dummies) (BUILT 2026-11-13, not tested in-game) | M | 5 | 6.6 |
 | 7 | M5 (motion hold) + **Stick** (BUILT 2026-11-13, not tested in-game) | M | - (can move earlier) | 6.7 |
-| 8 | **Stick to enemy** + Synced slots in the interpreter (`SendExtraAI` / `ReceiveExtraAI`) | M | 5, 7 | 6.8 |
+| 8 | **Stick to enemy** + Synced slots in the interpreter (`SendExtraAI` / `ReceiveExtraAI`) (BUILT 2026-11-13, not tested in-game) | M | 5, 7 | 6.8 |
 | later | Property (Effect) block, Tween, Area visuals, Heal target, locked homing target, conditions on the hold | - | own plans | - |
 
 Steps 1, 2 and 7 touch no NPC and no new facade part: they can be done in any order or first. Every step that adds
@@ -784,3 +784,24 @@ Filled in while steps 1 to 8 are built: anything uncertain, skipped or simplifie
   body, Recall in the window, particles on death) and Stick forever (dies at the end of its lifetime) give bit-identical
   interpreter / generated traces; the previewer sticks in its box and dies at the lifetime; the 26 older scenarios give
   identical traces and byte-identical generated code (the hold code only appears with a Stick Block).
+- Step 8: the enemy hold is its own shared owner (`MotionPipeline.EnemyHold`: Enemy, Offset, Duration Synced, UntilTick
+  Local) instead of extra slots on the tile hold, so a Stick-only projectile gets no Synced fields (no SendExtraAI). The
+  stuck time is sent as a length and each machine starts its own countdown on its first stuck tick (the owner: the tick
+  after the hit; another machine: when it receives the packet, so it may release a few ticks later). A stuck projectile
+  always disappears when released (time up or enemy gone): there is no "Then: falls" for enemies.
+- Step 8: while stuck, the interpreter's follow goes through `MoveBy`, which sets `netUpdate` every tick (as Teleport does);
+  the generated follow (`Projectile.position += ...`) doesn't, since every machine follows the enemy itself. Same motion,
+  more packets from the arena's interpreter in multiplayer.
+- Step 8: `Projectile.damage = 0` stopping NPC hits was checked in the IL of `Projectile.Damage` (the NPC part runs only
+  while `damage > 0`); `penetrate = -1` / `tileCollide = false` follow ExampleJavelinProjectile; the hit that sticks
+  still happens (OnHitNPC runs inside it). Unproven in-game (section 7).
+- Step 8: `InterpreterProjectile.SendExtraAI` / `ReceiveExtraAI` read the graph from `WorkshopProject.Current` at send /
+  receive time: if the user edits the graph while a projectile flies, the two sides can disagree (read underflow logged by
+  tModLoader); fine for singleplayer, revisit with the synced project document.
+- Step 8: the generated enemy hold indexes `Main.npc[enemy - 1]` without a range check (the index always comes from
+  `target.whoAmI`); the runner's `TryGetEnemyCenter` checks the range.
+- Step 8: Stick to enemy icon is a script-drawn placeholder (an arrow in a green blob).
+- Step 8: headless (OnHitNPC by hand, the enemy moved by the harness): rides along with a moving enemy and dies after
+  its time, dies when the enemy goes inactive, a second hit re-sticks; the interpreter and the compiled generated code
+  give bit-identical traces, the same damage / penetrate / tileCollide after the hit and byte-identical SendExtraAI data
+  (also with a Homing cursor's aim slots), which ReceiveExtraAI reads back exactly (round trip); older scenarios unchanged.

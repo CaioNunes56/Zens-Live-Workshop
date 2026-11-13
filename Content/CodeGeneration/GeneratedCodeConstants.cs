@@ -172,5 +172,11 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const string OnHitNPCDamageDoneParameter = "damageDone";
         /// <summary>How much of a push or knockback an NPC takes (a public float field of NPC: 0 = none, 1 = all; tModLoader.dll).</summary>
         public const string NpcKnockBackResistField = "knockBackResist";
+        /// <summary>The NPC OnHitNPC's hit landed on (its first parameter, <see cref="ModProjectileOnHitNPCSignature"/>).</summary>
+        public const string OnHitNPCTargetParameter = "target";
+        /// <summary>The damage the projectile deals (a public int field of Projectile; 0 = no more hits, ExampleJavelinProjectile).</summary>
+        public const string ProjectileDamage = "Projectile.damage";
+        /// <summary>Whether the projectile collides with tiles (a public bool field of Projectile; ExampleJavelinProjectile turns it off when it sticks).</summary>
+        public const string ProjectileTileCollide = "Projectile.tileCollide";
     }
 }

@@ -83,6 +83,11 @@ if (MotionPipeline.ChangesMotionOn(graph, GraphEventType.HitNPC)) Projectile.net
   that is the velocity after the collision cut it, not `oldVelocity`). The server owns NPCs: a client's velocity is
   overwritten at the next NPC sync, so it is singleplayer / host only. The arena's dummies are pinned unless "Dummies
   can be pushed" is on (stage-dummy-npc.md).
+- **Stick to enemy** (step 8): On hit NPC only; stores the enemy (`target.whoAmI + 1`), the offset
+  (`Center - target.Center + velocity.SafeNormalize(Vector2.Zero) * depth`) and the duration in the Synced enemy-hold
+  slots, then `StopDealingDamage()` (damage 0: `Projectile.Damage` only hits NPCs while `damage > 0`, IL; penetrate -1 so
+  running out of pierce can't kill it; tileCollide false). The motion pipeline carries it (motion-pipeline.md, "Enemy
+  hold").
 - **Int arithmetic** for a share of the damage: `Math.Max(1, damageDone * percent / 100)` with an int percent, the same
   on both sides (no float rounding to disagree on).
 - **netUpdate after On hit NPC** (TODOS bug fixed 2026-11-13): OnHitNPC runs on the owner only, so when an action

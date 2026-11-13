@@ -1,9 +1,11 @@
 using Microsoft.Xna.Framework;
+using System.IO;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.Behavior.Motion;
+using ZensLiveWorkshop.Content.State;
 using ZensLiveWorkshop.Content.Items;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Workshop.Definitions;
@@ -143,6 +145,43 @@ namespace ZensLiveWorkshop.Content.Projectiles
         {
             _facade.MarkKilled(timeLeft);
             _runner.OnKill();
+        }
+
+        /// <summary>
+        /// Multiplayer: the owner's Synced state slots (the cursor aim, the enemy a Stick to enemy is in...) in the generated
+        /// SendExtraAI's order (BehaviorStateOwners.SyncedSlots), each as BinaryWriter writes it there: int, float, bool, a
+        /// Vector2 as X then Y. tModLoader calls it for every SyncProjectile message (on creation and after netUpdate).
+        /// </summary>
+        public override void SendExtraAI(BinaryWriter writer)
+        {
+            foreach ((IStateOwner owner, StateSlot slot) in BehaviorStateOwners.SyncedSlots(WorkshopProject.Current.Projectile.Behavior))
+            {
+                object value = _facade.State.GetBoxed(owner, slot);
+                switch (value)
+                {
+                    case int number: writer.Write(number); break;
+                    case float number: writer.Write(number); break;
+                    case bool flag: writer.Write(flag); break;
+                    case Vector2 vector: writer.Write(vector.X); writer.Write(vector.Y); break;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Reads what <see cref="SendExtraAI"/> wrote, in the same order (ProjectileLoader logs a read underflow when the two
+        /// don't match: both machines must run the same graph, true while the project isn't synced in multiplayer).
+        /// Written straight into the state, without netUpdate (this machine isn't the owner).
+        /// </summary>
+        public override void ReceiveExtraAI(BinaryReader reader)
+        {
+            foreach ((IStateOwner owner, StateSlot slot) in BehaviorStateOwners.SyncedSlots(WorkshopProject.Current.Projectile.Behavior))
+            {
+                object value = slot.ValueType == typeof(int) ? reader.ReadInt32()
+                    : slot.ValueType == typeof(float) ? reader.ReadSingle()
+                    : slot.ValueType == typeof(bool) ? reader.ReadBoolean()
+                    : new Vector2(reader.ReadSingle(), reader.ReadSingle());
+                _facade.State.SetBoxed(owner, slot, value);
+            }
         }
 
         /// <summary>

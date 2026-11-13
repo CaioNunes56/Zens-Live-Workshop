@@ -358,20 +358,27 @@ namespace ZensLiveWorkshop.Content.Behavior
             // The motion hold (Stick): held = no default forces, no steering, zero velocity after the overrides. Its end
             // (and a kill on it) happens here, before the stages, like the generated held block.
             bool held = MotionPipeline.UpdateHold(_projectile);
-            bool applyDefaultForces = MotionPipeline.DefaultForcesApply(_graph, _projectile.ElapsedTicks, velocityClaimed) && !held;
+            // Stuck in an enemy (Stick to enemy): the same, and it follows the enemy after the overrides.
+            bool heldOnEnemy = MotionPipeline.UpdateEnemyHold(_projectile, out Microsoft.Xna.Framework.Vector2 heldEnemyCenter);
+            bool stillThisTick = held || heldOnEnemy;
+            bool applyDefaultForces = MotionPipeline.DefaultForcesApply(_graph, _projectile.ElapsedTicks, velocityClaimed) && !stillThisTick;
 
             if (applyDefaultForces)
             {
                 _body.ApplyDefaultForces(_projectile.GetState(MotionPipeline.DefaultForces, MotionPipeline.GravityOnSlot));
             }
 
-            if (!velocityClaimed && !held)
+            if (!velocityClaimed && !stillThisTick)
             {
                 RunMotionStage(MotionStage.Steering);
             }
             RunMotionStage(MotionStage.Override);
 
-            if (held)
+            if (heldOnEnemy)
+            {
+                MotionPipeline.FollowEnemy(_projectile, heldEnemyCenter);
+            }
+            if (stillThisTick)
             {
                 // Stays where it is (Terraria's move then does nothing) and keeps its angle.
                 _projectile.Velocity = Microsoft.Xna.Framework.Vector2.Zero;
