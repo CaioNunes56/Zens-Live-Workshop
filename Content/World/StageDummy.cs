@@ -5,6 +5,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
+using ZensLiveWorkshop.Content.Workshop.Definitions;
 
 namespace ZensLiveWorkshop.Content.World
 {
@@ -31,6 +32,12 @@ namespace ZensLiveWorkshop.Content.World
         public override string Texture => $"Terraria/Images/Tiles_{TileID.TargetDummy}";
         /// <summary>Refilled every tick and on a would-be death (<see cref="CheckDead"/>), so its size only has to be positive.</summary>
         private const int DummyLifeMax = 1000;
+        /// <summary>Pushable mode: the share of its horizontal speed a dummy on the floor keeps each tick (aiStyle -1 has no friction of its own).</summary>
+        private const float GroundFriction = 0.9f;
+        /// <summary>Pushable mode: below this horizontal speed (pixels per tick) a dummy on the floor stops.</summary>
+        private const float StopSpeed = 0.1f;
+        /// <summary>Pushable mode: full knockback (multiplies every push and hit knockback).</summary>
+        private const float PushableKnockBackResist = 1f;
         /// <summary>The tile style drawn (0 = the only Target Dummy style), its first frame (facing as placed).</summary>
         private const int TileStyle = 0;
 
@@ -58,11 +65,40 @@ namespace ZensLiveWorkshop.Content.World
             NPC.HitSound = SoundID.NPCHit1;
         }
 
-        /// <summary>Holds still (<see cref="StageDummySystem"/> sets the position) and refills its life.</summary>
+        /// <summary>
+        /// Ticks in a row it stood still (pushable mode); <see cref="StageDummySystem"/> puts it back on its spot once this
+        /// reaches <see cref="ArenaLayout.DummyReturnTicks"/>.
+        /// </summary>
+        public int TicksStill { get; private set; }
+
+        /// <summary>
+        /// Refills its life. Normally holds still (<see cref="StageDummySystem"/> sets the position). With "Dummies can be
+        /// pushed" (WorkshopProject.Current.Stage.DummiesPushable, read every tick so the checkbox applies at once) it gets
+        /// gravity, tile collision (both applied by NPC.UpdateNPC after AI for any aiStyle) and full knockback, slows down on
+        /// the floor, and counts the ticks it stands still.
+        /// </summary>
         public override void AI()
         {
-            NPC.velocity = Vector2.Zero;
             NPC.life = NPC.lifeMax;
+
+            bool pushable = WorkshopProject.Current.Stage.DummiesPushable;
+            NPC.noGravity = !pushable;
+            NPC.noTileCollide = !pushable;
+            NPC.knockBackResist = pushable ? PushableKnockBackResist : 0f;
+            if (!pushable)
+            {
+                NPC.velocity = Vector2.Zero;
+                TicksStill = 0;
+                return;
+            }
+
+            if (NPC.velocity.Y == 0f)
+            {
+                NPC.velocity.X *= GroundFriction;
+                if (System.Math.Abs(NPC.velocity.X) < StopSpeed)
+                    NPC.velocity.X = 0f;
+            }
+            TicksStill = NPC.velocity == Vector2.Zero ? TicksStill + 1 : 0;
         }
 
         /// <summary>

@@ -33,6 +33,7 @@ public interface IBehaviorWorld
     IEnumerable<int> EnemiesWithin(Vector2 from, float radius);
     void AddBuff(int enemy, int buffType, int ticks);
     void HealOwner(int amount);
+    void SetEnemyVelocity(int enemy, Vector2 velocity, bool scaledByKnockbackResist);   // step 6: Push
 }
 // IBehaviorProjectile.World { get; } reaches it: SimulatorProjectile.World (PreviewWorld), RealProjectileFacade.World (RealWorld)
 
@@ -64,6 +65,7 @@ new SimulatorProjectile(velocity, lifetime, _world);   // PlayerPreviewer; the 2
 | `EnemiesWithin` | the generated "Enemies nearby" loop: `Main.ActiveNPCs`, not friendly, `lifeMax > 5`, not `dontTakeDamage`, `DistanceSquared` within the radius | empty | EnemyScope |
 | `AddBuff` | `NPC.AddBuff(int type, int time, bool quiet = false)` | nothing | DebuffBlock |
 | `HealOwner` | `Main.player[Projectile.owner].Heal(amount)` on the owner's machine | nothing | LifestealBlock |
+| `SetEnemyVelocity` | `npc.velocity = velocity * npc.knockBackResist` (or `= velocity`); singleplayer / host only (the server owns NPCs) | nothing | PushBlock |
 | `ShakeScreen` | `new PunchCameraModifier(Vector2 startPosition, Vector2 direction, float strength, float vibrationCyclesPerSecond, int frames, float distanceFalloff = -1f, string uniqueIdentity = null)` added to `Main.instance.CameraModifiers` (`CameraModifierStack`), in the arena to `StageCamera`'s stack; skipped when `Main.dedServ` | `PreviewEffects.AddShake` (the previewer's drawing shakes) | ScreenShakeBlock |
 
 ## Why it works / undocumented details

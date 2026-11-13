@@ -7,7 +7,8 @@ Progress: step 1 (groups + Gravity), step 2 (Orbit) and step 3 (IBehaviorWorld e
 arena shake stack, Particles, Screen shake, dropdowns in block menus) built 2026-11-12; step 3 tested in-game
 by the user 2026-11-13 (good); the Gravity Block (step 1) is not tested in-game yet. Step 4 (targets: Homing,
 Magnet, Orbit's Cursor centre, generated helpers, chaseable stage dummy) built 2026-11-13, not tested in-game. Step 5
-(hit context, enemy scope, Debuff, Lifesteal, On hit NPC texts + netUpdate) built 2026-11-13, not tested in-game. Written by a
+(hit context, enemy scope, Debuff, Lifesteal, On hit NPC texts + netUpdate) built 2026-11-13, not tested in-game. Step 6
+(Push, pushable dummies) built 2026-11-13, not tested in-game. Written by a
 `tmod-expert` (Fable) pass that read the code, the patterns and tModLoader's source (`ModSources/TmodRepo`: ExampleMod
 and the patches).
 Source list: TODOS.md "# New action blocks", plus "Conditions for other nodes", "Add particles support", the release
@@ -484,7 +485,7 @@ Split into Stick (tiles, step 7) and Stick to enemy (step 8), both with a durati
 | 3 | M1 (`IBehaviorWorld`, effects half) + M6 + **Particles** + **Screen shake**; `ActionBlock`'s default config section passes the popup host so Dropdown options open (today the block menu falls back to a row of buttons) (BUILT 2026-11-12, not tested in-game) | M-L | - | 6.3 |
 | 4 | M1 (targets half) + M2 + M4 + M7 (chaseable dummy) + **Homing** + **Magnet** + Orbit's Cursor centre (BUILT 2026-11-13, not tested in-game) | L | 3 | 6.4 |
 | 5 | M3 (hit context, enemy scope, `ActionStatements(eventType)`, OnHitNPC texts + netUpdate) + **Debuff** + **Lifesteal** (BUILT 2026-11-13, not tested in-game) | M-L | 3 | 6.5 |
-| 6 | **Push** + M7 (pushable dummies) | M | 5 | 6.6 |
+| 6 | **Push** + M7 (pushable dummies) (BUILT 2026-11-13, not tested in-game) | M | 5 | 6.6 |
 | 7 | M5 (motion hold) + **Stick** | M | - (can move earlier) | 6.7 |
 | 8 | **Stick to enemy** + Synced slots in the interpreter (`SendExtraAI` / `ReceiveExtraAI`) | M | 5, 7 | 6.8 |
 | later | Property (Effect) block, Tween, Area visuals, Heal target, locked homing target, conditions on the hold | - | own plans | - |
@@ -749,3 +750,19 @@ Filled in while steps 1 to 8 are built: anything uncertain, skipped or simplifie
   `Main.npc`): Debuff on the enemy hit + Lifesteal 25% + Speed on two hits, and "Enemies nearby" on death (one in, one out,
   a critter) with "The enemy hit" / "Part of the damage" on the timeline: the interpreter and the compiled generated code
   leave the same buffs (type and ticks), the same life and netUpdate on every tick; older scenarios unchanged.
+- Step 6: "Along its flight" uses `Projectile.velocity` in every hook, also in OnTileCollide (the velocity after the tile
+  cut it, not `oldVelocity` as the plan said): the runner can't tell which hook it runs in, and both sides must agree.
+  A zero direction (an enemy exactly on the projectile, a still projectile) falls back to up (`SafeNormalize`).
+- Step 6: the Direction option is a dropdown (5 options, 200 px); a later Push overwrites an earlier one (a velocity is
+  set, not added), on both sides.
+- Step 6: pushable dummies teleport back to their spot after standing still for `ArenaLayout.DummyReturnTicks` (2 s)
+  instead of walking back; on the floor they slow down by a friction of 0.9 per tick (aiStyle -1 has none) and stop
+  below 0.1 px/tick (both invented, named constants in StageDummy). While pushable, a weapon's own knockback moves them
+  too (full knockback). The checkbox is only in the arena's control strip (the menu previewer has no dummies).
+- Step 6: the server owns NPCs, so a push from a multiplayer client is overwritten at the next NPC sync: singleplayer /
+  host only (written in the block's doc and enemy-effects.md), not solved.
+- Step 6: Push icon is a script-drawn placeholder (an orange burst with arrows).
+- Step 6: headless: on-hit pushes (away with knockBackResist 0.5, then along the flight), a timeline push away from the
+  owner and two "Enemies nearby" pushes on death (towards, then up without resistance) leave the same NPC velocities in
+  the interpreter and the compiled generated code; older scenarios unchanged. The dummy's pushable mode (gravity, landing,
+  return) is only an in-game check.

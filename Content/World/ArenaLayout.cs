@@ -160,6 +160,12 @@ namespace ZensLiveWorkshop.Content.World
             _ => (LeftSpotWorldX + RightSpotWorldX) / 2f,
         };
 
+        /// <summary>
+        /// "Dummies can be pushed" (Push Block tests): a pushed dummy is put back on its spot after standing still this many
+        /// ticks (2 s), so it can be seen flying and landing first.
+        /// </summary>
+        public const int DummyReturnTicks = 120;
+
         /// <summary>Where the dummies' centres stand for <paramref name="position"/>: the side spots the player doesn't take.</summary>
         public static float[] DummySpotsWorldX(PlayerModelPosition position) => position switch
         {

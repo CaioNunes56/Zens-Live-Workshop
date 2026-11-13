@@ -30,6 +30,7 @@ namespace ZensLiveWorkshop.Content.World
             float[] spots = ArenaLayout.DummySpotsWorldX(WorkshopProject.Current.Stage.PlayerPosition);
             int dummyType = ModContent.NPCType<StageDummy>();
             int placed = 0;
+            bool pushable = WorkshopProject.Current.Stage.DummiesPushable;
 
             for (int i = 0; i < Main.maxNPCs; i++)
             {
@@ -39,7 +40,9 @@ namespace ZensLiveWorkshop.Content.World
 
                 if (placed < spots.Length)
                 {
-                    Place(npc, spots[placed]);
+                    // Pushable dummies are left where a push threw them until they stood still for a while.
+                    if (!pushable || (npc.ModNPC is StageDummy dummy && dummy.TicksStill >= ArenaLayout.DummyReturnTicks))
+                        Place(npc, spots[placed]);
                     placed++;
                 }
                 else

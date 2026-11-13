@@ -37,6 +37,12 @@ namespace ZensLiveWorkshop.Content.Workshop
         /// </summary>
         public static bool ShowHitboxes = false;
         /// <summary>
+        /// "Dummies can be pushed" (the previewer controls, arena only): the stage dummies get gravity, tile collision and
+        /// full knockback, so a Push Block (or knockback) moves them; they go back to their spot after standing still for
+        /// ArenaLayout.DummyReturnTicks. Off by default: they stand still.
+        /// </summary>
+        public static bool DummiesPushable = false;
+        /// <summary>
         /// The weapon's use time and use animation in ticks (the Stats panel's "Use time", <see cref="WeaponState.UseTime"/>):
         /// the menu previewer's swing length, the in-world weapon's use time and the generated item's (read through
         /// ItemDefinition.UseTicks in a world).

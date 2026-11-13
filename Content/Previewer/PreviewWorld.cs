@@ -70,5 +70,10 @@ namespace ZensLiveWorkshop.Content.Previewer
         public void HealOwner(int amount)
         {
         }
+
+        /// <summary>No NPCs to push.</summary>
+        public void SetEnemyVelocity(int enemy, Vector2 velocity, bool scaledByKnockbackResist)
+        {
+        }
     }
 }

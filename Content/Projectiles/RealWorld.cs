@@ -176,5 +176,18 @@ namespace ZensLiveWorkshop.Content.Projectiles
             if (IsOwnerMachine)
                 Main.player[_projectile.owner].Heal(amount);
         }
+
+        /// <summary>
+        /// The generated <c>npc.velocity = direction * strength [* npc.knockBackResist];</c> (the same float order: the
+        /// velocity first, then the resistance). On a multiplayer client the server's next NPC sync overwrites it.
+        /// </summary>
+        public void SetEnemyVelocity(int enemy, Vector2 velocity, bool scaledByKnockbackResist)
+        {
+            if (enemy < 0 || enemy >= Main.maxNPCs || !Main.npc[enemy].active)
+                return;
+
+            NPC npc = Main.npc[enemy];
+            npc.velocity = scaledByKnockbackResist ? velocity * npc.knockBackResist : velocity;
+        }
     }
 }

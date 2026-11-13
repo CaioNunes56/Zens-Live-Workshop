@@ -73,7 +73,19 @@ public class StageDummySystem : ModSystem
 }
 ```
 
+Pushable mode (2026-11-13, Plans/NewBlocks.md step 6, NOT tested in-game): the "Dummies can be pushed" checkbox
+(`WorkshopValues.DummiesPushable` -> `WorkshopProject.Current.Stage.DummiesPushable`), read in `AI` every tick:
+```csharp
+NPC.noGravity = !pushable; NPC.noTileCollide = !pushable; NPC.knockBackResist = pushable ? 1f : 0f;
+if (!pushable) { NPC.velocity = Vector2.Zero; TicksStill = 0; return; }
+if (NPC.velocity.Y == 0f) { NPC.velocity.X *= 0.9f; if (Math.Abs(NPC.velocity.X) < 0.1f) NPC.velocity.X = 0f; }   // aiStyle -1 has no friction
+TicksStill = NPC.velocity == Vector2.Zero ? TicksStill + 1 : 0;
+// StageDummySystem: a pushable dummy is only Place()d back once TicksStill >= ArenaLayout.DummyReturnTicks (it teleports back)
+```
+
 ## Why it works / undocumented details
+- Gravity and tile collision for any aiStyle (IL of `NPC.UpdateNPC_Inner`): after AI it applies gravity unless
+  `noGravity` and calls `UpdateCollision` unless `noTileCollide`, so toggling those fields in AI is enough.
 - Reconciling every tick covers entry (fresh arena, no NPCs), position changes and anything that removed one, with no
   event plumbing. Cheap: one pass over `Main.npc` (200 slots).
 - `NPC.NewNPC(source, X, Y, type)` places the NPC with its bottom-centre at (X, Y) and returns `Main.maxNPCs` when no
@@ -100,5 +112,5 @@ public class StageDummySystem : ModSystem
 - `immortal = true` on a dummy that homing must find: `CanBeChasedBy` is false, nothing homes on it.
 
 ## Real examples in this repo
-- Content/World/StageDummy.cs, Content/World/StageDummySystem.cs (spots from `ArenaLayout.DummySpotsWorldX`,
+- Content/World/StageDummy.cs (`TicksStill`, pushable mode), Content/World/StageDummySystem.cs (spots from `ArenaLayout.DummySpotsWorldX`, `DummyReturnTicks`,
   the setting from `WorkshopProject.Current.Stage`).

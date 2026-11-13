@@ -267,7 +267,7 @@ and Particles / Screen shake blocks; they show no header until a block uses them
   the world through `projectile.World` (behavior-world.md), random only in visuals, generated code inside
   `if (!Main.dedServ)` with its own scoped locals; Particles: a `Dropdown` option whose member names are `DustID` field
   names, and a `VisibleWhen` reading a float parameter)
-- Content/ActionBlocks/Blocks/DebuffBlock.cs, LifestealBlock.cs (Combat group, On hit NPC first, `ActionStatements(eventType)`,
+- Content/ActionBlocks/Blocks/DebuffBlock.cs, LifestealBlock.cs, PushBlock.cs (Combat group, On hit NPC first, `ActionStatements(eventType)`,
   EnemyScope's shared parameters appended to their own)
 - Content/ActionBlocks/Blocks/HomingBlock.cs, MagnetBlock.cs (timed Steering with a target from TargetSelector;
   Homing's `ReplacesDefaultForces` reads a setting; option descriptions tell that "Nearest enemy" needs the arena)

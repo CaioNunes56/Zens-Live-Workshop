@@ -87,5 +87,11 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// the maximum life). Nothing in the menu.
         /// </summary>
         void HealOwner(int amount);
+
+        /// <summary>
+        /// Step 6 (Push): <c>npc.velocity = velocity * npc.knockBackResist</c> when <paramref name="scaledByKnockbackResist"/>,
+        /// else <c>npc.velocity = velocity</c>. Singleplayer / host only: the server owns NPCs. Nothing in the menu.
+        /// </summary>
+        void SetEnemyVelocity(int enemy, Vector2 velocity, bool scaledByKnockbackResist);
     }
 }

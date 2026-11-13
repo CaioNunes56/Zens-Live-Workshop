@@ -170,5 +170,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const string ProjectileOwnerHeal = "Main.player[Projectile.owner].Heal";
         /// <summary>The damage OnHitNPC's hit did (its third parameter, <see cref="ModProjectileOnHitNPCSignature"/>).</summary>
         public const string OnHitNPCDamageDoneParameter = "damageDone";
+        /// <summary>How much of a push or knockback an NPC takes (a public float field of NPC: 0 = none, 1 = all; tModLoader.dll).</summary>
+        public const string NpcKnockBackResistField = "knockBackResist";
     }
 }

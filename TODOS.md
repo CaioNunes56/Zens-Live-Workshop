@@ -52,8 +52,8 @@ On hit / combat
 - Sticky: the projectile sticks instead of dying on collision
 - Apply buff or debuff (type, duration): built 2026-11-13, not tested in-game (`DebuffBlock`, Combat group: 12 vanilla debuffs on the enemy hit or every enemy nearby; buffs on the owner not offered, Plans/NewBlocks.md Q15)
 - Heal the owner or the target: the owner built 2026-11-13, not tested in-game (`LifestealBlock`: a fixed amount, or a share of the damage dealt); the target left out (Plans/NewBlocks.md Q8)
-- Knockback override
-- Pull enemies in or push them away
+- Knockback override: covered by the Push Block (built 2026-11-13, not tested in-game; Plans/NewBlocks.md Q7): a push on hit with a direction and speed; the weapon's knockback stays a stat
+- Pull enemies in or push them away: built 2026-11-13, not tested in-game (`PushBlock`, Combat group; test with "Dummies can be pushed" in the arena; singleplayer / host only)
 
 Area and visuals
 - Area: configure a sprite and an effect over an area

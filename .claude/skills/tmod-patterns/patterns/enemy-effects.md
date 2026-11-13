@@ -10,7 +10,7 @@ nearby" on death (one enemy in, one out, a critter skipped), "The enemy hit" / "
 (nothing): the in-world interpreter and the compiled generated code leave the same buffs, life and netUpdate.
 
 ## Use when
-- A block does something to enemies (debuff, push, later heal target, area damage) or to the owner (heal) from an
+- A block does something to enemies (debuff, push (2026-11-13: PushBlock, `SetEnemyVelocity`), later heal target, area damage) or to the owner (heal) from an
   event, including On hit NPC.
 - A block's generated code depends on the hook it is written into (`target` / `damageDone` exist only in OnHitNPC).
 
@@ -76,6 +76,13 @@ if (MotionPipeline.ChangesMotionOn(graph, GraphEventType.HitNPC)) Projectile.net
   Lifesteal's "Part of the damage" works the same way.
 - **"Enemies nearby" runs on the owner's machine only** (`IsOwnerMachine` / `Projectile.owner == Main.myPlayer`): AI,
   OnTileCollide and OnKill run on every machine, and the owner's AddBuff is the one vanilla sends.
+- **Push** (`World.SetEnemyVelocity(enemy, velocity, scaledByKnockbackResist)` = `npc.velocity = velocity *
+  npc.knockBackResist` or `= velocity`): the direction is a unit vector from `Vector2.SafeNormalize(Vector2 default)`
+  (`Utils`, falls back to up when the vector has no length) times the strength, computed per enemy from its centre
+  (`TryGetEnemyCenter` / `npc.Center`). "Along its flight" uses `Projectile.velocity` in every hook (in OnTileCollide
+  that is the velocity after the collision cut it, not `oldVelocity`). The server owns NPCs: a client's velocity is
+  overwritten at the next NPC sync, so it is singleplayer / host only. The arena's dummies are pinned unless "Dummies
+  can be pushed" is on (stage-dummy-npc.md).
 - **Int arithmetic** for a share of the damage: `Math.Max(1, damageDone * percent / 100)` with an int percent, the same
   on both sides (no float rounding to disagree on).
 - **netUpdate after On hit NPC** (TODOS bug fixed 2026-11-13): OnHitNPC runs on the owner only, so when an action
@@ -98,7 +105,8 @@ if (MotionPipeline.ChangesMotionOn(graph, GraphEventType.HitNPC)) Projectile.net
 
 ## Real examples in this repo
 - Content/Behavior/Targets/EnemyScope.cs (`EnemyScopeKind`, the shared parameters, `ForEach`, `Wrap`)
-- Content/ActionBlocks/Blocks/DebuffBlock.cs (Dropdown of `BuffID` names, scope), LifestealBlock.cs (fixed / share of
+- Content/ActionBlocks/Blocks/DebuffBlock.cs (Dropdown of `BuffID` names, scope), PushBlock.cs (per-enemy direction,
+  `SafeNormalize`, knockBackResist), LifestealBlock.cs (fixed / share of
   the damage, hook-dependent code)
 - Content/ActionBlocks/ActionBlock.cs (`InstantActionBlock.ActionStatements(GraphEventType)`)
 - Content/Behavior/IBehaviorWorld.cs, Content/Projectiles/RealWorld.cs (`BeginHit` / `EndHit`), RealProjectileFacade.cs,
