@@ -100,7 +100,10 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
 
             layout.InsertSpace(SectionGap, true);
             layout.InsertChild(new UIText("Options", HeaderTextScale));
+            // The options take the room left in the fixed-height menu and scroll when a block has more of them (or a
+            // setting shows more): never cut off at the bottom (pattern ui-text-fit.md).
             StackPanel blockSection = new StackPanel().WithWidth(Dim.Fill());
+            blockSection.EnableScrolling();
             layout.InsertFillingChild(blockSection);
             draft.BuildConfigSection(blockSection, popupHost);
 
@@ -184,17 +187,8 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             BuildTimelineSliders(area);
         }
 
-        /// <summary>
-        /// A description line that wraps inside the menu's width instead of running past its edge (a plain UIText never
-        /// wraps: the On hit NPC description was cut off). Full width, so the wrap width is the menu's inner width; the
-        /// StackPanel stacks it by its wrapped height, as FlowNodeConfigMenu's explanation.
-        /// </summary>
-        private static UIText WrappedText(string text)
-        {
-            UIText wrapped = new UIText(text, DescriptionTextScale).WithWidth(Dim.Fill());
-            wrapped.IsWrapped = true;
-            return wrapped;
-        }
+        /// <summary>A description line that wraps inside the menu's width (UIFactory.WrappedText).</summary>
+        private static UIText WrappedText(string text) => UIFactory.WrappedText(text, DescriptionTextScale);
 
         private static int IndexOf(IReadOnlyList<GraphEventType> events, GraphEventType eventType)
         {

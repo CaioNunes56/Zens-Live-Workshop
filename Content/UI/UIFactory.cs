@@ -1,3 +1,4 @@
+using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
 
 namespace ZensLiveWorkshop.Content.UI
@@ -100,6 +101,19 @@ namespace ZensLiveWorkshop.Content.UI
         {
             element.VAlign = vAlign;
             return element;
+        }
+
+        /// <summary>
+        /// A sentence that wraps inside its parent's width instead of running past its edge (a plain UIText never wraps or
+        /// shrinks). Full width, so it wraps at the parent's inner width; vanilla UIText wraps to its own inner width and
+        /// sets its MinHeight to the wrapped height, which a StackPanel / UIList stacks it by. Use it for every
+        /// description, hint or explanation; short labels go in controls that fit them (pattern ui-text-fit.md).
+        /// </summary>
+        public static UIText WrappedText(string text, float textScale)
+        {
+            UIText wrapped = new UIText(text, textScale).WithWidth(Dim.Fill());
+            wrapped.IsWrapped = true;
+            return wrapped;
         }
 
         /// <summary>Same padding on all four sides (SetPadding).</summary>

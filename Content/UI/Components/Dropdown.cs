@@ -22,12 +22,17 @@ namespace ZensLiveWorkshop.Content.UI.Components
         private const float TextScale = 0.9f;
         private const float ButtonTextScale = 0.8f;
         private const string OpenMarker = "  v";
+        /// <summary>Space kept between the label and the button.</summary>
+        private const float LabelButtonGap = 8f;
 
         private readonly IReadOnlyList<string> _options;
         private readonly Func<int, Color?> _optionColor;
         private readonly IPopupHost _popupHost;
         private readonly float _buttonWidth;
         private readonly LabeledButton _button;
+        private readonly UIText _labelText;
+        private readonly string _label;
+        private string _shownLabel;
         private DropdownList _openList;
 
         public int SelectedIndex { get; private set; }
@@ -43,18 +48,43 @@ namespace ZensLiveWorkshop.Content.UI.Components
             _options = options;
             _optionColor = optionColor;
             _popupHost = popupHost;
+            // The button (and the opened list) is at least as wide as its longest option needs (pattern ui-text-fit.md).
             _buttonWidth = buttonWidth;
+            foreach (string option in options)
+            {
+                _buttonWidth = Math.Max(_buttonWidth, LabeledButton.WidthFor(option + OpenMarker, ButtonTextScale));
+            }
             SelectedIndex = Math.Clamp(selectedIndex, 0, Math.Max(0, options.Count - 1));
 
             this.WithSize(Dim.Fill(), Dim.Px(DefaultHeight));
 
-            UIText labelText = new UIText(label, TextScale).WithVAlign(0.5f);
+            _label = label ?? string.Empty;
+            _shownLabel = _label;
+            _labelText = new UIText(_label, TextScale).WithVAlign(0.5f);
 
-            _button = new LabeledButton(ButtonText(SelectedIndex), buttonWidth, DefaultHeight, ButtonTextScale).WithHAlign(1f);
+            _button = new LabeledButton(ButtonText(SelectedIndex), _buttonWidth, DefaultHeight, ButtonTextScale).WithHAlign(1f);
             _button.OnLeftClick += (evt, element) => Open();
 
-            Append(labelText);
+            Append(_labelText);
             Append(_button);
+        }
+
+        /// <summary>The label is cut with "..." when it would run under the button.</summary>
+        public override void Recalculate()
+        {
+            base.Recalculate();
+
+            float available = GetInnerDimensions().Width - _buttonWidth - LabelButtonGap;
+            if (available <= 0f)
+                return;
+
+            string fitted = TextShortener.Shorten(_label, available, TextScale);
+            if (fitted == _shownLabel)
+                return;
+
+            _shownLabel = fitted;
+            _labelText.SetText(fitted);
+            _labelText.Recalculate();
         }
 
         /// <summary>Selects an option (by code or from the list). Raises SelectionChanged only if it changed.</summary>

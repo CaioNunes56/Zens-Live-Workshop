@@ -19,7 +19,9 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 5. Never invent tModLoader / Terraria members. If you can't point to a pattern file, existing code
    in this repo, or tModLoader source that contains the member, treat it as unconfirmed.
 6. Each pattern's "Common mistakes" section lists things that compile but fail in-game. Check it.
-7. Patterns follow the code. A change to anything a pattern describes updates that pattern in the same
+7. **UI text must fit its box** (pattern ui-text-fit.md): sentences wrap, labels go in controls that size or cut them,
+   fixed-height areas with growing content scroll. Never pick a width or height for text by eye.
+8. Patterns follow the code. A change to anything a pattern describes updates that pattern in the same
    change, and a new reusable mechanism gets a new DRAFT pattern + index row. If a pattern disagrees with
    the code, the code wins: fix the pattern, then continue.
 
@@ -36,6 +38,7 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 | Custom UI elements, layout, UIState, input | [patterns/ui-elements.md](patterns/ui-elements.md) | EMPTY |
 | UI: a UIState shown inside a world (ModSystem.UpdateUI + ModifyInterfaceLayers, LegacyGameInterfaceLayer, mouseInterface so clicks don't use the item), the workshop UI in a world (always open in the arena), an always-visible HUD button, a UI covering only part of the screen (the arena's left part: which clicks reach the game, `WorkshopUILayout`) | [patterns/in-game-ui.md](patterns/in-game-ui.md) | VERIFIED |
 | UI: creating and laying out elements (UIFactory + Dim: size, offsets, alignment, padding) | [patterns/ui-factory-layout.md](patterns/ui-factory-layout.md) | DRAFT |
+| UI: any text in the UI must fit its box: wrapped sentences (UIFactory.WrappedText), buttons / option toggles / dropdowns / checkboxes that size or cut their labels, fixed-height areas that scroll (StackPanel.EnableScrolling) | [patterns/ui-text-fit.md](patterns/ui-text-fit.md) | DRAFT |
 | UI: draw a texture scaled to fit with an overlay (grid, tints, nearest-neighbour) | [patterns/ui-texture-fit-overlay.md](patterns/ui-texture-fit-overlay.md) | DRAFT |
 | UI: collapsible sections, each opened/closed on its own and sized to its content, in one scrolling list (the block-group picker) | [patterns/ui-accordion.md](patterns/ui-accordion.md) | VERIFIED |
 | UI: integer input with - / + buttons (IntStepper) | [patterns/ui-int-stepper.md](patterns/ui-int-stepper.md) | DRAFT |

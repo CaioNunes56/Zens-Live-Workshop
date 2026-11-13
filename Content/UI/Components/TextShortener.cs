@@ -11,6 +11,9 @@ namespace ZensLiveWorkshop.Content.UI.Components
     {
         public const string Ellipsis = "...";
 
+        /// <summary>How wide <paramref name="text"/> draws at <paramref name="scale"/> (UIText's font), in pixels.</summary>
+        public static float Width(string text, float scale) => FontAssets.MouseText.Value.MeasureString(text ?? string.Empty).X * scale;
+
         /// <summary><paramref name="text"/> as is when it fits <paramref name="width"/> at <paramref name="scale"/>, else cut with "...".</summary>
         public static string Shorten(string text, float width, float scale)
         {

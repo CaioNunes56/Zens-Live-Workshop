@@ -33,7 +33,7 @@ internal class TeleportBlock : InstantActionBlock
     private static readonly OptionParameter<TeleportMode> ModeParameter =
         new("Mode", "Mode", TeleportMode.BlinkForward, "Blink forward", "By offset", "To owner")   // one label per member
         {
-            OptionWidth = 125f,                                                        // layout hint: one button's width
+            OptionWidth = 125f,                                                        // the narrowest one button may be: options widen to fit their labels (ui-text-fit.md)
             OptionDescriptions = new[] { "Jumps ahead along its direction of travel", null, "Jumps to the center of the player" },
         };
 
@@ -107,7 +107,7 @@ so custom sections look like generated ones.
 | `FloatParameter(key, label, default, min, max)` | float | NaN/inf -> default; clamp [Min, Max]; round to `StoredDecimals` (-0 -> 0) | `LinearSlider` (`DisplayDecimals`) |
 | `IntParameter(key, label, default, min, max)` | int | clamp; fractional input rounded | `Control = IntControl.Slider` (default): `LinearSlider` with 0 decimals; `Stepper`: `IntStepper`; `Field`: `NumberField` typed box (ui-text-input.md); `Coins`: `CoinPriceField` (a copper amount as p/g/s/c boxes) |
 | `BoolParameter(key, label, default)` | bool | - ("true"/"false" text accepted) | `Checkbox` |
-| `OptionParameter<TEnum>(key, label, default, labels...)` | enum | undefined -> default; name (any case) or member number accepted | `OptionToggle` (`OptionWidth`), + description line; `Presentation = Dropdown` + a popup host: `Dropdown` (`OptionWidth` = its width, `OptionColors`) |
+| `OptionParameter<TEnum>(key, label, default, labels...)` | enum | undefined -> default; name (any case) or member number accepted | `OptionToggle` (`OptionWidth` = minimum option width), + wrapped description line; `Presentation = Dropdown` + a popup host: `Dropdown` (`OptionWidth` = its minimum width, `OptionColors`) |
 | `DirectionParameter(key, label, defaultRadians)` | float radians, user view (CCW, Y up) | wrapped into [0, 2pi] | `CircularSlider` (24 px label space above) |
 | `CustomParameter<T>(key, label, default)` | any immutable T | none (T or null) | none: the owner builds it |
 | `TextParameter(key, label, default)` | string | keeps only `AllowedCharacter`s, trims, cuts to `MaxLength`, empty -> default | `TextField` typed box (ui-text-input.md) |

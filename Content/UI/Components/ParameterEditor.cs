@@ -86,7 +86,7 @@ namespace ZensLiveWorkshop.Content.UI.Components
 
                 _panel.InsertChild(control);
                 if (parameter is IOptionParameter option && option.DescriptionIn(_values) is string description)
-                    _panel.InsertChild(new UIText(description, NoteTextScale));
+                    _panel.InsertChild(UIFactory.WrappedText(description, NoteTextScale));
 
                 previous = kind;
             }

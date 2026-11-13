@@ -14,14 +14,22 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
     /// My custom implementation of the WPFs stack panel. Is used to arrange UIElements in a vertical sequence, top to
     /// bottom, with <see cref="ChildGap"/> pixels between two children. The children live in an inner UIList, which clips
     /// (OverflowHidden): size the panel with <see cref="ContentHeight"/>, not by adding up the children's heights by hand.
+    /// A panel whose height is fixed (or filling) while its content can grow calls <see cref="EnableScrolling"/>, so
+    /// nothing is ever cut off at the bottom (pattern ui-text-fit.md).
     /// </summary>
     public class StackPanel : UIElement
     {
         /// <summary>Space between two children: vanilla UIList's own default ListPadding, set explicitly so it is known.</summary>
         public const float DefaultChildGap = 5f;
+        /// <summary>Width of the scrollbar of a scrolling panel (<see cref="EnableScrolling"/>), as the Behaviour panel's lists.</summary>
+        public const float ScrollbarWidth = 15f;
+        /// <summary>Space between the children and the scrollbar.</summary>
+        public const float ScrollbarGap = 6f;
 
         private readonly UIList _layoutChildren = new UIList();
         private UIElement _fillingChild;
+        private UIScrollbar _scrollbar;
+        private bool _scrollbarShown;
 
         /// <summary>Space between two children, in pixels (the inner UIList's ListPadding).</summary>
         public float ChildGap
@@ -100,13 +108,33 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
         }
 
         /// <summary>
+        /// Lets the children scroll (mouse wheel, and a scrollbar on the right) when they are taller than the panel. The
+        /// scrollbar only shows, and only takes its width from the children, while the content doesn't fit; the check is
+        /// redone on every <see cref="Recalculate"/>, so content that grows later (a setting that shows more settings)
+        /// gets it then. The list's scrollbar wiring is vanilla UIList + UIScrollbar (patterns ui-accordion, ui-scroll-grid).
+        /// </summary>
+        public void EnableScrolling()
+        {
+            if (_scrollbar != null)
+                return;
+
+            _scrollbar = UIFactory.Create<UIScrollbar>(Dim.Px(ScrollbarWidth), Dim.Fill()).WithHAlign(1f);
+            _layoutChildren.SetScrollbar(_scrollbar);
+        }
+
+        /// <summary>
         /// Own dimensions are only valid after base.Recalculate, so the filling child's height is computed here
-        /// and the list is re-laid out with it.
+        /// and the list is re-laid out with it; then a scrolling panel shows or hides its scrollbar.
         /// </summary>
         public override void Recalculate()
         {
             base.Recalculate();
+            FitFillingChild();
+            UpdateScrollbar();
+        }
 
+        private void FitFillingChild()
+        {
             if (_fillingChild == null)
                 return;
 
@@ -123,6 +151,37 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
             _fillingChild.Height.Set(remainingHeight, 0f);
 
             _layoutChildren.Recalculate();
+        }
+
+        /// <summary>
+        /// Shows the scrollbar when the children's total height (UIList.GetTotalHeight, set by its last layout pass) is
+        /// more than the room, hides it (and scrolls back to the top) when they fit, then lays out once more for the new
+        /// width. Narrower children only get taller and wider ones only shorter, so this settles in one extra pass.
+        /// </summary>
+        private void UpdateScrollbar()
+        {
+            if (_scrollbar == null)
+                return;
+
+            bool needed = _layoutChildren.GetTotalHeight() > _layoutChildren.GetInnerDimensions().Height + 0.5f;
+            if (needed == _scrollbarShown)
+                return;
+
+            _scrollbarShown = needed;
+            if (needed)
+            {
+                _layoutChildren.Width.Set(-(ScrollbarWidth + ScrollbarGap), 1f);
+                base.Append(_scrollbar);
+            }
+            else
+            {
+                _layoutChildren.Width.Set(0f, 1f);
+                RemoveChild(_scrollbar);
+                _scrollbar.ViewPosition = 0f;
+            }
+
+            base.Recalculate();
+            FitFillingChild();
         }
 
         public void InsertSpace(float heightPct, bool withSeparator = false)

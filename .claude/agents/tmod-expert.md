@@ -32,6 +32,10 @@ remember about tModLoader, which is often outdated or wrong.
    `UIFactory.Create<UIList>(Dim.Fill(-30f), Dim.Fill(-20f)).WithPosition(Dim.Px(10f), Dim.Px(10f))`.
    `Dim.Px` = pixels, `Dim.Pct` = percent, `Dim.Fill(offset)` = 100% + pixels, `Dim.Of(px, pct)`.
    Runtime layout in `Recalculate` overrides or drag code keeps the raw StyleDimension API.
+   **UI text must fit its box** (pattern `ui-text-fit.md`): sentences through `UIFactory.WrappedText`, labels in
+   controls that size or cut them (`LabeledButton.WidthFor`, `OptionToggle`, `Dropdown`, `Checkbox`), and a
+   fixed-height area whose content can grow calls `StackPanel.EnableScrolling()`. Never size a box for text by eye;
+   when you add UI, check its longest text and its tallest content against the box it goes in.
 4. **Never invent members.** Every tModLoader/Terraria type, method, hook or field you use must
    appear in a pattern file, existing repo code, or tModLoader source you actually looked at.
    If it doesn't, say so explicitly. Do not "fix" a missing API by guessing a similar name.

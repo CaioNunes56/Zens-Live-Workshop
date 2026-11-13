@@ -34,8 +34,10 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
         public RowArrangement Arrangement { get; }
 
         /// <summary>
-        /// When true (default), the row's height grows to the tallest child's pixel height as children are inserted.
-        /// Turn it off when the row's height is set by the caller (e.g. a full-height row).
+        /// When true (default), the row's height grows to the tallest child's pixel height as children are inserted, and
+        /// again in <see cref="Recalculate"/> when a child grew during layout (an OptionToggle that wrapped onto a second
+        /// line, pattern ui-text-fit.md). It never shrinks. Turn it off when the row's height is set by the caller (e.g. a
+        /// full-height row).
         /// </summary>
         public bool AutoHeight { get; set; } = true;
 
@@ -125,6 +127,28 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
             {
                 ApplyEvenSpread();
             }
+
+            GrowToTallestChild();
+        }
+
+        /// <summary>An <see cref="AutoHeight"/> row whose child became taller while it was laid out grows to it, then lays out again.</summary>
+        private void GrowToTallestChild()
+        {
+            if (!AutoHeight)
+                return;
+
+            float tallest = 0f;
+            foreach (UIElement child in _layoutChildren)
+            {
+                tallest = Math.Max(tallest, child.GetOuterDimensions().Height);
+            }
+
+            if (tallest <= _currentHeight + 0.5f)
+                return;
+
+            _currentHeight = tallest;
+            Height.Set(_currentHeight, 0f);
+            Recalculate();
         }
 
         /// <summary>

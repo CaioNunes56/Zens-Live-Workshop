@@ -10,7 +10,8 @@ namespace ZensLiveWorkshop.Content.UI.Components
 {
     /// <summary>
     /// A square box with a text label on its right. Clicking anywhere on the element (box or label) flips
-    /// <see cref="IsChecked"/> and raises <see cref="CheckedChanged"/>.
+    /// <see cref="IsChecked"/> and raises <see cref="CheckedChanged"/>. A label longer than the room beside the box is
+    /// cut with "..." (pattern ui-text-fit.md): keep labels short, put explanations in a wrapped line under it.
     /// </summary>
     internal class Checkbox : UIElement
     {
@@ -26,6 +27,8 @@ namespace ZensLiveWorkshop.Content.UI.Components
         private static readonly Color CheckColor = new Color(214, 176, 66);
 
         private readonly UIText _label;
+        private readonly string _labelText;
+        private string _shownLabel;
         private bool _isChecked;
 
         public event Action<bool> CheckedChanged;
@@ -39,12 +42,31 @@ namespace ZensLiveWorkshop.Content.UI.Components
             Width.Set(0f, 1f);
             Height.Set(height, 0f);
 
-            _label = new UIText(label, LabelTextScale);
+            _labelText = label ?? string.Empty;
+            _shownLabel = _labelText;
+            _label = new UIText(_labelText, LabelTextScale);
             _label.Left.Set(height + LabelGap, 0f);
             _label.VAlign = 0.5f;
             // The whole element is the click target, not the text.
             _label.IgnoresMouseInteraction = true;
             Append(_label);
+        }
+
+        public override void Recalculate()
+        {
+            base.Recalculate();
+
+            float available = GetInnerDimensions().Width - _label.Left.Pixels;
+            if (available <= 0f)
+                return;
+
+            string fitted = TextShortener.Shorten(_labelText, available, LabelTextScale);
+            if (fitted == _shownLabel)
+                return;
+
+            _shownLabel = fitted;
+            _label.SetText(fitted);
+            _label.Recalculate();
         }
 
         /// <summary>Sets the state from code. Raises <see cref="CheckedChanged"/> only when <paramref name="notify"/> is true and the state changes.</summary>
