@@ -49,7 +49,7 @@ Movement (since phase 1 step 9 each movement block declares its stage in the per
 - Gravity on/off switch at a point in the timeline: built 2026-11-12, NEEDS REWORK with the physics rework below, not tested in-game (`GravityBlock`: Off / On / Toggle, Timeline + On impact; placeholder icon)
 
 On hit / combat
-- Sticky: the projectile sticks instead of dying on collision
+- Sticky: the projectile sticks instead of dying on collision: tiles built 2026-11-13, not tested in-game (`StickBlock`, Collision group: for N seconds then falls / disappears, or until its lifetime ends; the motion pipeline's hold); "Sticky until" a condition still waits for conditions on other nodes
 - Apply buff or debuff (type, duration): built 2026-11-13, not tested in-game (`DebuffBlock`, Combat group: 12 vanilla debuffs on the enemy hit or every enemy nearby; buffs on the owner not offered, Plans/NewBlocks.md Q15)
 - Heal the owner or the target: the owner built 2026-11-13, not tested in-game (`LifestealBlock`: a fixed amount, or a share of the damage dealt); the target left out (Plans/NewBlocks.md Q8)
 - Knockback override: covered by the Push Block (built 2026-11-13, not tested in-game; Plans/NewBlocks.md Q7): a push on hit with a direction and speed; the weapon's knockback stays a stat

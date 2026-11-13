@@ -104,6 +104,13 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         /// </summary>
         public virtual bool ReplacesDefaultForces => MotionStage == MotionStage.Override;
 
+        /// <summary>
+        /// Whether the block can start the motion pipeline's hold (<see cref="MotionPipeline.Hold"/>: StickBlock). The
+        /// generator only writes the hold's fields and checks when a connected block says so (MotionPipeline.UsesHold),
+        /// so other projectiles generate the same code as before.
+        /// </summary>
+        public virtual bool StartsMotionHold => false;
+
         public bool IsConsumed { get; set; }
 
         public virtual string TexturePath => Texture;

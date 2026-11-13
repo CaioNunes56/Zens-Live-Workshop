@@ -140,6 +140,9 @@ An instant block whose code depends on the hook it lands in (OnHitNPC's `target`
 Spawn) and implements the abstract `ActionStatements()` as `ActionStatements(GraphEventType.Spawn)`. Enemy effects go
 through `EnemyScope` (enemy-effects.md): Debuff, Lifesteal.
 
+A block that holds the projectile still across ticks from an event (StickBlock) overrides `StartsMotionHold => true` and
+writes the pipeline's hold slots (motion-pipeline.md, "Motion hold").
+
 A block that writes a shared owner's slot (GravityBlock: `MotionPipeline.GravityOnSlot`, owner
 `MotionPipeline.DefaultForces`) uses the owner overloads: `projectile.GetState/SetState(MotionPipeline.DefaultForces,
 MotionPipeline.GravityOnSlot, ...)` and `StateField(owner, slot)` / `StateAssignment(owner, slot, value)`; the generator

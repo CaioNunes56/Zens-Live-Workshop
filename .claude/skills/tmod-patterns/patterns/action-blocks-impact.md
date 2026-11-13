@@ -147,7 +147,15 @@ An unlimited block is emitted without the `if` (just `impactBlockRan = true;` + 
 - Bounces faster than the box is wide (energy above 100% for a while) can overshoot the opposite edge in one tick.
   The projectile is then culled. In-game, very fast projectiles can tunnel through thin tiles (see `extraUpdates`).
 
+## Holding still after an impact (StickBlock, 2026-11-13, not tested in-game)
+An impact block that keeps the projectile alive and still sets `Velocity = Vector2.Zero` and starts the motion pipeline's
+hold (`StartsMotionHold => true`; `MotionPipeline.HoldUntilTickSlot` / `HoldKillsSlot` through
+`projectile.SetState(MotionPipeline.Hold, ...)` and `StateAssignment(MotionPipeline.Hold, ...)`); the pipeline does the
+holding on the next ticks (motion-pipeline.md). Its vote is `KillsProjectile => false`. Impact actions run in link order:
+a Bounce linked after it on the same impact still reflects the old velocity (the last word), on both sides.
+
 ## Real examples in this repo
+- Content/ActionBlocks/Blocks/StickBlock.cs (keeps it alive, starts the motion hold)
 - Content/ActionBlocks/ActionBlock.cs (ImpactActionBlock, BlockUseType.Impact, SupportedEvents)
 - Content/Behavior/TriggerLimit.cs, GraphLink.cs, BehaviorGraph.cs
 - Content/ActionBlocks/Blocks/BounceBlock.cs

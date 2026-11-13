@@ -3,7 +3,9 @@
 Status: VERIFIED
 Tested in-game 2026-11-08 by the user: the previewer and the in-world interpreter both run through it and work. Multiplayer: still untested.
 Changed 2026-11-13 (Plans/NewBlocks.md step 5): the host sets the hit context around `OnHitNPC` (re-test On hit NPC
-actions in the arena).
+actions in the arena). Step 7: `RunMotionPipeline` starts with the motion hold (`MotionPipeline.UpdateHold`: held =
+no default forces, no steering, zero velocity after the overrides; motion-pipeline.md); re-test projectiles without a
+Stick Block too (nothing changes for them: the hold is never scheduled).
 
 Verified on: not yet tested in-game. Introduced 2026-11-08 ("step 0" of the in-world spike: the graph walk and the
 motion pipeline moved out of `SimulatorProjectile`, a pure refactor). Compiles on tModLoader TML_2026_09. Headless

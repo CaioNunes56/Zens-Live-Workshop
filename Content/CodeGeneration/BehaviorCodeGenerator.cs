@@ -48,6 +48,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         {
             SpawnFlowRanField, ImpactBlockRanVariable, ImpactKillVariable, WeaponCompiler.ElapsedTimeVariable, "LifeTime",
             MotionPipelineCodeGenerator.VelocitySetVariable, MotionPipelineCodeGenerator.ApplyDefaultForcesVariable,
+            MotionPipelineCodeGenerator.HeldVariable,
             // Generated helper methods (GeneratedHelper keys).
             Behavior.Targets.TargetSelector.FindNearestEnemyMethod,
         };
@@ -86,6 +87,9 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             // connected block changes the default forces (a Gravity Block).
             if (MotionPipeline.ChangesDefaultForces(graph))
                 _state.Allocate(MotionPipeline.DefaultForces, "DefaultForces");
+            // The motion hold's state, only when a connected block can start a hold (a Stick Block).
+            if (MotionPipeline.UsesHold(graph))
+                _state.Allocate(MotionPipeline.Hold, "MotionHold");
 
             _spawnFlowLinks = graph.LinksFrom(graph.Event(GraphEventType.Spawn), GraphNode.ThenPin)
                 .Where(link => link.To is FlowNode)
@@ -97,6 +101,12 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// changes the default forces (gravity is then always on and the generated code doesn't test it).
         /// </summary>
         public string GravityOnField => _state.TryGetName(MotionPipeline.DefaultForces, MotionPipeline.GravityOnSlot, out string name) ? name : null;
+
+        /// <summary>The field holding <see cref="MotionPipeline.HoldUntilTickSlot"/>, or null when no connected block starts a hold.</summary>
+        public string HoldUntilTickField => _state.TryGetName(MotionPipeline.Hold, MotionPipeline.HoldUntilTickSlot, out string name) ? name : null;
+
+        /// <summary>The field holding <see cref="MotionPipeline.HoldKillsSlot"/>, or null (see <see cref="HoldUntilTickField"/>).</summary>
+        public string HoldKillsField => _state.TryGetName(MotionPipeline.Hold, MotionPipeline.HoldKillsSlot, out string name) ? name : null;
 
         /// <summary>Usings the connected actions need (drafts don't count).</summary>
         public IEnumerable<string> RequiredUsings()

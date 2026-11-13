@@ -18,6 +18,7 @@ tiles); the previewer matches them to float rounding of the position (~1e-5 px, 
 - A block changes the projectile's velocity (Homing, Orbit, Magnet, a new Speed-like block): declare its stage.
 - A block changes the default forces (GravityBlock): stage `DefaultForces` + `MotionPipeline.GravityOnSlot`.
 - Changing gravity, drag, the rigid-body step or the rotation rule: both sides run the same stages.
+- Holding the projectile still from an event for a while (Stick): the motion hold (`MotionPipeline.Hold`).
 
 ## Don't use when
 - Moving the position without touching the velocity (Teleport): stage `None` (the default).
@@ -73,7 +74,23 @@ then         Terraria: tile collision + OnTileCollide (Collision stage: Bounce),
 | Orbit (timed) | Override | yes (default for overrides) | sets the velocity to the step onto its circle; a Freeze later on the timeline still wins |
 | Homing (timed) | Steering | the "Flies on its own" setting (`ReplacesDefaultForces => IgnoreGravity`, asked on every use) | turns the velocity towards the target and keeps the speed; with gravity it still sinks (targets.md) |
 | Magnet (timed) | Steering | no | adds `direction * strength` towards (or away from) the target within its range; several Magnets and gravity add up |
+| Stick (impact) | Collision | - | starts the motion hold: zero velocity on impact, then held (no stages 1-2, zero velocity after stage 3) until its end tick |
 | Gravity (instant) | DefaultForces | no | runs before stage 1, so it applies that tick; from On impact it applies from the next tick (stage 1 already ran) |
+
+Motion hold (2026-11-13, Plans/NewBlocks.md M5, not tested in-game): one more piece of shared pipeline state, like
+`GravityOnSlot`. A block that starts it (`StartsMotionHold => true`; StickBlock from OnTileCollide) writes
+`MotionPipeline.HoldUntilTickSlot` (`TickRule.FireTick(elapsed, ticks)`, or `MotionPipeline.HoldForever`) and
+`HoldKillsSlot` (owner `MotionPipeline.Hold`, both Local). At the start of the stages `MotionPipeline.UpdateHold`
+(generated: the `held` block) decides: not scheduled = not held; `elapsedTicks < until` = held; else the hold ends
+(slot back to `TickRule.NotScheduled`, `Kill()` when Kills) and the tick runs normally. A held tick:
+```
+applyDefaultForces = ... && !held            stage 1 skipped
+steering only if !velocityClaimed && !held   stage 2 skipped
+overrides run, then: if (held) velocity = Vector2.Zero   (runner also RotationFollowsMotion = false)
+```
+Zero velocity = no move, no tile collision (so no new impact), and the rotation keeps its angle (Simple: the generated
+`velocity != Vector2.Zero` rule; rigid body: no airflow step). The fields (`motionHold0UntilTick`, `motionHold0Kills`)
+and the checks are only generated when `MotionPipeline.UsesHold(graph)`, so other projectiles generate byte-identical code.
 
 ## Why it works / undocumented details
 - **One set of rules:** `MotionPipeline` (static, `Content/Behavior/Motion/MotionPipeline.cs`) answers every question
@@ -124,4 +141,4 @@ then         Terraria: tile collision + OnTileCollide (Collision stage: Bounce),
   GravityOnField), WeaponCompiler.cs (GenerateProjectileCode: AI order)
 - Content/ActionBlocks/ActionBlock.cs (MotionStage, ReplacesDefaultForces, StateField/StateAssignment(owner, slot));
   Blocks/SpeedBlock.cs, FreezeBlock.cs, RecallBlock.cs, TeleportBlock.cs, GravityBlock.cs (DefaultForces), OrbitBlock.cs
-  (timed Override with state slots), HomingBlock.cs (Steering, `ReplacesDefaultForces` read from a setting), MagnetBlock.cs
+  (timed Override with state slots), StickBlock.cs (starts the motion hold), HomingBlock.cs (Steering, `ReplacesDefaultForces` read from a setting), MagnetBlock.cs

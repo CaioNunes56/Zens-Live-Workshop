@@ -46,6 +46,52 @@ namespace ZensLiveWorkshop.Content.Behavior.Motion
         /// <summary>The state owner of the default-forces stage (key half of <see cref="GravityOnSlot"/>; one per projectile).</summary>
         public static readonly IStateOwner DefaultForces = new DefaultForcesOwner();
 
+        // ---------------------------------------------------------------- motion hold (Plans/NewBlocks.md M5: Stick)
+
+        /// <summary><see cref="HoldUntilTickSlot"/> value for a hold that only ends with the projectile (Stick "until it runs out of time").</summary>
+        public const int HoldForever = int.MaxValue;
+
+        /// <summary>
+        /// Per projectile: the tick the motion hold ends on (<see cref="TickRule.NotScheduled"/> = not held; reached on tick
+        /// T, a hold of N ticks ends on T + N, <see cref="TickRule.FireTick"/>; <see cref="HoldForever"/>). Written by a
+        /// block that starts a hold (StickBlock, from OnTileCollide: every machine), read by the pipeline every tick. Local.
+        /// </summary>
+        public static readonly StateSlot<int> HoldUntilTickSlot = new("UntilTick", TickRule.NotScheduled);
+
+        /// <summary>Per projectile: whether the projectile dies on the tick its hold ends (Stick "Then: disappears"). Local.</summary>
+        public static readonly StateSlot<bool> HoldKillsSlot = new("Kills");
+
+        /// <summary>
+        /// The state owner of the motion hold (key half of <see cref="HoldUntilTickSlot"/> / <see cref="HoldKillsSlot"/>): a
+        /// held projectile gets no default forces and no steering, ends every tick at zero velocity (after the overrides)
+        /// and keeps its rotation; when the hold ends it falls again, or dies (<see cref="UpdateHold"/>). The generated
+        /// fields (<c>motionHold0UntilTick</c>, <c>motionHold0Kills</c>) only exist when a connected block
+        /// <see cref="ActionBlock.StartsMotionHold"/> (<see cref="UsesHold"/>).
+        /// </summary>
+        public static readonly IStateOwner Hold = new HoldOwner();
+
+        /// <summary>
+        /// The hold's rule for this tick, at the start of the stages (generated twin: MotionPipelineCodeGenerator's held
+        /// block): not scheduled = not held; before its end tick = held; on (or after) it = the hold ends (slot back to not
+        /// scheduled) and the projectile is killed when <see cref="HoldKillsSlot"/>, then the tick runs unheld.
+        /// </summary>
+        public static bool UpdateHold(IBehaviorProjectile projectile)
+        {
+            int untilTick = projectile.GetState(Hold, HoldUntilTickSlot);
+            if (untilTick == TickRule.NotScheduled)
+                return false;
+            if (projectile.ElapsedTicks < untilTick)
+                return true;
+
+            projectile.SetState(Hold, HoldUntilTickSlot, TickRule.NotScheduled);
+            if (projectile.GetState(Hold, HoldKillsSlot))
+                projectile.Kill();
+            return false;
+        }
+
+        /// <summary>Whether a connected action can start a motion hold (the generated code then gets the hold's fields and checks).</summary>
+        public static bool UsesHold(BehaviorGraph graph) => ConnectedActions(graph).Any(action => action.StartsMotionHold);
+
         /// <summary>
         /// Whether running <paramref name="action"/> in AI() claims the tick's velocity: an instant action that replaces
         /// the default forces (Speed). The tick then gets no default forces and no steering.
@@ -105,6 +151,13 @@ namespace ZensLiveWorkshop.Content.Behavior.Motion
 
         private static IEnumerable<ActionBlock> ConnectedActions(BehaviorGraph graph) =>
             graph.Nodes.OfType<ActionNode>().Where(node => graph.RootEvent(node) != null).Select(node => node.Action);
+
+        private sealed class HoldOwner : IStateOwner
+        {
+            private static readonly StateSlot[] Slots = { HoldUntilTickSlot, HoldKillsSlot };
+
+            public IReadOnlyList<StateSlot> StateSlots => Slots;
+        }
 
         private sealed class DefaultForcesOwner : IStateOwner
         {

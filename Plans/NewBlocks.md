@@ -8,7 +8,8 @@ arena shake stack, Particles, Screen shake, dropdowns in block menus) built 2026
 by the user 2026-11-13 (good); the Gravity Block (step 1) is not tested in-game yet. Step 4 (targets: Homing,
 Magnet, Orbit's Cursor centre, generated helpers, chaseable stage dummy) built 2026-11-13, not tested in-game. Step 5
 (hit context, enemy scope, Debuff, Lifesteal, On hit NPC texts + netUpdate) built 2026-11-13, not tested in-game. Step 6
-(Push, pushable dummies) built 2026-11-13, not tested in-game. Written by a
+(Push, pushable dummies) built 2026-11-13, not tested in-game. Step 7 (motion hold, Stick) built 2026-11-13, not
+tested in-game. Written by a
 `tmod-expert` (Fable) pass that read the code, the patterns and tModLoader's source (`ModSources/TmodRepo`: ExampleMod
 and the patches).
 Source list: TODOS.md "# New action blocks", plus "Conditions for other nodes", "Add particles support", the release
@@ -486,7 +487,7 @@ Split into Stick (tiles, step 7) and Stick to enemy (step 8), both with a durati
 | 4 | M1 (targets half) + M2 + M4 + M7 (chaseable dummy) + **Homing** + **Magnet** + Orbit's Cursor centre (BUILT 2026-11-13, not tested in-game) | L | 3 | 6.4 |
 | 5 | M3 (hit context, enemy scope, `ActionStatements(eventType)`, OnHitNPC texts + netUpdate) + **Debuff** + **Lifesteal** (BUILT 2026-11-13, not tested in-game) | M-L | 3 | 6.5 |
 | 6 | **Push** + M7 (pushable dummies) (BUILT 2026-11-13, not tested in-game) | M | 5 | 6.6 |
-| 7 | M5 (motion hold) + **Stick** | M | - (can move earlier) | 6.7 |
+| 7 | M5 (motion hold) + **Stick** (BUILT 2026-11-13, not tested in-game) | M | - (can move earlier) | 6.7 |
 | 8 | **Stick to enemy** + Synced slots in the interpreter (`SendExtraAI` / `ReceiveExtraAI`) | M | 5, 7 | 6.8 |
 | later | Property (Effect) block, Tween, Area visuals, Heal target, locked homing target, conditions on the hold | - | own plans | - |
 
@@ -766,3 +767,20 @@ Filled in while steps 1 to 8 are built: anything uncertain, skipped or simplifie
   owner and two "Enemies nearby" pushes on death (towards, then up without resistance) leave the same NPC velocities in
   the interpreter and the compiled generated code; older scenarios unchanged. The dummy's pushable mode (gravity, landing,
   return) is only an in-game check.
+- Step 7: the hold's end is checked at the start of the stages (`MotionPipeline.UpdateHold`); a hold of N ticks started on
+  impact tick T keeps the projectile still on T..T+N-1 and releases it on T+N (it then falls with gravity, or is killed
+  there and On death runs). `HoldForever` is `int.MaxValue`.
+- Step 7: impact actions run in link order, so a Bounce linked after the Stick on the same impact reflects the old velocity
+  and the projectile flies on that tick before the hold freezes it (same on all sides). For "sticks once, then bounces"
+  give the Stick a trigger limit of 1 and put it first; the Bounce still runs on that first impact unless it is limited
+  too or placed behind a Branch (check what users expect; a "Stick wins" rule would be a new impact rule).
+- Step 7: a held projectile keeps its last rigid-body spin value without stepping it (the angle is frozen), and resumes
+  with it when released, on every side.
+- Step 7: a tile mined away under a stuck projectile leaves it hanging until the hold ends (vanilla's stuck arrows fall);
+  not handled.
+- Step 7: Stick icon is a script-drawn placeholder (an arrow in the ground).
+- Step 7: headless (impacts injected in the interpreter and the compiled generated code between AI and the move, the
+  previewer with its box): Stick 0.5 s then falls (with a Bounce and a Speed claim), Stick 0.3 s then disappears (rigid
+  body, Recall in the window, particles on death) and Stick forever (dies at the end of its lifetime) give bit-identical
+  interpreter / generated traces; the previewer sticks in its box and dies at the lifetime; the 26 older scenarios give
+  identical traces and byte-identical generated code (the hold code only appears with a Stick Block).

@@ -355,18 +355,28 @@ namespace ZensLiveWorkshop.Content.Behavior
         private void RunMotionPipeline()
         {
             bool velocityClaimed = _velocityClaimed;
-            bool applyDefaultForces = MotionPipeline.DefaultForcesApply(_graph, _projectile.ElapsedTicks, velocityClaimed);
+            // The motion hold (Stick): held = no default forces, no steering, zero velocity after the overrides. Its end
+            // (and a kill on it) happens here, before the stages, like the generated held block.
+            bool held = MotionPipeline.UpdateHold(_projectile);
+            bool applyDefaultForces = MotionPipeline.DefaultForcesApply(_graph, _projectile.ElapsedTicks, velocityClaimed) && !held;
 
             if (applyDefaultForces)
             {
                 _body.ApplyDefaultForces(_projectile.GetState(MotionPipeline.DefaultForces, MotionPipeline.GravityOnSlot));
             }
 
-            if (!velocityClaimed)
+            if (!velocityClaimed && !held)
             {
                 RunMotionStage(MotionStage.Steering);
             }
             RunMotionStage(MotionStage.Override);
+
+            if (held)
+            {
+                // Stays where it is (Terraria's move then does nothing) and keeps its angle.
+                _projectile.Velocity = Microsoft.Xna.Framework.Vector2.Zero;
+                _projectile.RotationFollowsMotion = false;
+            }
 
             _body.ApplyRotation(defaultForcesRan: applyDefaultForces);
         }

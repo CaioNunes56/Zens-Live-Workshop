@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using ZensLiveWorkshop.Content.ActionBlocks;
@@ -23,6 +24,9 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
         /// <summary>Generated AI() local: stage 1's rule (MotionPipeline.DefaultForcesApply) for this tick.</summary>
         public const string ApplyDefaultForcesVariable = "applyDefaultForces";
+
+        /// <summary>Generated AI() local: the motion hold holds the projectile this tick (runner: MotionPipeline.UpdateHold). Only with a hold.</summary>
+        public const string HeldVariable = "held";
 
         private const string Indent3 = "\t\t\t";
 
@@ -63,7 +67,33 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         {
             builder.AppendLine($"{Indent3}// Motion, in the previewer's stages (MotionPipeline): 1. default forces, 2. steering, 3. overrides,");
             builder.AppendLine($"{Indent3}// 4. rotation. Terraria then moves the projectile and runs the tile collision (OnTileCollide).");
-            builder.AppendLine($"{Indent3}bool {ApplyDefaultForcesVariable} = {(_hasVelocityClaims ? "!" + VelocitySetVariable : "true")};");
+            string holdUntil = _behavior.HoldUntilTickField;
+            if (holdUntil != null)
+            {
+                // MotionPipeline.UpdateHold: held until the end tick; on it the hold ends (and may kill the projectile).
+                string notScheduled = TickRule.NotScheduled.ToString(CultureInfo.InvariantCulture);
+                builder.AppendLine($"{Indent3}// Motion hold (Stick): no gravity, drag, steering or movement until its end tick");
+                builder.AppendLine($"{Indent3}bool {HeldVariable} = false;");
+                builder.AppendLine($"{Indent3}if ({holdUntil} != {notScheduled})");
+                builder.AppendLine($"{Indent3}{{");
+                builder.AppendLine($"{Indent3}\tif ({WeaponCompiler.ElapsedTimeVariable} < {holdUntil})");
+                builder.AppendLine($"{Indent3}\t{{");
+                builder.AppendLine($"{Indent3}\t\t{HeldVariable} = true;");
+                builder.AppendLine($"{Indent3}\t}}");
+                builder.AppendLine($"{Indent3}\telse");
+                builder.AppendLine($"{Indent3}\t{{");
+                builder.AppendLine($"{Indent3}\t\t{holdUntil} = {notScheduled};");
+                builder.AppendLine($"{Indent3}\t\tif ({_behavior.HoldKillsField})");
+                builder.AppendLine($"{Indent3}\t\t{{");
+                builder.AppendLine($"{Indent3}\t\t\t{GeneratedCodeConstants.ProjectileKillCall};");
+                builder.AppendLine($"{Indent3}\t\t}}");
+                builder.AppendLine($"{Indent3}\t}}");
+                builder.AppendLine($"{Indent3}}}");
+            }
+            string applyStart = _hasVelocityClaims ? "!" + VelocitySetVariable : "true";
+            if (holdUntil != null)
+                applyStart = _hasVelocityClaims ? $"!{VelocitySetVariable} && !{HeldVariable}" : "!" + HeldVariable;
+            builder.AppendLine($"{Indent3}bool {ApplyDefaultForcesVariable} = {applyStart};");
             foreach (TimedActionBlock replacer in MotionPipeline.DefaultForcesReplacers(_graph))
             {
                 builder.AppendLine($"{Indent3}if ({replacer.TimelineWindowCondition}) // {replacer.BlockName}: no gravity or drag while it runs");
@@ -77,8 +107,18 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             _motion.AppendDefaultForces(builder, ApplyDefaultForcesVariable);
             builder.AppendLine();
 
-            AppendStage(builder, MotionStage.Steering, "// 2. Steering", skippedWhenClaimed: _hasVelocityClaims);
-            AppendStage(builder, MotionStage.Override, "// 3. Overrides: the last word on the velocity", skippedWhenClaimed: false);
+            AppendStage(builder, MotionStage.Steering, "// 2. Steering", SteeringSkipCondition(holdUntil != null));
+            AppendStage(builder, MotionStage.Override, "// 3. Overrides: the last word on the velocity", null);
+
+            if (holdUntil != null)
+            {
+                builder.AppendLine($"{Indent3}// Held: stays where it is and keeps its angle");
+                builder.AppendLine($"{Indent3}if ({HeldVariable})");
+                builder.AppendLine($"{Indent3}{{");
+                builder.AppendLine($"{Indent3}\t{WeaponCompiler.ProjectileVelocityVariable} = Vector2.Zero;");
+                builder.AppendLine($"{Indent3}}}");
+                builder.AppendLine();
+            }
 
             builder.AppendLine($"{Indent3}// 4. Rotation");
             _motion.AppendRotation(builder, ApplyDefaultForcesVariable);
@@ -88,7 +128,21 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// Stage 2 or 3 (BehaviorRunner.RunMotionStage): the stage's timed timeline actions, each in its own window
         /// guard, in timeline order. Nothing is written for an empty stage.
         /// </summary>
-        private void AppendStage(StringBuilder builder, MotionStage stage, string title, bool skippedWhenClaimed)
+        /// <summary>
+        /// The steering stage's guard (runner: <c>!velocityClaimed &amp;&amp; !held</c>): not on a claimed tick, not while
+        /// held; null when neither can happen (then nothing is written, as before holds existed).
+        /// </summary>
+        private string SteeringSkipCondition(bool usesHold)
+        {
+            if (_hasVelocityClaims && usesHold)
+                return $"!{VelocitySetVariable} && !{HeldVariable}";
+            if (_hasVelocityClaims)
+                return "!" + VelocitySetVariable;
+            return usesHold ? "!" + HeldVariable : null;
+        }
+
+        /// <param name="skipCondition">The stage's guard (<see cref="SteeringSkipCondition"/>), or null for none.</param>
+        private void AppendStage(StringBuilder builder, MotionStage stage, string title, string skipCondition)
         {
             List<TimedActionBlock> actions = MotionPipeline.StageActions(_graph, stage).ToList();
             if (actions.Count == 0)
@@ -102,10 +156,13 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 body.Append(_behavior.TimelineActionCode(actions[i]));
             }
 
-            if (skippedWhenClaimed)
+            if (skipCondition != null)
             {
-                builder.AppendLine($"{Indent3}{title} (not on a tick an instant override already set)");
-                builder.AppendLine($"{Indent3}if (!{VelocitySetVariable})");
+                string why = skipCondition == "!" + VelocitySetVariable
+                    ? "not on a tick an instant override already set"
+                    : skipCondition == "!" + HeldVariable ? "not while held" : "not on a tick an instant override already set, nor while held";
+                builder.AppendLine($"{Indent3}{title} ({why})");
+                builder.AppendLine($"{Indent3}if ({skipCondition})");
                 builder.AppendLine($"{Indent3}{{");
                 builder.Append(GeneratedCodeFormat.Indent(body.ToString()));
                 builder.AppendLine($"{Indent3}}}");
