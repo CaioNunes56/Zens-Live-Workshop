@@ -68,12 +68,15 @@ Generic
 
 - Make the physics much more intuitive
 - REWORK physics, starting with the Gravity Block (the user, 2026-11-13): when gravity is switched off mid-flight the
-  projectile just translates along its last direction and stops rotating on its axis. The rigid body already has an
-  angular velocity (`spin` in `RigidBodyPhysics.Step`), but only drag torque drives it, so nothing keeps or starts a
-  spin once gravity is gone. Idea: make angular velocity a real part of the body: keep the spin it has (conserved,
-  slowed only by angular drag), and/or an "Angular velocity" setting / toggle (initial spin, maybe a block to set or
-  add spin), so a projectile can tumble without gravity. Also ties in with Recall under rigid body (bugs below) and
-  rotating hitboxes. Design it before coding (previewer, interpreter and generated code together).
+  projectile just translates along its last direction without rotating. That is the current model working as built:
+  the rigid body does have an angular velocity (`spin` in `RigidBodyPhysics.Step`: started by Launch Spin, damped by
+  Stability, and drag torque turns the sprite into the airflow like a weathervane), and with no gravity the path is
+  straight, so drag lines the sprite up with it and nothing turns it after that. Launch Spin + low Stability already
+  gives a tumbling projectile (the user: "kind of works better"). The rework is about making this intuitive: a Spin
+  block (set / add spin at a point or on impact, e.g. together with Gravity Off), a "free spin" option for axes /
+  shurikens (no spin damping, no weathervane), and UI hints on what Stability and Launch Spin do. Also ties in with
+  Recall under rigid body (bugs below) and rotating hitboxes. Design it before coding (previewer, interpreter and
+  generated code together).
 - Mirror rigid-body physics with the player's direction, so it behaves the same both ways (hook point: one direction multiplier applied in `MotionPipeline` to what the steering and override stages compute, not in every block)
 - Setting to enable, disable or customize collision
 
