@@ -44,9 +44,9 @@
 Movement (since phase 1 step 9 each movement block declares its stage in the per-tick motion pipeline, pattern `motion-pipeline.md`)
 - Homing toward the nearest enemy: a timed Steering block (blends the velocity after gravity and drag, so a homing arrow can still drop; `ReplacesDefaultForces` for one that flies on its own); needs the target selector first (phase 2 step 10)
 - Home toward the cursor: same Steering block with the cursor as target (the cursor is per player: needs sync)
-- Orbit a point or the owner: Steering (or Override for an exact circle: the last word, Freeze still wins)
+- Orbit a point or the owner: built 2026-11-12, not tested in-game (`OrbitBlock`, timed Override: Owner / Where it started; the Cursor centre comes with Plans/NewBlocks.md step 4)
 - Magnet: pull every projectile onto a target: Steering, so several pulls and gravity add up instead of the last one winning
-- Gravity on/off switch at a point in the timeline (gravity is only a global slider today): one instant class in the `DefaultForces` stage writing `MotionPipeline.GravityOnSlot` (the pipeline and codegen already support it; it needs an icon)
+- Gravity on/off switch at a point in the timeline: built 2026-11-12, not tested in-game (`GravityBlock`: Off / On / Toggle, Timeline + On impact; placeholder icon)
 
 On hit / combat
 - Sticky: the projectile sticks instead of dying on collision

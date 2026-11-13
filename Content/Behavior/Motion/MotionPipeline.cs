@@ -34,7 +34,7 @@ namespace ZensLiveWorkshop.Content.Behavior.Motion
     {
         /// <summary>
         /// Per projectile: whether gravity is on (initially true). The default-forces stage reads it; a block in the
-        /// <see cref="MotionStage.DefaultForces"/> stage (the future Gravity switch) writes it with
+        /// <see cref="MotionStage.DefaultForces"/> stage (GravityBlock) writes it with
         /// <c>projectile.SetState(MotionPipeline.DefaultForces, MotionPipeline.GravityOnSlot, value)</c> in the previewer
         /// and <c>StateAssignment(MotionPipeline.DefaultForces, MotionPipeline.GravityOnSlot, "false")</c> in its
         /// generated code. The generated field (<c>defaultForces0GravityOn</c>) only exists when a connected block is in

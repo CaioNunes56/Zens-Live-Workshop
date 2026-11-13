@@ -4,7 +4,8 @@ Status: DRAFT
 Verified on: not yet tested in-game as a pattern (written from the repo's working blocks; compiles on tModLoader TML_2026_08, 2026-10-22)
 Text re-checked against the current code on 2026-10-23 (Phase 0: shootSpeed, culture-safe numbers, single registration;
 Phase 1 step 5: Y-down simulation, `ExecuteBehavior(IBehaviorProjectile)`; step 6: settings as parameters; step 9,
-2026-10-24: each block declares its motion stage, motion-pipeline.md).
+2026-10-24: each block declares its motion stage, motion-pipeline.md; 2026-11-12, Plans/NewBlocks.md steps 1-2: groups
+Combat / Effects, GravityBlock, OrbitBlock = the first block with its own state slots).
 
 ## Use when
 Adding a new behaviour the modder can place on the timeline: one class in `Content/ActionBlocks/Blocks/`
@@ -63,7 +64,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks   // must match the folde
         public override MotionStage MotionStage => MotionStage.Override;                              // <STAGE>
 
         // The block picker's section it is listed under (Content/ActionBlocks/BlockGroup.cs: Motion / Collision /
-        // Appearance / Audio). Abstract: every block must say it. Not the same as the block category (UseType).
+        // Appearance / Audio / Combat / Effects). Abstract: every block must say it. Not the same as the block category
+        // (UseType).
         public override BlockGroup Group => BlockGroup.Motion;                                         // <GROUP>
 
         public override void SetStaticDefaults()
@@ -108,9 +110,10 @@ public override string ToString()
 }
 ```
 
-Block with per-projectile state (none of the current blocks yet): declare `static readonly` slots, override
-`StateSlots`, use the facade in the previewer and `StateField` / `StateAssignment` in the generated code
-(state-slots.md):
+Block with per-projectile state (OrbitBlock: angle, started flag, anchor; slots chosen by a setting): declare
+`static readonly` slots, override `StateSlots`, use the facade in the previewer and `StateField` / `StateAssignment`
+in the generated code (state-slots.md). `StateAssignment` returns a 3-tab statement: wrap it in
+`GeneratedCodeFormat.Indent` once per extra nesting level (inside a timed block's `{ }`, inside an `if`):
 ```csharp
 public static readonly StateSlot<int> HitsSlot = new("Hits");                 // <KEY>, initial value, StateSync
 private static readonly StateSlot[] Slots = { HitsSlot };
@@ -121,6 +124,16 @@ public override void ExecuteBehavior(IBehaviorProjectile projectile) =>
 protected override string ActionStatements() =>
     StateAssignment(HitsSlot, StateField(HitsSlot) + " + 1");                 // "\t\t\thitCounterBlock0Hits = hitCounterBlock0Hits + 1;\n"
 ```
+A timed block that sets things up on its window's first tick keeps a "started" bool slot (OrbitBlock.StartedSlot): the
+first tick of the window is the first run with it false, the same test both sides write (`if (!orbitBlock0Started)`).
+A per-tick constant computed from settings (Orbit's angle step) is computed ONCE as a float in the block and written as
+a literal (`GeneratedCodeFormat.Float`), so both sides add exactly the same number; for a negative constant write
+`a - <Float(-x)>`, which is exactly `a + x` in IEEE floats.
+
+A block that writes a shared owner's slot (GravityBlock: `MotionPipeline.GravityOnSlot`, owner
+`MotionPipeline.DefaultForces`) uses the owner overloads: `projectile.GetState/SetState(MotionPipeline.DefaultForces,
+MotionPipeline.GravityOnSlot, ...)` and `StateField(owner, slot)` / `StateAssignment(owner, slot, value)`; the generator
+allocates that field only when a connected block needs it (motion-pipeline.md).
 
 No registration call is needed: `ActionBlock` is a `ModTexturedType`, so tModLoader autoloads every concrete
 subclass. ModType's `ILoadable.Load` calls `Load()` then `Register()`, and `ActionBlock.Register()` (sealed) calls
@@ -129,7 +142,9 @@ Later `Mod.SetupContent` calls `ActionBlock.SetupContent()` (sealed), which only
 template defaults (e.g. `StartTime`) there. The picker (`ActionBlockLoader.GetTemplates(group)`, one template per
 class, under the block's `Group` header in `UI/BlockPicker/BlockGroupPicker`) shows it automatically; a group with no
 blocks gets no header (`ActionBlockLoader.GroupsInUse`). A new group = a `BlockGroup` member (append it, members are
-numbered 0.. in order) + its texts in `BlockGroupInfo.Label` / `Description`.
+numbered 0.. in order) + its texts in `BlockGroupInfo.Label` / `Description`. Groups today: Motion, Collision,
+Appearance, Audio, Combat, Effects (Combat and Effects added empty on 2026-11-12 for the coming Debuff / Lifesteal / Push
+and Particles / Screen shake blocks; they show no header until a block uses them).
 
 ### Adding a new block category (like `ImpactActionBlock`)
 1. `Content/ActionBlocks/ActionBlock.cs`: add a `BlockUseType` value and an abstract subclass that seals `UseType`.
@@ -173,8 +188,8 @@ numbered 0.. in order) + its texts in `BlockGroupInfo.Label` / `Description`.
   `velocitySet = true;` (`MotionPipeline.ClaimsVelocity`), the runner's `BehaviorRunner.RunAction` records the same claim.
 - **Motion stage** (`ActionBlock.MotionStage`, motion-pipeline.md): `None` (default: doesn't change the velocity; gravity
   and drag still apply on its tick: Sound, Transform, Teleport), `DefaultForces` (changes gravity/drag themselves:
-  writes `MotionPipeline.GravityOnSlot`; the future Gravity switch), `Steering` (adds/blends: Recall), `Override` (sets:
-  Speed, Freeze), `Collision` (sealed for impact blocks: Bounce). `ReplacesDefaultForces` (default: Override blocks)
+  writes `MotionPipeline.GravityOnSlot`: GravityBlock), `Steering` (adds/blends: Recall), `Override` (sets:
+  Speed, Freeze, Orbit), `Collision` (sealed for impact blocks: Bounce). `ReplacesDefaultForces` (default: Override blocks)
   turns gravity and drag off on the ticks the block runs; Recall sets it to keep its old "flies on its own" feel.
   A block's stage applies on exactly the ticks it runs (`TickRule`): an instant block at 0.333 s (tick 19.98) runs and
   owns tick 19, both sides.
@@ -229,5 +244,9 @@ numbered 0.. in order) + its texts in `BlockGroupInfo.Label` / `Description`.
 - Content/ActionBlocks/Blocks/BounceBlock.cs (impact, one FloatParameter)
 - Content/ActionBlocks/Blocks/SoundBlock.cs (instant, widens SupportedEvents to all events, RequiredUsings, plays on every edit; a user sound file exported with the mod: audio-files.md)
 - Content/ActionBlocks/Blocks/TeleportBlock.cs (instant, written against the current `ActionStatements()` API)
+- Content/ActionBlocks/Blocks/GravityBlock.cs (instant DefaultForces; narrows `SupportedEvents` to Timeline + On impact;
+  writes the shared `MotionPipeline.GravityOnSlot`, Toggle reads it first)
+- Content/ActionBlocks/Blocks/OrbitBlock.cs (timed Override with its own state slots, slot list depending on a setting,
+  first-tick setup through a "started" slot, nested `StateAssignment` with `GeneratedCodeFormat.Indent`)
 - Content/CodeGeneration/WeaponCompiler.cs (GenerateProjectileCode), BehaviorCodeGenerator.cs (TimelineActionCode,
   GenerateOnTileCollide, GenerateEventMethod), GeneratedCodeFormat.cs (Float)

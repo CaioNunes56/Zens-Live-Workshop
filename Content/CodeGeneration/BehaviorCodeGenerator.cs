@@ -81,7 +81,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             }
 
             // The motion pipeline's own state, after the graph's (so the graph's field order is unchanged): only when a
-            // connected block changes the default forces (a Gravity switch).
+            // connected block changes the default forces (a Gravity Block).
             if (MotionPipeline.ChangesDefaultForces(graph))
                 _state.Allocate(MotionPipeline.DefaultForces, "DefaultForces");
 

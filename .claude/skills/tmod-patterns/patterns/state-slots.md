@@ -9,7 +9,8 @@ scenario through the compiled `SendExtraAI` -> `ReceiveExtraAI`.
 ## Use when
 - A block, flow node, condition or link needs to remember something **per projectile** between ticks or events: a
   counter, a timer, a flag, a stored position or angle, an NPC index (Delay timer, Repeat timer + runs left, the "first
-  N" condition's counter, trigger limits today; Homing target, Orbit angle, Sticky target, Tween start value later).
+  N" condition's counter, trigger limits, Orbit's angle / started flag / anchor today; Homing target, Sticky target,
+  Tween start value later).
 - That state must reach other machines in multiplayer (declare it `StateSync.Synced`).
 
 ## Don't use when
@@ -138,6 +139,10 @@ public override void ReceiveExtraAI(BinaryReader reader)
   (`StateSlots`), TriggerLimit.cs (`TriggerCountSlot`), BehaviorGraph.cs (`LinksInRunOrder`),
   Conditions/FirstTimesCondition.cs (`TimesReachedSlot`, owned by the condition instance)
 - Content/ActionBlocks/ActionBlock.cs (`StateSlots`, `StateField`, `StateAssignment`)
+- Content/ActionBlocks/Blocks/OrbitBlock.cs (the first block with its own slots: `AngleSlot` float, `StartedSlot` bool,
+  `AnchorSlot` Vector2 declared only in "Where it started" mode; all Local: computed in AI on every machine)
+- Content/ActionBlocks/Blocks/GravityBlock.cs (writes the shared `MotionPipeline.GravityOnSlot` from the timeline and
+  On impact; not offered On hit NPC since the slot is Local)
 - Content/Previewer/SimulatorProjectile.cs (`_state`, `GetState`/`SetState`: the store); Content/Behavior/BehaviorRunner.cs
   (reads/writes slots only through the facade: `RunNode` (Delay), `RunDueWaits`, `StartRepeat`, `RunRepeatIfDue`,
   `OnTileCollide` (trigger counts), `RunMotionPipeline` (`GravityOnSlot`))

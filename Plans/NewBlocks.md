@@ -2,7 +2,8 @@
 
 Status: DECIDED 2026-11-12: the user chose the recommended answer to every question in section 9 ("all recommended
 is fine for now; if anything isn't good we can revert or change it after") and asked for steps 1 to 8 in one batch on
-`feature/new-blocks`, one commit per step, uncertain points deferred (listed in section 10, not asked). Written by a
+`feature/new-blocks`, one commit per step, uncertain points deferred (listed in section 10, not asked).
+Progress: step 1 (groups + Gravity) and step 2 (Orbit) built 2026-11-12, not tested in-game. Written by a
 `tmod-expert` (Fable) pass that read the code, the patterns and tModLoader's source (`ModSources/TmodRepo`: ExampleMod
 and the patches).
 Source list: TODOS.md "# New action blocks", plus "Conditions for other nodes", "Add particles support", the release
@@ -474,8 +475,8 @@ Split into Stick (tiles, step 7) and Stick to enemy (step 8), both with a durati
 
 | Step | What | Size | Depends on | In-game test at the end |
 |---|---|---|---|---|
-| 1 | `BlockGroup.Combat` / `Effects` (texts), **Gravity Block** | S | - | 6.1 |
-| 2 | **Orbit Block** (Owner / Where it started): the first block with its own state slots | S-M | - | 6.2 |
+| 1 | `BlockGroup.Combat` / `Effects` (texts), **Gravity Block** (BUILT 2026-11-12, not tested in-game) | S | - | 6.1 |
+| 2 | **Orbit Block** (Owner / Where it started): the first block with its own state slots (BUILT 2026-11-12, not tested in-game) | S-M | - | 6.2 |
 | 3 | M1 (`IBehaviorWorld`, effects half) + M6 + **Particles** + **Screen shake**; `ActionBlock`'s default config section passes the popup host so Dropdown options open (today the block menu falls back to a row of buttons) | M-L | - | 6.3 |
 | 4 | M1 (targets half) + M2 + M4 + M7 (chaseable dummy) + **Homing** + **Magnet** + Orbit's Cursor centre | L | 3 | 6.4 |
 | 5 | M3 (hit context, enemy scope, `ActionStatements(eventType)`, OnHitNPC texts + netUpdate) + **Debuff** + **Lifesteal** | M-L | 3 | 6.5 |
@@ -654,3 +655,25 @@ UNVERIFIED (from memory or inferred; each is checked in tModLoader.dll or in-gam
 ## 10. Deferred during the build (to review with the user)
 
 Filled in while steps 1 to 8 are built: anything uncertain, skipped or simplified, with the step it belongs to.
+
+- Step 1: Gravity's Toggle option is labelled "Flip" in the menu (stored value stays `Toggle`), with one description
+  line per option - check the wording.
+- Step 1: the generated rigid-body path with the Gravity Block was not run headless (the harness gives the generated
+  code no silhouette, so it falls back to Simple there); the previewer and the in-world interpreter agree on it, and the
+  generated `StepRigidBody(applyLinear && gravityOn)` is the pre-existing, earlier-tested code - check a rigid-body
+  projectile with Gravity Off in the arena and in an export.
+- Step 2: "Where it started" starts its angle along the flight direction (the plan's `atan2(Center - centre)` is
+  `atan2(0, 0)` there, always 0 = to the right), so it spirals out ahead of itself - check that it looks right.
+- Step 2: the catch-up speed also caps the speed along the circle: when Radius x Turns per second x 2 pi / 60 is above
+  it (radius 120 at 1 turn/s needs 12.6 px/tick, default cap 12) the projectile lags and circles inside the radius -
+  decide whether that is fine, needs a hint in the menu, a higher default / max, or a rule that ignores the cap once on
+  the circle.
+- Step 2: the centre options are labelled "Owner" / "Where it started" as in the plan ("You" may read better), Option
+  width 150 px - check in the config menu.
+- Step 2: the Cursor centre hook is in place (`OrbitBlock.OrbitCenter` doc comment: append `Cursor`, add it to
+  `CenterPoint`, `CenterExpression` and `StateSlots` (the aim slot, in that mode only) and a label) for step 4.
+- Steps 1-2: checked headless (scratchpad `nb/wh`, a copy of the 2026-11-08 world harness plus a mode that compiles the
+  generated projectile with tModLoader's Roslyn and runs it in `Projectile.Update` order): interpreter == compiled
+  export bit for bit on every tick (no tiles), previewer equal to float rounding; the 9 older scenarios give the same
+  previewer / world traces and byte-identical generated code as before. Orbit against real tiles and slopes (section 7)
+  is still only an in-game check.

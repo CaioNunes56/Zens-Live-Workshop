@@ -8,10 +8,15 @@ switch, zero velocity) the previewer and the generated code, compiled with tModL
 (`LanguageVersion.Preview`) and run in `Projectile.Update` order, give the same position, velocity, rotation and spin
 on every tick (float `==`). 2026-11-08: the previewer's stages moved from `SimulatorProjectile` into the shared
 `BehaviorRunner` (behavior-runner.md), byte-identical traces and generated code (scratchpad `harness`).
+2026-11-12 (Plans/NewBlocks.md steps 1-2, scratchpad `nb/wh`): GravityBlock (Off/On/Toggle on the timeline, Toggle with
+a Speed claim) and OrbitBlock (Owner, Where it started, with Freeze and Speed in its window, two projectiles): the
+in-world interpreter (`InterpreterProjectile` on a real `Projectile`) and the generated code compiled with tModLoader's
+Roslyn and run in `Projectile.Update` order give bit-identical positions, velocities and rotations on every tick (no
+tiles); the previewer matches them to float rounding of the position (~1e-5 px, as for every older scenario).
 
 ## Use when
 - A block changes the projectile's velocity (Homing, Orbit, Magnet, a new Speed-like block): declare its stage.
-- A block changes the default forces (a Gravity switch): stage `DefaultForces` + `MotionPipeline.GravityOnSlot`.
+- A block changes the default forces (GravityBlock): stage `DefaultForces` + `MotionPipeline.GravityOnSlot`.
 - Changing gravity, drag, the rigid-body step or the rotation rule: both sides run the same stages.
 
 ## Don't use when
@@ -33,8 +38,8 @@ internal class <NAME>Block : TimedActionBlock
     public override string ToString() => TimelineWindowGuard + "\t\t\t{\n" + <SAME STATEMENT> + "\t\t\t}\n";
 }
 
-// A Gravity switch is one instant class: stage DefaultForces, writes the pipeline's shared slot (proved by a test
-// block in scratchpad motioncheck; not shipped yet: it needs an icon).
+// A Gravity switch is one instant class: stage DefaultForces, writes the pipeline's shared slot (GravityBlock: Off /
+// On / Toggle, where Toggle reads the slot first; Timeline + On impact, not On hit NPC because the slot is Local).
 public override MotionStage MotionStage => MotionStage.DefaultForces;
 public override void ExecuteBehavior(IBehaviorProjectile projectile) =>
     projectile.SetState(MotionPipeline.DefaultForces, MotionPipeline.GravityOnSlot, <ON>);
@@ -65,7 +70,8 @@ then         Terraria: tile collision + OnTileCollide (Collision stage: Bounce),
 | Recall (timed) | Steering | yes (overridden) | its turn sharpness and speed are the whole motion while it runs |
 | Teleport, Sound, Transform (instant) | None | no | gravity and drag apply on their tick |
 | Bounce (impact) | Collision (sealed for `ImpactActionBlock`) | no | runs in OnTileCollide, after the move's collision |
-| Gravity switch (future) | DefaultForces | no | runs before stage 1, so it applies that tick |
+| Orbit (timed) | Override | yes (default for overrides) | sets the velocity to the step onto its circle; a Freeze later on the timeline still wins |
+| Gravity (instant) | DefaultForces | no | runs before stage 1, so it applies that tick; from On impact it applies from the next tick (stage 1 already ran) |
 
 ## Why it works / undocumented details
 - **One set of rules:** `MotionPipeline` (static, `Content/Behavior/Motion/MotionPipeline.cs`) answers every question
@@ -113,4 +119,5 @@ then         Terraria: tile collision + OnTileCollide (Collision stage: Bounce),
   ProjectileMotionCodeGenerator.cs (AppendDefaultForces, AppendRotation), BehaviorCodeGenerator.cs (VelocityClaim,
   GravityOnField), WeaponCompiler.cs (GenerateProjectileCode: AI order)
 - Content/ActionBlocks/ActionBlock.cs (MotionStage, ReplacesDefaultForces, StateField/StateAssignment(owner, slot));
-  Blocks/SpeedBlock.cs, FreezeBlock.cs, RecallBlock.cs, TeleportBlock.cs
+  Blocks/SpeedBlock.cs, FreezeBlock.cs, RecallBlock.cs, TeleportBlock.cs, GravityBlock.cs (DefaultForces), OrbitBlock.cs
+  (timed Override with state slots)

@@ -15,20 +15,20 @@ namespace ZensLiveWorkshop.Content.Behavior.Motion
         None,
 
         /// <summary>
-        /// Changes the default forces themselves (the future Gravity switch: writes <see cref="MotionPipeline.GravityOnSlot"/>).
+        /// Changes the default forces themselves (GravityBlock: writes <see cref="MotionPipeline.GravityOnSlot"/>).
         /// Runs where the graph reaches it, before stage 1 of that tick, so the change already applies that tick.
         /// </summary>
         DefaultForces,
 
         /// <summary>
-        /// Adds to or blends the velocity (Recall; Homing, Orbit, Magnet later). Timed: every tick of its window, in stage 2,
+        /// Adds to or blends the velocity (Recall; Homing, Magnet later). Timed: every tick of its window, in stage 2,
         /// after the default forces, in timeline order. Instant: an impulse, applied where the graph reaches it (before
         /// the stages, so the default forces still apply after it unless it also replaces them).
         /// </summary>
         Steering,
 
         /// <summary>
-        /// Sets the velocity, as the last word (Speed, Freeze). Timed: every tick of its window, in stage 3, after the
+        /// Sets the velocity, as the last word (Speed, Freeze, Orbit). Timed: every tick of its window, in stage 3, after the
         /// steering, in timeline order. Instant: applied where the graph reaches it and, inside AI(), it claims the tick:
         /// no default forces and no steering after it that tick (only a timed override can still change it).
         /// </summary>
