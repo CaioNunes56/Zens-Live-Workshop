@@ -34,16 +34,12 @@ Goal: remove the edit, rebuild, reload, test loop.
 - **Who does the work** (the user, 2026-11-11): the main session works inline on fixes, small and medium steps, and
   anything in an area it already has loaded, following the same rules as `tmod-expert` (tmod-patterns first; no tested
   pattern = stop, propose it UNVERIFIED and ask before coding). Spawn a fresh `tmod-expert` for new features in a new
-  area (e.g. the item-stats panel, project save/load), where it has to read a lot anyway: default model, Fable only per
-  the Fable rule below. Continue an existing agent with SendMessage instead of spawning a new one when it already has
+  area (e.g. the item-stats panel, project save/load), where it has to read a lot anyway: default model (never Fable, see
+  below). Continue an existing agent with SendMessage instead of spawning a new one when it already has
   the context. *To revert:* replace this rule with the previous one, "For design or coding work on this mod, prefer the
   `tmod-expert` subagent." (always delegate; more consistent, costs more usage per change).
-- **Fable window (until 2026-11-16, then delete this rule):** the user has Claude Fable until 2026-11-16. Spawn
-  `tmod-expert` with `model: "fable"` for the heavy work: architecture/design decisions, new reusable mechanisms,
-  multi-file features (e.g. a stage-mode step, project save/load), anything that must keep `BehaviorRunner` and the
-  generated code in sync, hard debugging (in-world vs previewer mismatches, IL/hook-order questions), and reviews.
-  Leave it on `inherit` for routine work: UI polish, text/clipping fixes, moving constants, TODO/doc edits, small
-  one-file changes. After 2026-11-16, never pass `model: "fable"`.
+- **No Fable** (the user, 2026-11-12: out of Fable tokens; the Fable window that ran until 2026-11-16 ended early):
+  never pass `model: "fable"`; `tmod-expert` always runs on its default model.
 - Previewer behaviour and generated code must stay in sync: any change to a block's `ExecuteBehavior` needs the matching change in its generated code (`ActionStatements()` for instant blocks, `ToString()` for timed/impact).
 - **Keep the `tmod-patterns` skill current:** any change to code a pattern describes updates that pattern in the same change; every new reusable mechanism (see ARCHITECTURE_REVIEW.md) gets a DRAFT pattern and an index row in SKILL.md.
 - Architecture direction and decisions: ARCHITECTURE_REVIEW.md (section 10 has the decisions).
