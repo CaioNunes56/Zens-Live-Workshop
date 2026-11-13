@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Terraria;
+using Terraria.ID;
 using Terraria.IO;
 using Terraria.ModLoader;
 
@@ -165,12 +166,32 @@ namespace ZensLiveWorkshop.Content.World
 
             reader.BaseStream.Position = positions[TilesSection];
             WorldFile.LoadWorldTiles(reader, importance);
+            RemovePots();
 
             Main.spawnTileX = SpawnTileX;
             Main.spawnTileY = SpawnTileY;
             Main.worldSurface = _worldSurface;
             Main.rockLayer = _rockLayer;
             return true;
+        }
+
+        /// <summary>
+        /// Takes every pot out of the loaded map (the user's map had one on the stage, where the player stands). The arena
+        /// keeps none: a projectile or a swing breaks a pot into coins, hearts and items, which don't belong on a test
+        /// stage. Each tile of a pot is cleared before the gen pass frames the world (WorldGen.EveryTileFrame), so no
+        /// break effect or drop ever happens.
+        /// </summary>
+        private static void RemovePots()
+        {
+            for (int x = 0; x < Main.maxTilesX; x++)
+            {
+                for (int y = 0; y < Main.maxTilesY; y++)
+                {
+                    Tile tile = Main.tile[x, y];
+                    if (tile.HasTile && tile.TileType == TileID.Pots)
+                        tile.ClearTile();
+                }
+            }
         }
     }
 }

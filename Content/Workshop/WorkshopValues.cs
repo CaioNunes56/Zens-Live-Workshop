@@ -127,6 +127,8 @@ namespace ZensLiveWorkshop.Content.Workshop
         }
         public static string OutputPath;
 
+        /// <summary>The sprite's file name without extension, as the user named it (not always a valid class name: the
+        /// generated class uses CodeGeneration.WeaponCompiler.ProjectileClassName).</summary>
         public static string RuntimeProjectileName => Path.GetFileNameWithoutExtension(RuntimeProjectileTexturePath);
 
         public static string TempLog2

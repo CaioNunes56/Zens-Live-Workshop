@@ -72,10 +72,15 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
             Row content = new Row(BehaviourPanelLayout.ActiveBoxGap).WithHeight(Dim.Fill());
             content.AutoHeight = false;
 
-            // The box is the hover target, not its icon or text.
-            ScaledIcon icon = new ScaledIcon(ActionBlockLoader.GetTexture(LaneType), BehaviourPanelLayout.LaneIconSize).WithVAlign(0.5f);
+            // The box is the hover target, not its icon or text. The icon sits centred in a square cell
+            // LaneIconPadding larger on every side, so it never touches the box's border.
+            UIElement iconCell = UIFactory.Create<UIElement>(Dim.Px(BehaviourPanelLayout.LaneIconCellSize), Dim.Px(BehaviourPanelLayout.LaneIconCellSize))
+                .WithVAlign(0.5f);
+            iconCell.IgnoresMouseInteraction = true;
+            ScaledIcon icon = new ScaledIcon(ActionBlockLoader.GetTexture(LaneType), BehaviourPanelLayout.LaneIconSize).WithAlign(0.5f, 0.5f);
             icon.IgnoresMouseInteraction = true;
-            content.InsertChild(icon);
+            iconCell.Append(icon);
+            content.InsertChild(iconCell);
 
             UIText count = new UIText(string.Format(ActiveCountFormat, _blocks.Count), BehaviourPanelLayout.ActiveTextScale).WithVAlign(0.5f);
             count.IgnoresMouseInteraction = true;

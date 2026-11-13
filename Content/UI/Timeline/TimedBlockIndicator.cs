@@ -30,6 +30,10 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
             _editHandler = editHandler;
 
             this.WithHeight(Dim.Fill());
+            // A UIElement's MaxWidth defaults to 100 % of its parent, and this element is a bubble wider than the
+            // duration: a long duration (bubble + nearly the whole axis) was clamped, so the end needle stopped short
+            // of the track's end. The widest it can need is a bubble plus the whole axis.
+            MaxWidth.Set(BehaviourPanelLayout.BubbleWidth, 1f);
             FollowBlock();
 
             _startTimeIndicator = new(connectedBlock, parentSlider, deleteHandler, editHandler, controlStartTime: true, timedBar: this);

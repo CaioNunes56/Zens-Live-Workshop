@@ -1,9 +1,22 @@
 # Behaviour control panel (block groups, growing event strips, new lanes)
 
-Status: DECIDED, nothing built (2026-11-12). Sketch: `Plans/BehaviourControlPanelNewDesign.png`.
+Status: BUILT and tested in-game 2026-11-12 (works), with the follow-up tweaks in "Changes after the first look". Sketch: `Plans/BehaviourControlPanelNewDesign.png`.
 Written by a `tmod-expert` (Fable) pass that read the code; the user answered section 7 on 2026-11-12 (below; it
 overrides the text further down where the two differ). Part of the arena UI redesign (TODOS.md: "The arena UI layout
-is very messed up at half the screen width"). Next step: build it.
+is very messed up at half the screen width").
+
+## Changes after the first look (the user, 2026-11-12, overrides the sections below)
+
+- **Block groups**: not an accordion. Each header opens / closes its own group, any number open at once; an open
+  group is exactly as tall as its rows of buttons (`ActionBlockPicker.HeightForBlocks`), the column (a `UIList`)
+  scrolls only when the open groups don't fit. All groups start open; the open set is remembered while the game runs.
+  Replaces section 2.1's "one open, filling child" and Q3.
+- **Lanes bigger, same proportions** (the counters were too small with the UI scale forced to 100 % in the arena):
+  every lane size is a base value x `BehaviourPanelLayout.LaneScale` (1.35): track, overhang, boxes, bubble, text
+  scales, grip. Ticks and the needle stay 2 / 1 px lines.
+- **Lane icon padding**: the block icon sits centred in a square cell `LaneIconPadding` larger on every side.
+- **Event strips**: no scrollbar drawn (vanilla draws the handle ~20 px wide whatever the bar's width, so it spilled
+  onto the next strip); past `MaxStripRows` they scroll with the mouse wheel only. Replaces section 2.2's scrollbar.
 
 ## Decisions (the user, 2026-11-12)
 

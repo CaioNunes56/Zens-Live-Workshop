@@ -37,6 +37,7 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 | UI: a UIState shown inside a world (ModSystem.UpdateUI + ModifyInterfaceLayers, LegacyGameInterfaceLayer, mouseInterface so clicks don't use the item), the workshop UI in a world (always open in the arena), an always-visible HUD button, a UI covering only part of the screen (the arena's left part: which clicks reach the game, `WorkshopUILayout`) | [patterns/in-game-ui.md](patterns/in-game-ui.md) | VERIFIED |
 | UI: creating and laying out elements (UIFactory + Dim: size, offsets, alignment, padding) | [patterns/ui-factory-layout.md](patterns/ui-factory-layout.md) | DRAFT |
 | UI: draw a texture scaled to fit with an overlay (grid, tints, nearest-neighbour) | [patterns/ui-texture-fit-overlay.md](patterns/ui-texture-fit-overlay.md) | DRAFT |
+| UI: collapsible sections, each opened/closed on its own and sized to its content, in one scrolling list (the block-group picker) | [patterns/ui-accordion.md](patterns/ui-accordion.md) | VERIFIED |
 | UI: integer input with - / + buttons (IntStepper) | [patterns/ui-int-stepper.md](patterns/ui-int-stepper.md) | DRAFT |
 | UI: a titled section of controls with a coloured header (GroupBox), sizing a StackPanel to its content (ContentHeight, ChildGap) | [patterns/ui-group-box.md](patterns/ui-group-box.md) | VERIFIED |
 | UI: choosing one of many options from a list (Dropdown, anchored popup via IPopupHost.ShowPopupAt, option colours such as rarities) | [patterns/ui-dropdown.md](patterns/ui-dropdown.md) | VERIFIED |

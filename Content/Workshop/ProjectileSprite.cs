@@ -4,8 +4,8 @@ using System.IO;
 namespace ZensLiveWorkshop.Content.Workshop
 {
     /// <summary>
-    /// One look of the projectile: an image file, how it is cut into animation frames, the direction the art points
-    /// and its center of mass. The projectile's own sprite comes from WorkshopValues (<see cref="FromWorkshop"/>);
+    /// One look of the projectile: an image file, how it is cut into animation frames, the direction the art points,
+    /// its center of mass and its optional custom hitbox. The projectile's own sprite comes from WorkshopValues (<see cref="FromWorkshop"/>);
     /// each Transform Block holds one of these for the sprite it switches to.
     /// Immutable, so blocks can share instances between clones and previewer projectiles.
     /// </summary>
@@ -50,6 +50,10 @@ namespace ZensLiveWorkshop.Content.Workshop
             WorkshopValues.CustomHitbox);
 
         public ProjectileSprite WithFacing(float facing) => new ProjectileSprite(TexturePath, Cut, facing, CenterOfMass, Hitbox);
+
+        public ProjectileSprite WithCenterOfMass(Vector2 centerOfMass) => new ProjectileSprite(TexturePath, Cut, Facing, centerOfMass, Hitbox);
+
+        public ProjectileSprite WithHitbox(ProjectileHitbox? hitbox) => new ProjectileSprite(TexturePath, Cut, Facing, CenterOfMass, hitbox);
 
         /// <summary>
         /// The collision box for a drawn frame of this size (<see cref="ProjectileHitbox.ForFrame"/>): the custom box

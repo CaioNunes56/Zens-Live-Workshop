@@ -93,7 +93,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             StackPanel layout = new StackPanel().WithSize(Dim.Fill(), Dim.Fill());
 
             layout.InsertChild(new UIText(draft.BlockName, TitleTextScale, large: true));
-            layout.InsertChild(new UIText(draft.InfoTag, DescriptionTextScale));
+            layout.InsertChild(WrappedText(draft.InfoTag));
 
             layout.InsertSpace(SectionGap, true);
             BuildTimingSection(layout);
@@ -125,7 +125,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
 
             if (_request.RunsFromGraphWiring)
             {
-                layout.InsertChild(new UIText(GraphWiringText, DescriptionTextScale));
+                layout.InsertChild(WrappedText(GraphWiringText));
                 return;
             }
 
@@ -166,10 +166,10 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             GraphEventType eventType = _request.EventDraft;
             if (eventType != GraphEventType.Spawn)
             {
-                area.InsertChild(new UIText(GraphEventInfo.Description(eventType), DescriptionTextScale));
+                area.InsertChild(WrappedText(GraphEventInfo.Description(eventType)));
                 if (!GraphEventInfo.IsSimulatedInPreviewer(eventType))
                 {
-                    UIText hint = new UIText(GraphEventInfo.NotSimulatedHint, DescriptionTextScale);
+                    UIText hint = WrappedText(GraphEventInfo.NotSimulatedHint);
                     hint.TextColor = HintColor;
                     area.InsertChild(hint);
                 }
@@ -182,6 +182,18 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             }
 
             BuildTimelineSliders(area);
+        }
+
+        /// <summary>
+        /// A description line that wraps inside the menu's width instead of running past its edge (a plain UIText never
+        /// wraps: the On hit NPC description was cut off). Full width, so the wrap width is the menu's inner width; the
+        /// StackPanel stacks it by its wrapped height, as FlowNodeConfigMenu's explanation.
+        /// </summary>
+        private static UIText WrappedText(string text)
+        {
+            UIText wrapped = new UIText(text, DescriptionTextScale).WithWidth(Dim.Fill());
+            wrapped.IsWrapped = true;
+            return wrapped;
         }
 
         private static int IndexOf(IReadOnlyList<GraphEventType> events, GraphEventType eventType)

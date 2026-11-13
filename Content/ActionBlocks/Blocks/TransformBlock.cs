@@ -8,6 +8,7 @@ using ZensLiveWorkshop.Content.Parameters;
 using ZensLiveWorkshop.Content.UI;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
+using ZensLiveWorkshop.Content.UI.ControlPanels;
 using ZensLiveWorkshop.Content.UI.SpriteCutter;
 using ZensLiveWorkshop.Content.UI.SpritePicker;
 using ZensLiveWorkshop.Content.Workshop;
@@ -17,7 +18,10 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
     /// <summary>
     /// At <see cref="ActionBlock.StartTime"/> the projectile switches to another sprite (image, animation frames,
     /// hitbox, rigid-body shape and facing) and keeps it. Instant: with several transforms, the one that fired last
-    /// wins. The sprite is chosen with the same sprite list and sprite cutter as the projectile's own sprite.
+    /// wins. The sprite is chosen with the same sprite list and sprite cutter as the projectile's own sprite, and its facing,
+    /// center of mass and hitbox with the same editor as the motion panel's (UI/ControlPanels/SpriteBodyEditor, in a
+    /// SpriteBodyPopup, through <see cref="TransformSpriteBody"/>); the previewer, the interpreter and the generated code
+    /// all use the sprite's own facing, center of mass and hitbox once it has switched.
     /// ExecuteBehavior (previewer) and ToString (generated code) use the same sprite; the code generator gives it
     /// an index among the exported sprites (<see cref="ExportSpriteIndex"/>) and exports its texture.
     /// </summary>
@@ -36,6 +40,9 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         private const float PickerWidth = SpriteCutterWindow.WindowWidth + (2f * PickerPadding);
         private const float PickerHeight = SpriteCutterWindow.WindowHeight + (2f * PickerPadding);
         private const string ChooseSpriteText = "Choose sprite...";
+        private const string EditBodyText = "Facing and hitbox...";
+        private const string EditBodyTitleFormat = "Facing, center of mass and hitbox of {0}";
+        private const float ButtonGap = 10f;
         private const string PickerTitle = "Sprite to transform into";
         private const string NoSpriteText = "No sprite chosen yet";
         private const string NoHostText = "Open this block from the workshop to choose a sprite";
@@ -92,8 +99,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         /// <summary>Without a popup host the sprite can't be chosen; only the current choice is shown.</summary>
         public override void BuildConfigSection(StackPanel section)
         {
-            section.InsertChild(new UIText(SpriteDescription, InfoTextScale));
-            section.InsertChild(new UIText(NoHostText, InfoTextScale));
+            section.InsertChild(WrappedText(SpriteDescription));
+            section.InsertChild(WrappedText(NoHostText));
         }
 
         public override void BuildConfigSection(StackPanel section, IPopupHost popupHost)
@@ -104,23 +111,42 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
                 return;
             }
 
-            UIText spriteText = new UIText(SpriteDescription, InfoTextScale);
+            UIText spriteText = WrappedText(SpriteDescription);
             section.InsertChild(spriteText);
             section.InsertSpace(ParameterEditor.ControlGap);
 
+            Row buttons = new Row(ButtonGap);
             LabeledButton chooseButton = new LabeledButton(ChooseSpriteText, ButtonWidth, ButtonHeight, ButtonTextScale);
             chooseButton.OnLeftClick += (evt, element) => OpenSpritePicker(popupHost, spriteText);
-            section.InsertChild(chooseButton);
+            buttons.InsertChild(chooseButton);
 
-            // CircularSlider angles are Y up (as in SpeedBlock); facing is Y down, hence the sign flips.
-            section.InsertSpace(ParameterControls.DialLabelSpace);
-            CircularSlider facingSlider = new CircularSlider(0f, 0f, ParameterControls.DialRadius, FacingParameter.Label, -Facing);
-            facingSlider.AngleChanged += angle =>
+            // The motion panel's sprite editor, on this block's sprite. Without a sprite yet, choosing one comes first.
+            LabeledButton bodyButton = new LabeledButton(EditBodyText, ButtonWidth, ButtonHeight, ButtonTextScale);
+            bodyButton.OnLeftClick += (evt, element) =>
             {
-                Facing = -angle;
-                Sprite = Sprite?.WithFacing(Facing);
+                if (Sprite == null)
+                    OpenSpritePicker(popupHost, spriteText);
+                else
+                    OpenBodyEditor(popupHost);
             };
-            section.InsertChild(facingSlider);
+            buttons.InsertChild(bodyButton);
+            section.InsertChild(buttons);
+        }
+
+        /// <summary>The sprite's facing, center of mass and hitbox in a <see cref="SpriteBodyPopup"/> over the config menu.</summary>
+        private void OpenBodyEditor(IPopupHost popupHost)
+        {
+            SpriteBodyPopup popup = new SpriteBodyPopup(string.Format(EditBodyTitleFormat, Sprite.FileName), new TransformSpriteBody(this));
+            popup.Closed += () => popupHost.ClosePopup(popup);
+            popupHost.ShowPopup(popup);
+        }
+
+        /// <summary>A note line that wraps inside its width (a plain UIText runs past the menu's edge).</summary>
+        private static UIText WrappedText(string text)
+        {
+            UIText wrapped = new UIText(text, InfoTextScale).WithWidth(Dim.Fill());
+            wrapped.IsWrapped = true;
+            return wrapped;
         }
 
         /// <summary>
@@ -159,6 +185,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
             picker.SpriteChosen += (path, cut) =>
             {
+                // A new image starts from the middle and the automatic hitbox (frame pixels belong to the old image);
+                // the facing is kept.
                 Sprite = new ProjectileSprite(path, cut, Facing, ProjectileSprite.FrameCenter);
                 spriteText.SetText(SpriteDescription);
                 popupHost.ClosePopup(popup);
@@ -167,6 +195,47 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
             popup.Append(picker);
             popupHost.ShowPopup(popup);
+        }
+
+        /// <summary>
+        /// This block's sprite as the sprite editor's target. <see cref="ProjectileSprite"/> is immutable, so each edit
+        /// stores a new one; the facing also goes to its own parameter (<see cref="Facing"/>, which the sprite always
+        /// follows). Edits the block it is given: in the config menu that is the draft, so Cancel still discards them.
+        /// </summary>
+        private sealed class TransformSpriteBody : ISpriteBodyTarget
+        {
+            private readonly TransformBlock _block;
+
+            public TransformSpriteBody(TransformBlock block)
+            {
+                _block = block;
+            }
+
+            public string TexturePath => _block.Sprite?.TexturePath;
+
+            public SpriteSheetCut Cut => _block.Sprite?.Cut;
+
+            public float Facing
+            {
+                get => _block.Facing;
+                set
+                {
+                    _block.Facing = value;
+                    _block.Sprite = _block.Sprite?.WithFacing(value);
+                }
+            }
+
+            public Vector2 CenterOfMass
+            {
+                get => _block.Sprite?.CenterOfMass ?? ProjectileSprite.FrameCenter;
+                set => _block.Sprite = _block.Sprite?.WithCenterOfMass(value);
+            }
+
+            public ProjectileHitbox? CustomHitbox
+            {
+                get => _block.Sprite?.Hitbox;
+                set => _block.Sprite = _block.Sprite?.WithHitbox(value);
+            }
         }
     }
 }

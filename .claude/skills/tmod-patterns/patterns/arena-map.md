@@ -32,6 +32,7 @@ short sections = reader.ReadInt16(); int headerPos = reader.ReadInt32();  // pos
 WorldFile.LoadFileFormatHeader(reader, out bool[] importance, out int[] positions);  // also sets WorldFile._versionNumber
 reader.BaseStream.Position = positions[1];
 WorldFile.LoadWorldTiles(reader, importance);                            // reads Main.maxTilesX/Y: sizes must match
+RemovePots();                                                            // ours: clear every TileID.Pots tile (breaks into loot)
 Main.spawnTileX = ...; Main.spawnTileY = ...; Main.worldSurface = ...; Main.rockLayer = ...;
 WorldGen.EveryTileFrame();
 ```

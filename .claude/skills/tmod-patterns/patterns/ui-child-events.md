@@ -46,5 +46,6 @@ knob.Dragged += OnKnobDragged;
 - Content/UI/SelectionCards/SelectionCard.cs (Selected) -> SelectionCardGrid (forwarded) -> Windows/CreationSelectionWindow
   (SpriteSelected) -> WorkshopUIState; Content/UI/SpritePicker/SpriteFileRow.cs (Selected) -> SpritePickerWindow
   (SpriteChosen); Content/UI/BlockPicker/ActionBlockPicker.cs
-- Content/UI/EventStrips/PlacedBlockButton.cs -> EventActionStrip -> TimelineControlPanel (EditRequested / DeleteRequested, DRAFT)
-- Content/UI/Timeline/* -> TimelineControlPanel (BlockDeleteRequested / BlockEditRequested / RemoveRequested forwarded slider -> track -> lane -> panel, DRAFT)
+- Content/UI/EventStrips/PlacedBlockButton.cs -> EventActionStrip -> BehaviorTimelineView -> TimelineControlPanel (EditRequested / DeleteRequested, DRAFT)
+- Content/UI/Timeline/* -> TimelineControlPanel (BlockDeleteRequested / BlockEditRequested / RemoveRequested forwarded slider -> track -> lane -> BehaviorTimelineView -> panel, DRAFT)
+- Content/UI/BlockPicker/ActionBlockPicker.cs -> BlockGroupPicker -> TimelineControlPanel (BlockPicked, DRAFT)

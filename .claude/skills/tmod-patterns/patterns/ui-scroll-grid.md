@@ -8,7 +8,7 @@ was read from tModLoader source (`patches/tModLoader/Terraria/ModLoader/UI/Eleme
 Same-size items (icons, buttons) should wrap into rows in reading order inside a fixed area, scrolling vertically.
 
 ## Don't use when
-- One item per row: use `UIList` + `UIScrollbar` (SpritePicker/SpritePickerWindow.cs, FileExplorerWindow.cs, TimelineControlPanel lanes).
+- One item per row: use `UIList` + `UIScrollbar` (SpritePicker/SpritePickerWindow.cs, FileExplorerWindow.cs, Timeline/BehaviorTimelineView lanes).
   `UIList.Add` sorts its items with `UIElement.CompareTo` (virtual, 0 by default): override it on the row type when the
   order matters (SpriteFileRow: by file name) instead of trusting insertion order.
 - A single row without scrolling: use `Row` (Content/UI/Components/Layout/Row.cs).
@@ -57,6 +57,10 @@ _grid.Add(item);   // items need a pixel Width/Height
   `ScrollWheel` moves the scrollbar and `Update` locks vanilla mouse scrolling while hovered.
 
 ## Common mistakes (compile but fail in-game)
+- A narrow or 0 px wide `UIScrollbar` still draws its handle about 20 px wide from its left edge, spilling onto
+  whatever is to its right (seen in-game 2026-11-12 on the event strips). To scroll with the wheel only, give the grid
+  a scrollbar with `SetScrollbar` but never append it (EventActionStrip): UIGrid only reads and sets its values.
+  UNVERIFIED in-game that wheel scrolling still works that way.
 - Items overlapping at (0,0) or scrolling not moving them: no second `Recalculate` (see above).
 - Item borders drawn outside the item (e.g. `rect.Inflate(...)` in DrawSelf) get cut off. Grid padding does NOT
   fix it: `OverflowHidden` clips to the grid's inner rectangle (padding excluded) and items start at that inner
@@ -65,7 +69,8 @@ _grid.Add(item);   // items need a pixel Width/Height
 
 ## Real examples in this repo
 - Content/UI/Components/ScrollRefreshingGrid.cs (the shared subclass above)
-- Content/UI/BlockPicker/ActionBlockPicker.cs (DRAFT)
-- Content/UI/EventStrips/EventActionStrip.cs (one-row-tall grid that wraps and scrolls, DRAFT)
+- Content/UI/BlockPicker/ActionBlockPicker.cs (one group's blocks, a grid sized to its rows, no scrollbar, DRAFT)
+- Content/UI/EventStrips/EventActionStrip.cs (a grid whose height the strip computes from its width: grows up to
+  `BehaviourPanelLayout.MaxStripRows` rows, then scrolls with the wheel, its scrollbar never appended; `FitHeight`, DRAFT)
 - Content/UI/SelectionCards/SelectionCardGrid.cs (two-column card grid; the items' pixel size is computed from the grid's
   width in a `Recalculate` override, then `_grid.Recalculate()`; ui-selection-cards.md, DRAFT)

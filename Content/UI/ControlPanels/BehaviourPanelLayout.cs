@@ -26,7 +26,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         public const int PickerColumns = 3;
         /// <summary>Padding of the column's panel, around the headers and the open group's grid.</summary>
         public const float PickerPanelPadding = 4f;
-        /// <summary>Vertical gap between two group headers, and between the open header and its grid.</summary>
+        /// <summary>Vertical gap between two group headers, and between an open header and its blocks.</summary>
         public const float GroupGap = 4f;
         public const float GroupHeaderHeight = 26f;
         public const float GroupHeaderTextScale = 0.8f;
@@ -51,9 +51,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         /// <summary>Gap between the title and the buttons (beside or above).</summary>
         public const float StripRowGap = 6f;
         public const float StripButtonGap = 4f;
-        public const float StripScrollbarWidth = 10f;
-        public const float StripScrollbarGap = 4f;
-        /// <summary>A strip grows up to this many button rows; past it, it scrolls.</summary>
+        /// <summary>A strip grows up to this many button rows; past it, it scrolls with the mouse wheel (no scrollbar is drawn).</summary>
         public const int MaxStripRows = 3;
         public const float StripEmptyTextScale = 0.7f;
 
@@ -63,36 +61,48 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
         // --- Timeline lanes (TimelineLane): [active box] [track] [remove button] ---
 
+        /// <summary>
+        /// Size of the lanes (and everything drawn in them: track, ticks' labels, needles, counters) relative to their
+        /// first design. Every lane size below is a base value times this, so changing it keeps the proportions. The
+        /// arena forces the UI scale to 100 %, so this is what makes the counters readable there.
+        /// </summary>
+        public const float LaneScale = 1.35f;
+
         /// <summary>Vertical gap between two lanes.</summary>
-        public const float LaneSpacing = 4f;
+        public const float LaneSpacing = 4f * LaneScale;
         /// <summary>Horizontal gap between a lane's three parts.</summary>
-        public const float LaneGap = 6f;
+        public const float LaneGap = 6f * LaneScale;
         /// <summary>Height of the track's panel (its outline), the active box and the remove button.</summary>
-        public const float TrackHeight = 30f;
+        public const float TrackHeight = 30f * LaneScale;
         /// <summary>How far a needle's counter bubble hangs below the track's outline.</summary>
-        public const float BubbleOverhang = 10f;
+        public const float BubbleOverhang = 10f * LaneScale;
         /// <summary>
         /// Height of the whole lane element: the track plus the bubble overhang. The lanes' UIList only draws and
         /// hit-tests inside its items' rectangles, so nothing of a lane may stick out of the lane element itself.
         /// </summary>
         public const float LaneHeight = TrackHeight + BubbleOverhang;
-        public const float ActiveBoxWidth = 104f;
-        public const float ActiveBoxPadding = 2f;
-        /// <summary>Gap between the block icon and the "active: N" text.</summary>
-        public const float ActiveBoxGap = 4f;
-        public const float LaneIconSize = 24f;
-        public const float ActiveTextScale = 0.7f;
+        public const float ActiveBoxWidth = 112f * LaneScale;
+        public const float ActiveBoxPadding = 2f * LaneScale;
+        /// <summary>Empty space around the block icon inside its square cell, so it doesn't touch the box's border.</summary>
+        public const float LaneIconPadding = 4f * LaneScale;
+        /// <summary>The block icon's square cell: the active box's inner height.</summary>
+        public const float LaneIconCellSize = TrackHeight - (2f * ActiveBoxPadding);
+        /// <summary>The block icon (and the remove button's icon) inside its padding.</summary>
+        public const float LaneIconSize = LaneIconCellSize - (2f * LaneIconPadding);
+        /// <summary>Gap between the icon's cell and the "active: N" text.</summary>
+        public const float ActiveBoxGap = 2f * LaneScale;
+        public const float ActiveTextScale = 0.7f * LaneScale;
         /// <summary>Width of the remove-lane button at the side of the track.</summary>
-        public const float DeleteWidth = 44f;
+        public const float DeleteWidth = 44f * LaneScale;
 
         // --- Track (TimelineTrack, TimelineBlockSlider, TimelineDivision, TimelineScale) ---
 
         /// <summary>Space between the track's outline and its content, top and bottom.</summary>
-        public const float TrackPanelPadding = 2f;
+        public const float TrackPanelPadding = 2f * LaneScale;
         /// <summary>Height of the ticks' and needles' area inside the track's outline.</summary>
         public const float TrackInnerHeight = TrackHeight - (2f * TrackPanelPadding);
         /// <summary>Width of a needle's counter bubble, which is also the needle element's width (the mouse target).</summary>
-        public const float BubbleWidth = 40f;
+        public const float BubbleWidth = 40f * LaneScale;
         /// <summary>
         /// Space between the track's outline and the time axis on the left and right: 0 s and the last tick sit inside
         /// the outline, and half a bubble fits, so a needle at 0 s or at the end keeps its whole bubble inside the track.
@@ -105,26 +115,28 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         /// <summary>Labelled steps over the whole lifetime on the scale of a longer lifetime.</summary>
         public const int LongLifetimeMajors = 5;
         public const int LongLifetimeMinorsPerMajor = 5;
+        /// <summary>Tick widths are not scaled with the lane: they stay thin lines.</summary>
         public const float MajorTickWidth = 2f;
         public const float MinorTickWidth = 1f;
         /// <summary>Tick heights as a fraction of <see cref="TrackInnerHeight"/>, from its top: the time labels sit below the major ticks.</summary>
         public const float MajorTickHeightFraction = 0.5f;
         public const float MinorTickHeightFraction = 0.3f;
-        public const float LabelTextScale = 0.7f;
+        public const float LabelTextScale = 0.7f * LaneScale;
 
         // --- Needle + counter (TimelineBlockIndicator, TimedBlockIndicator) ---
 
+        /// <summary>Not scaled with the lane, like the ticks.</summary>
         public const float NeedleWidth = 2f;
-        public const float BubbleHeight = 18f;
-        public const float ValueTextScale = 0.65f;
+        public const float BubbleHeight = 18f * LaneScale;
+        public const float ValueTextScale = 0.65f * LaneScale;
         /// <summary>The grip under the counter: this many vertical lines, each <see cref="GripLineWidth"/> x <see cref="GripLineHeight"/>.</summary>
         public const int GripLines = 3;
         public const int GripLineWidth = 1;
-        public const int GripLineHeight = 3;
+        public const int GripLineHeight = (int)(3f * LaneScale);
         /// <summary>Distance between two grip lines (left edge to left edge).</summary>
-        public const int GripLineSpacing = 3;
+        public const int GripLineSpacing = (int)(3f * LaneScale);
         /// <summary>Space between the grip and the bubble's bottom edge.</summary>
-        public const int GripBottomMargin = 2;
+        public const int GripBottomMargin = (int)(2f * LaneScale);
         /// <summary>The mouse must move this far after pressing before a needle starts dragging, so clicks and double-clicks never move it.</summary>
         public const float DragThresholdPixels = 3f;
         /// <summary>A timed block's duration bar uses the block's DisplayColor at this opacity, so the needles stand out.</summary>

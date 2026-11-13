@@ -1,4 +1,4 @@
-﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,10 +15,12 @@ using ZensLiveWorkshop.Content.Workshop;
 namespace ZensLiveWorkshop.Content.UI.ControlPanels
 {
     /// <summary>
-    /// The control panel responsible for any physics. Holds the sliders for gravity, speed etc..., and on the right
-    /// the sprite view (<see cref="SpriteBodyView"/>) with a Physics / Hitbox switch: Physics shows the center of mass /
-    /// facing handles with the Simple / Rigid body switch, Hitbox shows the resizable collision box with its Auto /
-    /// Full frame buttons.
+    /// The control panel responsible for any physics. Top: the projectile's own sprite in a <see cref="SpriteBodyEditor"/>
+    /// (the sprite view with its "Edit mode" switch, Physics / Hitbox: the center of mass / facing handles with the
+    /// "Physics" Simple / Rigid body switch, or the resizable collision box with its Auto / Full frame buttons; the
+    /// same editor a Transform Block uses for the sprite it switches to). Below:
+    /// the sliders (gravity, speed...) in three columns inside a titled <see cref="GroupBox"/>, as tall as the sliders
+    /// (not stretched to the panel's bottom, so the column separators end with them).
     /// </summary>
     internal class ProjectileMotionPanel : UIElement
     {
@@ -33,36 +35,14 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         /// <summary>Gap between two columns, with a vertical separator in the middle.</summary>
         private const float ColumnGap = 20f;
         private const float SpriteViewWidth = 140f;
-        private const float ModeOptionWidth = 100f;
-        private const float ModeToggleHeight = 26f;
-        private const float BodyButtonWidth = 76f;
-        private const float BodyButtonHeight = 24f;
-        private const float BodyButtonTextScale = 0.75f;
-        private const float InfoTextScale = 0.8f;
-        /// <summary>How far (frame px) the center of mass must sit ahead of the area center, along the facing, to count as stable.</summary>
-        private const float StableMargin = 0.5f;
-
-        private static readonly string[] ModeOptions = { "Simple", "Rigid body" };
-        /// <summary>The sprite view's modes, in <see cref="BodyViewMode"/> order.</summary>
-        private static readonly string[] ViewOptions = { "Physics", "Hitbox" };
-        /// <summary>Space between the view switch and the controls of the chosen mode.</summary>
-        private const float ViewToggleGap = 6f;
-
-        /// <summary>The sprite view's mode survives the panel being rebuilt on every menu switch (UI state, not a weapon setting).</summary>
-        private static BodyViewMode _viewMode = BodyViewMode.Physics;
-
+        /// <summary>Height of the sprite editor at the top: two slider heights and room for its switches.</summary>
+        private const float BodyEditorHeight = (LinearSlider.TotalHeight * 2) + 60f;
+        private const string SlidersTitle = "Flight";
         // KEEP your panel declaration here!
         private UIPanel _backgroundPanel;
         private UIText _screenHeader;
         private StackPanel _layout;
         private Row _columns;
-        private SpriteBodyView _spriteBodyView;
-        private OptionToggle _viewToggle;
-        /// <summary>Holds the controls of the current view mode (<see cref="_physicsControls"/> or <see cref="_hitboxControls"/>).</summary>
-        private UIElement _bodyContent;
-        private StackPanel _physicsControls;
-        private StackPanel _hitboxControls;
-        private UIText _hitboxText;
 
         private LinearSlider _gravitySlider;
         private LinearSlider _velocitySlider;
@@ -71,13 +51,10 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         private LinearSlider _stabilitySlider;
         private LinearSlider _launchSpinSlider;
 
-        private OptionToggle _modeToggle;
-        private UIText _flightHintText;
-
         private UIImageButton _changeWeaponButton;
 
 
-        private Row _topRow;
+        private SpriteBodyEditor _bodyEditor;
         //TEMP
         private bool _weaponSwitched = true;
 
@@ -119,26 +96,30 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
                 .WithHAlign(0.5f);
             _screenHeader.TextColor = Color.Gold;
 
-            // Top: the sprite view and its controls. _spriteBodyView is set before CreateBodyControls, which switches its mode.
-            _topRow = new Row(0f) { AutoHeight = false }.WithHeight(Dim.Px(LinearSlider.TotalHeight * 2 + 60));
-            _spriteBodyView = new SpriteBodyView().WithSize(Dim.Px(SpriteViewWidth), Dim.Fill());
-            _topRow.InsertChild(_spriteBodyView);
-            _topRow.InsertSpace(StackPadding);
-            _topRow.InsertFillingChild(CreateBodyControls());
+            // Top: the projectile's own sprite, its physics handles or hitbox and their controls.
+            _bodyEditor = new SpriteBodyEditor(WorkshopSpriteBody.Instance, SpriteViewWidth, showPhysicsModel: true)
+                .WithSize(Dim.Fill(), Dim.Px(BodyEditorHeight));
+            _bodyEditor.PhysicsModelChanged += ApplyMode;
 
-            // Bottom: the three slider columns, filling the rest of the panel.
-            _columns = new Row(0f) { AutoHeight = false };
+            // Bottom: the three slider columns in a titled box. The row is as tall as its columns (AutoHeight: the
+            // columns have pixel heights), so the separators between them end with the sliders.
+            _columns = new Row(0f);
             _columns.InsertChild(CreateSliderColumn(_gravitySlider, _velocitySlider));
             _columns.InsertSpace(ColumnGap, true);
             _columns.InsertChild(CreateSliderColumn(_airDragSlider, _weightSlider));
             _columns.InsertSpace(ColumnGap, true);
             _columns.InsertChild(CreateSliderColumn(_stabilitySlider, _launchSpinSlider));
 
+            GroupBox sliders = new GroupBox(SlidersTitle).WithWidth(Dim.Fill());
+            sliders.InsertChild(_columns);
+            sliders.FitHeight();
+
             _layout = new StackPanel(StackPadding).WithSize(Dim.Fill(), Dim.Fill());
             _layout.InsertChild(_screenHeader);
             _layout.InsertSpace(HeaderGap);
-            _layout.InsertChild(_topRow);
-            _layout.InsertFillingChild(_columns);
+            _layout.InsertChild(_bodyEditor);
+            _layout.InsertSpace(HeaderGap);
+            _layout.InsertChild(sliders);
 
             _backgroundPanel.Append(_layout);
             // Appended after the full-size stack so the stack doesn't sit on top of it and take its clicks.
@@ -183,166 +164,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
                 WorkshopValues.LaunchSpin = _launchSpinSlider.Value;
             }
 
-            _flightHintText?.SetText(FlightHint());
-            _hitboxText?.SetText(HitboxText());
         }
-
-        /// <summary>
-        /// The sprite view's Physics / Hitbox switch on top, then the controls of the chosen mode
-        /// (<see cref="CreatePhysicsControls"/> / <see cref="CreateHitboxControls"/>) in a container they are swapped in.
-        /// </summary>
-        private StackPanel CreateBodyControls()
-        {
-            StackPanel controls = new StackPanel().WithHeight(Dim.Fill());
-
-            _viewToggle = new OptionToggle(ViewOptions, (int)_viewMode, ModeOptionWidth, ModeToggleHeight);
-            _viewToggle.SelectionChanged += index => ShowBodyControls((BodyViewMode)index);
-            controls.InsertChild(_viewToggle);
-            controls.InsertSpace(ViewToggleGap);
-
-            _physicsControls = CreatePhysicsControls();
-            _hitboxControls = CreateHitboxControls();
-
-            _bodyContent = new UIElement().WithWidth(Dim.Fill());
-            controls.InsertFillingChild(_bodyContent);
-            ShowBodyControls(_viewMode);
-
-            return controls;
-        }
-
-        /// <summary>Puts the chosen mode's controls in <see cref="_bodyContent"/> and switches the sprite view with them.</summary>
-        private void ShowBodyControls(BodyViewMode mode)
-        {
-            _viewMode = mode;
-            _spriteBodyView.Mode = mode;
-
-            _bodyContent.RemoveAllChildren();
-            _bodyContent.Append(mode == BodyViewMode.Hitbox ? _hitboxControls : _physicsControls);
-            _bodyContent.Recalculate();
-        }
-
-        /// <summary>Physics mode: the Simple / Rigid body switch, the color-coded legend for the sprite view, a hint about how it will fly, and quick-set buttons.</summary>
-        private StackPanel CreatePhysicsControls()
-        {
-            StackPanel controls = new StackPanel().WithSize(Dim.Fill(), Dim.Fill());
-
-            int selectedMode = WorkshopValues.PhysicsMode == ProjectilePhysicsMode.RigidBody ? 1 : 0;
-            _modeToggle = new OptionToggle(ModeOptions, selectedMode, ModeOptionWidth, ModeToggleHeight);
-            _modeToggle.SelectionChanged += index =>
-            {
-                WorkshopValues.PhysicsMode = index == 1 ? ProjectilePhysicsMode.RigidBody : ProjectilePhysicsMode.Simple;
-                ApplyMode();
-            };
-            controls.InsertChild(_modeToggle);
-
-            controls.InsertChild(new UIText(
-                $"[c/{SpriteBodyView.CenterOfMassColor.Hex3()}:Center of mass]  " +
-                $"[c/{SpriteBodyView.FacingColor.Hex3()}:Facing]  " +
-                $"[c/{SpriteBodyView.AreaCenterColor.Hex3()}:Area center]", InfoTextScale));
-
-            _flightHintText = new UIText(string.Empty, InfoTextScale);
-            controls.InsertChild(_flightHintText);
-
-            Row buttons = new Row(StackPadding);
-            buttons.InsertChild(CreateBodyButton("Middle", () => WorkshopValues.CenterOfMass = new Vector2(0.5f, 0.5f)));
-            buttons.InsertChild(CreateBodyButton("Centroid", SetCenterOfMassToCentroid));
-            buttons.InsertChild(CreateBodyButton("Point up", () => WorkshopValues.SpriteFacing = WorkshopValues.DefaultSpriteFacing));
-            controls.InsertChild(buttons);
-
-            return controls;
-        }
-
-        /// <summary>
-        /// Hitbox mode: the legend, the box's size (live), how to edit it, and the quick-set buttons: Auto (back to the
-        /// automatic square, the default) and Full frame (the whole frame, the largest box allowed).
-        /// </summary>
-        private StackPanel CreateHitboxControls()
-        {
-            StackPanel controls = new StackPanel().WithSize(Dim.Fill(), Dim.Fill());
-
-            controls.InsertChild(new UIText(
-                $"[c/{SpriteBodyView.HitboxColor.Hex3()}:Hitbox]  centred on the [c/{SpriteBodyView.CenterOfMassColor.Hex3()}:center of mass]", InfoTextScale));
-
-            _hitboxText = new UIText(string.Empty, InfoTextScale);
-            controls.InsertChild(_hitboxText);
-
-            controls.InsertChild(new UIText("Drag the box to move it, an edge to resize it", InfoTextScale));
-
-            Row buttons = new Row(StackPadding);
-            buttons.InsertChild(CreateBodyButton("Auto", () => WorkshopValues.CustomHitbox = null));
-            buttons.InsertChild(CreateBodyButton("Full frame", SetHitboxToFrame));
-            controls.InsertChild(buttons);
-
-            return controls;
-        }
-
-        /// <summary>The box covers the whole frame (ProjectileHitbox.ForFrame clamps it there anyway).</summary>
-        private static void SetHitboxToFrame()
-        {
-            SpriteSilhouette silhouette = CurrentSilhouette;
-            if (silhouette == null)
-                return;
-
-            WorkshopValues.CustomHitbox = new ProjectileHitbox(silhouette.FrameWidth, silhouette.FrameHeight);
-        }
-
-        /// <summary>The effective box for the current frame, as the previewer, the interpreter and the generated code get it.</summary>
-        private static string HitboxText()
-        {
-            SpriteSilhouette silhouette = CurrentSilhouette;
-            if (silhouette == null)
-                return $"[c/FFA500:Sprite can't be read: {ProjectileHitbox.DefaultSize} x {ProjectileHitbox.DefaultSize} px]";
-
-            ProjectileHitbox hitbox = ProjectileHitbox.ForFrame(WorkshopValues.CustomHitbox, silhouette.FrameWidth, silhouette.FrameHeight);
-            string source = WorkshopValues.CustomHitbox.HasValue ? "custom" : "auto";
-            return $"{hitbox.Width} x {hitbox.Height} px ({source}), frame {silhouette.FrameWidth} x {silhouette.FrameHeight}";
-        }
-
-        private static LabeledButton CreateBodyButton(string text, Action onClick)
-        {
-            LabeledButton button = new LabeledButton(text, BodyButtonWidth, BodyButtonHeight, BodyButtonTextScale);
-            button.OnLeftClick += (evt, element) => onClick();
-            return button;
-        }
-
-        /// <summary>Puts the center of mass on the center of the opaque pixels (an evenly dense sprite).</summary>
-        private static void SetCenterOfMassToCentroid()
-        {
-            SpriteSilhouette silhouette = CurrentSilhouette;
-            if (silhouette == null)
-                return;
-
-            WorkshopValues.CenterOfMass = new Vector2(
-                silhouette.AreaCentroid.X / silhouette.FrameWidth,
-                silhouette.AreaCentroid.Y / silhouette.FrameHeight);
-        }
-
-        /// <summary>
-        /// One-line prediction. A body flies facing-first when its center of mass is ahead of the area center
-        /// (where drag acts on average), the way an arrowhead is heavier than the fletching.
-        /// </summary>
-        private static string FlightHint()
-        {
-            if (WorkshopValues.PhysicsMode == ProjectilePhysicsMode.Simple)
-                return "Always faces where it's going";
-
-            SpriteSilhouette silhouette = CurrentSilhouette;
-            if (silhouette == null)
-                return "[c/FFA500:Sprite can't be read: flies like Simple]";
-
-            Vector2 centerOfMass = WorkshopValues.CenterOfMass * new Vector2(silhouette.FrameWidth, silhouette.FrameHeight);
-            Vector2 facing = new Vector2(MathF.Cos(WorkshopValues.SpriteFacing), MathF.Sin(WorkshopValues.SpriteFacing));
-            float lead = Vector2.Dot(centerOfMass - silhouette.AreaCentroid, facing);
-
-            if (lead > StableMargin)
-                return "Straightens out, facing first";
-            if (lead < -StableMargin)
-                return "Flips around, back first";
-            return "Balanced: keeps its spin / tumbles";
-        }
-
-        private static SpriteSilhouette CurrentSilhouette =>
-            SpriteSilhouette.Get(WorkshopValues.RuntimeProjectileTexturePath, WorkshopValues.ProjectileSpriteCut);
 
         /// <summary>Weight, Stability and Launch Spin only matter for rigid-body physics.</summary>
         private void ApplyMode()
@@ -353,16 +175,17 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             _launchSpinSlider.Enabled = rigidBody;
         }
 
-        /// <summary>A fixed-width vertical stack of sliders, separated by <see cref="SliderGap"/>.</summary>
+        /// <summary>A fixed-width vertical stack of sliders, separated by <see cref="SliderGap"/>, exactly as tall as they are.</summary>
         private static StackPanel CreateSliderColumn(params LinearSlider[] sliders)
         {
-            StackPanel column = new StackPanel().WithSize(Dim.Px(SliderColumnWidth), Dim.Fill());
+            StackPanel column = new StackPanel().WithWidth(Dim.Px(SliderColumnWidth));
             for (int i = 0; i < sliders.Length; i++)
             {
                 if (i > 0)
                     column.InsertSpace(SliderGap);
                 column.InsertChild(sliders[i]);
             }
+            column.Height.Set(column.ContentHeight, 0f);
             return column;
         }
 

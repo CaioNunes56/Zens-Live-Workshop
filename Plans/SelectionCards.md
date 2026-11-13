@@ -1,6 +1,6 @@
 # Selection cards (replaces the class selection window)
 
-Status: BUILT, not tested in-game (2026-11-12). Sketch: `Plans/SelectionCardsDesign.png`
+Status: BUILT, tested in-game 2026-11-12 (works). Sketch: `Plans/SelectionCardsDesign.png`
 (`SelectionCardsExcalidrawFile.excalidraw`). Written by a `tmod-expert` (Fable) pass that read the code; the user
 answered its questions and approved it; built on `feature/ui-redesign` as section 4 lists (pattern `ui-selection-cards.md`,
 DRAFT). Deviations from the text below: the breadcrumb suffix is ": Select a sprite" (decided in

@@ -29,6 +29,11 @@ public override void Recalculate()
   `base.Recalculate()`) sum the other children's `GetOuterDimensions()` plus padding, set the filler's pixel
   size to what is left, then recalculate the children. Callers can insert at any time; if they insert after
   the first layout pass, they call `Recalculate()` on the container once so it applies immediately.
+- Children whose height depends on their own width (a wrapping grid of buttons): the parent overrides
+  `Recalculate`, runs `base.Recalculate()` (now the children know their widths), lets each child set its height
+  from its inner width, moves the siblings below them, and runs `base.Recalculate()` a second time only when a
+  height changed (otherwise every layout pass would cost two). Example: `Timeline/BehaviorTimelineView` +
+  `EventActionStrip.FitHeight` (returns whether it changed anything). UNVERIFIED in-game.
 - UNVERIFIED: that a resolution or UI scale change makes `UIState` call `Recalculate` on every element,
   so the override re-runs.
 
@@ -40,3 +45,4 @@ public override void Recalculate()
 - Content/UI/Components/Layout/ResizeableSlidePanel.cs (Recalculate override, DRAFT)
 - Content/UI/Components/Layout/StackPanel.cs (InsertFillingChild, height computed in Recalculate, DRAFT)
 - Content/UI/Components/Layout/Row.cs (RowArrangement.Stack + InsertFillingChild, width computed in Recalculate, DRAFT)
+- Content/UI/Timeline/BehaviorTimelineView.cs (strips fit their heights after the base pass, lanes moved under them, second pass, DRAFT)

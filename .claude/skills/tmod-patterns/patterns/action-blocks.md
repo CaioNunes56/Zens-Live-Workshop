@@ -62,6 +62,10 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks   // must match the folde
         // override claims its tick: no gravity/drag/steering after it). Steering = adds to / blends it, after gravity.
         public override MotionStage MotionStage => MotionStage.Override;                              // <STAGE>
 
+        // The block picker's section it is listed under (Content/ActionBlocks/BlockGroup.cs: Motion / Collision /
+        // Appearance / Audio). Abstract: every block must say it. Not the same as the block category (UseType).
+        public override BlockGroup Group => BlockGroup.Motion;                                         // <GROUP>
+
         public override void SetStaticDefaults()
         {
             base.SetStaticDefaults();
@@ -122,8 +126,10 @@ No registration call is needed: `ActionBlock` is a `ModTexturedType`, so tModLoa
 subclass. ModType's `ILoadable.Load` calls `Load()` then `Register()`, and `ActionBlock.Register()` (sealed) calls
 `ActionBlockLoader.Register(this)` once per class, which assigns `Type` (the list index) and loads the texture.
 Later `Mod.SetupContent` calls `ActionBlock.SetupContent()` (sealed), which only calls `SetStaticDefaults()`, so put
-template defaults (e.g. `StartTime`) there. The picker (`ActionBlockLoader.GetTemplates()`, one template per class)
-shows it automatically.
+template defaults (e.g. `StartTime`) there. The picker (`ActionBlockLoader.GetTemplates(group)`, one template per
+class, under the block's `Group` header in `UI/BlockPicker/BlockGroupPicker`) shows it automatically; a group with no
+blocks gets no header (`ActionBlockLoader.GroupsInUse`). A new group = a `BlockGroup` member (append it, members are
+numbered 0.. in order) + its texts in `BlockGroupInfo.Label` / `Description`.
 
 ### Adding a new block category (like `ImpactActionBlock`)
 1. `Content/ActionBlocks/ActionBlock.cs`: add a `BlockUseType` value and an abstract subclass that seals `UseType`.
@@ -135,7 +141,7 @@ shows it automatically.
    has no links; OnTileCollide has its own `GenerateOnTileCollide` for the return-value votes). Put the hook
    signature string in `GeneratedCodeConstants`.
 4. UI: `ActionBlockButton.BorderColorFor` (border colour), where it is shown (timed/instant: a lane marker in
-   `TimelineBlockSlider.RefreshKnobs`; not time-based: skip it in `TimelineControlPanel.RebuildLanes` and show it
+   `TimelineBlockSlider.RefreshKnobs`; not time-based: skip it in `BehaviorTimelineView.Rebuild` and show it
    elsewhere, like the impact strip), `ActionBlockConfigMenu.BuildTimingSection` (hide the timing sliders if it
    isn't time-based).
 

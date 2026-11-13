@@ -1,11 +1,10 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
-using System.IO;
 using Terraria;
 using Terraria.GameContent;
-using Terraria.ModLoader;
 using Terraria.UI;
+using ZensLiveWorkshop.Content.Previewer;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.Utilities;
@@ -23,11 +22,13 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
     }
 
     /// <summary>
-    /// Shows the first frame of the projectile sprite with, per <see cref="Mode"/>, either its physics handles
-    /// (the center of mass: drag the square; the facing arrow: drag its tip; with rigid-body physics the center of
-    /// the opaque area, read-only) or its collision box (<see cref="ProjectileHitbox"/>: drag the box to move the
-    /// center of mass it is centred on, drag an edge handle to resize it symmetrically). Edits go straight to
-    /// <see cref="WorkshopValues"/>. Uses the ui-texture-fit-overlay and ui-drag-handle patterns (both DRAFT).
+    /// Shows the first frame of a sprite (its <see cref="ISpriteBodyTarget"/>: the projectile's own sprite or a
+    /// Transform Block's) with, per <see cref="Mode"/>, either its physics handles (the center of mass: drag the
+    /// square; the facing arrow: drag its tip; with rigid-body physics the center of the opaque area, read-only) or
+    /// its collision box (<see cref="ProjectileHitbox"/>: drag the box to move the center of mass it is centred on,
+    /// drag an edge handle to resize it symmetrically). Edits go straight to the target. Textures come from
+    /// <see cref="PreviewTextureCache"/>, shared with the previewer, so several views never reload each other's image.
+    /// Uses the ui-texture-fit-overlay and ui-drag-handle patterns (both DRAFT).
     /// </summary>
     internal class SpriteBodyView : UIElement
     {
@@ -50,10 +51,6 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         private const float FacingSnap = 0.09f;
         /// <summary>The four edges a hitbox handle sits on, in the order they are drawn and hit-tested.</summary>
         private static readonly ResizeEdge[] HitboxEdges = { ResizeEdge.Left, ResizeEdge.Right, ResizeEdge.Top, ResizeEdge.Bottom };
-
-        /// <summary>One texture shared by every instance (the panel is rebuilt on each menu switch), replaced when the path changes.</summary>
-        private static string _texturePath;
-        private static Texture2D _texture;
 
         private enum DragTarget
         {
@@ -85,14 +82,18 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
         public BodyViewMode Mode { get; set; } = BodyViewMode.Physics;
 
+        /// <summary>The sprite shown and edited.</summary>
+        public ISpriteBodyTarget Target { get; }
+
         private DragTarget _dragTarget = DragTarget.None;
         private ResizeEdge _dragEdge;
         private Vector2 _dragStartMouse;
         private Vector2 _dragStartCenterOfMass;
         private ProjectileHitbox _dragStartHitbox;
 
-        public SpriteBodyView()
+        public SpriteBodyView(ISpriteBodyTarget target)
         {
+            Target = target;
             OverrideSamplerState = SamplerState.PointClamp;
         }
 
@@ -105,7 +106,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
             Vector2 mouse = Main.MouseScreen;
             _dragStartMouse = mouse;
-            _dragStartCenterOfMass = WorkshopValues.CenterOfMass;
+            _dragStartCenterOfMass = Target.CenterOfMass;
             _dragStartHitbox = layout.Hitbox;
             _dragTarget = Mode == BodyViewMode.Hitbox ? PickHitboxTarget(layout, mouse) : PickPhysicsTarget(layout, mouse);
 
@@ -171,7 +172,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             switch (_dragTarget)
             {
                 case DragTarget.CenterOfMass:
-                    WorkshopValues.CenterOfMass = new Vector2(
+                    Target.CenterOfMass = new Vector2(
                         MathHelper.Clamp((mouse.X - sprite.X) / sprite.Width, 0f, 1f),
                         MathHelper.Clamp((mouse.Y - sprite.Y) / sprite.Height, 0f, 1f));
                     break;
@@ -180,18 +181,18 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
                     Vector2 direction = mouse - layout.CenterOfMass;
                     if (direction.LengthSquared() > 9f)
                     {
-                        WorkshopValues.SpriteFacing = SnapFacing(MathF.Atan2(direction.Y, direction.X));
+                        Target.Facing = SnapFacing(MathF.Atan2(direction.Y, direction.X));
                     }
                     break;
 
                 case DragTarget.HitboxMove:
                     // The box follows the mouse's travel (no jump to the cursor): it is centred on the center of mass, so that moves.
                     Vector2 travel = (mouse - _dragStartMouse) / new Vector2(sprite.Width, sprite.Height);
-                    WorkshopValues.CenterOfMass = Vector2.Clamp(_dragStartCenterOfMass + travel, Vector2.Zero, Vector2.One);
+                    Target.CenterOfMass = Vector2.Clamp(_dragStartCenterOfMass + travel, Vector2.Zero, Vector2.One);
                     break;
 
                 case DragTarget.HitboxEdge:
-                    WorkshopValues.CustomHitbox = ResizedHitbox(layout, mouse);
+                    Target.CustomHitbox = ResizedHitbox(layout, mouse);
                     break;
             }
         }
@@ -241,7 +242,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             if (!TryGetLayout(out Layout layout))
                 return;
 
-            Texture2D texture = GetTexture(WorkshopValues.RuntimeProjectileTexturePath);
+            Texture2D texture = PreviewTextureCache.Get(Target.TexturePath);
             spriteBatch.Draw(texture, layout.Sprite, FirstFrame(texture), Color.White);
 
             if (Mode == BodyViewMode.Hitbox)
@@ -258,7 +259,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         {
             if (WorkshopValues.PhysicsMode == ProjectilePhysicsMode.RigidBody)
             {
-                SpriteSilhouette silhouette = SpriteSilhouette.Get(WorkshopValues.RuntimeProjectileTexturePath, WorkshopValues.ProjectileSpriteCut);
+                SpriteSilhouette silhouette = SpriteSilhouette.Get(Target.TexturePath, Target.Cut);
                 if (silhouette != null)
                 {
                     Rectangle sprite = layout.Sprite;
@@ -304,7 +305,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         {
             layout = default;
 
-            Texture2D texture = GetTexture(WorkshopValues.RuntimeProjectileTexturePath);
+            Texture2D texture = PreviewTextureCache.Get(Target.TexturePath);
             if (texture == null)
                 return false;
 
@@ -314,14 +315,14 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
                 return false;
 
             Vector2 centerOfMass = new Vector2(
-                sprite.X + WorkshopValues.CenterOfMass.X * sprite.Width,
-                sprite.Y + WorkshopValues.CenterOfMass.Y * sprite.Height);
+                sprite.X + Target.CenterOfMass.X * sprite.Width,
+                sprite.Y + Target.CenterOfMass.Y * sprite.Height);
 
             float arrowLength = Math.Max(MinArrowLength, Math.Min(sprite.Width, sprite.Height) * ArrowLengthFraction);
-            Vector2 arrowTip = centerOfMass + new Vector2(MathF.Cos(WorkshopValues.SpriteFacing), MathF.Sin(WorkshopValues.SpriteFacing)) * arrowLength;
+            Vector2 arrowTip = centerOfMass + new Vector2(MathF.Cos(Target.Facing), MathF.Sin(Target.Facing)) * arrowLength;
 
             // The same box the previewer, the interpreter and the generated code get for this frame.
-            ProjectileHitbox hitbox = ProjectileHitbox.ForFrame(WorkshopValues.CustomHitbox, frame.Width, frame.Height);
+            ProjectileHitbox hitbox = ProjectileHitbox.ForFrame(Target.CustomHitbox, frame.Width, frame.Height);
             Rectangle hitboxArea = HitboxOverlay.CenteredOn(centerOfMass, hitbox.Width * scale, hitbox.Height * scale);
 
             layout = new Layout
@@ -339,35 +340,12 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         }
 
         /// <summary>The frame the physics is measured on: the first one of the cut, or the whole image if the cut doesn't match it.</summary>
-        private static Rectangle FirstFrame(Texture2D texture)
+        private Rectangle FirstFrame(Texture2D texture)
         {
-            SpriteSheetCut cut = WorkshopValues.ProjectileSpriteCut;
+            SpriteSheetCut cut = Target.Cut;
             return cut != null && cut.SheetWidth == texture.Width && cut.SheetHeight == texture.Height
                 ? cut.Frames[0]
                 : texture.Bounds;
-        }
-
-        private static Texture2D GetTexture(string path)
-        {
-            if (path == _texturePath)
-                return _texture;
-
-            _texture?.Dispose();
-            _texture = null;
-            _texturePath = path;
-
-            if (!string.IsNullOrEmpty(path) && File.Exists(path))
-            {
-                try
-                {
-                    _texture = TextureFileLoader.Load(path);
-                }
-                catch (Exception exception)
-                {
-                    ModContent.GetInstance<ZensLiveWorkshop>()?.Logger.Warn($"Could not load sprite '{path}': {exception.Message}");
-                }
-            }
-            return _texture;
         }
 
         private static void DrawSquare(SpriteBatch spriteBatch, Vector2 center, float size, Color color)

@@ -8,7 +8,9 @@ hitbox"); compiles on tModLoader TML_2026_09. The automatic square it replaces w
 - Reading or changing the size of the projectile's collision box anywhere: the previewer's box collision
   (`SimulatorProjectile.HandleImpact`), the in-world interpreter (`RealProjectileFacade.ApplySprite`: `Projectile.Resize`),
   the generated `Projectile.width/height` and `SetSprite` (`ProjectileMotionCodeGenerator`), or a Transform Block sprite.
-- Letting the user edit it: the motion panel's Hitbox mode (`SpriteBodyView`, `ProjectileMotionPanel`).
+- Letting the user edit it: the Hitbox mode of `SpriteBodyEditor` (`SpriteBodyView`), on an `ISpriteBodyTarget`: the
+  motion panel edits the own sprite (`WorkshopSpriteBody`), a Transform Block's "Facing and hitbox..." popup
+  (`SpriteBodyPopup`) its `ProjectileSprite` (each edit stores a new immutable sprite: `WithCenterOfMass` / `WithHitbox`).
 
 ## Don't use when
 - Drawing the sprite: the box has no draw offset (see "Why it works"); drawing is code-generation.md / previewer-simulation.md.
@@ -39,11 +41,12 @@ _projectile.Resize(hitbox.Width, hitbox.Height);           // keeps the center (
 //   SetDefaults: Projectile.width = <W>; Projectile.height = <H>;          (motion.InitialHitbox, sprite 0)
 //   per sprite:  SpriteHitboxWidths[] / SpriteHitboxHeights[]; SetSprite: Projectile.Resize(SpriteHitboxWidths[i], SpriteHitboxHeights[i]);
 
-// The user's box (own sprite only): WorkshopValues.CustomHitbox (ProjectileHitbox?, null = automatic).
-// Edited in SpriteBodyView (Mode = BodyViewMode.Hitbox): drag the box = move WorkshopValues.CenterOfMass by the mouse travel;
+// The user's box: WorkshopValues.CustomHitbox for the own sprite, ProjectileSprite.Hitbox for a Transform sprite
+// (ProjectileHitbox?, null = automatic). Edited in SpriteBodyView (Mode = BodyViewMode.Hitbox) through its ISpriteBodyTarget:
+// drag the box = move target.CenterOfMass by the mouse travel;
 // drag an edge handle = the edge follows the mouse and the opposite edge mirrors it (symmetric about the center):
 width = (int)MathF.Round(start.Width + 2f * travel.X);     // Right edge (Left: minus); Top/Bottom likewise on Height
-WorkshopValues.CustomHitbox = new ProjectileHitbox(width, height).ClampTo(frameWidth, frameHeight);
+target.CustomHitbox = new ProjectileHitbox(width, height).ClampTo(frameWidth, frameHeight);
 // WorkshopUIState.LoadWeaponWorkshop: CustomHitbox = null when another image is chosen (frame pixels belong to one image).
 
 // Debug view "Show hitboxes" (PreviewerControlPanel checkbox, menu column + arena strip): WorkshopValues.ShowHitboxes,
@@ -102,6 +105,6 @@ HitboxOverlay.Draw(Main.spriteBatch, HitboxOverlay.CenteredOn(_projectile.Center
 - Content/Previewer/SimulatorProjectile.cs (ApplySprite, HalfHitbox, HandleImpact, KeepHitboxInsideBounds)
 - Content/Projectiles/RealProjectileFacade.cs (ApplySprite)
 - Content/CodeGeneration/ProjectileExportPlan.cs (ExportSprite.Hitbox), ProjectileMotionCodeGenerator.cs (InitialHitbox, SpriteHitboxWidths/Heights, SetSprite), WeaponCompiler.cs (SetDefaults)
-- Content/UI/ControlPanels/SpriteBodyView.cs (BodyViewMode.Hitbox: Layout, PickHitboxTarget, ResizedHitbox, DrawHitbox), ProjectileMotionPanel.cs (view toggle, CreateHitboxControls, HitboxText)
+- Content/UI/ControlPanels/SpriteBodyView.cs (BodyViewMode.Hitbox: Layout, PickHitboxTarget, ResizedHitbox, DrawHitbox), SpriteBodyEditor.cs (view toggle, CreateHitboxControls, HitboxText), ISpriteBodyTarget.cs, SpriteBodyPopup.cs; ActionBlocks/Blocks/TransformBlock.cs (TransformSpriteBody)
 - Content/UI/WorkshopUIState.cs (LoadWeaponWorkshop: reset on a new image)
 - Content/Utilities/HitboxOverlay.cs (the box's look); debug view: Content/Previewer/PreviewerControlPanel.cs (CreateShowHitboxesCheckbox), PlayerPreviewer.cs (DrawProjectile), Content/Projectiles/InterpreterProjectile.cs (PreDraw), RealProjectileFacade.cs (DrawHitbox)

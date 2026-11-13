@@ -17,8 +17,9 @@ namespace ZensLiveWorkshop.Content.UI.EventStrips
     /// Strip listing the actions one event runs (On impact, On hit NPC, On death): they have no time, so they get no
     /// timeline lane. One <see cref="PlacedBlockButton"/> per link, in run order (several of the same kind each get
     /// their own). The buttons wrap into rows and the strip GROWS with them: <see cref="FitHeight"/> sets its height
-    /// to the rows its buttons need at its current width, up to <see cref="BehaviourPanelLayout.MaxStripRows"/>; only
-    /// past that cap does its scrollbar appear. A narrow strip puts its title above the buttons instead of beside them.
+    /// to the rows its buttons need at its current width, up to <see cref="BehaviourPanelLayout.MaxStripRows"/>; past
+    /// that cap it scrolls with the mouse wheel, with no scrollbar drawn. A narrow strip puts its title above the buttons
+    /// instead of beside them.
     /// The owner (Timeline/BehaviorTimelineView) calls FitHeight from its Recalculate, once the strip's width is known.
     /// Like the lanes it is only a view of the event in WorkshopValues.Behavior: it raises
     /// <see cref="BlockEditRequested"/> / <see cref="BlockDeleteRequested"/> and the owner rebuilds it with
@@ -67,7 +68,10 @@ namespace ZensLiveWorkshop.Content.UI.EventStrips
             _grid = UIFactory.Create<ScrollRefreshingGrid>(Dim.Fill(), Dim.Fill());
             _grid.ListPadding = BehaviourPanelLayout.StripButtonGap;
 
-            _scrollbar = UIFactory.Create<UIScrollbar>(Dim.Px(0f), Dim.Fill()).WithHAlign(1f);
+            // The scrollbar is never put in the tree, so it is never drawn: vanilla draws its handle 20 px wide whatever
+            // the bar's width, which spilled onto the next strip. The grid still scrolls with the mouse wheel past
+            // MaxStripRows: UIGrid only reads and sets the scrollbar's values (SetView, ViewPosition, GetValue).
+            _scrollbar = new UIScrollbar();
             _grid.SetScrollbar(_scrollbar);
 
             _emptyText = new UIText(EmptyStateText, BehaviourPanelLayout.StripEmptyTextScale).WithVAlign(0.5f);
@@ -75,7 +79,6 @@ namespace ZensLiveWorkshop.Content.UI.EventStrips
             _emptyText.IgnoresMouseInteraction = true;
 
             _buttonsArea.Append(_grid);
-            _buttonsArea.Append(_scrollbar);
             _buttonsArea.Append(_emptyText);
 
             _background.Append(_titleArea);
@@ -191,11 +194,6 @@ namespace ZensLiveWorkshop.Content.UI.EventStrips
                 _buttonsArea.Width.Set(-buttonsLeft, 1f);
                 _buttonsArea.Height.Set(0f, 1f);
             }
-
-            // The scrollbar only takes room (and is only drawn: it is 0 px wide otherwise) past the row cap.
-            float scrollbarRoom = scrolls ? BehaviourPanelLayout.StripScrollbarWidth + BehaviourPanelLayout.StripScrollbarGap : 0f;
-            _scrollbar.Width.Set(scrolls ? BehaviourPanelLayout.StripScrollbarWidth : 0f, 0f);
-            _grid.Width.Set(-scrollbarRoom, 1f);
         }
 
         private string BuildHoverText(GraphLink link)

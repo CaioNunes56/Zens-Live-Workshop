@@ -111,7 +111,9 @@ public override bool PreDraw(ref Color lightColor)
   default `Texture` is namespace path + class name, so only then the PNGs next to the .cs load. A folder outside
   ModSources gets its own name, a folder name that isn't an identifier is cleaned up; both log a warning (2026-11-11,
   item stats step 3, tested in-game 2026-11-11: works; it used to be the fixed `ArsTest.Content.Items`):
-  - the projectile: `<RuntimeProjectileName>.cs` + its texture(s) (`SaveGeneratedWeaponCode`);
+  - the projectile: `<ProjectileClassName()>.cs` + its texture(s) (`SaveGeneratedWeaponCode`): the class name is the
+    sprite's file name through `GeneratedIdentifiers.ToClassName` (+ "Projectile" if it equals the item's), and every
+    exported file is named after it, never after the user's file (Texture = namespace path + class name);
   - the item: `<ItemClassName>.cs` + `<ItemClassName>.png` (`SaveGeneratedItemCode`). `ItemClassName` =
     `GeneratedIdentifiers.ToClassName(weapon.Name, WeaponState.DefaultName)`: words split at non-letters/digits, first
     letter of each made upper case, the rest kept ("MyWeapon" -> `MyWeapon`, "sword of doom" -> `SwordOfDoom`), accents and

@@ -9,6 +9,7 @@ using ZensLiveWorkshop.Content.UI.BlockConfig;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.UI.ControlPanels;
+using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.UI.Windows
 {
@@ -26,6 +27,8 @@ namespace ZensLiveWorkshop.Content.UI.Windows
     {
         private const float SelectorHeight = 50f;
         private const float ControlPanelHeight = 200f;
+        /// <summary>The "<" button's tooltip in the export folder popup.</summary>
+        private const string KeepFolderHoverText = "Cancel: keep the current export folder";
 
         /// <summary>Whether the simulated previewer box is shown (the main menu) or left out (the arena).</summary>
         private readonly bool _showPreviewerBox;
@@ -72,6 +75,7 @@ namespace ZensLiveWorkshop.Content.UI.Windows
                 _currentControlPanel = _controlPanelManager.CreateMenu(type);
                 RefreshControlPanel();
             };
+            _controlPanelSelector.OutputFolderRequested += OpenOutputFolderPicker;
 
             Append(_backgroundPanel);
 
@@ -300,6 +304,23 @@ namespace ZensLiveWorkshop.Content.UI.Windows
             {
                 popup.Close();
             }
+        }
+
+        /// <summary>
+        /// The export folder button: the output-folder step's file explorer again, as a popup starting in the current
+        /// folder. Picking a folder replaces <see cref="WorkshopValues.OutputPath"/> (the next Export writes there);
+        /// "<" or Escape closes it and keeps the old one.
+        /// </summary>
+        private void OpenOutputFolderPicker()
+        {
+            FileExplorerWindow explorer = new FileExplorerWindow(WorkshopValues.OutputPath, KeepFolderHoverText);
+            explorer.FileSelected += path =>
+            {
+                WorkshopValues.OutputPath = path;
+                ClosePopup(explorer);
+            };
+            explorer.BackRequested += () => ClosePopup(explorer);
+            ShowPopup(explorer);
         }
 
 

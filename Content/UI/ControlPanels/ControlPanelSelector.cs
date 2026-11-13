@@ -10,7 +10,8 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
     /// <summary>
     /// The workshop window's top bar: one labelled tab per control panel (Motion | Stats | Behaviour), the open one
     /// highlighted, and at the right end the Export button, always there whatever panel is open (it writes the generated
-    /// weapon into the chosen output folder, WeaponCompiler.ExportWeapon).
+    /// weapon into the chosen output folder, WeaponCompiler.ExportWeapon), with the export folder just before it
+    /// (<see cref="OutputFolderButton"/>; clicking it raises <see cref="OutputFolderRequested"/>).
     /// </summary>
     internal class ControlPanelSelector : UIElement
     {
@@ -22,6 +23,9 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         /// <summary>Space under the tabs, with the separator line in it.</summary>
         private const float SeparatorSpace = 14f;
         private const string ExportText = "Export weapon";
+        /// <summary>The export folder button (between the tabs and Export) is at most this wide; narrower when the row is.</summary>
+        private const float FolderMaxWidth = 260f;
+        private const float FolderTextScale = 0.8f;
 
         private static readonly (ControlPanelType Type, string Label)[] Tabs =
         {
@@ -37,6 +41,9 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         public ControlPanelType CurrentMenu { get; private set; } = ControlPanelType.ProjectileMotion;
 
         public event Action<ControlPanelType> MenuSelected;
+
+        /// <summary>The user clicked the export folder: the owner lets them choose another one. Nothing has changed yet.</summary>
+        public event Action OutputFolderRequested;
 
         public override void OnInitialize()
         {
@@ -58,8 +65,14 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
                 row.InsertChild(tab);
             }
 
-            // Pushes the Export button to the right end.
-            row.InsertFillingChild(UIFactory.Create<UIElement>(Dim.Px(0f), Dim.Px(TabHeight)));
+            // The rest of the row, which pushes the Export button to the right end, holds the export folder right next
+            // to it: as wide as the space left, up to FolderMaxWidth.
+            UIElement folderArea = UIFactory.Create<UIElement>(Dim.Px(0f), Dim.Px(TabHeight));
+            OutputFolderButton folder = new OutputFolderButton(TabHeight, FolderTextScale).WithWidth(Dim.Fill()).WithHAlign(1f);
+            folder.MaxWidth.Set(FolderMaxWidth, 0f);
+            folder.OnLeftClick += (evt, element) => OutputFolderRequested?.Invoke();
+            folderArea.Append(folder);
+            row.InsertFillingChild(folderArea);
 
             LabeledButton export = new LabeledButton(ExportText, ExportWidth, TabHeight, TabTextScale);
             export.OnLeftClick += (evt, element) => WeaponCompiler.ExportWeapon();

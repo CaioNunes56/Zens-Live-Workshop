@@ -78,7 +78,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         {
             warning = null;
             string fullPath = Path.GetFullPath(outputFolder ?? string.Empty).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            string[] parts = fullPath.Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries);
+            string[] parts = SplitFolder(outputFolder);
 
             int modSources = Array.FindLastIndex(parts, part => string.Equals(part, ModSourcesFolderName, StringComparison.OrdinalIgnoreCase));
             List<string> folders;
@@ -101,6 +101,29 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 segments.Add(segment);
             }
             return string.Join(".", segments);
+        }
+
+        /// <summary>
+        /// Where <paramref name="outputFolder"/> is inside ModSources, starting with the mod's name
+        /// ("MyMod/Content/Items"), for showing the user where the export goes; null when the folder isn't inside a mod
+        /// in ModSources (or is ModSources itself). Same folder split as <see cref="NamespaceForFolder"/>.
+        /// </summary>
+        public static string PathInsideModSources(string outputFolder)
+        {
+            if (string.IsNullOrEmpty(outputFolder))
+                return null;
+
+            string[] parts = SplitFolder(outputFolder);
+            int modSources = Array.FindLastIndex(parts, part => string.Equals(part, ModSourcesFolderName, StringComparison.OrdinalIgnoreCase));
+            if (modSources < 0 || modSources >= parts.Length - 1)
+                return null;
+            return string.Join("/", parts.Skip(modSources + 1));
+        }
+
+        private static string[] SplitFolder(string folder)
+        {
+            string fullPath = Path.GetFullPath(folder ?? string.Empty).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            return fullPath.Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries);
         }
 
         /// <summary>A folder name as a namespace part: ASCII letters, digits and '_' kept, anything else dropped, '_' before a leading digit.</summary>

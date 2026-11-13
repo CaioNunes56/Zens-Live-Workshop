@@ -6,70 +6,62 @@ using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.UI.Components;
-using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.UI.ControlPanels;
 
 namespace ZensLiveWorkshop.Content.UI.BlockPicker
 {
     /// <summary>
-    /// The Behaviour panel's left column: the action blocks under expandable group headers (Motion, Collision,
-    /// Appearance, Audio: <see cref="BlockGroup"/>, only the groups that have blocks). An accordion: exactly one group
-    /// is open, showing its blocks (<see cref="ActionBlockPicker"/>) under its header; clicking another header opens
-    /// that one instead, clicking the open one does nothing. Built as a <see cref="StackPanel"/> whose one filling child
-    /// is the open group's grid, so the grid takes the height the headers leave (pattern ui-accordion.md).
-    /// The group opened last is remembered while the game runs: the panel is recreated on every tab switch.
+    /// The Behaviour panel's left column: the action blocks under collapsible group headers (Motion, Collision,
+    /// Appearance, Audio: <see cref="BlockGroup"/>, only the groups that have blocks). Each header opens or closes its
+    /// own group, any number can be open at once; an open group shows its blocks (<see cref="ActionBlockPicker"/>)
+    /// right under its header, exactly as tall as its rows of buttons. The headers and grids are the items of one
+    /// scrollable list, so the column only scrolls when the open groups don't fit (pattern ui-accordion.md).
+    /// Which groups are open is remembered while the game runs: the panel is recreated on every tab switch.
     /// </summary>
     internal class BlockGroupPicker : UIElement
     {
-        /// <summary>The group opened last, in any picker (null until one was opened: the first group in use is then shown).</summary>
-        private static BlockGroup? _lastOpenGroup;
+        /// <summary>The groups open in any picker (null until the user toggled one: every group starts open).</summary>
+        private static HashSet<BlockGroup> _rememberedOpenGroups;
 
-        private readonly StackPanel _sections;
+        private readonly UIList _sections;
         private readonly IReadOnlyList<BlockGroup> _groups;
-        private BlockGroup _openGroup;
+        private readonly HashSet<BlockGroup> _openGroups;
 
         /// <summary>A block button was clicked: a fresh instance of its block, not added to anything yet.</summary>
         public event Action<ActionBlock> BlockPicked;
 
-        /// <summary>The column's width: three block buttons, their grid's scrollbar and the panel's padding.</summary>
+        /// <summary>The column's width: three block buttons, the column's scrollbar and the panel's padding.</summary>
         public static float ColumnWidth =>
-            ActionBlockPicker.WidthForColumns(BehaviourPanelLayout.PickerColumns) + (2f * BehaviourPanelLayout.PickerPanelPadding);
+            ActionBlockPicker.WidthForColumns(BehaviourPanelLayout.PickerColumns)
+            + BehaviourPanelLayout.ScrollbarGap + BehaviourPanelLayout.ScrollbarWidth
+            + (2f * BehaviourPanelLayout.PickerPanelPadding);
 
         public BlockGroupPicker()
         {
             _groups = ActionBlockLoader.GroupsInUse();
+            _openGroups = _rememberedOpenGroups != null ? new HashSet<BlockGroup>(_rememberedOpenGroups) : new HashSet<BlockGroup>(_groups);
 
             UIPanel background = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill()).WithPadding(BehaviourPanelLayout.PickerPanelPadding);
 
-            _sections = new StackPanel().WithSize(Dim.Fill(), Dim.Fill());
-            _sections.ChildGap = BehaviourPanelLayout.GroupGap;
+            float scrollbarRoom = BehaviourPanelLayout.ScrollbarWidth + BehaviourPanelLayout.ScrollbarGap;
+            _sections = UIFactory.Create<UIList>(Dim.Fill(-scrollbarRoom), Dim.Fill());
+            _sections.ListPadding = BehaviourPanelLayout.GroupGap;
+
+            UIScrollbar scrollbar = UIFactory.Create<UIScrollbar>(Dim.Px(BehaviourPanelLayout.ScrollbarWidth), Dim.Fill()).WithHAlign(1f);
+            _sections.SetScrollbar(scrollbar);
+
             background.Append(_sections);
+            background.Append(scrollbar);
             Append(background);
 
-            if (_groups.Count == 0)
-                return;
-
-            _openGroup = _lastOpenGroup.HasValue && Contains(_lastOpenGroup.Value) ? _lastOpenGroup.Value : _groups[0];
             BuildSections();
         }
 
-        private bool Contains(BlockGroup group)
+        private void Toggle(BlockGroup group)
         {
-            foreach (BlockGroup candidate in _groups)
-            {
-                if (candidate == group)
-                    return true;
-            }
-            return false;
-        }
-
-        private void Open(BlockGroup group)
-        {
-            if (group == _openGroup)
-                return;
-
-            _openGroup = group;
-            _lastOpenGroup = group;
+            if (!_openGroups.Remove(group))
+                _openGroups.Add(group);
+            _rememberedOpenGroups = new HashSet<BlockGroup>(_openGroups);
 
             // The clicked header is one of the elements being replaced: rebuild after the UI update, never while its
             // own click is still being handled (as ParameterEditor does).
@@ -81,7 +73,11 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
             });
         }
 
-        /// <summary>One header per group, and the open group's blocks right under its header as the stack's filling child.</summary>
+        /// <summary>
+        /// One header per group, and each open group's blocks right under its header. The list keeps the insertion
+        /// order: its items all compare equal and List.Sort is an insertion sort for up to 16 items (as StackPanel
+        /// relies on); a header + grid per group stays far below that.
+        /// </summary>
         private void BuildSections()
         {
             _sections.Clear();
@@ -89,17 +85,19 @@ namespace ZensLiveWorkshop.Content.UI.BlockPicker
             foreach (BlockGroup group in _groups)
             {
                 BlockGroup headerGroup = group;
-                GroupHeader header = new GroupHeader(group).WithWidth(Dim.Fill());
-                header.Selected = group == _openGroup;
-                header.OnLeftClick += (evt, element) => Open(headerGroup);
-                _sections.InsertChild(header);
+                bool open = _openGroups.Contains(group);
 
-                if (group != _openGroup)
+                GroupHeader header = new GroupHeader(group).WithWidth(Dim.Fill());
+                header.Selected = open;
+                header.OnLeftClick += (evt, element) => Toggle(headerGroup);
+                _sections.Add(header);
+
+                if (!open)
                     continue;
 
                 ActionBlockPicker blocks = new ActionBlockPicker(group).WithWidth(Dim.Fill());
                 blocks.BlockPicked += block => BlockPicked?.Invoke(block);
-                _sections.InsertFillingChild(blocks);
+                _sections.Add(blocks);
             }
         }
 

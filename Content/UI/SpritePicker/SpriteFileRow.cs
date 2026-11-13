@@ -33,7 +33,6 @@ namespace ZensLiveWorkshop.Content.UI.SpritePicker
         /// <summary>Where the two text lines sit in the row's height.</summary>
         private const float NameLineVAlign = 0.3f;
         private const float SizeLineVAlign = 0.72f;
-        private const string Ellipsis = "...";
         private const string SizeFormat = "{0} x {1} px";
         private const string UnreadableSizeText = "unreadable";
 
@@ -94,19 +93,7 @@ namespace ZensLiveWorkshop.Content.UI.SpritePicker
         }
 
         /// <summary>Cuts the name with "..." until it fits <paramref name="width"/> at <paramref name="scale"/> (a UIText would grow past its column instead).</summary>
-        private static string Shorten(string name, float width, float scale)
-        {
-            DynamicSpriteFont font = FontAssets.MouseText.Value;
-            if (font.MeasureString(name).X * scale <= width)
-                return name;
-
-            string shortened = name;
-            while (shortened.Length > 1 && font.MeasureString(shortened + Ellipsis).X * scale > width)
-            {
-                shortened = shortened.Substring(0, shortened.Length - 1);
-            }
-            return shortened.TrimEnd() + Ellipsis;
-        }
+        private static string Shorten(string name, float width, float scale) => TextShortener.Shorten(name, width, scale);
 
         public override void LeftClick(UIMouseEvent evt)
         {

@@ -94,14 +94,31 @@ namespace ZensLiveWorkshop.Content.UI
         {
             _backgroundContainer.RemoveAllChildren();
             _outputPathFileExplorer = new();
-            _outputPathFileExplorer.Activate();
             _outputPathFileExplorer.FileSelected += (path) =>
             {
                 WorkshopValues.OutputPath = path;
                 LoadWeaponWorkshop(inputPath);
             };
+            _outputPathFileExplorer.BackRequested += ShowCreationMenu;
             _outputPathFileExplorer.Activate();
             _backgroundContainer.Append(_outputPathFileExplorer);
+        }
+
+        /// <summary>
+        /// Back from the output folder: the creation menu again, the same instance, so it is still on the sprite list
+        /// the sprite was picked from. Runs from the Back button's click, which is in the explorer being removed, so it
+        /// is deferred to after the UI update (DeferredUIActions, as the other tree rebuilds from a click).
+        /// </summary>
+        private void ShowCreationMenu()
+        {
+            DeferredUIActions.Enqueue(() =>
+            {
+                _backgroundContainer.RemoveAllChildren();
+                _outputPathFileExplorer = null;
+                _backgroundContainer.Append(_creationMenu);
+                _creationMenu.Activate();
+                _backgroundContainer.Recalculate();
+            });
         }
 
         private void LoadWeaponWorkshop(string path)

@@ -52,6 +52,9 @@ Full API (Content/UI/UIFactory.cs): `Create<T>(width, height)`, `WithSize(width,
   method named `Padding(...)`.
 
 ## Common mistakes (compile but fail in-game)
+- An element meant to be WIDER than its parent (pixels + percent above 100 %, e.g. a timed block's bar: a bubble +
+  its duration on the axis) is silently clamped: `MaxWidth` / `MaxHeight` default to 100 % of the parent. Raise it
+  (`MaxWidth.Set(<extra px>, 1f)`; TimedBlockIndicator, found in-game 2026-11-12: the end needle stopped at ~8.7 s).
 - `Row.InsertFillingChild` sets only the width. A bare `UIElement` (e.g. a custom-drawn strip) stays 0 px tall and
   draws nothing: give it `.WithHeight(Dim.Fill())` (SpriteFileRow's SheetPreviewStrip, found in-game 2026-11-12).
 - HAlign + Left: the offset is added to the aligned position. With `WithAlign(1f, ...)` a positive Left pushes

@@ -120,7 +120,7 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
   Editing a chained/draft action in the config menu replaces it in place (`ReplaceActionInPlace`,
   `BlockConfigRequest.RunsFromGraphWiring` hides the event choice, timing and limit).
 - Views never change the graph themselves; they raise requests and the owner (TimelineControlPanel) changes the graph
-  and rebuilds every view (`RebuildLanes`).
+  and rebuilds every view (`RebuildLanes` -> `Timeline/BehaviorTimelineView.Rebuild(graph)`: strips + lanes).
 
 ### Tick rule (`Content/Behavior/TickRule.cs`, step 9)
 One rule for the previewer and the generated code. Time is a whole number of AI ticks, `elapsedTicks = LifeTime -
@@ -229,7 +229,8 @@ before and after the runner refactor) and, with a third argument, also dumps `Ge
 
 ## Real examples in this repo
 - Content/Behavior/*.cs
-- Content/UI/ControlPanels/TimelineControlPanel.cs (owner of graph edits), Content/UI/EventStrips/EventActionStrip.cs
+- Content/UI/ControlPanels/TimelineControlPanel.cs (owner of graph edits), Content/UI/Timeline/BehaviorTimelineView.cs
+  (the timeline view: strips + lanes), Content/UI/EventStrips/EventActionStrip.cs
 - Content/Behavior/BehaviorRunner.cs (RunNode, RunTimeline, RunAction, OnTileCollide, RunDueWaits, StartRepeat, RunRepeatIfDue;
   behavior-runner.md), Content/Previewer/SimulatorProjectile.cs (HandleImpact, Kill: the host),
   Content/CodeGeneration/WeaponCompiler.cs, Content/CodeGeneration/BehaviorCodeGenerator.cs (EmitNode, AppendAIFlow,

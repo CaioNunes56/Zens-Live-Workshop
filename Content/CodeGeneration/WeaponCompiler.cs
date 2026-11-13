@@ -41,6 +41,24 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// <summary>Name of the generated ModItem class (and of its .cs and .png files): the weapon's Name as a C# class name.</summary>
         public static string ItemClassName(WeaponState weapon) => GeneratedIdentifiers.ToClassName(weapon.Name, WeaponState.DefaultName);
 
+        /// <summary>The projectile's class name when the sprite's file name has no letter or digit at all.</summary>
+        public const string DefaultProjectileClassName = "WorkshopProjectile";
+        /// <summary>Added to the projectile's class name when it would be the same as the item's (both live in one namespace).</summary>
+        public const string ProjectileNameClashSuffix = "Projectile";
+
+        /// <summary>
+        /// Name of the generated ModProjectile class, and of its .cs and main .png files: the sprite's file name made a
+        /// valid C# class name (GeneratedIdentifiers.ToClassName: "my sword.png" -> "MySword", "2sword.png" -> a prefixed
+        /// name), so the generated code always compiles. The texture is saved under this name too, because tModLoader's
+        /// default ModProjectile.Texture is the namespace path + the class name. When it equals the item's class name
+        /// (a sprite named like the weapon) it gets <see cref="ProjectileNameClashSuffix"/>, or the two classes would clash.
+        /// </summary>
+        public static string ProjectileClassName()
+        {
+            string name = GeneratedIdentifiers.ToClassName(WorkshopValues.RuntimeProjectileName, DefaultProjectileClassName);
+            return name == ItemClassName(WorkshopValues.CurrentWeapon) ? name + ProjectileNameClashSuffix : name;
+        }
+
         /// <summary>
         /// The namespace both generated files use: the output folder's path inside ModSources ("MyMod.Content.Items"), the
         /// mod the user picked in the output folder step (GeneratedIdentifiers.NamespaceForFolder).
@@ -60,7 +78,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public static void ExportWeapon()
         {
             string generatedNamespace = GeneratedNamespace();
-            SaveGeneratedWeaponCode(WorkshopValues.RuntimeProjectileName, GenerateProjectileCode(generatedNamespace));
+            SaveGeneratedWeaponCode(ProjectileClassName(), GenerateProjectileCode(generatedNamespace));
             SaveGeneratedItemCode(WorkshopValues.CurrentWeapon, generatedNamespace);
         }
 
@@ -123,7 +141,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemValue} = {GeneratedCodeConstants.ItemSellPriceMethod}({price.Platinum}, {price.Gold}, {price.Silver}, {price.Copper});\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemRarity} = {GeneratedCodeConstants.ItemRarityIdClass}.{weapon.Rarity};\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseSound} = SoundID.Item1;\n");
-            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseShoot} = ModContent.ProjectileType<{WorkshopValues.RuntimeProjectileName}>();\n");
+            codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemUseShoot} = ModContent.ProjectileType<{ProjectileClassName()}>();\n");
             // Same launch speed as the previewer: PlayerPreviewer.DrawProjectile launches at PreviewerShootingAngle (a unit
             // vector, set from the angle slider by PreviewerControlPanel.Update) * SpeedMultiplier, in pixels per tick.
             // Only the speed is exported: the previewer's shooting angle is a preview-only aim; in-game Terraria aims the
@@ -168,7 +186,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             codeBuilder.AppendLine("{");
 
             // 3. ModProjectile Class Declaration Boundary
-            codeBuilder.AppendLine($"\tpublic class {WorkshopValues.RuntimeProjectileName} : ModProjectile");
+            codeBuilder.AppendLine($"\tpublic class {ProjectileClassName()} : ModProjectile");
             codeBuilder.AppendLine("\t{");
             codeBuilder.AppendLine($"\t\tprivate int LifeTime;");
             behavior.AppendFields(codeBuilder);
@@ -272,13 +290,17 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             return usings;
         }
 
-        public static void SaveGeneratedWeaponCode(string fileName, string generatedCodeText)
+        /// <summary>
+        /// Writes the projectile's code as "&lt;className&gt;.cs" and its textures and sounds next to it, all named after
+        /// <paramref name="className"/> (<see cref="ProjectileClassName"/>), not after the user's files: the generated
+        /// code requests them as Texture (+ suffix), and Texture is the namespace path + the class name.
+        /// </summary>
+        public static void SaveGeneratedWeaponCode(string className, string generatedCodeText)
         {
             string targetFolder = WorkshopValues.OutputPath;
             Directory.CreateDirectory(targetFolder);
 
-            string textureFileName = Path.GetFileName(WorkshopValues.RuntimeProjectileTexturePath);
-            string textureDestinationPath = Path.Combine(targetFolder, textureFileName);
+            string textureDestinationPath = Path.Combine(targetFolder, className + ProjectileExportPlan.TextureExtension);
 
             // Same plan as GenerateProjectileCode, so sprite indices and texture names agree with the generated code.
             ProjectileExportPlan plan = ProjectileExportPlan.Build();
@@ -298,14 +320,13 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
                 // Transform Block sprites: "<class>_Transform<i>.png" next to the projectile's texture, the path the
                 // generated code requests (Texture + suffix), so they always sit in the same folder as the main texture.
-                plan.SaveTransformTextures(targetFolder, WorkshopValues.RuntimeProjectileName);
+                plan.SaveTransformTextures(targetFolder, className);
             }
 
             // Sound Block files: "<class>_Sound<i>.<ext>" next to the projectile, the path its generated code requests.
-            plan.SaveSounds(targetFolder, WorkshopValues.RuntimeProjectileName);
+            plan.SaveSounds(targetFolder, className);
 
-            string fullFilePath = Path.Combine(targetFolder, fileName);
-            fullFilePath = Path.ChangeExtension(fullFilePath, ".cs");
+            string fullFilePath = Path.Combine(targetFolder, className + ".cs");
 
             File.WriteAllText(fullFilePath, generatedCodeText);
 
