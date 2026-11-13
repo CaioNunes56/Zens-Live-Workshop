@@ -57,6 +57,7 @@ namespace ZensLiveWorkshop.Content.Projectiles
             _projectile = projectile;
             _definition = definition;
             _lifetimeTicks = lifetimeTicks;
+            World = new RealWorld();
         }
 
         // ---------------------------------------------------------------- IBehaviorProjectile
@@ -73,6 +74,10 @@ namespace ZensLiveWorkshop.Content.Projectiles
 
         /// <inheritdoc/>
         public Vector2 OwnerCenter => Main.player[_projectile.owner].Center;
+
+        /// <inheritdoc/>
+        /// <summary>The real world (<see cref="RealWorld"/>: Terraria's Dust and camera modifiers), exactly as the generated code calls them.</summary>
+        public IBehaviorWorld World { get; }
 
         /// <summary>OnTileCollide's oldVelocity: set by <see cref="InterpreterProjectile.OnTileCollide"/> before the runner's OnTileCollide.</summary>
         public Vector2 ImpactOldVelocity { get; set; }

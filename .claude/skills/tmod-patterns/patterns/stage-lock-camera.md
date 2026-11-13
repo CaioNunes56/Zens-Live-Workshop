@@ -1,6 +1,6 @@
 # Pattern: Stage lock and camera (freeze the player's controls, pin them in place, frame the camera, hide vanilla HUD)
 
-Status: VERIFIED
+Status: VERIFIED (except the arena screen-shake stack added 2026-11-12, Plans/NewBlocks.md step 3: NOT re-tested in-game yet)
 Verified on: tested in-game by the user on 2026-11-11 (tModLoader 2026.9): works. Earlier note: NOT tested in-game. Written 2026-11-11 (stage mode step 2, Plans/StageMode.md) against tModLoader 2026.9:
 every member and the hook call sites below were read from tModLoader.dll's IL with Mono.Cecil; compiles with no warnings.
 
@@ -63,7 +63,14 @@ public class StageCamera : ModSystem
         Main.screenPosition.X = centreX - w / 2f - covered * w / (2f * zoom);
         float h = Main.screenHeight, floorY = ArenaLayout.FloorWorldYAt(ArenaLayout.StageSpotWorldX);
         Main.screenPosition.Y = floorY - h / 2f - (ArenaLayout.StageFloorScreenFraction - 0.5f) * h / Main.GameViewMatrix.Zoom.Y;
+        _arenaModifiers?.ApplyTo(ref Main.screenPosition);   // the arena's own shakes, AFTER the framing (2026-11-12, re-test)
     }
+
+    // Screen shake in the arena (2026-11-12, NOT re-tested in-game): vanilla applies Main.instance.CameraModifiers BEFORE
+    // this hook, which then overwrites the position, so the arena keeps its own stack and applies it last.
+    private static CameraModifierStack _arenaModifiers;          // null outside the arena (dropped on leaving)
+    public static void AddShake(ICameraModifier modifier) => (_arenaModifiers ??= new CameraModifierStack()).Add(modifier);
+    public override void Unload() => _arenaModifiers = null;
 }
 
 // Hiding vanilla HUD (Content/UI/WorkshopWorldUISystem.ModifyInterfaceLayers)
@@ -125,7 +132,20 @@ All from tModLoader.dll 2026.9 IL (Mono.Cecil, 2026-11-11):
   the UI): the six above plus "Vanilla: Resource Bars" (health/mana) and "Vanilla: Map / Minimap". Kept: chat, mouse
   text, cursor, interface logic, entity health bars (the dummy, step 4), death text, emote bubbles.
 
+- **Screen shake in the arena (changed 2026-11-12, Plans/NewBlocks.md M6: NEEDS A RE-TEST IN-GAME; the rest of this
+  pattern is unchanged and still verified):** `Terraria.Graphics.CameraModifiers.CameraModifierStack` (public, public
+  constructor, `Add(ICameraModifier)`, `ApplyTo(ref Vector2)`; tModLoader.dll metadata) is the type of
+  `Main.instance.CameraModifiers`. `ApplyTo` builds a `CameraInfo` from the position (its centre = position + screen
+  size / 2), drops finished modifiers, updates each (one frame older) and writes the shaken position back. StageCamera
+  owns one, applied at the end of `ModifyScreenPosition`, so the world view shakes around the stage framing and the UI
+  (screen space) stays still; `Projectiles.RealWorld.ShakeScreen` adds to it while `WorkshopArena.IsPlayerInside`, to
+  vanilla's stack otherwise. To re-test: a Screen Shake Block on impact shakes the world view in the arena, the UI half
+  stays still, the framing comes back exactly after the shake; a shake in a normal world still works; leaving the
+  arena during a shake leaves nothing behind.
+
 ## Common mistakes (compile but fail in-game)
+- Adding a shake to `Main.instance.CameraModifiers` while `ModifyScreenPosition` sets the position outright: vanilla
+  applied it before the hook, so it is overwritten and nothing shakes. Apply your own stack after the framing.
 - Forcing `controlUseItem` for auto-swing without clearing `delayUseItem`: vanilla sets it whenever `mouseInterface`
   is (any click on our UI, e.g. the Auto-swing box) and, right after `SetControls`, cancels the use until
   `controlUseItem` reads false once, which a held-down auto press never does: auto-swing stops for good (2026-11-11).
@@ -151,4 +171,5 @@ All from tModLoader.dll 2026.9 IL (Mono.Cecil, 2026-11-11):
 - Content/World/StagePlayer.cs (lock, auto/manual swinging, workshop weapon in hand), Content/Items/RuntimeItem.cs
   (`ModifyShootStats`: auto-swing aim), Content/World/StageCamera.cs,
   Content/UI/WorkshopWorldUISystem.cs (`HiddenVanillaLayersInArena`), Content/World/ArenaLayout.cs (`StageSpotWorldX`,
-  `UIScreenWidthFraction`), Content/World/WorkshopArena.cs (`IsPlayerInside`).
+  `UIScreenWidthFraction`), Content/World/WorkshopArena.cs (`IsPlayerInside`), Content/Projectiles/RealWorld.cs
+  (`ShakeScreen`: which stack a shake goes to).

@@ -226,6 +226,11 @@ and Particles / Screen shake blocks; they show no header until a block uses them
   `ExecuteBehavior` and again in the generated code.
 - Casting the `IBehaviorProjectile` to `SimulatorProjectile`: works in the menu previewer, breaks once a real
   projectile implements the facade.
+- Calling `Dust.NewDust*`, `Main.instance.CameraModifiers` or other world members straight from `ExecuteBehavior`: go
+  through `projectile.World` (behavior-world.md), or the menu previewer shows nothing and the arena camera swallows shakes.
+- Generated statements declaring a local without their own `{ }` scope: two copies of the block reached in the same
+  hook then declare it twice (compile error in the user's mod). Wrap the statements in a block (Particles: inside
+  `if (!Main.dedServ) { ... }`).
 - Timed / impact block not overriding `ToString()`: the base prints `ActionBlock: <name>, ...` into the generated
   file. (Instant blocks can't: their `ToString()` is sealed; they implement `ActionStatements()`.)
 - Instant block writing its own `elapsedTicks` guard in `ActionStatements()`: it is then guarded twice on the
@@ -248,5 +253,9 @@ and Particles / Screen shake blocks; they show no header until a block uses them
   writes the shared `MotionPipeline.GravityOnSlot`, Toggle reads it first)
 - Content/ActionBlocks/Blocks/OrbitBlock.cs (timed Override with its own state slots, slot list depending on a setting,
   first-tick setup through a "started" slot, nested `StateAssignment` with `GeneratedCodeFormat.Indent`)
+- Content/ActionBlocks/Blocks/ParticlesBlock.cs, ScreenShakeBlock.cs (Effects group, instant, all four events; act on
+  the world through `projectile.World` (behavior-world.md), random only in visuals, generated code inside
+  `if (!Main.dedServ)` with its own scoped locals; Particles: a `Dropdown` option whose member names are `DustID` field
+  names, and a `VisibleWhen` reading a float parameter)
 - Content/CodeGeneration/WeaponCompiler.cs (GenerateProjectileCode), BehaviorCodeGenerator.cs (TimelineActionCode,
   GenerateOnTileCollide, GenerateEventMethod), GeneratedCodeFormat.cs (Float)

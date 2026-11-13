@@ -37,6 +37,13 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
 
         private ParameterSet _settings;
 
+        /// <summary>
+        /// The config menu's popup host while <see cref="BuildConfigSection(StackPanel, IPopupHost)"/> runs, so the standard
+        /// controls (<see cref="BuildParameterControls"/>) can open dropdown lists even from a block that only overrides
+        /// <see cref="BuildConfigSection(StackPanel)"/> (SoundBlock). Null outside that call.
+        /// </summary>
+        private IPopupHost _configPopupHost;
+
         public abstract BlockUseType UseType { get; }
 
         /// <summary>
@@ -184,15 +191,29 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         /// <summary>
         /// The config menu calls this one. Override it when the options need to open a popup larger than the menu
         /// (<paramref name="popupHost"/>, e.g. TransformBlock's sprite picker); by default it builds
-        /// <see cref="BuildConfigSection(StackPanel)"/>.
+        /// <see cref="BuildConfigSection(StackPanel)"/>, with <paramref name="popupHost"/> handed to the standard controls
+        /// so dropdown parameters (<see cref="OptionPresentation.Dropdown"/>) open their list instead of falling back to a
+        /// row of buttons.
         /// </summary>
         public virtual void BuildConfigSection(StackPanel section, IPopupHost popupHost)
         {
-            BuildConfigSection(section);
+            _configPopupHost = popupHost;
+            try
+            {
+                BuildConfigSection(section);
+            }
+            finally
+            {
+                _configPopupHost = null;
+            }
         }
 
-        /// <summary>The standard controls of <see cref="Settings"/>; subscribe to the editor's UserChanged to react to edits (SoundBlock).</summary>
-        private protected ParameterEditor BuildParameterControls(StackPanel section) => new ParameterEditor(section, Settings);
+        /// <summary>
+        /// The standard controls of <see cref="Settings"/>; subscribe to the editor's UserChanged to react to edits (SoundBlock).
+        /// Inside <see cref="BuildConfigSection(StackPanel, IPopupHost)"/> the editor gets the menu's popup host (dropdowns).
+        /// </summary>
+        private protected ParameterEditor BuildParameterControls(StackPanel section) =>
+            new ParameterEditor(section, Settings, popupHost: _configPopupHost);
 
         /// <summary>
         /// Copies every field (MemberwiseClone) and gives the copy its own <see cref="Settings"/> values (without the

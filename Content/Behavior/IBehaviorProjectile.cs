@@ -29,6 +29,14 @@ namespace ZensLiveWorkshop.Content.Behavior
         Vector2 OwnerCenter { get; }
 
         /// <summary>
+        /// What is around the projectile (particles, the camera; later enemies and the cursor), in the same space as
+        /// <see cref="Center"/>: one member instead of one per effect (<see cref="IBehaviorWorld"/>). Never null on a
+        /// projectile the runner drives; SoundBlock's edit-time preview calls ExecuteBehavior(null), so a block that uses
+        /// the world must never be previewed that way.
+        /// </summary>
+        IBehaviorWorld World { get; }
+
+        /// <summary>
         /// OnTileCollide's oldVelocity: the velocity from just before the tile collision cut it. Only meaningful while
         /// impact actions run (<see cref="Velocity"/> is then the velocity after the collision, as in OnTileCollide).
         /// </summary>

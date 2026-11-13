@@ -57,8 +57,8 @@ On hit / combat
 
 Area and visuals
 - Area: configure a sprite and an effect over an area
-- Particle spawner: a single burst block; continuous = a Repeat node in front of it (phase 1 step 8)
-- Screen shake within a radius of the player
+- Particle spawner: built 2026-11-12, not tested in-game (`ParticlesBlock`, Effects group: vanilla dust from a curated list; continuous = a Repeat node in front of it; the menu draws an approximation)
+- Screen shake within a radius of the player: built 2026-11-12, not tested in-game (`ScreenShakeBlock`; in the arena through StageCamera's own camera-modifier stack)
 
 Generic
 - Effect: change an entity property from a list of options

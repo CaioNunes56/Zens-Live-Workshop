@@ -135,7 +135,11 @@ generated `AI()` has the same order). `ElapsedTicks` is the generated `elapsedTi
 - Content/Behavior/BehaviorRunner.cs (the graph walk and motion stages it hosts: behavior-runner.md)
 - Content/ActionBlocks/ActionBlock.cs (StartTick, EndTick, RunsOnTimelineTick, MotionStage, ReplacesDefaultForces)
 - Content/Behavior/Motion/MotionPipeline.cs, MotionStage.cs (the stage rules both sides share; motion-pipeline.md)
-- Content/Previewer/PlayerPreviewer.cs (DrawProjectile, ToScreenPosition, ToSimulationBounds, DrawPlayerSwinging: spawn point)
+- Content/Previewer/PlayerPreviewer.cs (DrawProjectile, ToScreenPosition, ToSimulationBounds, DrawPlayerSwinging: spawn point;
+  since 2026-11-12 also the preview effects layer: `_effects` stepped in the fixed loop, `DrawPosition` = ToScreenPosition
+  + the screen shake, for drawing only: preview-effects.md)
+- Content/Previewer/PreviewEffects.cs, PreviewWorld.cs (the menu's `IBehaviorWorld`; `SimulatorProjectile(velocity,
+  lifetime, world)`, the 2-argument constructor uses `PreviewWorld.Detached`: behavior-world.md)
 - Content/Previewer/MenuTimeTracker.cs, Content/Previewer/PlayerPreviewerBox.cs (resizeable wrapper)
 - Content/Workshop/RigidBodyPhysics.cs, SpriteSilhouette.cs, ProjectileHitbox.cs, UserDirection.cs
 - Content/Behavior/IBehaviorProjectile.cs (what blocks see)

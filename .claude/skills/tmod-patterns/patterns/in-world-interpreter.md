@@ -1,6 +1,6 @@
 # Pattern: In-world interpreter (a real ModProjectile running the behaviour graph, the weapon that shoots it)
 
-Status: VERIFIED
+Status: VERIFIED (except `RealWorld`, the world effects added 2026-11-12, Plans/NewBlocks.md step 3: NOT tested in-game yet)
 Tested in-game 2026-11-08 by the user (singleplayer, tML 2026.9): `/zlw item`, the RuntimeItem shooting the workshop projectile, impacts on the arena's slopes, half blocks and platforms: all work. Multiplayer: still untested.
 
 Verified on: NOT tested in-game. Written 2026-11-08 (in-world spike, steps 1 + 2), compiles on tModLoader TML_2026_09
@@ -152,8 +152,14 @@ caller.Player.QuickSpawnItem(new EntitySource_DebugCommand("..."), ModContent.It
 - Reading `WorkshopValues` from world code instead of `WorkshopProject.Current`: blocks the project-document swap.
 - `/zlw` needs the mod reloaded after a build, like any ModCommand.
 
+## Changed 2026-11-12 (Plans/NewBlocks.md step 3), NEEDS A RE-TEST IN-GAME
+- `RealProjectileFacade.World` = a `RealWorld` (Content/Projectiles/RealWorld.cs, behavior-world.md): the Particles and
+  Screen Shake blocks' `Dust.NewDustPerfect` + `noGravity` and `PunchCameraModifier` (arena: `StageCamera.AddShake`,
+  stage-lock-camera.md), both skipped on a dedicated server. Nothing else in the interpreter changed; headless, the
+  in-world traces of every older scenario are identical to before and the effect blocks don't change the motion.
+
 ## Real examples in this repo
-- Content/Projectiles/InterpreterProjectile.cs, Content/Projectiles/RealProjectileFacade.cs
+- Content/Projectiles/InterpreterProjectile.cs, Content/Projectiles/RealProjectileFacade.cs, Content/Projectiles/RealWorld.cs
 - Content/Workshop/Definitions/WorkshopProject.cs, ItemDefinition.cs, ProjectileDefinition.cs
 - Content/Items/RuntimeItem.cs (CanUseItem, ApplyWorkshopStats), Content/Commands/WorkshopCommand.cs
 - Content/Previewer/SimulatorProjectile.cs (the other host of the same runner)

@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Graphics;
+using Terraria.Graphics.CameraModifiers;
 using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.UI;
 using ZensLiveWorkshop.Content.Workshop.Definitions;
@@ -16,9 +17,31 @@ namespace ZensLiveWorkshop.Content.World
     /// <see cref="ArenaLayout.StageFloorScreenFraction"/> of the visible height instead of vanilla following the player.
     /// <see cref="ModSystem.ModifyScreenPosition"/> runs in Main.DoDraw_UpdateCameraPosition after vanilla's own
     /// position, lerp and camera modifiers and before ClampScreenPositionToWorld (pattern <c>stage-lock-camera.md</c>).
+    /// <para>Because it sets the position outright after vanilla's camera modifiers (Main.cs.patch:
+    /// <c>instance.CameraModifiers.ApplyTo(ref screenPosition); PlayerLoader.ModifyScreenPosition(); SystemLoader.ModifyScreenPosition();</c>),
+    /// a vanilla screen shake would be swallowed in the arena. So the arena has its own <see cref="CameraModifierStack"/>
+    /// (<see cref="AddShake"/>; the Screen Shake Block reaches it through Projectiles.RealWorld), applied AFTER the
+    /// framing: the world view shakes, the UI (drawn in screen space) stays still. Plans/NewBlocks.md M6.</para>
     /// </summary>
     public class StageCamera : ModSystem
     {
+        /// <summary>
+        /// The arena's camera modifiers (screen shakes), applied after the stage framing; null outside the arena (dropped
+        /// on leaving, so a shake added on the way out doesn't play on the next entry). CameraModifierStack has a public
+        /// constructor, Add and ApplyTo(ref Vector2) (tModLoader.dll metadata), the same type as Main.instance.CameraModifiers.
+        /// </summary>
+        private static CameraModifierStack _arenaModifiers;
+
+        /// <summary>Adds a camera modifier (a PunchCameraModifier shake) to the arena's own stack.</summary>
+        public static void AddShake(ICameraModifier modifier)
+        {
+            (_arenaModifiers ??= new CameraModifierStack()).Add(modifier);
+        }
+
+        public override void Unload()
+        {
+            _arenaModifiers = null;
+        }
         /// <summary>
         /// In the arena the view is drawn at the default zoom (the zoom setting at 100%), whatever the player's zoom
         /// setting is, so the stage is framed the same for everyone and nobody is confused by a zoomed-in view. Only the
@@ -38,7 +61,10 @@ namespace ZensLiveWorkshop.Content.World
         public override void ModifyScreenPosition()
         {
             if (!WorkshopArena.IsPlayerInside)
+            {
+                _arenaModifiers = null;
                 return;
+            }
 
             float coveredFraction = WorkshopWorldUISystem.IsOpen ? ArenaLayout.UIScreenWidthFraction : 0f;
             float screenWidth = Main.screenWidth;
@@ -57,6 +83,9 @@ namespace ZensLiveWorkshop.Content.World
             float floorBelowCentre = (ArenaLayout.StageFloorScreenFraction - 0.5f) * screenHeight / Main.GameViewMatrix.Zoom.Y;
 
             Main.screenPosition.Y = stageFloorWorldY - (screenHeight / 2f) - floorBelowCentre;
+
+            // Shakes last, on top of the framing (vanilla's own modifiers were applied before this hook and overwritten).
+            _arenaModifiers?.ApplyTo(ref Main.screenPosition);
         }
     }
 }

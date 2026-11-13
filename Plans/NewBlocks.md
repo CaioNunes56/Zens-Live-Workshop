@@ -3,7 +3,9 @@
 Status: DECIDED 2026-11-12: the user chose the recommended answer to every question in section 9 ("all recommended
 is fine for now; if anything isn't good we can revert or change it after") and asked for steps 1 to 8 in one batch on
 `feature/new-blocks`, one commit per step, uncertain points deferred (listed in section 10, not asked).
-Progress: step 1 (groups + Gravity) and step 2 (Orbit) built 2026-11-12, not tested in-game. Written by a
+Progress: step 1 (groups + Gravity), step 2 (Orbit) and step 3 (IBehaviorWorld effects half, preview effects,
+arena shake stack, Particles, Screen shake, dropdowns in block menus) built 2026-11-12; step 3 tested in-game
+by the user 2026-11-13 (good); the Gravity Block (step 1) is not tested in-game yet. Written by a
 `tmod-expert` (Fable) pass that read the code, the patterns and tModLoader's source (`ModSources/TmodRepo`: ExampleMod
 and the patches).
 Source list: TODOS.md "# New action blocks", plus "Conditions for other nodes", "Add particles support", the release
@@ -477,7 +479,7 @@ Split into Stick (tiles, step 7) and Stick to enemy (step 8), both with a durati
 |---|---|---|---|---|
 | 1 | `BlockGroup.Combat` / `Effects` (texts), **Gravity Block** (BUILT 2026-11-12, not tested in-game) | S | - | 6.1 |
 | 2 | **Orbit Block** (Owner / Where it started): the first block with its own state slots (BUILT 2026-11-12, not tested in-game) | S-M | - | 6.2 |
-| 3 | M1 (`IBehaviorWorld`, effects half) + M6 + **Particles** + **Screen shake**; `ActionBlock`'s default config section passes the popup host so Dropdown options open (today the block menu falls back to a row of buttons) | M-L | - | 6.3 |
+| 3 | M1 (`IBehaviorWorld`, effects half) + M6 + **Particles** + **Screen shake**; `ActionBlock`'s default config section passes the popup host so Dropdown options open (today the block menu falls back to a row of buttons) (BUILT 2026-11-12, not tested in-game) | M-L | - | 6.3 |
 | 4 | M1 (targets half) + M2 + M4 + M7 (chaseable dummy) + **Homing** + **Magnet** + Orbit's Cursor centre | L | 3 | 6.4 |
 | 5 | M3 (hit context, enemy scope, `ActionStatements(eventType)`, OnHitNPC texts + netUpdate) + **Debuff** + **Lifesteal** | M-L | 3 | 6.5 |
 | 6 | **Push** + M7 (pushable dummies) | M | 5 | 6.6 |
@@ -677,3 +679,25 @@ Filled in while steps 1 to 8 are built: anything uncertain, skipped or simplifie
   export bit for bit on every tick (no tiles), previewer equal to float rounding; the 9 older scenarios give the same
   previewer / world traces and byte-identical generated code as before. Orbit against real tiles and slopes (section 7)
   is still only an in-game check.
+- Step 3: the dust sheet layout for the menu approximation was checked in the IL of `Dust.NewDust` (10 px cells,
+  column = type, 3 variants, types >= 100 wrap 1000 px left / 30 px down, 8 x 8 frames); the generic motion (drag 0.98,
+  gravity 0.1, shrink 0.015 per tick, max 600 particles) is invented - check the menu look against the arena.
+- Step 3: `PunchCameraModifier`'s parameter names and `CameraModifierStack` were read from tModLoader.dll (not from
+  memory): `(startPosition, direction, strength, vibrationCyclesPerSecond, frames, distanceFalloff = -1, uniqueIdentity)`;
+  `Add` replaces a modifier with the same identity. The arena uses a constant identity, the export `FullName`, so a new
+  shake from the projectile type replaces the running one instead of adding up - check that several projectiles hitting
+  at once still feel right (alternative: no identity, they add up).
+- Step 3: dust and shake are skipped on a dedicated server in the arena and wrapped in `if (!Main.dedServ)` in the
+  export (the plan only asked it for the shake): whether vanilla dust is safe on a server unguarded is unverified, the
+  guard costs nothing.
+- Step 3: the menu shake is seen from the player (the menu has no camera) and also moves the player drawing; the
+  previewer box itself and its UI stay still.
+- Step 3: Particles' speed is random between 50% and 100% of the setting per particle (the plan said "angle and speed
+  from Main.rand" without a range); "Aim" is hidden only at exactly 360 degrees; option widths (dropdown 160 px, aim
+  125 px) and whether the 7 Particles options fit the 620 px config menu are unchecked - check in the menu.
+- Step 3: `StageCamera` is a VERIFIED pattern that changed (its own camera-modifier stack applied after the framing):
+  re-test the arena framing with and without shakes.
+- Step 3: headless (scratchpad `nb/wh`, with `Main.dust` filled and a fake `Main.instance` for the camera): the effect
+  blocks run on all three sides without exceptions and don't change the projectile's motion; every older scenario is
+  byte-identical to step 2 (traces and generated code); the generated code compiles. The drawing (menu particles, menu
+  and arena shake) is only an in-game check.

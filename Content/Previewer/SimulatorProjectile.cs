@@ -164,8 +164,20 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// </summary>
         public Vector2 ImpactOldVelocity { get; private set; }
 
+        /// <inheritdoc/>
+        /// <summary>The previewer's world (<see cref="PreviewWorld"/>: its approximate particles and shake), in this projectile's space.</summary>
+        public IBehaviorWorld World { get; }
+
+        /// <summary>A projectile whose world effects go nowhere (<see cref="PreviewWorld.Detached"/>: no previewer draws them).</summary>
         public SimulatorProjectile(Vector2 initialVelocity, float lifeTime)
+            : this(initialVelocity, lifeTime, PreviewWorld.Detached)
         {
+        }
+
+        /// <param name="world">Where particles and shakes go: the previewer's <see cref="PreviewWorld"/>.</param>
+        public SimulatorProjectile(Vector2 initialVelocity, float lifeTime, IBehaviorWorld world)
+        {
+            World = world ?? PreviewWorld.Detached;
             Velocity = initialVelocity;
             LifeTime = lifeTime;
             LifetimeTicks = WeaponCompiler.LifetimeTicks(lifeTime);

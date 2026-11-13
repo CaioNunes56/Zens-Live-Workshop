@@ -198,6 +198,10 @@ Editor / controls options added for it:
 - `ParameterControls.Create(parameter, values, userChanged, popupHost)`: `IntControl.Coins` -> `CoinPriceField`
   (four NumberFields p/g/s/c, the value in copper); an `IOptionParameter` with `Presentation == Dropdown` AND a
   popup host -> `Dropdown` (ui-dropdown.md); without a host it falls back to the `OptionToggle` row.
+- Block config menus have a host (2026-11-12): `ActionBlock.BuildConfigSection(StackPanel, IPopupHost)` keeps the
+  menu's host while it runs and `BuildParameterControls` hands it to the `ParameterEditor`, so a block's Dropdown
+  parameter (ParticlesBlock's particle list) opens its list, also from blocks that only override
+  `BuildConfigSection(StackPanel)` (SoundBlock). Before, block menus always showed the button row.
 - `IOptionParameter.Presentation` / `OptionColor(index)` (`OptionParameter.OptionColors`: `Func<TEnum, Color>`, read
   every frame; `ChoiceParameter` has the presentation, no colours).
 

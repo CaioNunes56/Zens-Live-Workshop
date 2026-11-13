@@ -24,7 +24,12 @@ namespace ZensLiveWorkshop.Content.Previewer
     {
         private const float FixedTimeStep = 1f / 60f;
 
-        private readonly List<Dust> _localDustClone = new List<Dust>();
+        /// <summary>The menu's particles and screen shake (vanilla dust and the camera only exist in a world), stepped with the projectiles.</summary>
+        private readonly PreviewEffects _effects = new PreviewEffects();
+        /// <summary>The blocks' world in the menu (IBehaviorWorld): given to every projectile, writes into <see cref="_effects"/>.</summary>
+        private readonly PreviewWorld _world;
+        /// <summary>This frame's shake, in screen pixels: added to everything the simulation draws (not to the collision box).</summary>
+        private Vector2 _shakeScreenOffset;
         private readonly ZensLiveWorkshop _myModInstance = ModContent.GetInstance<ZensLiveWorkshop>();
         private readonly List<SimulatorProjectile> _displayProjectiles = new List<SimulatorProjectile>();
         private readonly int _swingInterval = WorkshopValues.SwingInterval;
@@ -44,6 +49,7 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         public PlayerPreviewer()
         {
+            _world = new PreviewWorld(_effects);
             Width.Set(0, 1f);
             Height.Set(0, 1f);
             SetPadding(40f);
@@ -167,7 +173,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             if (_uiAnimationTimer == 0)
             {
                 // The shooting angle is set Y up (counter-clockwise on screen); the simulation is Y down.
-                SimulatorProjectile currentProj = new(UserDirection.ToScreen(WorkshopValues.PreviewerShootingAngle), WorkshopValues.Lifetime);
+                SimulatorProjectile currentProj = new(UserDirection.ToScreen(WorkshopValues.PreviewerShootingAngle), WorkshopValues.Lifetime, _world);
                 currentProj.Velocity *= WorkshopValues.SpeedMultiplier;
                 _displayProjectiles.Add(currentProj);
             }
@@ -193,8 +199,14 @@ namespace ZensLiveWorkshop.Content.Previewer
                 {
                     proj.AI();
                 }
+                _effects.Step();
                 _accumulatedTime -= FixedTimeStep;
             }
+
+            // The shake moves the camera by the offset, so the picture moves the other way (PunchCameraModifier), seen
+            // from the player (the menu's camera stand-in).
+            _shakeScreenOffset = -_effects.ShakeOffset(ownerCenter) * _zoom;
+            _effects.DrawParticles(spriteBatch, DrawPosition, _zoom, _previewerArea);
 
             foreach (SimulatorProjectile proj in _displayProjectiles)
             {
@@ -210,7 +222,7 @@ namespace ZensLiveWorkshop.Content.Previewer
 
                 spriteBatch.Draw(
                     arrowTexture,
-                    ToScreenPosition(proj.Center),
+                    DrawPosition(proj.Center),
                     sourceRectangle,
                     Color.Azure,
                     proj.CurrentAdjustedRotation,
@@ -227,7 +239,7 @@ namespace ZensLiveWorkshop.Content.Previewer
                 foreach (SimulatorProjectile proj in _displayProjectiles)
                 {
                     HitboxOverlay.Draw(spriteBatch,
-                        HitboxOverlay.CenteredOn(ToScreenPosition(proj.Center), proj.Hitbox.Width * _zoom, proj.Hitbox.Height * _zoom));
+                        HitboxOverlay.CenteredOn(DrawPosition(proj.Center), proj.Hitbox.Width * _zoom, proj.Hitbox.Height * _zoom));
                 }
             }
 
@@ -268,6 +280,9 @@ namespace ZensLiveWorkshop.Content.Previewer
         {
             return _projectileSpawnPoint + offsetFromSpawn * _zoom;
         }
+
+        /// <summary>Where a simulation position is drawn: <see cref="ToScreenPosition"/> plus this frame's screen shake (drawing only, never collision).</summary>
+        private Vector2 DrawPosition(Vector2 offsetFromSpawn) => ToScreenPosition(offsetFromSpawn) + _shakeScreenOffset;
 
         /// <summary>
         /// Inverse of <see cref="ToScreenPosition"/> for a screen rectangle: its top-left (min) and bottom-right (max)
@@ -336,7 +351,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             Main.PlayerRenderer.DrawPlayer(
                 Main.Camera,
                 _previewPlayer,
-                _previewPlayer.position + Main.screenPosition,
+                _previewPlayer.position + Main.screenPosition + _shakeScreenOffset,
                 _previewPlayer.fullRotation,
                 _previewPlayer.fullRotationOrigin,
                 0f,
@@ -411,55 +426,6 @@ namespace ZensLiveWorkshop.Content.Previewer
         //    Rectangle rect = GetDimensions().ToRectangle();
 
         //    spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, rect, Microsoft.Xna.Framework.Color.Red);
-        //}
-
-        //private void DrawDust(SpriteBatch spriteBatch)
-        //{
-        //    for (int d = localDustClone.Count - 1; d >= 0; d--)
-        //    {
-        //        Dust previewDust = localDustClone[d];
-
-        //        if (!previewDust.active || previewDust.scale <= 0f)
-        //        {
-        //            localDustClone.RemoveAt(d);
-        //            continue;
-        //        }
-
-        //        previewDust.position += previewDust.velocity;
-        //        previewDust.velocity *= 0.98f;        // drag/friction
-        //        previewDust.rotation += previewDust.velocity.X * 0.1f;
-        //        previewDust.scale -= 0.01f;           // fade out over time
-        //        if (!previewDust.noGravity)
-        //            previewDust.velocity.Y += 0.1f;   // gravity
-
-        //        Texture2D dustTexture = TextureAssets.Dust.Value;
-
-        //        // Calculate the exact source rectangle layout block from the master sheet
-        //        // Vanilla formulas rely on dust frame properties to extract the 10x10 window
-        //        Rectangle sourceRect = previewDust.frame;
-
-        //        // Force full brightness if UI context has zero environmental map light data
-        //        Color drawColor = previewDust.noLight ? Color.White : previewDust.GetAlpha(Lighting.GetColor((int)(previewDust.position.X / 16f), (int)(previewDust.position.Y / 16f)));
-
-        //        // Account for any alpha channels attached to the dust instance
-        //        drawColor *= (255 - previewDust.alpha) / 255f;
-
-        //        // Translate world positioning down to the screen projection canvas layer
-        //        Vector2 screenDrawPos = previewDust.position - Main.screenPosition;
-
-        //        // Draw directly to the screen via the open UI spriteBatch layer
-        //        Main.spriteBatch.Draw(
-        //            dustTexture,
-        //            screenDrawPos,
-        //            sourceRect,
-        //            drawColor,
-        //            previewDust.rotation,
-        //            new Vector2(4f, 4f), // 4x4 pixel origin offset centers the rotation pivot axis
-        //            previewDust.scale,
-        //            SpriteEffects.None,
-        //            0f
-        //        );
-        //    }
         //}
     }
 }

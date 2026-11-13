@@ -30,6 +30,7 @@ public interface IBehaviorProjectile
     Vector2 Velocity { get; set; }          // Projectile.velocity (px/tick, Y down)
     Vector2 Center { get; }                 // Projectile.Center (hitbox center; previewer: from the spawn point)
     Vector2 OwnerCenter { get; }            // Main.player[Projectile.owner].Center, same space as Center
+    IBehaviorWorld World { get; }           // what is AROUND the projectile: dust, camera shake (behavior-world.md)
     Vector2 ImpactOldVelocity { get; }      // OnTileCollide's oldVelocity (only while impact actions run)
     int ElapsedTicks { get; }               // generated elapsedTicks = LifeTime - Projectile.timeLeft (0 on the first AI tick)
     float ElapsedSeconds { get; }           // ElapsedTicks / 60 (derived)
@@ -74,6 +75,7 @@ public override void ExecuteBehavior(IBehaviorProjectile projectile)
 | `MoveBy` | `_center += offset`, then clamp into the box | `Projectile.position += offset; Projectile.netUpdate = true;` (no clamp: can land in tiles) | Teleport |
 | `SwitchSprite` | `ApplySprite` + clamp | the generated `SetSprite` (frame 0, `Projectile.Resize(hitbox, hitbox)`) + new texture, cut, silhouette, facing; nothing without a readable file | Transform |
 | `Kill` | `Active = false`, then `BehaviorRunner.OnKill()` (Death event), once | `Projectile.Kill()` (returns early when inactive; its `OnKill` calls `BehaviorRunner.OnKill()`) | Recall (catch) |
+| `World` | `PreviewWorld` given by `PlayerPreviewer` (3-argument constructor; `PreviewWorld.Detached` with 2 arguments): the previewer's approximate particles and shake | `RealWorld`: `Dust.NewDustPerfect`, `PunchCameraModifier` (arena: `StageCamera.AddShake`) | Particles, Screen shake (behavior-world.md: its members have their own table) |
 
 ## Why it works / undocumented details
 - Blocks are shared, stateless templates run on every projectile; the facade is the only projectile they see, so the
@@ -99,6 +101,9 @@ public override void ExecuteBehavior(IBehaviorProjectile projectile)
 - Reading `ImpactOldVelocity` outside an impact action: it holds the last impact's value.
 - Giving a member a non-Terraria convention (Y up, seconds where Terraria uses ticks without saying so): blocks then
   need flips again. State the unit in the summary.
+
+Everything outside the projectile (particles, the camera, later enemies and the cursor) is NOT a facade member of its
+own: it goes behind `World` (`IBehaviorWorld`, behavior-world.md), added 2026-11-12 (Plans/NewBlocks.md M1).
 
 ## Real examples in this repo
 - Content/Behavior/IBehaviorProjectile.cs

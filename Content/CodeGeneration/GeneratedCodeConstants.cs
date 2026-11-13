@@ -121,5 +121,31 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// (<c>public virtual void ReceiveExtraAI(BinaryReader reader)</c>).
         /// </summary>
         public const string ModProjectileReceiveExtraAISignature = "public override void ReceiveExtraAI(BinaryReader reader)";
+
+        // --- World effects (Plans/NewBlocks.md step 3: ParticlesBlock, ScreenShakeBlock; IBehaviorWorld's Terraria members) ---
+
+        /// <summary>True on a dedicated server: no graphics and no camera, so dust and shakes are skipped (a static field of Main, tModLoader.dll).</summary>
+        public const string MainDedicatedServer = "Main.dedServ";
+        /// <summary>
+        /// One particle: <c>Dust.NewDustPerfect(Vector2 Position, int Type, Vector2? Velocity = null, int Alpha = 0, Color
+        /// newColor = default, float Scale = 1f)</c> (tModLoader.dll metadata; Dust.cs.patch), returns the Dust.
+        /// </summary>
+        public const string DustNewDustPerfect = "Dust.NewDustPerfect";
+        /// <summary>The Dust field that turns its gravity off (ExampleMod's ExampleJavelinProjectile sets it).</summary>
+        public const string DustNoGravityField = "noGravity";
+        /// <summary>The class whose constant fields name the vanilla dust types (DustID.Torch = 6...); needs <see cref="TerrariaIdNamespace"/>.</summary>
+        public const string DustIdClass = "DustID";
+        public const string TerrariaIdNamespace = "Terraria.ID";
+        /// <summary>The game camera's modifier stack (a field of Main, of type CameraModifierStack); ExampleMod MinionBossBody adds its shake here.</summary>
+        public const string MainCameraModifiersAdd = "Main.instance.CameraModifiers.Add";
+        /// <summary>
+        /// A screen shake: <c>new PunchCameraModifier(Vector2 startPosition, Vector2 direction, float strength, float
+        /// vibrationCyclesPerSecond, int frames, float distanceFalloff = -1f, string uniqueIdentity = null)</c> (parameter names
+        /// from tModLoader.dll metadata; ExampleMod MinionBossBody passes them in this order). Needs <see cref="CameraModifiersNamespace"/>.
+        /// </summary>
+        public const string PunchCameraModifierClass = "PunchCameraModifier";
+        public const string CameraModifiersNamespace = "Terraria.Graphics.CameraModifiers";
+        /// <summary>ModType.FullName ("Mod/ClassName"): the shake's unique identity, so a new shake replaces the projectile type's running one (CameraModifierStack.Add).</summary>
+        public const string ModTypeFullName = "FullName";
     }
 }
