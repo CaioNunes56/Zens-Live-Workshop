@@ -130,14 +130,17 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         /// <summary>The state fields of the file being generated; set by BehaviorCodeGenerator before it asks for this block's code.</summary>
         internal GeneratedStateFields GeneratedState { get; set; }
 
-        /// <summary>For the generated code (ActionStatements / ToString): the field holding this projectile's value of <paramref name="slot"/>.</summary>
-        protected string StateField(StateSlot slot) => RequireGeneratedState().Name(this, slot);
+        /// <summary>
+        /// For the generated code (ActionStatements / ToString): the field holding this projectile's value of <paramref name="slot"/>.
+        /// Internal too, so a shared generator helper (Behavior.Targets.TargetSelector.Statements) can write a block's slots.
+        /// </summary>
+        protected internal string StateField(StateSlot slot) => RequireGeneratedState().Name(this, slot);
 
         /// <summary>
         /// For the generated code: the statement <c>field = valueExpression;</c> (3-tab indent, newline), followed by
         /// Projectile.netUpdate = true when the slot is <see cref="StateSync.Synced"/>. Use it for every write of a slot.
         /// </summary>
-        protected string StateAssignment(StateSlot slot, string valueExpression) => RequireGeneratedState().Assignment(this, slot, valueExpression);
+        protected internal string StateAssignment(StateSlot slot, string valueExpression) => RequireGeneratedState().Assignment(this, slot, valueExpression);
 
         /// <summary>
         /// <see cref="StateField(StateSlot)"/> for a slot of another, shared owner, such as the motion pipeline's
@@ -250,6 +253,13 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
 
         /// <summary>Namespaces the generated code needs for this action (added to the generated file's usings).</summary>
         public virtual IEnumerable<string> RequiredUsings => System.Array.Empty<string>();
+
+        /// <summary>
+        /// Methods the action's generated code calls (e.g. TargetSelector.FindNearestEnemyHelper), written once per file
+        /// however many blocks need them (BehaviorCodeGenerator.AppendHelperMethods, de-duplicated by key). May depend on
+        /// the settings (only the Nearest enemy target needs FindNearestEnemy). None by default.
+        /// </summary>
+        public virtual IEnumerable<GeneratedHelper> RequiredHelpers => System.Array.Empty<GeneratedHelper>();
 
         // --- Commented-out / temporary code ---
 

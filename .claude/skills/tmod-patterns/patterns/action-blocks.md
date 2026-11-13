@@ -130,6 +130,11 @@ A per-tick constant computed from settings (Orbit's angle step) is computed ONCE
 a literal (`GeneratedCodeFormat.Float`), so both sides add exactly the same number; for a negative constant write
 `a - <Float(-x)>`, which is exactly `a + x` in IEEE floats.
 
+A block that steers towards a target (Homing, Magnet, Orbit's Cursor centre) gets its point from
+`TargetSelector.TryResolve` / `TargetSelector.Statements` and declares `StateSlots => TargetSelector.SlotsFor(kind)` and
+`RequiredHelpers => TargetSelector.HelpersFor(kind)` (targets.md). `RequiredHelpers` (virtual, `GeneratedHelper`: key +
+method source) is how any block asks for a method written once per generated file.
+
 A block that writes a shared owner's slot (GravityBlock: `MotionPipeline.GravityOnSlot`, owner
 `MotionPipeline.DefaultForces`) uses the owner overloads: `projectile.GetState/SetState(MotionPipeline.DefaultForces,
 MotionPipeline.GravityOnSlot, ...)` and `StateField(owner, slot)` / `StateAssignment(owner, slot, value)`; the generator
@@ -257,5 +262,7 @@ and Particles / Screen shake blocks; they show no header until a block uses them
   the world through `projectile.World` (behavior-world.md), random only in visuals, generated code inside
   `if (!Main.dedServ)` with its own scoped locals; Particles: a `Dropdown` option whose member names are `DustID` field
   names, and a `VisibleWhen` reading a float parameter)
+- Content/ActionBlocks/Blocks/HomingBlock.cs, MagnetBlock.cs (timed Steering with a target from TargetSelector;
+  Homing's `ReplacesDefaultForces` reads a setting; option descriptions tell that "Nearest enemy" needs the arena)
 - Content/CodeGeneration/WeaponCompiler.cs (GenerateProjectileCode), BehaviorCodeGenerator.cs (TimelineActionCode,
   GenerateOnTileCollide, GenerateEventMethod), GeneratedCodeFormat.cs (Float)

@@ -10,8 +10,11 @@ namespace ZensLiveWorkshop.Content.World
 {
     /// <summary>
     /// The arena's target dummy (stage mode decision 7): our own NPC that behaves like vanilla's Target Dummy. It takes
-    /// hits and shows their damage numbers but never dies (<c>NPC.immortal</c>), deals no damage, doesn't move, fall or
-    /// get knocked back, never despawns and draws no health bar. Not vanilla's dummy because that one is a tile with a
+    /// hits and shows their damage numbers but never dies, deals no damage, doesn't move, fall or get knocked back, never
+    /// despawns and draws no health bar. Not <c>NPC.immortal</c> (Plans/NewBlocks.md Q5, 2026-11-13): vanilla's
+    /// <c>NPC.CanBeChasedBy</c> is false for an immortal NPC, so homing (the Homing Block, its generated code and every
+    /// vanilla homing weapon) would ignore it. Instead its life is refilled every tick (<see cref="AI"/>) and
+    /// <see cref="CheckDead"/> refuses to die, so even a hit bigger than its life can't kill it. Not vanilla's dummy because that one is a tile with a
     /// tile entity, which the frozen arena doesn't update and which can't be moved by the position buttons.
     /// <see cref="StageDummySystem"/> spawns, places and removes them; this class only holds them still.
     /// A dummy in the world is what finally lets the workshop's "On hit NPC" event run (the menu previewer has no NPCs).
@@ -26,7 +29,7 @@ namespace ZensLiveWorkshop.Content.World
 
         /// <summary>The placed dummy's tile sheet (a vanilla texture path instead of a .png next to this file).</summary>
         public override string Texture => $"Terraria/Images/Tiles_{TileID.TargetDummy}";
-        /// <summary>Never reached in practice (immortal), but Terraria needs a positive maximum.</summary>
+        /// <summary>Refilled every tick and on a would-be death (<see cref="CheckDead"/>), so its size only has to be positive.</summary>
         private const int DummyLifeMax = 1000;
         /// <summary>The tile style drawn (0 = the only Target Dummy style), its first frame (facing as placed).</summary>
         private const int TileStyle = 0;
@@ -42,7 +45,7 @@ namespace ZensLiveWorkshop.Content.World
             NPC.width = HitboxWidth;
             NPC.height = HitboxHeight;
             NPC.lifeMax = DummyLifeMax;
-            NPC.immortal = true;
+            NPC.immortal = false;       // chaseable by homing (CanBeChasedBy); never dies: AI and CheckDead refill its life
             NPC.damage = 0;
             NPC.defense = 0;
             NPC.knockBackResist = 0f;
@@ -55,10 +58,21 @@ namespace ZensLiveWorkshop.Content.World
             NPC.HitSound = SoundID.NPCHit1;
         }
 
-        /// <summary>Holds still: <see cref="StageDummySystem"/> sets the position.</summary>
+        /// <summary>Holds still (<see cref="StageDummySystem"/> sets the position) and refills its life.</summary>
         public override void AI()
         {
             NPC.velocity = Vector2.Zero;
+            NPC.life = NPC.lifeMax;
+        }
+
+        /// <summary>
+        /// Reached when a hit (or damage over time) took its life to 0 (NPC.checkDead calls NPCLoader.CheckDead before it
+        /// kills: NPC.cs.patch; ModNPC.CheckDead docs: "Return false to stop this NPC from being killed"): refill and live.
+        /// </summary>
+        public override bool CheckDead()
+        {
+            NPC.life = NPC.lifeMax;
+            return false;
         }
 
         /// <summary>False = Terraria's despawn check never removes it (only StageDummySystem does).</summary>

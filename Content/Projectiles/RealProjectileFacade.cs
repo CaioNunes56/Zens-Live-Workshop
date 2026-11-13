@@ -57,7 +57,7 @@ namespace ZensLiveWorkshop.Content.Projectiles
             _projectile = projectile;
             _definition = definition;
             _lifetimeTicks = lifetimeTicks;
-            World = new RealWorld();
+            World = new RealWorld(projectile);
         }
 
         // ---------------------------------------------------------------- IBehaviorProjectile

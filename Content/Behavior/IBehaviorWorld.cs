@@ -10,8 +10,9 @@ namespace ZensLiveWorkshop.Content.Behavior
     /// Every member is named after, and means, the Terraria member the generated code calls; positions are in the same
     /// space as <see cref="IBehaviorProjectile.Center"/> (spawn-relative in the menu, world pixels in a world), Y down.
     /// <para>Members are added by the step that first needs them (no speculative members; Plans/NewBlocks.md M1):
-    /// step 3 = the effects half (dust, screen shake); step 4 adds the targets half (cursor, nearest enemy).
-    /// See the behavior-world pattern (DRAFT).</para>
+    /// step 3 = the effects half (dust, screen shake); step 4 = the targets half (owner machine, cursor, nearest enemy).
+    /// Enemies are indexes into <c>Main.npc</c> (<c>NPC.whoAmI</c>), never NPC objects, so this namespace keeps no
+    /// Terraria entity types and a state slot can hold one. See the behavior-world pattern (DRAFT).</para>
     /// </summary>
     public interface IBehaviorWorld
     {
@@ -30,5 +31,32 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// <paramref name="range"/>). The menu shakes its own drawing.
         /// </summary>
         void ShakeScreen(Vector2 from, Vector2 direction, float strength, float vibrationsPerSecond, int frames, float range);
+
+        // ---------------------------------------------------------------- targets (step 4: Homing, Magnet, Orbit's cursor)
+
+        /// <summary>
+        /// <c>Projectile.owner == Main.myPlayer</c>: this machine is the projectile owner's, the only one that knows the
+        /// owner's cursor (and the only one OnHitNPC runs on). Always true in the menu previewer.
+        /// </summary>
+        bool IsOwnerMachine { get; }
+
+        /// <summary>
+        /// <c>Main.MouseWorld</c>: the cursor in the same space as <see cref="IBehaviorProjectile.Center"/>. Only meaningful
+        /// where <see cref="IsOwnerMachine"/> (another machine sees its own mouse): blocks store it in a Synced slot
+        /// (Behavior.Targets.TargetSelector). Menu: the mouse in simulation space (spawn-relative, unzoomed).
+        /// </summary>
+        Vector2 CursorWorld { get; }
+
+        /// <summary>
+        /// The nearest enemy a homing projectile may chase, as an index into <c>Main.npc</c>, or -1 for none: the generated
+        /// <c>FindNearestEnemy</c> helper (ExampleMod's ExampleHomingProjectile): every active NPC with
+        /// <c>npc.CanBeChasedBy()</c>, in line of sight (<c>Collision.CanHit(from, 1, 1, npc.position, npc.width,
+        /// npc.height)</c>) when <paramref name="needsLineOfSight"/>, with its centre closer than
+        /// <paramref name="maxDistance"/>. Menu: always -1 (no NPCs).
+        /// </summary>
+        int FindNearestEnemy(Vector2 from, float maxDistance, bool needsLineOfSight);
+
+        /// <summary><c>Main.npc[enemy].Center</c> while that NPC is active; false otherwise (and always in the menu).</summary>
+        bool TryGetEnemyCenter(int enemy, out Vector2 center);
     }
 }

@@ -267,6 +267,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
             // 8. RIGID-BODY STEP (rigid body mode) AND DRAWING AROUND THE CENTER OF MASS
             motion.AppendHelperMethods(codeBuilder);
+            // Helper methods the actions call (FindNearestEnemy...), each once.
+            behavior.AppendHelperMethods(codeBuilder);
             motion.AppendPreDraw(codeBuilder);
 
             // End of Class

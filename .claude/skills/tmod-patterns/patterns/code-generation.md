@@ -31,7 +31,8 @@ motion.AppendMembers(codeBuilder);          // per-sprite tables, consts (Gravit
 // AI(): animation, motion.AppendAIStart (launch rotation/spin once), elapsedTicks, pipeline.AppendTickStart
 //       (velocitySet), behavior.AppendAIFlow, pipeline.AppendTimelinePass (behavior.TimelineActionCode per action),
 //       pipeline.AppendStages (1. motion.AppendDefaultForces, 2. steering, 3. overrides, 4. motion.AppendRotation)
-// behavior.GenerateOnTileCollide / GenerateEventMethod (OnHitNPC, OnKill), motion.AppendHelperMethods, motion.AppendPreDraw
+// behavior.GenerateOnTileCollide / GenerateEventMethod (OnHitNPC, OnKill), motion.AppendHelperMethods,
+// behavior.AppendHelperMethods (the blocks' GeneratedHelpers, each once: FindNearestEnemy, targets.md), motion.AppendPreDraw
 
 // WeaponCompiler.GenerateWeaponCode (the ModItem's SetDefaults): member names from GeneratedCodeConstants
 codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemShootSpeed} = {GeneratedCodeFormat.Float(WorkshopValues.SpeedMultiplier)};\n");

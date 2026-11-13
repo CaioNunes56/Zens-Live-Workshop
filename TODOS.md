@@ -42,10 +42,10 @@
 # New action blocks
 
 Movement (since phase 1 step 9 each movement block declares its stage in the per-tick motion pipeline, pattern `motion-pipeline.md`)
-- Homing toward the nearest enemy: a timed Steering block (blends the velocity after gravity and drag, so a homing arrow can still drop; `ReplacesDefaultForces` for one that flies on its own); needs the target selector first (phase 2 step 10)
-- Home toward the cursor: same Steering block with the cursor as target (the cursor is per player: needs sync)
-- Orbit a point or the owner: built 2026-11-12, not tested in-game (`OrbitBlock`, timed Override: Owner / Where it started; the Cursor centre comes with Plans/NewBlocks.md step 4)
-- Magnet: pull every projectile onto a target: Steering, so several pulls and gravity add up instead of the last one winning
+- Homing toward the nearest enemy: built 2026-11-13, not tested in-game (`HomingBlock`, timed Steering, "Homes on: Nearest enemy / Cursor", "Flies on its own" = `ReplacesDefaultForces`; targets from `Behavior.Targets.TargetSelector`; the stage dummies are chaseable now: no longer `immortal`, they refill their life)
+- Home toward the cursor: built 2026-11-13 as the Homing Block's Cursor target (Synced aim slots; the in-world interpreter sends them from step 8 of Plans/NewBlocks.md)
+- Orbit a point or the owner: built 2026-11-12, not tested in-game (`OrbitBlock`, timed Override: Owner / Where it started / Cursor (2026-11-13))
+- Magnet: pull every projectile onto a target: built 2026-11-13, not tested in-game (`MagnetBlock`, timed Steering, Owner / Nearest enemy / Cursor, Repel; several pulls and gravity add up)
 - Gravity on/off switch at a point in the timeline: built 2026-11-12, NEEDS REWORK with the physics rework below, not tested in-game (`GravityBlock`: Off / On / Toggle, Timeline + On impact; placeholder icon)
 
 On hit / combat

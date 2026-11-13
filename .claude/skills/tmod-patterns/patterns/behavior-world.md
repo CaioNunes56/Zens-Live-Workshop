@@ -25,6 +25,10 @@ public interface IBehaviorWorld
 {
     void SpawnDust(Vector2 position, int dustType, Vector2 velocity, float scale, bool noGravity);
     void ShakeScreen(Vector2 from, Vector2 direction, float strength, float vibrationsPerSecond, int frames, float range);
+    bool IsOwnerMachine { get; }                                                   // step 4: targets (targets.md)
+    Vector2 CursorWorld { get; }
+    int FindNearestEnemy(Vector2 from, float maxDistance, bool needsLineOfSight);   // index into Main.npc, -1 = none
+    bool TryGetEnemyCenter(int enemy, out Vector2 center);
 }
 // IBehaviorProjectile.World { get; } reaches it: SimulatorProjectile.World (PreviewWorld), RealProjectileFacade.World (RealWorld)
 
@@ -48,13 +52,17 @@ new SimulatorProjectile(velocity, lifetime, _world);   // PlayerPreviewer; the 2
 | Member | Terraria (arena `RealWorld`, generated code) | Menu `PreviewWorld` | Used by |
 |---|---|---|---|
 | `SpawnDust` | `Dust.NewDustPerfect(Vector2 Position, int Type, Vector2? Velocity = null, int Alpha = 0, Color newColor = default, float Scale = 1f)` + `dust.noGravity`; skipped when `Main.dedServ` | `PreviewEffects.AddParticle` (approximate dust) | ParticlesBlock |
+| `IsOwnerMachine` | `Projectile.owner == Main.myPlayer` (RealWorld holds its `Projectile`) | true | TargetSelector (Cursor) |
+| `CursorWorld` | `Main.MouseWorld` (MouseScreen + screenPosition; only meaningful on the owner's machine) | `PreviewWorld.Cursor`: the mouse in simulation space, set by PlayerPreviewer every frame | TargetSelector (Cursor) |
+| `FindNearestEnemy` | the generated `FindNearestEnemy` helper line for line (`Main.ActiveNPCs`, `npc.CanBeChasedBy()`, `Collision.CanHit(from, 1, 1, npc.position, npc.width, npc.height)`, `Vector2.DistanceSquared`), returns `npc.whoAmI` | -1 (no NPCs) | TargetSelector (NearestEnemy) |
+| `TryGetEnemyCenter` | `Main.npc[i].Center` while `active` | false | TargetSelector (NearestEnemy) |
 | `ShakeScreen` | `new PunchCameraModifier(Vector2 startPosition, Vector2 direction, float strength, float vibrationCyclesPerSecond, int frames, float distanceFalloff = -1f, string uniqueIdentity = null)` added to `Main.instance.CameraModifiers` (`CameraModifierStack`), in the arena to `StageCamera`'s stack; skipped when `Main.dedServ` | `PreviewEffects.AddShake` (the previewer's drawing shakes) | ScreenShakeBlock |
 
 ## Why it works / undocumented details
 - **One member instead of ten:** blocks only see `IBehaviorProjectile`; everything outside the projectile is behind
   `World`, so the facade doesn't grow per effect and the menu/arena split is two small classes. Add a member only when a
   block needs it now, named after its Terraria member, implemented in both worlds, and written in this table.
-- **Enemies are indexes** (`NPC.whoAmI`) when steps 4-6 add them, never `NPC` objects: `Content/Behavior` keeps no
+- **Enemies are indexes** (`NPC.whoAmI`, step 4 onwards), never `NPC` objects: `Content/Behavior` keeps no
   Terraria entity types in its interfaces and a state slot can store one.
 - **Random is allowed only for visuals:** particle angles/speeds and the shake direction come from `Main.rand` on every
   side (as in ExampleMod), so the three sides differ there and only there; the projectile's own motion never reads
@@ -87,6 +95,7 @@ new SimulatorProjectile(velocity, lifetime, _world);   // PlayerPreviewer; the 2
 ## Real examples in this repo
 - Content/Behavior/IBehaviorWorld.cs, Content/Behavior/IBehaviorProjectile.cs (`World`)
 - Content/Previewer/PreviewWorld.cs, PreviewEffects.cs, SimulatorProjectile.cs (3-argument constructor), PlayerPreviewer.cs
-- Content/Projectiles/RealWorld.cs, RealProjectileFacade.cs (`World`), Content/World/StageCamera.cs (`AddShake`)
+- Content/Projectiles/RealWorld.cs (constructed with its `Projectile`), RealProjectileFacade.cs (`World`)
+- Content/Behavior/Targets/TargetSelector.cs (the target members' user: targets.md), Content/World/StageCamera.cs (`AddShake`)
 - Content/ActionBlocks/Blocks/ParticlesBlock.cs, ScreenShakeBlock.cs; Content/CodeGeneration/GeneratedCodeConstants.cs
   (world effects section)

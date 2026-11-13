@@ -185,6 +185,9 @@ namespace ZensLiveWorkshop.Content.Previewer
             // The spawn point is the player's top-left corner (see DrawPlayerSwinging): its center is half its size
             // to the right and down.
             Vector2 ownerCenter = _previewPlayer.Size * new Vector2(0.5f, 0.5f);
+            // The cursor for Cursor-target blocks (Homing, Magnet, Orbit): the mouse in simulation space, the inverse of
+            // ToScreenPosition (the shake offset is drawing only, so it is left out, like for the collision box).
+            _world.Cursor = (Main.MouseScreen - _projectileSpawnPoint) / _zoom;
             foreach (SimulatorProjectile proj in _displayProjectiles)
             {
                 proj.SetCollisionBounds(collisionMin, collisionMax);

@@ -48,6 +48,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         {
             SpawnFlowRanField, ImpactBlockRanVariable, ImpactKillVariable, WeaponCompiler.ElapsedTimeVariable, "LifeTime",
             MotionPipelineCodeGenerator.VelocitySetVariable, MotionPipelineCodeGenerator.ApplyDefaultForcesVariable,
+            // Generated helper methods (GeneratedHelper keys).
+            Behavior.Targets.TargetSelector.FindNearestEnemyMethod,
         };
 
         private readonly BehaviorGraph _graph;
@@ -117,6 +119,37 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                     usings.Add(required);
             }
             return usings;
+        }
+
+        /// <summary>
+        /// The helper methods the connected actions need (ActionBlock.RequiredHelpers), each once (by key), in the order
+        /// they are first needed (drafts don't count).
+        /// </summary>
+        public IEnumerable<GeneratedHelper> RequiredHelpers()
+        {
+            List<GeneratedHelper> helpers = new List<GeneratedHelper>();
+            HashSet<string> keys = new HashSet<string>(System.StringComparer.Ordinal);
+            foreach (GraphNode node in _graph.Nodes)
+            {
+                if (node is ActionNode actionNode && _graph.RootEvent(node) != null)
+                {
+                    foreach (GeneratedHelper helper in actionNode.Action.RequiredHelpers)
+                    {
+                        if (keys.Add(helper.Key))
+                            helpers.Add(helper);
+                    }
+                }
+            }
+            return helpers;
+        }
+
+        /// <summary>Writes <see cref="RequiredHelpers"/> as methods of the generated class (nothing when none is needed).</summary>
+        public void AppendHelperMethods(StringBuilder builder)
+        {
+            foreach (GeneratedHelper helper in RequiredHelpers())
+            {
+                builder.Append(helper.Source);
+            }
         }
 
         /// <summary>Per-projectile state fields: one per declared (owner, slot), then the spawn-flow flag.</summary>

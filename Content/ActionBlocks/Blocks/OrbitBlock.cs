@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Text;
 using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.Behavior.Motion;
+using ZensLiveWorkshop.Content.Behavior.Targets;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Parameters;
 using ZensLiveWorkshop.Content.State;
@@ -29,10 +30,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
     {
         /// <summary>
         /// What the projectile circles around. The member names are the stored values (never rename one) and match the
-        /// target kinds of Plans/NewBlocks.md M2 (Owner, Cursor).
-        /// <para>Step 4 adds <c>Cursor</c> (appended): its point comes from the target selector's synced aim slot (M2);
-        /// add it to <see cref="CenterPoint"/>, <see cref="CenterExpression"/> and <see cref="StateSlots"/> (the aim slot,
-        /// only in that mode) and a label to <see cref="CenterParameter"/>.</para>
+        /// target kinds of <see cref="TargetKind"/> (Owner, Cursor).
         /// </summary>
         public enum OrbitCenter
         {
@@ -40,6 +38,11 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             Owner,
             /// <summary>Where the projectile was on the window's first tick: it spirals out to the radius from there.</summary>
             StartPoint,
+            /// <summary>
+            /// The owner's cursor (<see cref="TargetSelector"/>: the owner's mouse, kept in Synced aim slots); the owner's
+            /// centre on a machine that hasn't received an aim yet.
+            /// </summary>
+            Cursor,
         }
 
         private const float DefaultStartTime = 0.5f;
@@ -48,13 +51,14 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         // Center first: settings declared after it may refer to it in VisibleWhen rules (static fields initialize in order).
         private static readonly OptionParameter<OrbitCenter> CenterParameter =
-            new("Center", "Circles around", OrbitCenter.Owner, "Owner", "Where it started")
+            new("Center", "Circles around", OrbitCenter.Owner, "Owner", "Where it started", "Cursor")
             {
                 OptionWidth = CenterOptionWidth,
                 OptionDescriptions = new[]
                 {
                     "Circles around you, following you while you move.",
                     "Spirals out from where it was when the orbit began, and circles that spot.",
+                    "Circles around your cursor, following it.",
                 },
             };
 
@@ -86,6 +90,10 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         private static readonly StateSlot[] OwnerSlots = { AngleSlot, StartedSlot };
         private static readonly StateSlot[] StartPointSlots = { AngleSlot, StartedSlot, AnchorSlot };
+        private static readonly StateSlot[] CursorModeSlots = { AngleSlot, StartedSlot, TargetSelector.HasAimSlot, TargetSelector.AimSlot };
+
+        /// <summary>Generated local holding the circle's centre in Cursor mode (computed once per tick, like the runner's).</summary>
+        private const string CursorCenterVariable = "orbitCursor";
 
         public override string InfoTag => "Circles around you (or around the spot where it was) for a while.";
 
@@ -98,8 +106,13 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         protected override IReadOnlyList<Parameter> DeclaredParameters => Declared;
 
-        /// <summary>The anchor slot only exists in Where it started mode (slots may depend on settings, like RepeatNode's).</summary>
-        public override IReadOnlyList<StateSlot> StateSlots => Center == OrbitCenter.StartPoint ? StartPointSlots : OwnerSlots;
+        /// <summary>The anchor slot only exists in Where it started mode, the cursor's aim slots in Cursor mode (slots may depend on settings, like RepeatNode's).</summary>
+        public override IReadOnlyList<StateSlot> StateSlots => Center switch
+        {
+            OrbitCenter.StartPoint => StartPointSlots,
+            OrbitCenter.Cursor => CursorModeSlots,
+            _ => OwnerSlots,
+        };
 
         public OrbitCenter Center
         {
@@ -146,6 +159,13 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         public override void ExecuteBehavior(IBehaviorProjectile projectile)
         {
+            // Cursor mode: the centre is resolved once per tick, first (the generated orbitCursor local).
+            Vector2 cursorCenter = Vector2.Zero;
+            if (Center == OrbitCenter.Cursor)
+            {
+                cursorCenter = TargetSelector.TryResolve(projectile, this, TargetKind.Cursor, 0f, false, out Vector2 aim) ? aim : projectile.OwnerCenter;
+            }
+
             if (!projectile.GetState(this, StartedSlot))
             {
                 projectile.SetState(this, StartedSlot, true);
@@ -153,13 +173,13 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
                 {
                     projectile.SetState(this, AnchorSlot, projectile.Center);
                 }
-                projectile.SetState(this, AngleSlot, StartAngle(projectile));
+                projectile.SetState(this, AngleSlot, StartAngle(projectile, cursorCenter));
             }
 
             float angle = MathHelper.WrapAngle(projectile.GetState(this, AngleSlot) + Step);
             projectile.SetState(this, AngleSlot, angle);
 
-            Vector2 orbitTarget = CenterPoint(projectile) + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * Radius;
+            Vector2 orbitTarget = CenterPoint(projectile, cursorCenter) + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * Radius;
             Vector2 toOrbit = orbitTarget - projectile.Center;
             float orbitDistance = toOrbit.Length();
             if (orbitDistance > CatchUpSpeed)
@@ -173,20 +193,22 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         /// The angle on the window's first tick: from the centre to the projectile, so it joins the circle at the nearest
         /// point. Where it started: the projectile IS the centre (no direction), so it starts along its flight direction.
         /// </summary>
-        private float StartAngle(IBehaviorProjectile projectile)
+        private float StartAngle(IBehaviorProjectile projectile, Vector2 cursorCenter)
         {
             if (Center == OrbitCenter.StartPoint)
                 return MathF.Atan2(projectile.Velocity.Y, projectile.Velocity.X);
 
-            Vector2 fromCenter = projectile.Center - CenterPoint(projectile);
+            Vector2 fromCenter = projectile.Center - CenterPoint(projectile, cursorCenter);
             return MathF.Atan2(fromCenter.Y, fromCenter.X);
         }
 
-        /// <summary>The circle's centre this tick (the generated twin is <see cref="CenterExpression"/>). Step 4: Cursor.</summary>
-        private Vector2 CenterPoint(IBehaviorProjectile projectile)
+        /// <summary>The circle's centre this tick (the generated twin is <see cref="CenterExpression"/>).</summary>
+        private Vector2 CenterPoint(IBehaviorProjectile projectile, Vector2 cursorCenter)
         {
             switch (Center)
             {
+                case OrbitCenter.Cursor:
+                    return cursorCenter;
                 case OrbitCenter.StartPoint:
                     return projectile.GetState(this, AnchorSlot);
                 case OrbitCenter.Owner:
@@ -195,11 +217,13 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             }
         }
 
-        /// <summary>The generated expression of <see cref="CenterPoint"/>. Step 4: Cursor.</summary>
+        /// <summary>The generated expression of <see cref="CenterPoint"/>.</summary>
         private string CenterExpression()
         {
             switch (Center)
             {
+                case OrbitCenter.Cursor:
+                    return CursorCenterVariable;
                 case OrbitCenter.StartPoint:
                     return StateField(AnchorSlot);
                 case OrbitCenter.Owner:
@@ -218,7 +242,13 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             StringBuilder builder = new StringBuilder();
             builder.Append(TimelineWindowGuard);
             builder.Append("\t\t\t{\n");
-            builder.Append($"{Indent4}// {BlockName}: circle around {(Center == OrbitCenter.StartPoint ? "where it started" : "the owner")}\n");
+            builder.Append($"{Indent4}// {BlockName}: circle around {CenterDescription()}\n");
+            if (Center == OrbitCenter.Cursor)
+            {
+                // Resolved once per tick, first, like ExecuteBehavior's cursorCenter.
+                builder.Append(GeneratedCodeFormat.Indent(TargetSelector.Statements(this, TargetKind.Cursor, 0f, false)));
+                builder.Append($"{Indent4}Vector2 {CursorCenterVariable} = {TargetSelector.HasTargetVariable} ? {TargetSelector.TargetPointVariable} : {GeneratedCodeConstants.ProjectileOwnerCenter};\n");
+            }
 
             // First tick of the window: start the circle (the same statements as ExecuteBehavior, in the same order).
             builder.Append($"{Indent4}if (!{StateField(StartedSlot)})\n");
@@ -251,5 +281,12 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             builder.Append("\t\t\t}\n");
             return builder.ToString();
         }
+
+        private string CenterDescription() => Center switch
+        {
+            OrbitCenter.StartPoint => "where it started",
+            OrbitCenter.Cursor => "the owner's cursor",
+            _ => "the owner",
+        };
     }
 }

@@ -6,6 +6,8 @@ namespace ZensLiveWorkshop.Content.Previewer
     /// <summary>
     /// The menu previewer's <see cref="IBehaviorWorld"/>: what blocks do to the world lands in the previewer's
     /// <see cref="PreviewEffects"/> (approximate particles, a shake of the previewer's drawing), in simulation space.
+    /// The menu has no NPCs (no enemy is ever found) and one player (always the owner's machine); the cursor is the mouse
+    /// in simulation space, set by the previewer every frame (<see cref="Cursor"/>).
     /// <see cref="Detached"/> discards everything: a SimulatorProjectile created without a previewer (headless checks).
     /// See the behavior-world pattern (DRAFT).
     /// </summary>
@@ -14,6 +16,9 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// <summary>A world that shows nothing (no previewer to draw it).</summary>
         public static readonly PreviewWorld Detached = new PreviewWorld(null);
 
+        /// <summary>Returned by <see cref="FindNearestEnemy"/>: the menu has no NPCs.</summary>
+        private const int NoEnemy = -1;
+
         private readonly PreviewEffects _effects;
 
         public PreviewWorld(PreviewEffects effects)
@@ -21,10 +26,30 @@ namespace ZensLiveWorkshop.Content.Previewer
             _effects = effects;
         }
 
+        /// <summary>
+        /// The mouse in simulation space (spawn-relative, unzoomed, Y down: the inverse of PlayerPreviewer.ToScreenPosition),
+        /// set by PlayerPreviewer every frame before the projectiles' ticks. Zero until then (and for <see cref="Detached"/>).
+        /// </summary>
+        public Vector2 Cursor { get; set; }
+
         public void SpawnDust(Vector2 position, int dustType, Vector2 velocity, float scale, bool noGravity) =>
             _effects?.AddParticle(position, dustType, velocity, scale, noGravity);
 
         public void ShakeScreen(Vector2 from, Vector2 direction, float strength, float vibrationsPerSecond, int frames, float range) =>
             _effects?.AddShake(from, direction, strength, vibrationsPerSecond, frames, range);
+
+        /// <summary>The menu previewer is the only machine: it is always the owner's.</summary>
+        public bool IsOwnerMachine => true;
+
+        public Vector2 CursorWorld => Cursor;
+
+        /// <summary>No NPCs in the menu: enemy-based blocks say so in their option descriptions ("test it in the arena").</summary>
+        public int FindNearestEnemy(Vector2 from, float maxDistance, bool needsLineOfSight) => NoEnemy;
+
+        public bool TryGetEnemyCenter(int enemy, out Vector2 center)
+        {
+            center = Vector2.Zero;
+            return false;
+        }
     }
 }

@@ -1,11 +1,15 @@
 # Pattern: A target dummy NPC kept on spots by a ModSystem (immortal, still, never despawns)
 
 Status: VERIFIED
+Changed 2026-11-13 (Plans/NewBlocks.md step 4, Q5): the dummy is no longer `immortal` (homing ignores immortal NPCs);
+it refills its life in `AI` and refuses to die in `CheckDead`. That part is NOT tested in-game yet: re-test that it
+never dies, shows damage numbers and is chased by homing.
 Verified on: tested in-game by the user on 2026-11-11 (tModLoader 2026.9): works. Earlier note: NOT tested in-game. Written 2026-11-11 (stage mode step 4) against tModLoader 2026.9; compiles with no
 warnings. Member names checked against tModLoader.dll (compiler + metadata strings), behaviour not checked.
 
 ## Use when
-- Something the player's weapon must hit to show damage numbers and run on-hit hooks, that never dies or moves
+- Something the player's weapon must hit to show damage numbers and run on-hit hooks, that never dies or moves, and
+  that homing weapons can still chase
   (the arena's stage dummies, decision 7).
 - NPCs whose count and positions follow a setting (the position buttons): reconcile every tick instead of spawning on
   events.
@@ -35,12 +39,13 @@ public class StageDummy : ModNPC
     {
         NPC.width = 32; NPC.height = 48;   // 2 x 3 tiles, like the placed vanilla dummy
         NPC.lifeMax = 1000;
-        NPC.immortal = true;                           // takes hits + damage numbers, never dies (tested in-game 2026-11-12)
+        NPC.immortal = false;                          // 2026-11-13: chaseable (CanBeChasedBy is false for immortal NPCs)
         NPC.damage = 0; NPC.defense = 0; NPC.knockBackResist = 0f;
         NPC.aiStyle = -1; NPC.noGravity = true; NPC.noTileCollide = true;
         NPC.friendly = false; NPC.value = 0f; NPC.npcSlots = 0f; NPC.HitSound = SoundID.NPCHit1;
     }
-    public override void AI() => NPC.velocity = Vector2.Zero;
+    public override void AI() { NPC.velocity = Vector2.Zero; NPC.life = NPC.lifeMax; }   // refill every tick
+    public override bool CheckDead() { NPC.life = NPC.lifeMax; return false; }           // a would-be death: refill, live
     public override bool CheckActive() => false;       // Terraria's despawn check never removes it
     public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position) => false;
 }
@@ -81,13 +86,18 @@ public class StageDummySystem : ModSystem
 - Tile art in an NPC: `TileObjectData.GetTileData(type, style)` gives `Width`/`Height` (in tiles), `CoordinateWidth`,
   `CoordinateHeights[]` and `CoordinatePadding`, so cell sizes aren't hard-coded; a bottom cell 18 px tall reaches 2 px
   into the floor, as on a real tile.
-- `immortal`: tested in-game 2026-11-12: it shows damage numbers and keeps life above 0 like vanilla's dummy (vanilla's
-  Target Dummy NPC is the reference); test it.
+- `immortal` (tested in-game 2026-11-12: damage numbers, never dies) was replaced on 2026-11-13: `NPC.CanBeChasedBy`
+  (IL) is `active && chaseable && lifeMax > 5 && !dontTakeDamage && !friendly && !immortal`, so an immortal dummy is
+  never a homing target (vanilla's Target Dummy isn't either). Now: `immortal = false`, life refilled in `AI`, and
+  `ModNPC.CheckDead` (docs: "Return false to stop this NPC from being killed"; NPC.cs.patch calls
+  `NPCLoader.CheckDead` inside `checkDead` before the kill) refills and returns false, so even a hit bigger than its
+  life (or damage over time) can't kill it. UNVERIFIED in-game.
 
 ## Common mistakes (compile but fail in-game)
 - Spawning on a multiplayer client: the server owns NPCs; the client's copy is overwritten or orphaned.
 - Forgetting `CheckActive() => false`: Terraria despawns NPCs far from players / with timeLeft run out.
 - Moving it from `AI()` while also setting it from the system: two sources fight; the system is the only one.
+- `immortal = true` on a dummy that homing must find: `CanBeChasedBy` is false, nothing homes on it.
 
 ## Real examples in this repo
 - Content/World/StageDummy.cs, Content/World/StageDummySystem.cs (spots from `ArenaLayout.DummySpotsWorldX`,

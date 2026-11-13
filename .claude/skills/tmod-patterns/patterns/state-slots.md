@@ -100,6 +100,11 @@ public override void ReceiveExtraAI(BinaryReader reader)
     for the owner of the projectile" (ModProjectile.cs docs; decompiled `Projectile.Damage`: the NPC part is inside
     `if (owner == Main.myPlayer)`); `OnTileCollide` is called from `HandleMovement` under `if (tileCollide)` with no
     owner check, so it runs wherever the projectile updates.
+- **The first Synced slots (2026-11-13, Plans/NewBlocks.md step 4):** `TargetSelector.HasAimSlot` (bool) and
+  `AimSlot` (Vector2), owned by the block using the Cursor target (Homing, Magnet, Orbit's Cursor centre), declared only
+  in that mode. The owner writes them in AI when its mouse moved more than 16 px (`StateAssignment`: netUpdate after
+  each write); every machine reads them. The generator then writes SendExtraAI / ReceiveExtraAI. The in-world
+  interpreter doesn't send them yet (no SendExtraAI on `InterpreterProjectile` until step 8): singleplayer only there.
 - **Which slots are Synced (decision, step 7):** every built-in slot is **Local**:
   - Delay fire tick: delays can only follow Spawn and TileImpact (`GraphEventInfo.AllowsDelay`), and are checked in
     AI: every machine computes it. It is a tick of that machine's own `elapsedTicks` (other machines count from when they
@@ -141,6 +146,7 @@ public override void ReceiveExtraAI(BinaryReader reader)
 - Content/ActionBlocks/ActionBlock.cs (`StateSlots`, `StateField`, `StateAssignment`)
 - Content/ActionBlocks/Blocks/OrbitBlock.cs (the first block with its own slots: `AngleSlot` float, `StartedSlot` bool,
   `AnchorSlot` Vector2 declared only in "Where it started" mode; all Local: computed in AI on every machine)
+- Content/Behavior/Targets/TargetSelector.cs (`HasAimSlot` / `AimSlot`: Synced, owner = the block; targets.md)
 - Content/ActionBlocks/Blocks/GravityBlock.cs (writes the shared `MotionPipeline.GravityOnSlot` from the timeline and
   On impact; not offered On hit NPC since the slot is Local)
 - Content/Previewer/SimulatorProjectile.cs (`_state`, `GetState`/`SetState`: the store); Content/Behavior/BehaviorRunner.cs

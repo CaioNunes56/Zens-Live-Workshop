@@ -5,7 +5,8 @@ is fine for now; if anything isn't good we can revert or change it after") and a
 `feature/new-blocks`, one commit per step, uncertain points deferred (listed in section 10, not asked).
 Progress: step 1 (groups + Gravity), step 2 (Orbit) and step 3 (IBehaviorWorld effects half, preview effects,
 arena shake stack, Particles, Screen shake, dropdowns in block menus) built 2026-11-12; step 3 tested in-game
-by the user 2026-11-13 (good); the Gravity Block (step 1) is not tested in-game yet. Written by a
+by the user 2026-11-13 (good); the Gravity Block (step 1) is not tested in-game yet. Step 4 (targets: Homing,
+Magnet, Orbit's Cursor centre, generated helpers, chaseable stage dummy) built 2026-11-13, not tested in-game. Written by a
 `tmod-expert` (Fable) pass that read the code, the patterns and tModLoader's source (`ModSources/TmodRepo`: ExampleMod
 and the patches).
 Source list: TODOS.md "# New action blocks", plus "Conditions for other nodes", "Add particles support", the release
@@ -480,7 +481,7 @@ Split into Stick (tiles, step 7) and Stick to enemy (step 8), both with a durati
 | 1 | `BlockGroup.Combat` / `Effects` (texts), **Gravity Block** (BUILT 2026-11-12, not tested in-game) | S | - | 6.1 |
 | 2 | **Orbit Block** (Owner / Where it started): the first block with its own state slots (BUILT 2026-11-12, not tested in-game) | S-M | - | 6.2 |
 | 3 | M1 (`IBehaviorWorld`, effects half) + M6 + **Particles** + **Screen shake**; `ActionBlock`'s default config section passes the popup host so Dropdown options open (today the block menu falls back to a row of buttons) (BUILT 2026-11-12, not tested in-game) | M-L | - | 6.3 |
-| 4 | M1 (targets half) + M2 + M4 + M7 (chaseable dummy) + **Homing** + **Magnet** + Orbit's Cursor centre | L | 3 | 6.4 |
+| 4 | M1 (targets half) + M2 + M4 + M7 (chaseable dummy) + **Homing** + **Magnet** + Orbit's Cursor centre (BUILT 2026-11-13, not tested in-game) | L | 3 | 6.4 |
 | 5 | M3 (hit context, enemy scope, `ActionStatements(eventType)`, OnHitNPC texts + netUpdate) + **Debuff** + **Lifesteal** | M-L | 3 | 6.5 |
 | 6 | **Push** + M7 (pushable dummies) | M | 5 | 6.6 |
 | 7 | M5 (motion hold) + **Stick** | M | - (can move earlier) | 6.7 |
@@ -701,3 +702,29 @@ Filled in while steps 1 to 8 are built: anything uncertain, skipped or simplifie
   blocks run on all three sides without exceptions and don't change the projectile's motion; every older scenario is
   byte-identical to step 2 (traces and generated code); the generated code compiles. The drawing (menu particles, menu
   and arena shake) is only an in-game check.
+- Step 4: the "Needs an enemy: test it in the arena" hint is the Nearest enemy option's description line (shown under the
+  "Homes on" / "Pulled towards" toggle while it is selected) instead of a `NeedsEnemies` member and a separate hint; the
+  timeline lane shows no hint. Check that it is visible enough.
+- Step 4: the Cursor target has two Synced slots, `HasAim` (bool) and `Aim` (Vector2), not one: a machine that hasn't
+  received an aim yet has no target (Homing / Magnet leave the velocity alone; Orbit's Cursor centre falls back to the
+  owner's centre). The generated code writes `Projectile.netUpdate = true;` after each of the two writes (harmless).
+- Step 4: `InterpreterProjectile` has no SendExtraAI / ReceiveExtraAI yet (step 8 adds them), so in a multiplayer arena
+  the cursor target isn't sent to the other machines; singleplayer and the export are fine.
+- Step 4: `Main.MouseWorld` is `MouseScreen + screenPosition` (IL); whether it matches the drawn cursor in the arena
+  (StageCamera framing, zoom drawn at 100%) is unverified - the export makes the same call. Menu: the cursor is
+  `(Main.MouseScreen - spawn point) / zoom`, the previewer's own conversion.
+- Step 4: the stage dummy is no longer `immortal` (Q5): life refilled every tick in `AI` and `CheckDead` returns false
+  (docs + IL checked, not in-game). Re-test: it never dies (also from a hit above 1000 damage), shows damage numbers, no
+  health bar; homing finds it. `stage-dummy-npc.md` (VERIFIED) is marked "changed, re-test".
+- Step 4: Magnet's Nearest enemy searches within its Range without a line-of-sight test (no setting for it); Homing's
+  "Not through walls" uses `Collision.CanHit` as ExampleMod does, only checked headless without tiles: check the pillar
+  in the arena.
+- Step 4: default timings are invented (Homing 0.2 s for 3 s, Magnet 0.3 s for 3 s), as are the option widths (150 / 130
+  px); Magnet's first option is labelled "Owner" like Orbit's.
+- Step 4: Homing and Magnet icons are script-drawn placeholders (a target with an arrow, a horseshoe magnet).
+- Step 4: checked in tModLoader.dll (scratchpad `nb/refl`, `nb/ildump`): `NPC.CanBeChasedBy(object, bool)` (IL above),
+  `Main.ActiveNPCs`, `Main.MouseWorld` (IL), `Main.myPlayer`, `Collision.CanHit(Vector2, int, int, Vector2, int, int)`,
+  `Utils.AngleTo` / `AngleTowards` / `ToRotationVector2`, `ModNPC.CheckDead` (+ docs, NPC.cs.patch). Headless (scratchpad
+  `nb/wh`, enemies written into `Main.npc`, cursor through `Main.mouseX/Y`): the six step 4 scenarios give bit-identical
+  traces in the interpreter and the compiled generated code; the previewer matches for owner / cursor targets (no enemies
+  in the menu); the 17 older scenarios give identical traces and byte-identical generated code.

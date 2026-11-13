@@ -147,5 +147,16 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const string CameraModifiersNamespace = "Terraria.Graphics.CameraModifiers";
         /// <summary>ModType.FullName ("Mod/ClassName"): the shake's unique identity, so a new shake replaces the projectile type's running one (CameraModifierStack.Add).</summary>
         public const string ModTypeFullName = "FullName";
+
+        // --- Targets (Plans/NewBlocks.md step 4: Behavior.Targets.TargetSelector; IBehaviorWorld's target members) ---
+
+        /// <summary>True on the projectile owner's machine (Projectile.owner is a player index, Main.myPlayer this machine's; tModLoader.dll).</summary>
+        public const string ProjectileOwnedByThisMachine = "Projectile.owner == Main.myPlayer";
+        /// <summary>This machine's cursor in world pixels (a static property of Main, tModLoader.dll: MouseScreen + screenPosition).</summary>
+        public const string MainMouseWorld = "Main.MouseWorld";
+        /// <summary>The active NPCs, for foreach (a static property of Main, ActiveEntityIterator&lt;NPC&gt;; ExampleHomingProjectile loops over it).</summary>
+        public const string MainActiveNPCs = "Main.ActiveNPCs";
+        /// <summary>Line of sight between two boxes: <c>Collision.CanHit(Vector2, int, int, Vector2, int, int)</c> (tModLoader.dll; ExampleHomingProjectile).</summary>
+        public const string CollisionCanHit = "Collision.CanHit";
     }
 }

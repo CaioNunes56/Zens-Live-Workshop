@@ -71,6 +71,8 @@ then         Terraria: tile collision + OnTileCollide (Collision stage: Bounce),
 | Teleport, Sound, Transform (instant) | None | no | gravity and drag apply on their tick |
 | Bounce (impact) | Collision (sealed for `ImpactActionBlock`) | no | runs in OnTileCollide, after the move's collision |
 | Orbit (timed) | Override | yes (default for overrides) | sets the velocity to the step onto its circle; a Freeze later on the timeline still wins |
+| Homing (timed) | Steering | the "Flies on its own" setting (`ReplacesDefaultForces => IgnoreGravity`, asked on every use) | turns the velocity towards the target and keeps the speed; with gravity it still sinks (targets.md) |
+| Magnet (timed) | Steering | no | adds `direction * strength` towards (or away from) the target within its range; several Magnets and gravity add up |
 | Gravity (instant) | DefaultForces | no | runs before stage 1, so it applies that tick; from On impact it applies from the next tick (stage 1 already ran) |
 
 ## Why it works / undocumented details
@@ -79,6 +81,8 @@ then         Terraria: tile collision + OnTileCollide (Collision stage: Bounce),
   `ClaimsVelocity`, `HasVelocityClaims`, `ChangesDefaultForces`. The previewer calls them every tick; the generator
   writes their result as code. A block's stage applies on exactly the ticks it runs (`RunsOnTimelineTick`,
   `TimelineWindowCondition`, TickRule in behavior-graph.md): there is no separate "owns the motion" window.
+- **`ReplacesDefaultForces` may read a setting** (Homing's "Flies on its own"): `MotionPipeline.DefaultForcesReplacers`
+  asks the block on every tick and the generator asks once per export, so both follow the current value.
 - **Instant vs timed:** an instant action runs in the graph walk (where it is reached), before stage 1. An instant
   Steering action is therefore an impulse the default forces still act on; an instant Override claims the tick. Timed
   Steering / Override actions only sit straight on the timeline (`BehaviorGraph.CanConnect`), so the generator can
@@ -120,4 +124,4 @@ then         Terraria: tile collision + OnTileCollide (Collision stage: Bounce),
   GravityOnField), WeaponCompiler.cs (GenerateProjectileCode: AI order)
 - Content/ActionBlocks/ActionBlock.cs (MotionStage, ReplacesDefaultForces, StateField/StateAssignment(owner, slot));
   Blocks/SpeedBlock.cs, FreezeBlock.cs, RecallBlock.cs, TeleportBlock.cs, GravityBlock.cs (DefaultForces), OrbitBlock.cs
-  (timed Override with state slots)
+  (timed Override with state slots), HomingBlock.cs (Steering, `ReplacesDefaultForces` read from a setting), MagnetBlock.cs
