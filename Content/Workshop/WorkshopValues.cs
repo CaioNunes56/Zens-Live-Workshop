@@ -148,7 +148,7 @@ namespace ZensLiveWorkshop.Content.Workshop
             Gravity = 0.1f;
             SpeedMultiplier = 1f;
             AirDrag = 0.99f;
-            Lifetime = 300f;
+            Lifetime = ProjectileStats.DefaultLifetimeSeconds;
             Behavior.Clear();
         }
     }

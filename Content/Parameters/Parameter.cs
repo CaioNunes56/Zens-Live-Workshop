@@ -23,6 +23,12 @@ namespace ZensLiveWorkshop.Content.Parameters
         /// <summary>When set, the parameter is only shown (and only matters) while this returns true for the owner's values, e.g. "only in By offset mode".</summary>
         public Func<ParameterSet, bool> VisibleWhen { get; init; }
 
+        /// <summary>
+        /// Optional text shown while the mouse is over the parameter's control (ParameterControls): a warning or an
+        /// explanation that doesn't need room in the layout, e.g. what changing the lifetime does to the timeline.
+        /// </summary>
+        public string Hint { get; init; }
+
         public abstract Type ValueType { get; }
 
         public abstract object DefaultValue { get; }

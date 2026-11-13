@@ -154,6 +154,9 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         /// </summary>
         private void OnBlockPicked(ActionBlock freshBlock)
         {
+            // Default times past the lifetime would put it off the track's end: shrink them to fit (TimelineFit).
+            TimelineFit.FitBlock(freshBlock, WorkshopValues.Lifetime);
+
             // Starts on the block's default event; the menu lets the user pick another event it supports.
             BlockConfigRequest request = new BlockConfigRequest(freshBlock, freshBlock.DefaultEvent, new TriggerLimit(), AddActionBlock);
 

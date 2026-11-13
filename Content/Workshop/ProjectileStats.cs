@@ -14,7 +14,8 @@ namespace ZensLiveWorkshop.Content.Workshop
         public const float DefaultLifetimeSeconds = 10f;
         /// <summary>Shortest lifetime: a few ticks, so a projectile always exists long enough to be seen.</summary>
         public const float MinLifetimeSeconds = 0.1f;
-        public const float MaxLifetimeSeconds = 10f;
+        /// <summary>Longest lifetime: 60 s (3600 ticks), above vanilla's usual 10 s, for slow or lingering projectiles.</summary>
+        public const float MaxLifetimeSeconds = 60f;
         private const int LifetimeDecimals = 1;
 
         public static readonly FloatParameter LifetimeParameter =
@@ -22,7 +23,12 @@ namespace ZensLiveWorkshop.Content.Workshop
             {
                 StoredDecimals = LifetimeDecimals,
                 DisplayDecimals = LifetimeDecimals,
+                Hint = LifetimeHint,
             };
+
+        /// <summary>The Lifetime slider's hover warning: shortening it moves the timeline blocks (Behavior.TimelineFit).</summary>
+        public const string LifetimeHint =
+            "Careful: a shorter lifetime moves your timeline blocks.\nIf blocks would end after it, they all shrink in proportion to fit.";
 
         /// <summary>Projectile.penetrate of a projectile that dies on its first enemy hit (Terraria's default).</summary>
         public const int SingleHit = 1;

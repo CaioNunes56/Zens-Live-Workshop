@@ -27,6 +27,14 @@ namespace ZensLiveWorkshop.Content.UI.Components
         /// </summary>
         public static UIElement Create(Parameter parameter, ParameterSet values, Action<Parameter> userChanged = null, IPopupHost popupHost = null)
         {
+            UIElement control = CreateControl(parameter, values, userChanged, popupHost);
+            if (control != null && parameter.Hint != null)
+                HoverHint.AttachTo(control, parameter.Hint);
+            return control;
+        }
+
+        private static UIElement CreateControl(Parameter parameter, ParameterSet values, Action<Parameter> userChanged, IPopupHost popupHost)
+        {
             switch (parameter)
             {
                 case FloatParameter number:

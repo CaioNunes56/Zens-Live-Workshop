@@ -210,8 +210,8 @@ Release decisions (what im not sure should be in the first release or as an upda
 
   New findings:
   - Transform blocks needs its own version of the sprite and hitbox controls since the projectile technically becomes anothe rprojectile. Add the a dropdown for the transformation to be into a vanilla/previously created projectile instead? Sprite and hitbox controls: DONE 2026-11-12, not tested in-game ("Facing and hitbox..." in the block's settings, the same editor as the motion panel). Still open: transforming into a vanilla / previously created projectile
-  - When the lifetime of a projectile is smaller than the blocks defulats the timeline slider is off view and cant be dragged back
+  - When the lifetime of a projectile is smaller than the blocks defulats the timeline slider is off view and cant be dragged back: built 2026-11-13, not tested in-game (`Behavior/TimelineFit.FitBlock`: a freshly picked block whose default times reach past the lifetime is shrunk to fit)
   - Return block doesnt really work with rigid body physics (seems to change the position towards the player instead of adding velocxity towrads the player which should create rotation on the projectile)
   - Hitboxes must rotate with the prjectile because if the hitbox is rectangular and the projectiles spins the hitbox does not match it anymore
 
-  - When you change projectiles lifetime while a time lane exists, the slider (or the end time if it is a interval block) hsould clamp to the lifetime becausew right now it stays off screen 
+  - When you change projectiles lifetime while a time lane exists, the slider (or the end time if it is a interval block) hsould clamp to the lifetime becausew right now it stays off screen: built 2026-11-13, not tested in-game, as the user chose: a lifetime shorter than the blocks reach shrinks them ALL in proportion, the latest one ending at the new lifetime (`TimelineFit.FitTimeline`, from the Stats panel); a longer one leaves them; the Lifetime slider's hover hint warns about it. Max lifetime raised to 60 s

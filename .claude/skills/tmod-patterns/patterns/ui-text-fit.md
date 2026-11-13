@@ -1,8 +1,9 @@
 # Pattern: Text that always fits its box (wrapped sentences, self-sizing controls, scrolling sections)
 
-Status: DRAFT
-Verified on: not yet tested in-game (written 2026-11-13 after the Follow Cursor menu clipped its option labels and
-hid "Only while holding the button" below the config menu's bottom edge).
+Status: VERIFIED
+Verified on: tModLoader 2026.09, 2026-11-13 (the user tested the block config menus: wrapped options, scrolling
+options section). Written after the Follow Cursor menu clipped its option labels and hid "Only while holding the
+button" below the config menu's bottom edge.
 
 ## Use when
 - You put ANY text in the UI: a label, a button, an option, a description, a hint.

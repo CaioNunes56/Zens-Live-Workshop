@@ -69,7 +69,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
                 CreateGroup(UseTitle, WorkshopValues.CurrentWeapon.Settings, WeaponState.UseParameters, out _useGroup),
                 CreateItemGroup(out _itemGroup),
                 CreateGroup(ShopTitle, WorkshopValues.CurrentWeapon.Settings, WeaponState.ShopParameters, out _),
-                CreateGroup(ProjectileTitle, WorkshopValues.ProjectileSettings.Settings, null, out _),
+                CreateGroup(ProjectileTitle, WorkshopValues.ProjectileSettings.Settings, null, out _, OnProjectileStatChanged),
             };
             UpdateTitles();
 
@@ -91,11 +91,21 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             UpdateTitles();
         }
 
-        private GroupBox CreateGroup(string title, ParameterSet values, IReadOnlyList<Parameter> only, out GroupBox group)
+        private GroupBox CreateGroup(string title, ParameterSet values, IReadOnlyList<Parameter> only, out GroupBox group,
+            System.Action<Parameter> userChanged = null)
         {
             group = new GroupBox(title);
-            new ParameterEditor(group.Body, values, ParameterEditor.ControlGap, only, _popupRelay, fillWidth: true);
+            ParameterEditor editor = new ParameterEditor(group.Body, values, ParameterEditor.ControlGap, only, _popupRelay, fillWidth: true);
+            if (userChanged != null)
+                editor.UserChanged += userChanged;
             return group;
+        }
+
+        /// <summary>A shorter lifetime than the timeline blocks reach shrinks them all in proportion (TimelineFit, the slider's hint says so).</summary>
+        private static void OnProjectileStatChanged(Parameter parameter)
+        {
+            if (parameter == ProjectileStats.LifetimeParameter)
+                TimelineFit.FitTimeline(WorkshopValues.Behavior, WorkshopValues.Lifetime);
         }
 
         /// <summary>

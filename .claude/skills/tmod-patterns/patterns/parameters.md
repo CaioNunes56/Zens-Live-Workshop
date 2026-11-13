@@ -118,6 +118,9 @@ so custom sections look like generated ones.
 - `ChoiceParameter`: an option list known only at run time (`Func<IReadOnlyList<ParameterChoice>>`, read on every use:
   registered content such as the Branch conditions, later targets). `ParameterChoice` = key, label, optional
   description line. Use `OptionParameter<TEnum>` when the options are a fixed enum.
+- `Hint = "..."` (any parameter): shown next to the mouse while it is over the control (`ParameterControls` attaches a
+  `HoverHint`, which calls `Main.instance.MouseText` from DrawSelf: that call draws at once, so never from Update).
+  For warnings that need no room in the layout, e.g. the Lifetime slider's "moves your timeline blocks".
 - `VisibleWhen` can be any rule over the set, e.g. `values => !values.Get(UntilDeathParameter)` (RepeatNode hides
   `Times` while "Until the projectile dies" is checked).
 - `ParameterSet` (one per owner, created lazily with the defaults): `Get/Set<T>` (typed, for properties),
