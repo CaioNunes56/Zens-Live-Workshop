@@ -42,6 +42,9 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         private const float HandleSize = 8f;
         private const float AreaMarkerSize = 6f;
         private const float LineThickness = 2f;
+        /// <summary>Black border drawn around every handle, marker and the facing line, so they stay visible on a sprite of their own colour.</summary>
+        private const float OutlineThickness = 2f;
+        private static readonly Color OutlineColor = Color.Black;
         /// <summary>Facing arrow length as a fraction of the drawn sprite's smaller side (but at least <see cref="MinArrowLength"/>).</summary>
         private const float ArrowLengthFraction = 0.45f;
         private const float MinArrowLength = 24f;
@@ -266,14 +269,16 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
                     Vector2 areaCenter = new Vector2(
                         sprite.X + silhouette.AreaCentroid.X / silhouette.FrameWidth * sprite.Width,
                         sprite.Y + silhouette.AreaCentroid.Y / silhouette.FrameHeight * sprite.Height);
+                    DrawDiamond(spriteBatch, areaCenter, AreaMarkerSize + (2f * OutlineThickness), OutlineColor);
                     DrawDiamond(spriteBatch, areaCenter, AreaMarkerSize, AreaCenterColor);
                 }
             }
 
-            DrawLine(spriteBatch, layout.CenterOfMass, layout.ArrowTip, FacingColor);
-            DrawSquare(spriteBatch, layout.ArrowTip, HandleSize, FacingColor);
-            DrawSquare(spriteBatch, layout.CenterOfMass, HandleSize + 2f, Color.Black);
-            DrawSquare(spriteBatch, layout.CenterOfMass, HandleSize, CenterOfMassColor);
+            // Outlines first, then the colours on top: the line's outline under both handles, each handle's outline under it.
+            DrawLine(spriteBatch, layout.CenterOfMass, layout.ArrowTip, LineThickness + (2f * OutlineThickness), OutlineColor);
+            DrawLine(spriteBatch, layout.CenterOfMass, layout.ArrowTip, LineThickness, FacingColor);
+            DrawOutlinedSquare(spriteBatch, layout.ArrowTip, HandleSize, FacingColor);
+            DrawOutlinedSquare(spriteBatch, layout.CenterOfMass, HandleSize, CenterOfMassColor);
         }
 
         /// <summary>The box (tinted, outlined), its four edge handles (ResizeKnob's colours) and the center of mass it is centred on.</summary>
@@ -285,11 +290,10 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             foreach (ResizeEdge edge in HitboxEdges)
             {
                 bool dragged = _dragTarget == DragTarget.HitboxEdge && _dragEdge == edge;
-                DrawSquare(spriteBatch, EdgeHandlePosition(box, edge), HandleSize + 2f, Color.Black);
-                DrawSquare(spriteBatch, EdgeHandlePosition(box, edge), HandleSize, dragged ? ResizeKnob.DefaultDragColor : ResizeKnob.DefaultIdleColor);
+                DrawOutlinedSquare(spriteBatch, EdgeHandlePosition(box, edge), HandleSize, dragged ? ResizeKnob.DefaultDragColor : ResizeKnob.DefaultIdleColor);
             }
 
-            DrawSquare(spriteBatch, layout.CenterOfMass, AreaMarkerSize, CenterOfMassColor);
+            DrawOutlinedSquare(spriteBatch, layout.CenterOfMass, AreaMarkerSize, CenterOfMassColor);
         }
 
         /// <summary>Middle of one edge of <paramref name="box"/>: where its handle is drawn and grabbed.</summary>
@@ -354,6 +358,13 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
                 new Rectangle((int)(center.X - size / 2f), (int)(center.Y - size / 2f), (int)size, (int)size), color);
         }
 
+        /// <summary>A <paramref name="size"/> square in <paramref name="color"/> on a black square <see cref="OutlineThickness"/> larger on every side.</summary>
+        private static void DrawOutlinedSquare(SpriteBatch spriteBatch, Vector2 center, float size, Color color)
+        {
+            DrawSquare(spriteBatch, center, size + (2f * OutlineThickness), OutlineColor);
+            DrawSquare(spriteBatch, center, size, color);
+        }
+
         /// <summary>A square turned 45°. MagicPixel is drawn from a 1x1 source so scale = size in pixels.</summary>
         private static void DrawDiamond(SpriteBatch spriteBatch, Vector2 center, float size, Color color)
         {
@@ -361,11 +372,11 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
                 MathHelper.PiOver4, new Vector2(0.5f, 0.5f), size, SpriteEffects.None, 0f);
         }
 
-        private static void DrawLine(SpriteBatch spriteBatch, Vector2 start, Vector2 end, Color color)
+        private static void DrawLine(SpriteBatch spriteBatch, Vector2 start, Vector2 end, float thickness, Color color)
         {
             Vector2 delta = end - start;
             spriteBatch.Draw(TextureAssets.MagicPixel.Value, start, new Rectangle(0, 0, 1, 1), color,
-                MathF.Atan2(delta.Y, delta.X), new Vector2(0f, 0.5f), new Vector2(delta.Length(), LineThickness), SpriteEffects.None, 0f);
+                MathF.Atan2(delta.Y, delta.X), new Vector2(0f, 0.5f), new Vector2(delta.Length(), thickness), SpriteEffects.None, 0f);
         }
     }
 }

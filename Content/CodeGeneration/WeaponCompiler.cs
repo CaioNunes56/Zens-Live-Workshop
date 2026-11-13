@@ -192,10 +192,12 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             codeBuilder.AppendLine($"\t\tprivate int LifeTime;");
             behavior.AppendFields(codeBuilder);
             // The splash area (Stats > Projectile > Splash radius): the projectile's own radius, read by SplashAround on
-            // every hit (a value it owns, so a later block or track can change it in flight). Only with a radius.
+            // every hit (a value it owns, so a later block or track can change it in flight). Only with a radius, or when a
+            // connected block calls the splash (Splash Burst, Damage Pulse: their RequiredHelpers include SplashAround).
             ProjectileDefinition splash = WorkshopProject.Current.Projectile;
             bool hasSplash = splash.SplashRadius > 0f;
-            if (hasSplash)
+            bool blocksSplash = behavior.RequiredHelpers().Any(helper => helper.Key == SplashDamage.HelperMethod);
+            if (hasSplash || blocksSplash)
                 codeBuilder.AppendLine($"\t\tprivate float {SplashDamage.RadiusField} = {GeneratedCodeFormat.Float(splash.SplashRadius)};");
             motion.AppendMembers(codeBuilder);
 
@@ -228,6 +230,11 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 // Hits each NPC once and keeps its own immunity, so it doesn't stop the sword or other shots from hitting.
                 codeBuilder.AppendLine($"\t\t\t{GeneratedCodeConstants.ProjectileUsesLocalNPCImmunity} = true;");
                 codeBuilder.AppendLine($"\t\t\t{GeneratedCodeConstants.ProjectileLocalNPCHitCooldown} = {ProjectileStats.HitEachNPCOnce.ToString(CultureInfo.InvariantCulture)};");
+            }
+            if (!projectile.CollidesWithTiles)
+            {
+                // "Collides with tiles" off (the Stats panel): flies through tiles, OnTileCollide never runs.
+                codeBuilder.AppendLine($"\t\t\t{GeneratedCodeConstants.ProjectileTileCollide} = false;");
             }
             string lifetimeTicks = LifetimeTicks(WorkshopValues.Lifetime).ToString(CultureInfo.InvariantCulture);
             codeBuilder.AppendLine($"\t\t\tLifeTime = {lifetimeTicks};");
@@ -279,7 +286,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             motion.AppendHelperMethods(codeBuilder);
             // Helper methods the actions call (FindNearestEnemy...), each once.
             behavior.AppendHelperMethods(codeBuilder);
-            if (hasSplash)
+            if (hasSplash && !blocksSplash)
                 codeBuilder.Append(SplashDamage.Helper(splash.SplashStyle, splash.SplashPercent).Source);
             motion.AppendPreDraw(codeBuilder);
 

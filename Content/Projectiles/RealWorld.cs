@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Terraria;
 using Terraria.Graphics.CameraModifiers;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.Utilities;
 using ZensLiveWorkshop.Content.World;
 
 namespace ZensLiveWorkshop.Content.Projectiles
@@ -231,6 +232,13 @@ namespace ZensLiveWorkshop.Content.Projectiles
             if (enemy < 0 || enemy >= Main.maxNPCs || !Main.npc[enemy].active)
                 return;
             Main.npc[enemy].SimpleStrikeNPC(damage, hitDirection, false, _projectile.knockBack, _projectile.DamageType);
+        }
+
+        /// <summary>The splash flash in a world (drawn in the arena by the stage dummy, World.DamageAreaFlashSystem); nothing on a server.</summary>
+        public void FlashDamageArea(Vector2 center, float radius)
+        {
+            if (!Main.dedServ)
+                DamageAreaFlashes.InWorld.Add(center, radius);
         }
 
         /// <summary>The point of the NPC's hitbox nearest to <paramref name="point"/> (the generated <c>Vector2.Clamp</c>).</summary>

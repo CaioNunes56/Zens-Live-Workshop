@@ -27,6 +27,22 @@ namespace ZensLiveWorkshop.Content.Utilities
 
         private static Texture2D _disc;
 
+        /// <summary>A flash's colour at full strength (a splash just struck): brighter than <see cref="FillColor"/>.</summary>
+        public static readonly Color FlashColor = new Color(255, 210, 120) * 0.55f;
+
+        /// <summary>
+        /// A splash flash (DamageAreaFlashes): the disc in <see cref="FlashColor"/> times <paramref name="strength"/> (1 = just
+        /// struck, fading to 0), no outline.
+        /// </summary>
+        public static void DrawFlash(SpriteBatch spriteBatch, Vector2 screenCenter, float screenRadius, float strength)
+        {
+            if (screenRadius <= 0f || strength <= 0f)
+                return;
+
+            spriteBatch.Draw(Disc(), screenCenter, null, FlashColor * strength, 0f, new Vector2(DiscTextureRadius, DiscTextureRadius),
+                screenRadius / DiscTextureRadius, SpriteEffects.None, 0f);
+        }
+
         /// <summary>The area around <paramref name="screenCenter"/>, <paramref name="screenRadius"/> screen pixels wide, in an already begun batch.</summary>
         public static void Draw(SpriteBatch spriteBatch, Vector2 screenCenter, float screenRadius)
         {

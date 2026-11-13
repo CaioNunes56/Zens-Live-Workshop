@@ -35,6 +35,8 @@
 
 # Behavior graph
 
+- Repeat / Delay usable from the timeline (the user only uses the timeline, never the graph view): today they exist only in the graph view
+
 - ~~Repeater~~: done as the Repeat flow node (phase 1 step 8): put it in front of any block or chain; runs it now, then every interval, N times or until the projectile dies, without a loop in the graph
 - More Branch conditions (e.g. "hit an enemy", "touching a tile", distance to owner) on top of first N times, age and speed. Since phase 1 step 8 each one is a single `BehaviorCondition` class (pattern `conditions.md`); "hit an enemy" / "touching a tile" need a new facade member first
 - Conditions for other nodes ("Repeat until", "Sticky until", "Homing only within range"): give the node an `ActiveCondition` like Branch
@@ -56,7 +58,7 @@ On hit / combat
 - Pull enemies in or push them away: built 2026-11-13, not tested in-game (`PushBlock`, Combat group; test with "Dummies can be pushed" in the arena; singleplayer / host only)
 
 Area and visuals
-- Black hole weapon (the user, 2026-11-13; Plans/BlackHole.md): 1. splash area stat: built 2026-11-13, not tested in-game (Stats > Projectile > Splash radius + Splash damage Full / Part of the hit / Falls off; "Show damage area" toggle); 2. a block that triggers the splash / damage pulses (with a Repeat); 3. automation tracks to grow values (the radius is already a per-projectile value)
+- Black hole weapon (the user, 2026-11-13; Plans/BlackHole.md): 1. splash area stat: built 2026-11-13, not tested in-game (Stats > Projectile > Splash radius + Splash damage Full / Part of the hit / Falls off; "Show damage area" toggle); 2. Splash Burst + Damage Pulse blocks: built 2026-11-13, not tested in-game; 3. automation tracks to grow values (the radius is already a per-projectile value)
 - Area: configure a sprite and an effect over an area
 - Particle spawner: built 2026-11-12, not tested in-game (`ParticlesBlock`, Effects group: vanilla dust from a curated list; continuous = a Repeat node in front of it; the menu draws an approximation)
 - Screen shake within a radius of the player: built 2026-11-12, not tested in-game (`ScreenShakeBlock`; in the arena through StageCamera's own camera-modifier stack)

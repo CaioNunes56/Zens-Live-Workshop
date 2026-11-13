@@ -48,6 +48,7 @@ public class InterpreterProjectile : ModProjectile
         Projectile.width = Projectile.height = ProjectileHitbox.DefaultSize;    // real size on the first AI tick (Resize keeps the center)
         Projectile.aiStyle = -1; Projectile.friendly = true; Projectile.hostile = false;
         Projectile.penetrate = definition.Penetrate;                            // pierce (Stats panel); -1 = infinite
+        Projectile.tileCollide = definition.CollidesWithTiles;                  // Stats "Collides with tiles"; generated only when false
         if (definition.UsesLocalNPCImmunity) { Projectile.usesLocalNPCImmunity = true; Projectile.localNPCHitCooldown = -1; }  // each NPC once
         Projectile.timeLeft = lifetimeTicks;
         _facade = new RealProjectileFacade(Projectile, definition, lifetimeTicks);

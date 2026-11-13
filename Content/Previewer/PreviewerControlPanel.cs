@@ -34,13 +34,25 @@ namespace ZensLiveWorkshop.Content.Previewer
         private const float PositionButtonGap = 10f;
 
         // Strip layout: the groups' sizes, in pixels.
+        /// <summary>The checkboxes of the strip's toggles group, top to bottom. Its length sets the strip's height.</summary>
+        private static readonly Func<Checkbox>[] StripToggles =
+        {
+            CreateAutoSwingCheckbox, CreateShowHitboxesCheckbox, CreateShowDamageAreaCheckbox, CreatePushableCheckbox,
+        };
+
+        /// <summary>The toggles group's height: the checkboxes and the gaps between them (as StackPanel.ContentHeight adds them).</summary>
+        private static float StripTogglesHeight =>
+            (StripToggles.Length * Checkbox.DefaultHeight) + ((StripToggles.Length - 1) * StackPanel.DefaultChildGap);
+
         /// <summary>
-        /// Room inside the strip for its tallest group (each group is sized from its content, StackPanel.ContentHeight,
-        /// and centred). Kept at its old value, two stacked sliders, from before the swing slider moved to the Stats panel.
+        /// Room inside the strip for its tallest group (each group is sized from its content and centred): at least two
+        /// stacked sliders (the strip's height before), more when the toggles need it, so a new toggle grows the strip
+        /// instead of being cut off at its bottom (pattern ui-text-fit.md).
         /// </summary>
-        private const float StripContentHeight = 2f * LinearSlider.TotalHeight + SliderGap;
+        private static float StripContentHeight => Math.Max((2f * LinearSlider.TotalHeight) + SliderGap, StripTogglesHeight);
+
         /// <summary>Height the strip needs: its content plus the panel's padding.</summary>
-        public const float StripHeight = StripContentHeight + 2f * StripPadding;
+        public static float StripHeight => StripContentHeight + (2f * StripPadding);
         private const float StripPadding = 12f;
         private const float StripGroupGap = 20f;
         private const float StripSlidersWidth = LinearSlider.DefaultWidth;
@@ -49,8 +61,6 @@ namespace ZensLiveWorkshop.Content.Previewer
         private const float StripAngleLabelHeight = 20f;
         private const float StripPositionWidth = 150f;
         private const float StripPositionLabelHeight = 22f;
-        /// <summary>The Auto-swing / Show hitboxes checkboxes, stacked.</summary>
-        private const float StripTogglesWidth = 160f;
         /// <summary>Space above the menu column's "Show hitboxes" checkbox.</summary>
         private const float ColumnToggleGap = 20f;
 
@@ -87,6 +97,8 @@ namespace ZensLiveWorkshop.Content.Previewer
         private StackPanel BuildColumn()
         {
             StackPanel stackPanel = new StackPanel(10).WithSize(Dim.Fill(), Dim.Fill());
+            // A short previewer box would otherwise cut the last controls off: scroll instead (pattern ui-text-fit.md).
+            stackPanel.EnableScrolling();
 
             // Drives whole numbers, and fills the (slim) panel instead of the default 200px.
             _frameTimeSlider.WithWidth(Dim.Fill());
@@ -140,24 +152,38 @@ namespace ZensLiveWorkshop.Content.Previewer
             position.InsertChild(CreatePositionButtons());
             position.WithSize(Dim.Px(StripPositionWidth), Dim.Px(position.ContentHeight)).WithVAlign(0.5f);
 
-            // Toggles: swinging (stage mode decision 1: off by default = click the stage to swing) over the hitbox debug view.
-            Checkbox autoSwing = new Checkbox("Auto-swing", WorkshopValues.StageAutoSwing);
-            autoSwing.CheckedChanged += isChecked => WorkshopValues.StageAutoSwing = isChecked;
+            // Toggles (StripToggles), as wide as the longest label and as tall as all of them: the strip's height includes it.
             StackPanel toggles = new StackPanel();
-            toggles.InsertChild(autoSwing);
-            toggles.InsertChild(CreateShowHitboxesCheckbox());
-            toggles.InsertChild(CreateShowDamageAreaCheckbox());
-            // Push Block tests: the dummies fly, land and come back (arena only, so only in the strip).
-            Checkbox pushable = new Checkbox("Dummies can be pushed", WorkshopValues.DummiesPushable);
-            pushable.CheckedChanged += isChecked => WorkshopValues.DummiesPushable = isChecked;
-            toggles.InsertChild(pushable);
-            toggles.WithSize(Dim.Px(StripTogglesWidth), Dim.Px(toggles.ContentHeight)).WithVAlign(0.5f);
+            float togglesWidth = 0f;
+            foreach (Func<Checkbox> create in StripToggles)
+            {
+                Checkbox toggle = create();
+                togglesWidth = Math.Max(togglesWidth, toggle.FullWidth);
+                toggles.InsertChild(toggle);
+            }
+            toggles.WithSize(Dim.Px(togglesWidth), Dim.Px(toggles.ContentHeight)).WithVAlign(0.5f);
 
             row.InsertChild(sliders);
             row.InsertChild(angle);
             row.InsertChild(position);
             row.InsertChild(toggles);
             return row;
+        }
+
+        /// <summary>Swinging in the arena (stage mode decision 1: off by default = click the stage to swing).</summary>
+        private static Checkbox CreateAutoSwingCheckbox()
+        {
+            Checkbox autoSwing = new Checkbox("Auto-swing", WorkshopValues.StageAutoSwing);
+            autoSwing.CheckedChanged += isChecked => WorkshopValues.StageAutoSwing = isChecked;
+            return autoSwing;
+        }
+
+        /// <summary>Push Block tests: the dummies fly, land and come back (arena only, so only in the strip).</summary>
+        private static Checkbox CreatePushableCheckbox()
+        {
+            Checkbox pushable = new Checkbox("Dummies can be pushed", WorkshopValues.DummiesPushable);
+            pushable.CheckedChanged += isChecked => WorkshopValues.DummiesPushable = isChecked;
+            return pushable;
         }
 
         /// <summary>The "Show hitboxes" debug view: outlines the projectiles' collision boxes in flight (WorkshopValues.ShowHitboxes).</summary>

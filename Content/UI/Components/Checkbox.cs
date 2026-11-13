@@ -69,6 +69,13 @@ namespace ZensLiveWorkshop.Content.UI.Components
             _label.Recalculate();
         }
 
+        /// <summary>The width a checkbox needs to show <paramref name="label"/> whole: the box, the gap and the label (pattern ui-text-fit.md).</summary>
+        public static float WidthFor(string label, float height = DefaultHeight) =>
+            height + LabelGap + TextShortener.Width(label, LabelTextScale);
+
+        /// <summary>The width this checkbox needs to show its whole label (<see cref="WidthFor"/>).</summary>
+        public float FullWidth => WidthFor(_labelText, Height.Pixels);
+
         /// <summary>Sets the state from code. Raises <see cref="CheckedChanged"/> only when <paramref name="notify"/> is true and the state changes.</summary>
         public void SetChecked(bool isChecked, bool notify = false)
         {

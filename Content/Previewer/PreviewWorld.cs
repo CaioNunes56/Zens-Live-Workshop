@@ -91,5 +91,8 @@ namespace ZensLiveWorkshop.Content.Previewer
         public void StrikeEnemy(int enemy, int damage, int hitDirection)
         {
         }
+
+        /// <summary>Into the previewer's flashes (PreviewEffects), drawn with "Show damage area".</summary>
+        public void FlashDamageArea(Vector2 center, float radius) => _effects?.Flashes.Add(center, radius);
     }
 }

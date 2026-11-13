@@ -108,6 +108,10 @@ texture made once on first draw (FNA `new Texture2D(Main.instance.GraphicsDevice
 alpha-smoothed edge) scaled and tinted (`FillColor`), and a 64-segment outline of MagicPixel strips (rotated, stretched
 1 x 1 source), so the outline stays 2 px at any radius. Menu: `PlayerPreviewer` (DrawPosition, radius * zoom), before the
 projectiles; world: `InterpreterProjectile.PreDraw` -> `RealProjectileFacade.DrawDamageArea` before the sprite.
+Flashes (step 2): `Utilities.DamageAreaFlashes` (a list of (center, radius, age), 12 ticks, `DrawFlash` = the disc in
+`FlashColor` fading out). Menu: `PreviewEffects.Flashes`; world: `DamageAreaFlashes.InWorld`, drawn by the first active
+`StageDummy` in its PreDraw (`worldPosition - screenPos`), so it outlives the projectile; aged per tick by
+`World.DamageAreaFlashSystem` (`ModSystem.PostUpdateEverything`, cleared in `OnWorldUnload`).
 
 ## Real examples in this repo
 - Content/Workshop/ProjectileHitbox.cs, ProjectileSprite.cs (Hitbox, HitboxForFrame), WorkshopValues.cs (CustomHitbox)

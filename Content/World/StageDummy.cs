@@ -5,6 +5,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
+using ZensLiveWorkshop.Content.Utilities;
 using ZensLiveWorkshop.Content.Workshop.Definitions;
 
 namespace ZensLiveWorkshop.Content.World
@@ -122,8 +123,24 @@ namespace ZensLiveWorkshop.Content.World
         /// apart, bottom row on the NPC's bottom (a cell taller than a tile reaches into the floor, as on a real tile).
         /// Cell sizes come from the tile's TileObjectData, not hard-coded. False = skip vanilla's NPC drawing.
         /// </summary>
+        /// <summary>Whether this is the active stage dummy with the lowest index (the one that draws the shared flashes).</summary>
+        private bool IsFirstDummy()
+        {
+            for (int i = 0; i < NPC.whoAmI; i++)
+            {
+                if (Main.npc[i].active && Main.npc[i].type == Type)
+                    return false;
+            }
+            return true;
+        }
+
         public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
+            // The splash flashes (Splash Burst, Damage Pulse) with "Show damage area": drawn once per frame, by the first
+            // dummy (a dummy is always there in the arena; the flash may outlive the projectile, e.g. a burst on death).
+            if (WorkshopProject.Current.Stage.ShowDamageArea && IsFirstDummy())
+                DamageAreaFlashes.InWorld.Draw(spriteBatch, worldPosition => worldPosition - screenPos, 1f);
+
             TileObjectData data = TileObjectData.GetTileData(TileID.TargetDummy, TileStyle);
             if (data == null)
                 return true;

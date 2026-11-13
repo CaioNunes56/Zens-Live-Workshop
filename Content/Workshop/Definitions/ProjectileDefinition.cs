@@ -22,6 +22,9 @@ namespace ZensLiveWorkshop.Content.Workshop.Definitions
         /// <summary>Projectile.penetrate (the Stats panel's pierce), as the generated projectile sets it.</summary>
         public int Penetrate => WorkshopValues.ProjectileSettings.Penetrate;
 
+        /// <summary>Projectile.tileCollide: false = flies through tiles (the Stats panel's "Collides with tiles").</summary>
+        public bool CollidesWithTiles => WorkshopValues.ProjectileSettings.CollidesWithTiles;
+
         /// <summary>The splash area's radius a new projectile starts with (pixels; 0 = no splash). Each projectile then reads its own.</summary>
         public float SplashRadius => WorkshopValues.ProjectileSettings.SplashRadius;
 

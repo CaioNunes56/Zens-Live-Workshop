@@ -70,6 +70,7 @@ new SimulatorProjectile(velocity, lifetime, _world);   // PlayerPreviewer; the 2
 | `EnemiesTouchingCircle` | the generated `SplashAround` filter: `Main.ActiveNPCs`, not friendly, `lifeMax > 5`, not `dontTakeDamage`, nearest hitbox point (`Vector2.Clamp(center, npc.position, npc.position + npc.Size)`) within the radius | empty | SplashDamage |
 | `DistanceToEnemyHitbox` | the distance to that nearest point (`MathF.Sqrt(DistanceSquared)`) | 0 | SplashDamage (Falls off) |
 | `StrikeEnemy` | `npc.SimpleStrikeNPC(damage, hitDirection, false, Projectile.knockBack, Projectile.DamageType)` (synced by SimpleStrikeNPC) | nothing | SplashDamage |
+| `FlashDamageArea` (step 2) | `DamageAreaFlashes.InWorld.Add` (not on a server); aged by `DamageAreaFlashSystem.PostUpdateEverything`, drawn by the first StageDummy's PreDraw with "Show damage area" | `PreviewEffects.Flashes.Add` (stepped and drawn by the previewer) | SplashDamage.Strike (visual only; no generated code) |
 | `SetEnemyVelocity` | `npc.velocity = velocity * npc.knockBackResist` (or `= velocity`); singleplayer / host only (the server owns NPCs) | nothing | PushBlock |
 | `ShakeScreen` | `new PunchCameraModifier(Vector2 startPosition, Vector2 direction, float strength, float vibrationCyclesPerSecond, int frames, float distanceFalloff = -1f, string uniqueIdentity = null)` added to `Main.instance.CameraModifiers` (`CameraModifierStack`), in the arena to `StageCamera`'s stack; skipped when `Main.dedServ` | `PreviewEffects.AddShake` (the previewer's drawing shakes) | ScreenShakeBlock |
 

@@ -270,6 +270,8 @@ and Particles / Screen shake blocks; they show no header until a block uses them
   the world through `projectile.World` (behavior-world.md), random only in visuals, generated code inside
   `if (!Main.dedServ)` with its own scoped locals; Particles: a `Dropdown` option whose member names are `DustID` field
   names, and a `VisibleWhen` reading a float parameter)
+- Content/ActionBlocks/Blocks/SplashBurstBlock.cs, DamagePulseBlock.cs (Combat; the shared splash rule; Damage Pulse =
+  a timed block that acts every N ticks of its window through a "next tick" state slot)
 - Content/ActionBlocks/Blocks/DebuffBlock.cs, LifestealBlock.cs, PushBlock.cs (Combat group, On hit NPC first, `ActionStatements(eventType)`,
   EnemyScope's shared parameters appended to their own)
 - Content/ActionBlocks/Blocks/SpinBlock.cs (instant, stage None, writes the facade's `Spin`; generated code depends on the

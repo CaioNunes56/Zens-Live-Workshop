@@ -73,6 +73,12 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// </summary>
         float SplashRadius { get; set; }
 
+        /// <summary>
+        /// Projectile.damage: the damage the projectile deals (the weapon's, when shot). The base of a Splash Burst or Damage
+        /// Pulse (no hit to take it from). Menu: the Stats panel's Damage (the menu deals none).
+        /// </summary>
+        int Damage { get; }
+
         /// <summary>Projectile.position += offset (a teleport: the velocity is kept). A real projectile also sets netUpdate.</summary>
         void MoveBy(Vector2 offset);
 

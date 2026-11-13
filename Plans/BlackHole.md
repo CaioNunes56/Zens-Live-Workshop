@@ -1,6 +1,8 @@
 # Black hole weapon (splash area, damage pulses, growing values)
 
-Status: the user's idea, 2026-11-13. Step 1 built 2026-11-13, not tested in-game; steps 2 and 3 not designed yet.
+Status: the user's idea, 2026-11-13. Step 1 built 2026-11-13, not tested in-game; step 2 built 2026-11-13, not tested
+in-game (uncommitted, waiting for the user's test); step 3 not designed yet. The user works on the TIMELINE only (never
+the graph view), so everything must work from the timeline lanes and the event strips (no Repeat / Delay).
 
 The user's whole idea, in their order:
 1. **Splash area stat** (built): a "Splash radius" in the Stats panel's Projectile group, so a hit also hurts the enemies
@@ -39,14 +41,27 @@ The user's whole idea, in their order:
   each projectile's circle (`Utilities.DamageAreaOverlay`: translucent disc + outline, its own orange). The menu has no
   NPCs: there the area is only drawn.
 
-## Step 2 (later): a "Splash" / damage pulse block
+## Step 2: Splash Burst and Damage Pulse (built 2026-11-13)
 
-- An instant block, all events, calling `SplashDamage.Strike` with its own style / percent / damage and no excluded enemy
-  (hitEnemy -1) outside On hit NPC; the generated code calls `SplashAround(null-safe, damage)` (the helper then needs a
-  "no hit target" form and to be written whenever the block is connected, not only when the stat is above 0).
-- Damage outside a hit: there is no `hit.SourceDamage`; use the projectile's damage (`Projectile.damage`) or the block's
-  own number. Decide with the user.
-- With a Repeat in front of it: a pulse every N seconds (a black hole).
+- **Splash Burst** (`SplashBurstBlock`, Combat, instant): every enemy in the splash area once. Timeline (a point), On
+  impact (a ground-hit explosion), On hit NPC, On death. No settings of its own.
+- **Damage Pulse** (`DamagePulseBlock`, Combat, timed, Timeline only): a splash on the window's first tick, then every
+  "Every (seconds)" (1 s default, 0.1..10; ticks through `TickRule.WaitTicks`: rounded, at least 1) while the window runs;
+  spanning the lifetime = the black hole. The next pulse's tick is a Local state slot (`NextPulseTick`, initial
+  `TickRule.NotScheduled`): AI runs on every machine, only the owner strikes.
+- **Both:** the shared rule (`SplashDamage.Strike` / the generated `SplashAround`) with the projectile's own
+  `SplashRadius` and the Stats panel's style and percent; radius 0 = nothing. Base damage = the projectile's damage
+  (`Projectile.damage`, `IBehaviorProjectile.Damage`; there is no hit). On hit NPC the enemy just hit is left out (it took
+  the hit, like the automatic splash); nobody is left out elsewhere (the generated helper takes `null`). Their
+  descriptions say they use the Splash radius and Splash damage from Stats > Projectile.
+- **Generated:** `SplashAround(target or null, Projectile.damage);` (Damage Pulse inside its window guard with
+  `damagePulseBlock0NextPulseTick`); the `splashRadius` field and the helper are written whenever such a block is
+  connected (`RequiredHelpers`), even with a radius of 0 (the helper then returns at once).
+- **Flash (visual only):** every splash strike (burst, pulse and the automatic splash on hit) adds a flash
+  (`IBehaviorWorld.FlashDamageArea` -> `Utilities.DamageAreaFlashes`): with "Show damage area" a brighter disc fades out
+  over 12 ticks where it struck. Menu: PreviewEffects' list, stepped with the simulation, drawn by PlayerPreviewer. Arena:
+  `DamageAreaFlashes.InWorld`, aged by `World.DamageAreaFlashSystem` (`ModSystem.PostUpdateEverything`) and drawn by the
+  first stage dummy's PreDraw (so a burst on death still shows after the projectile is gone). Nothing in the export.
 
 ## Step 3 (later): automation tracks / "Set splash radius"
 
@@ -56,6 +71,18 @@ The user's whole idea, in their order:
   block or track is connected (today: only when the stat is above 0). The drawing already follows the value.
 - The same mechanism (a per-projectile value with a stat as its start) is a candidate for other "growing" values
   (sprite scale, hitbox size); ties in with the Tween / automation-track plan (Plans/NewBlocks.md 3.2).
+
+## Deferred / uncertain (step 2)
+
+- On hit NPC with a radius above 0, the automatic splash and a Splash Burst on hit both run: the enemies around take two
+  splashes (the hit's SourceDamage, then the projectile's damage). Check whether that is wanted.
+- The base damage is `Projectile.damage`: the weapon's damage when shot, before the target's defense; after a Stick to
+  enemy it is 0 (the splash then deals the minimum the strike allows).
+- Flashes show only in the arena and the menu: outside the arena (a normal world) there is no stage dummy to draw them
+  (a world-space draw hook, e.g. `ModSystem.PostDrawTiles` with its own SpriteBatch.Begin, was not used: no ExampleMod
+  example of its transform). Only the owner's machine flashes (the strike runs there).
+- The flash is drawn at the position where the splash struck, not following the projectile.
+- A pulse that started never restarts: one window per projectile.
 
 ## Deferred / uncertain (step 1)
 

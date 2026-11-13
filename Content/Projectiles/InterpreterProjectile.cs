@@ -71,6 +71,8 @@ namespace ZensLiveWorkshop.Content.Projectiles
                 Projectile.localNPCHitCooldown = ProjectileStats.HitEachNPCOnce;
             }
             Projectile.timeLeft = lifetimeTicks;
+            // "Collides with tiles" off: flies through tiles, never calls OnTileCollide (as the generated SetDefaults).
+            Projectile.tileCollide = definition.CollidesWithTiles;
 
             _facade = new RealProjectileFacade(Projectile, definition, lifetimeTicks);
             _runner = new BehaviorRunner(definition.Behavior, _facade, _facade);

@@ -55,6 +55,15 @@ namespace ZensLiveWorkshop.Content.Workshop
         /// <summary>Never dies from hitting enemies (Projectile.penetrate = -1); <see cref="PierceParameter"/> is ignored then.</summary>
         public static readonly BoolParameter InfinitePierceParameter = new("InfinitePierce", "Pierce infinitely", false);
 
+        /// <summary>
+        /// Projectile.tileCollide: off = it flies through tiles (and, in the menu previewer, through the box's edges), so
+        /// it never hits a tile and the On impact actions never run.
+        /// </summary>
+        public static readonly BoolParameter CollidesWithTilesParameter = new("CollidesWithTiles", "Collides with tiles", true)
+        {
+            Hint = "Off: the projectile flies through tiles.\nIt never hits one, so On impact actions never run.",
+        };
+
         /// <summary>The splash radius slider's top (pixels): about 25 tiles, room for a black hole.</summary>
         public const float MaxSplashRadius = 400f;
         public const int DefaultSplashPercent = 50;
@@ -91,7 +100,7 @@ namespace ZensLiveWorkshop.Content.Workshop
 
         private static readonly Parameter[] Declared =
         {
-            LifetimeParameter, PierceParameter, InfinitePierceParameter, SplashRadiusParameter, SplashStyleParameter, SplashPercentParameter,
+            LifetimeParameter, PierceParameter, InfinitePierceParameter, CollidesWithTilesParameter, SplashRadiusParameter, SplashStyleParameter, SplashPercentParameter,
         };
 
         private ParameterSet _settings;
@@ -134,6 +143,13 @@ namespace ZensLiveWorkshop.Content.Workshop
         {
             get => Settings.Get(SplashPercentParameter);
             set => Settings.Set(SplashPercentParameter, value);
+        }
+
+        /// <summary>Projectile.tileCollide (<see cref="CollidesWithTilesParameter"/>).</summary>
+        public bool CollidesWithTiles
+        {
+            get => Settings.Get(CollidesWithTilesParameter);
+            set => Settings.Set(CollidesWithTilesParameter, value);
         }
 
         /// <summary>Projectile.penetrate: <see cref="InfinitePenetrate"/> or the number of enemies.</summary>

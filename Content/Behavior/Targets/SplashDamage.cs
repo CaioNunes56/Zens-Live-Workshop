@@ -64,6 +64,9 @@ namespace ZensLiveWorkshop.Content.Behavior.Targets
             if (radius <= 0f || !world.IsOwnerMachine)
                 return;
 
+            // "Show damage area": the area flashes (visual only; the generated code has none).
+            world.FlashDamageArea(projectile.Center, radius);
+
             foreach (int enemy in world.EnemiesTouchingCircle(projectile.Center, radius))
             {
                 if (enemy == hitEnemy || !world.TryGetEnemyCenter(enemy, out Microsoft.Xna.Framework.Vector2 enemyCenter))
@@ -77,7 +80,8 @@ namespace ZensLiveWorkshop.Content.Behavior.Targets
 
         /// <summary>
         /// The generated <c>SplashAround(NPC hitTarget, int hitDamage)</c> method for the given style and percent (baked in;
-        /// the radius is the projectile's field). Line for line <see cref="Strike"/> and Projectiles.RealWorld's members.
+        /// the radius is the projectile's field). <c>hitTarget</c> may be null (Splash Burst / Damage Pulse outside a hit:
+        /// nobody is left out). Line for line <see cref="Strike"/> and Projectiles.RealWorld's members.
         /// </summary>
         public static GeneratedHelper Helper(SplashDamageStyle style, int percent)
         {
@@ -112,7 +116,7 @@ namespace ZensLiveWorkshop.Content.Behavior.Targets
                 "\t\t\t\t\tcontinue;",
                 $"\t\t\t\tVector2 nearestPoint = Vector2.Clamp({GeneratedCodeConstants.ProjectileCenter}, npc.position, npc.position + npc.Size);",
                 $"\t\t\t\tfloat distanceSquared = Vector2.DistanceSquared(nearestPoint, {GeneratedCodeConstants.ProjectileCenter});",
-                "\t\t\t\tif (distanceSquared > radiusSquared || npc.whoAmI == hitTarget.whoAmI)",
+                "\t\t\t\tif (distanceSquared > radiusSquared || (hitTarget != null && npc.whoAmI == hitTarget.whoAmI))",
                 "\t\t\t\t\tcontinue;",
                 "",
                 "\t\t\t\tfloat distance = MathF.Sqrt(distanceSquared);",

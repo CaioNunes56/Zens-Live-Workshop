@@ -26,6 +26,7 @@ behavior.AppendFields(codeBuilder);         // trigger counters, delay/repeat fi
 
 motion.AppendMembers(codeBuilder);          // per-sprite tables, consts (Gravity, AirDrag | rigid-body values + tables), state fields
 // SetDefaults: Projectile.width/height = motion.InitialHitbox.Width/.Height (ProjectileHitbox.ForFrame: the user's box or the automatic square; projectile-hitbox.md)
+//   Projectile.tileCollide = false only when the Stats panel's "Collides with tiles" is off;
 //   Projectile.penetrate = WorkshopProject.Current.Projectile.Penetrate (pierce; -1 = infinite); when it isn't 1 also
 //   usesLocalNPCImmunity = true + localNPCHitCooldown = -1 (each NPC once), as InterpreterProjectile.SetDefaults (step 3, tested in-game 2026-11-11: works)
 // AI(): animation, motion.AppendAIStart (launch rotation/spin once), elapsedTicks, pipeline.AppendTickStart

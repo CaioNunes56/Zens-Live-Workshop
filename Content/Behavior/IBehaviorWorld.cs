@@ -122,5 +122,11 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// a strike (damage number, knockback, death) sent in multiplayer by SimpleStrikeNPC itself. Nothing in the menu.
         /// </summary>
         void StrikeEnemy(int enemy, int damage, int hitDirection);
+
+        /// <summary>
+        /// A visual only (Black hole step 2): a splash struck here; with "Show damage area" the area flashes briefly
+        /// (Utilities.DamageAreaFlashes). Nothing reads it back and the generated code has no flash.
+        /// </summary>
+        void FlashDamageArea(Vector2 center, float radius);
     }
 }

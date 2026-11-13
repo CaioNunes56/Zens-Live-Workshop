@@ -22,7 +22,7 @@ and gets drawn over its neighbours or cut by an `OverflowHidden` parent. Font wi
 | A button label | `LabeledButton`, sized with `LabeledButton.WidthFor(text, scale)` | cuts its label with "..." if still too narrow (last resort, on every Recalculate) |
 | Options side by side | `OptionToggle(options, index, minOptionWidth, lineHeight)` | each option as wide as the widest label needs (at least `minOptionWidth`); wraps onto more lines and grows taller when they don't fit |
 | One of many | `Dropdown` | button and list at least as wide as the longest option; its label cut with "..." before it runs under the button |
-| A checkbox / slider label | `Checkbox`, `LinearSlider` | cut with "..." (the slider first shrinks it) to the room they have: keep these labels short, explain in a wrapped line |
+| A checkbox / slider label | `Checkbox` (`WidthFor` / `FullWidth` = its whole width), `LinearSlider` | cut with "..." (the slider first shrinks it) to the room they have: keep these labels short, explain in a wrapped line |
 | Measuring by hand | `TextShortener.Width(text, scale)` / `TextShortener.Shorten(text, width, scale)` | the font UIText draws with (`FontAssets.MouseText`) |
 | A fixed-height area with growing content | `StackPanel.EnableScrolling()` | a scrollbar (and mouse wheel) appears only while the children don't fit |
 
@@ -65,6 +65,10 @@ layout.InsertFillingChild(blockSection);
 - Sizing a container with `StackPanel.ContentHeight` (it reads `Height.Pixels` before layout) around controls that grow
   during layout (a wrapping OptionToggle, wrapped text): the container comes out short. Prefer a scrolling or filling
   area there, or leave room.
+- Adding a control to a group whose container has a fixed size (the arena strip was 90 px tall, two sliders; a fourth
+  checkbox in its toggles group needed 111 px and was cut off): the size must come from the content. The strip now
+  takes its height from its tallest group (`PreviewerControlPanel.StripToggles`) and the toggles' width from their
+  longest label (`Checkbox.FullWidth`). Re-check the group every time something is added to it (CLAUDE.md rule).
 - Long checkbox labels: they get cut with "...". Put the explanation in an option description or a wrapped line.
 
 ## Real examples in this repo

@@ -27,6 +27,10 @@ namespace ZensLiveWorkshop.Content.Previewer
         public float SplashRadius { get; set; } = WorkshopValues.ProjectileSettings.SplashRadius;
 
         /// <inheritdoc/>
+        /// <summary>The Stats panel's Damage (what the shot projectile would deal; the menu strikes nothing).</summary>
+        public int Damage => WorkshopValues.CurrentWeapon.Damage;
+
+        /// <inheritdoc/>
         /// <summary>The rigid body's <see cref="_spin"/> (radians per tick, screen space, positive = clockwise).</summary>
         public float Spin
         {
@@ -58,6 +62,8 @@ namespace ZensLiveWorkshop.Content.Previewer
         private SpriteSheetCut _spriteCut;
         /// <summary>True when <see cref="Texture"/> holds the current sprite (false when its file couldn't be read).</summary>
         private bool _hasTexture;
+        /// <summary>Projectile.tileCollide at launch (the Stats panel's "Collides with tiles"): false = the box's edges don't stop it.</summary>
+        private readonly bool _collidesWithTiles = WorkshopValues.ProjectileSettings.CollidesWithTiles;
         private int _frameIndex;
         private int _frameTickCounter;
         /// <summary>Shape of the current sprite (null = no readable sprite, rigid-body physics falls back to Simple).</summary>
@@ -274,7 +280,8 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// </summary>
         private void HandleImpact()
         {
-            if (!HasCollisionBounds)
+            // Like Projectile.tileCollide = false: no tile collision at all, so it flies out of the box and never has an impact.
+            if (!HasCollisionBounds || !_collidesWithTiles)
                 return;
 
             // The hitbox is centered on the draw position: its center can get this close to an edge.

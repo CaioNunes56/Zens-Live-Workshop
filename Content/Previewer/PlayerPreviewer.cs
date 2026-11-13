@@ -242,6 +242,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             // Debug view: the collision box, centred on Center like the collision with the box (SimulatorProjectile.HandleImpact).
             if (WorkshopValues.ShowDamageArea)
             {
+                _effects.Flashes.Draw(spriteBatch, DrawPosition, _zoom);
                 foreach (SimulatorProjectile proj in _displayProjectiles)
                 {
                     if (proj.Active)

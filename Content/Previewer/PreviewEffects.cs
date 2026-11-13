@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using Terraria.GameContent;
 
+using ZensLiveWorkshop.Content.Utilities;
+
 namespace ZensLiveWorkshop.Content.Previewer
 {
     /// <summary>
@@ -62,6 +64,9 @@ namespace ZensLiveWorkshop.Content.Previewer
         }
 
         private readonly List<Particle> _particles = new List<Particle>();
+
+        /// <summary>Splash flashes (Splash Burst, Damage Pulse), stepped with the simulation, drawn by PlayerPreviewer with "Show damage area".</summary>
+        public DamageAreaFlashes Flashes { get; } = new DamageAreaFlashes();
         private readonly List<Shake> _shakes = new List<Shake>();
         private readonly Random _random = new Random();
 
@@ -114,6 +119,8 @@ namespace ZensLiveWorkshop.Content.Previewer
                 else
                     _particles[i] = particle;
             }
+
+            Flashes.Step();
 
             for (int i = _shakes.Count - 1; i >= 0; i--)
             {
