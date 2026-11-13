@@ -16,6 +16,7 @@ using ZensLiveWorkshop.Content.Items;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Workshop.Definitions;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.Behavior.Targets;
 
 namespace ZensLiveWorkshop.Content.CodeGeneration
 {
@@ -190,6 +191,12 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             codeBuilder.AppendLine("\t{");
             codeBuilder.AppendLine($"\t\tprivate int LifeTime;");
             behavior.AppendFields(codeBuilder);
+            // The splash area (Stats > Projectile > Splash radius): the projectile's own radius, read by SplashAround on
+            // every hit (a value it owns, so a later block or track can change it in flight). Only with a radius.
+            ProjectileDefinition splash = WorkshopProject.Current.Projectile;
+            bool hasSplash = splash.SplashRadius > 0f;
+            if (hasSplash)
+                codeBuilder.AppendLine($"\t\tprivate float {SplashDamage.RadiusField} = {GeneratedCodeFormat.Float(splash.SplashRadius)};");
             motion.AppendMembers(codeBuilder);
 
             motion.AppendLoadUnload(codeBuilder);
@@ -260,7 +267,10 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             // 7. ON-IMPACT BLOCKS: only emitted when at least one impact block is placed, so the projectile
             // otherwise keeps tModLoader's default (OnTileCollide returns true: it dies on the first tile hit).
             codeBuilder.Append(behavior.GenerateOnTileCollide());
-            codeBuilder.Append(behavior.GenerateEventMethod(GeneratedCodeConstants.ModProjectileOnHitNPCSignature, GraphEventType.HitNPC));
+            string splashCall = hasSplash
+                ? $"\t\t\t// Splash area: the other enemies around take splash damage\n\t\t\t{SplashDamage.HelperMethod}(target, {GeneratedCodeConstants.OnHitNPCSourceDamage});\n"
+                : null;
+            codeBuilder.Append(behavior.GenerateEventMethod(GeneratedCodeConstants.ModProjectileOnHitNPCSignature, GraphEventType.HitNPC, splashCall));
             codeBuilder.Append(behavior.GenerateEventMethod(GeneratedCodeConstants.ModProjectileOnKillSignature, GraphEventType.Death));
             // Multiplayer: SendExtraAI / ReceiveExtraAI, only when some state slot is synced.
             codeBuilder.Append(behavior.GenerateNetSyncMethods());
@@ -269,6 +279,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             motion.AppendHelperMethods(codeBuilder);
             // Helper methods the actions call (FindNearestEnemy...), each once.
             behavior.AppendHelperMethods(codeBuilder);
+            if (hasSplash)
+                codeBuilder.Append(SplashDamage.Helper(splash.SplashStyle, splash.SplashPercent).Source);
             motion.AppendPreDraw(codeBuilder);
 
             // End of Class

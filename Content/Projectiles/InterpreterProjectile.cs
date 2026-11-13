@@ -5,6 +5,7 @@ using Terraria.DataStructures;
 using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.Behavior.Motion;
+using ZensLiveWorkshop.Content.Behavior.Targets;
 using ZensLiveWorkshop.Content.State;
 using ZensLiveWorkshop.Content.Items;
 using ZensLiveWorkshop.Content.Workshop;
@@ -115,13 +116,17 @@ namespace ZensLiveWorkshop.Content.Projectiles
 
         /// <summary>
         /// Hit an NPC (Projectile.Damage, after the move, before timeLeft--; with pierce once per NPC hit). Owner's machine
-        /// only (tModLoader's doc): the actions see the hit (World.HitEnemy = target.whoAmI, HitDamage = damageDone) while
-        /// they run, and when one of them changes the motion the projectile is synced (netUpdate), as the generated
-        /// OnHitNPC ends (MotionPipeline.ChangesMotionOn).
+        /// only (tModLoader's doc): first the splash area hurts the other enemies around (Targets.SplashDamage, from the
+        /// hit's SourceDamage; the generated OnHitNPC starts with SplashAround), then the actions see the hit
+        /// (World.HitEnemy = target.whoAmI, HitDamage = damageDone) while they run, and when one of them changes the motion
+        /// the projectile is synced (netUpdate), as the generated OnHitNPC ends (MotionPipeline.ChangesMotionOn).
         /// </summary>
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
-            _facade.BeginHit(target.whoAmI, damageDone);
+            ProjectileDefinition definition = WorkshopProject.Current.Projectile;
+            SplashDamage.Strike(_facade, definition.SplashStyle, definition.SplashPercent, target.whoAmI, hit.SourceDamage);
+
+            _facade.BeginHit(target.whoAmI, damageDone, hit.SourceDamage);
             try
             {
                 _runner.OnHitNPC();
@@ -190,6 +195,10 @@ namespace ZensLiveWorkshop.Content.Projectiles
         /// </summary>
         public override bool PreDraw(ref Color lightColor)
         {
+            if (WorkshopProject.Current.Stage.ShowDamageArea)
+            {
+                _facade.DrawDamageArea();
+            }
             bool drawn = _facade.TryDraw(lightColor);
             if (WorkshopProject.Current.Stage.ShowHitboxes)
             {

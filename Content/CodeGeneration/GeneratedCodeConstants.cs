@@ -180,5 +180,22 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const string ProjectileDamage = "Projectile.damage";
         /// <summary>Whether the projectile collides with tiles (a public bool field of Projectile; ExampleJavelinProjectile turns it off when it sticks).</summary>
         public const string ProjectileTileCollide = "Projectile.tileCollide";
+
+        // --- Splash area (Plans/BlackHole.md step 1: Behavior.Targets.SplashDamage) ---
+
+        /// <summary>
+        /// <c>NPC.SimpleStrikeNPC(int damage, int hitDirection, bool crit = false, float knockBack = 0f, DamageClass damageType
+        /// = null, ...)</c>: CalculateHitInfo + StrikeNPC, then NetMessage.SendStrikeNPC in multiplayer (tModLoader.dll IL;
+        /// NPC.cs.patch docs). Returns the life lost.
+        /// </summary>
+        public const string NpcSimpleStrikeNPC = "SimpleStrikeNPC";
+        /// <summary>The projectile's knockback (a public float field of Projectile, set from the weapon when it is shot).</summary>
+        public const string ProjectileKnockBack = "Projectile.knockBack";
+        /// <summary>The projectile's damage class (a DamageClass property of Projectile).</summary>
+        public const string ProjectileDamageType = "Projectile.DamageType";
+        /// <summary>OnHitNPC's hit damage before the target's defense (NPC.HitInfo.SourceDamage, an int property; the docs recommend it for effects that deal damage).</summary>
+        public const string OnHitNPCSourceDamage = "hit.SourceDamage";
+        /// <summary>Vanilla's "not a critter" rule (lifeMax must be above this; ExampleHomingProjectile, NPC.CanBeChasedBy).</summary>
+        public const int CritterLifeMax = 5;
     }
 }

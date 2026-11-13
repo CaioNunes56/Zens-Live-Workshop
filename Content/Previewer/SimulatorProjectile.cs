@@ -24,6 +24,9 @@ namespace ZensLiveWorkshop.Content.Previewer
         public bool RotationFollowsMotion { get; set; } = true;
 
         /// <inheritdoc/>
+        public float SplashRadius { get; set; } = WorkshopValues.ProjectileSettings.SplashRadius;
+
+        /// <inheritdoc/>
         /// <summary>The rigid body's <see cref="_spin"/> (radians per tick, screen space, positive = clockwise).</summary>
         public float Spin
         {

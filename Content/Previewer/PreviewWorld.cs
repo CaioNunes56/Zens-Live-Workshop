@@ -64,6 +64,8 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         public int HitDamage => 0;
 
+        public int HitSourceDamage => 0;
+
         public IEnumerable<int> EnemiesWithin(Vector2 from, float radius) => Array.Empty<int>();
 
         /// <summary>No NPCs to buff (never called: no enemy is ever found or hit in the menu).</summary>
@@ -78,6 +80,15 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         /// <summary>No NPCs to push.</summary>
         public void SetEnemyVelocity(int enemy, Vector2 velocity, bool scaledByKnockbackResist)
+        {
+        }
+
+        /// <summary>No NPCs: the splash area is only drawn in the menu ("Show damage area").</summary>
+        public IEnumerable<int> EnemiesTouchingCircle(Vector2 center, float radius) => Array.Empty<int>();
+
+        public float DistanceToEnemyHitbox(int enemy, Vector2 point) => 0f;
+
+        public void StrikeEnemy(int enemy, int damage, int hitDirection)
         {
         }
     }

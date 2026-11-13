@@ -29,6 +29,9 @@ namespace ZensLiveWorkshop.Content.Workshop.Definitions
         /// <summary>Debug view: outline the collision box of the workshop's projectiles in flight (the previewer's same toggle).</summary>
         public bool ShowHitboxes => WorkshopValues.ShowHitboxes;
 
+        /// <summary>Debug view: draw the splash area around the workshop's projectiles in flight (the previewer's same toggle).</summary>
+        public bool ShowDamageArea => WorkshopValues.ShowDamageArea;
+
         /// <summary>Whether the stage dummies can be pushed (gravity, tile collision, knockback; back on their spot after a while).</summary>
         public bool DummiesPushable => WorkshopValues.DummiesPushable;
     }

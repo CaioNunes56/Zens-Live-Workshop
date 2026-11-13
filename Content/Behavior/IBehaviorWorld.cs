@@ -80,6 +80,9 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// <summary>OnHitNPC's <c>damageDone</c> while the On hit NPC actions run; 0 elsewhere.</summary>
         int HitDamage { get; }
 
+        /// <summary>OnHitNPC's <c>hit.SourceDamage</c> (the hit's damage before the target's defense) while the On hit NPC actions run; 0 elsewhere.</summary>
+        int HitSourceDamage { get; }
+
         /// <summary>
         /// The enemies whose centre is within <paramref name="radius"/> of <paramref name="from"/>: active, not friendly,
         /// <c>lifeMax &gt; 5</c>, not <c>dontTakeDamage</c> (NOT CanBeChasedBy: a debuff should reach a target dummy), in
@@ -101,5 +104,23 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// else <c>npc.velocity = velocity</c>. Singleplayer / host only: the server owns NPCs. Nothing in the menu.
         /// </summary>
         void SetEnemyVelocity(int enemy, Vector2 velocity, bool scaledByKnockbackResist);
+
+        // ---------------------------------------------------------------- splash area (Plans/BlackHole.md step 1)
+
+        /// <summary>
+        /// The enemies whose hitbox reaches into the circle of <paramref name="radius"/> around <paramref name="center"/>
+        /// (the nearest point of the rectangle within the radius): active, not friendly, <c>lifeMax &gt; 5</c>, not
+        /// <c>dontTakeDamage</c>, in <c>Main.npc</c> order. Generated twin: SplashDamage's helper loop. Empty in the menu.
+        /// </summary>
+        IEnumerable<int> EnemiesTouchingCircle(Vector2 center, float radius);
+
+        /// <summary>The distance from <paramref name="point"/> to the nearest point of the enemy's hitbox (0 inside it).</summary>
+        float DistanceToEnemyHitbox(int enemy, Vector2 point);
+
+        /// <summary>
+        /// <c>Main.npc[enemy].SimpleStrikeNPC(damage, hitDirection, false, Projectile.knockBack, Projectile.DamageType)</c>:
+        /// a strike (damage number, knockback, death) sent in multiplayer by SimpleStrikeNPC itself. Nothing in the menu.
+        /// </summary>
+        void StrikeEnemy(int enemy, int damage, int hitDirection);
     }
 }

@@ -59,6 +59,7 @@ namespace ZensLiveWorkshop.Content.Projectiles
             _projectile = projectile;
             _definition = definition;
             _lifetimeTicks = lifetimeTicks;
+            SplashRadius = definition.SplashRadius;
             _world = new RealWorld(projectile);
         }
 
@@ -97,6 +98,9 @@ namespace ZensLiveWorkshop.Content.Projectiles
 
         /// <inheritdoc/>
         public bool RotationFollowsMotion { get; set; } = true;
+
+        /// <inheritdoc/>
+        public float SplashRadius { get; set; }
 
         /// <summary>The rigid body's spin (the generated _spin field), radians per tick, positive = clockwise.</summary>
         public float Spin
@@ -234,7 +238,7 @@ namespace ZensLiveWorkshop.Content.Projectiles
         }
 
         /// <summary>OnHitNPC's target and damageDone for the On hit NPC actions (World.HitEnemy / HitDamage), until <see cref="EndHit"/>.</summary>
-        public void BeginHit(int enemy, int damageDone) => _world.BeginHit(enemy, damageDone);
+        public void BeginHit(int enemy, int damageDone, int sourceDamage) => _world.BeginHit(enemy, damageDone, sourceDamage);
 
         /// <summary>After the On hit NPC actions: the other hooks have no hit context.</summary>
         public void EndHit() => _world.EndHit();
@@ -295,6 +299,12 @@ namespace ZensLiveWorkshop.Content.Projectiles
         {
             HitboxOverlay.Draw(Main.spriteBatch,
                 HitboxOverlay.CenteredOn(_projectile.Center - Main.screenPosition, _projectile.width, _projectile.height));
+        }
+
+        /// <summary>"Show damage area": the splash circle around the projectile's centre (DamageAreaOverlay), drawn from PreDraw.</summary>
+        public void DrawDamageArea()
+        {
+            DamageAreaOverlay.Draw(Main.spriteBatch, _projectile.Center - Main.screenPosition, SplashRadius);
         }
 
         /// <summary>The part of the image to draw: the current frame of the animated cut, or the whole image.</summary>

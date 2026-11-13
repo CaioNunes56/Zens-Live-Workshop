@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.Graphics.CameraModifiers;
@@ -129,11 +130,15 @@ namespace ZensLiveWorkshop.Content.Projectiles
         /// <inheritdoc/>
         public int HitDamage { get; private set; }
 
-        /// <summary>InterpreterProjectile.OnHitNPC, before the runner: OnHitNPC's target and damageDone.</summary>
-        public void BeginHit(int enemy, int damageDone)
+        /// <inheritdoc/>
+        public int HitSourceDamage { get; private set; }
+
+        /// <summary>InterpreterProjectile.OnHitNPC, before the runner: OnHitNPC's target, damageDone and hit.SourceDamage.</summary>
+        public void BeginHit(int enemy, int damageDone, int sourceDamage)
         {
             HitEnemy = enemy;
             HitDamage = damageDone;
+            HitSourceDamage = sourceDamage;
         }
 
         /// <summary>InterpreterProjectile.OnHitNPC, after the runner: no hit context in the other hooks.</summary>
@@ -141,6 +146,7 @@ namespace ZensLiveWorkshop.Content.Projectiles
         {
             HitEnemy = NoEnemy;
             HitDamage = 0;
+            HitSourceDamage = 0;
         }
 
         /// <summary>
@@ -192,5 +198,42 @@ namespace ZensLiveWorkshop.Content.Projectiles
             NPC npc = Main.npc[enemy];
             npc.velocity = scaledByKnockbackResist ? velocity * npc.knockBackResist : velocity;
         }
+
+        /// <summary>The generated SplashAround loop's filter and distance test, line for line (nearest point of the hitbox).</summary>
+        public IEnumerable<int> EnemiesTouchingCircle(Vector2 center, float radius)
+        {
+            float radiusSquared = radius * radius;
+            List<int> enemies = new List<int>();
+            foreach (NPC npc in Main.ActiveNPCs)
+            {
+                if (npc.friendly || npc.lifeMax <= CritterLifeMax || npc.dontTakeDamage)
+                    continue;
+                if (Vector2.DistanceSquared(NearestHitboxPoint(npc, center), center) > radiusSquared)
+                    continue;
+                enemies.Add(npc.whoAmI);
+            }
+            return enemies;
+        }
+
+        public float DistanceToEnemyHitbox(int enemy, Vector2 point)
+        {
+            NPC npc = Main.npc[enemy];
+            return MathF.Sqrt(Vector2.DistanceSquared(NearestHitboxPoint(npc, point), point));
+        }
+
+        /// <summary>
+        /// <c>NPC.SimpleStrikeNPC</c> (tModLoader.dll IL: CalculateHitInfo, StrikeNPC, then NetMessage.SendStrikeNPC when not
+        /// singleplayer): no crit, the projectile's knockback and damage class. Ignores the NPC's immunity frames, like any
+        /// direct strike.
+        /// </summary>
+        public void StrikeEnemy(int enemy, int damage, int hitDirection)
+        {
+            if (enemy < 0 || enemy >= Main.maxNPCs || !Main.npc[enemy].active)
+                return;
+            Main.npc[enemy].SimpleStrikeNPC(damage, hitDirection, false, _projectile.knockBack, _projectile.DamageType);
+        }
+
+        /// <summary>The point of the NPC's hitbox nearest to <paramref name="point"/> (the generated <c>Vector2.Clamp</c>).</summary>
+        private static Vector2 NearestHitboxPoint(NPC npc, Vector2 point) => Vector2.Clamp(point, npc.position, npc.position + npc.Size);
     }
 }

@@ -52,6 +52,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             MotionPipelineCodeGenerator.HeldVariable, MotionPipelineCodeGenerator.HeldOnEnemyVariable, MotionPipelineCodeGenerator.HeldEnemyCenterVariable,
             // Generated helper methods (GeneratedHelper keys).
             Behavior.Targets.TargetSelector.FindNearestEnemyMethod,
+            Behavior.Targets.SplashDamage.HelperMethod, Behavior.Targets.SplashDamage.RadiusField,
         };
 
         private readonly BehaviorGraph _graph;
@@ -361,16 +362,24 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// An event hook without trigger limits or return value (OnHitNPC, OnKill): each node linked from the event, in
         /// order, with what follows it. Empty string when nothing is linked (the hook isn't overridden).
         /// </summary>
-        public string GenerateEventMethod(string signature, GraphEventType eventType)
+        /// <param name="firstStatements">Statements written first (3-tab indent, e.g. the splash area in OnHitNPC); the
+        /// hook is then written even without links.</param>
+        public string GenerateEventMethod(string signature, GraphEventType eventType, string firstStatements = null)
         {
             List<GraphLink> links = _graph.LinksFrom(_graph.Event(eventType), GraphNode.ThenPin).ToList();
-            if (links.Count == 0)
+            if (links.Count == 0 && string.IsNullOrEmpty(firstStatements))
                 return string.Empty;
 
             StringBuilder builder = new StringBuilder();
             builder.AppendLine();
             builder.AppendLine($"\t\t{signature}");
             builder.AppendLine("\t\t{");
+            if (!string.IsNullOrEmpty(firstStatements))
+            {
+                builder.Append(firstStatements);
+                if (links.Count > 0)
+                    builder.AppendLine();
+            }
             for (int i = 0; i < links.Count; i++)
             {
                 if (i > 0)

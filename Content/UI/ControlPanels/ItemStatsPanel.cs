@@ -47,6 +47,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         private readonly PopupHostRelay _popupRelay;
         private GroupBox _useGroup;
         private GroupBox _itemGroup;
+        private GroupBox _projectileGroup;
         private UIText _classNameNote;
 
         /// <summary>Set by the window hosting the panel (after it was built): the dropdowns open their lists through it.</summary>
@@ -69,7 +70,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
                 CreateGroup(UseTitle, WorkshopValues.CurrentWeapon.Settings, WeaponState.UseParameters, out _useGroup),
                 CreateItemGroup(out _itemGroup),
                 CreateGroup(ShopTitle, WorkshopValues.CurrentWeapon.Settings, WeaponState.ShopParameters, out _),
-                CreateGroup(ProjectileTitle, WorkshopValues.ProjectileSettings.Settings, null, out _, OnProjectileStatChanged),
+                CreateGroup(ProjectileTitle, WorkshopValues.ProjectileSettings.Settings, null, out _projectileGroup, OnProjectileStatChanged),
             };
             UpdateTitles();
 
@@ -95,17 +96,35 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             System.Action<Parameter> userChanged = null)
         {
             group = new GroupBox(title);
+            // The menu's groups have the panel's fixed height: settings that appear (the splash ones) scroll there (ui-text-fit).
+            if (_wide)
+                group.Body.EnableScrolling();
             ParameterEditor editor = new ParameterEditor(group.Body, values, ParameterEditor.ControlGap, only, _popupRelay, fillWidth: true);
             if (userChanged != null)
                 editor.UserChanged += userChanged;
             return group;
         }
 
-        /// <summary>A shorter lifetime than the timeline blocks reach shrinks them all in proportion (TimelineFit, the slider's hint says so).</summary>
-        private static void OnProjectileStatChanged(Parameter parameter)
+        /// <summary>
+        /// A shorter lifetime than the timeline blocks reach shrinks them all in proportion (TimelineFit, the slider's hint
+        /// says so). In the arena's tall layout the group is as tall as its content, which changes when the splash settings
+        /// appear or hide: it is fitted again (its row grows with it on the Recalculate).
+        /// </summary>
+        private void OnProjectileStatChanged(Parameter parameter)
         {
             if (parameter == ProjectileStats.LifetimeParameter)
                 TimelineFit.FitTimeline(WorkshopValues.Behavior, WorkshopValues.Lifetime);
+
+            if (!_wide && _projectileGroup != null)
+            {
+                // The editor rebuilds its controls through DeferredUIActions (queued after this handler), so the refit is
+                // queued from a queued action: it runs on the next frame, after the rebuild.
+                DeferredUIActions.Enqueue(() => DeferredUIActions.Enqueue(() =>
+                {
+                    _projectileGroup.FitHeight();
+                    Recalculate();
+                }));
+            }
         }
 
         /// <summary>

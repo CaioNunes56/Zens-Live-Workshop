@@ -100,6 +100,15 @@ HitboxOverlay.Draw(Main.spriteBatch, HitboxOverlay.CenteredOn(_projectile.Center
 - Resizing a hitbox next to a wall in-game: `Resize` keeps the center, nothing pushes the projectile out of the tile it
   now overlaps (UNVERIFIED, code-generation.md). The previewer clamps back inside the box.
 
+## The splash area overlay (2026-11-13, DRAFT, not tested in-game)
+"Show damage area" (`WorkshopValues.ShowDamageArea` / `StageDefinition.ShowDamageArea`, a checkbox next to "Show
+hitboxes" in both previewer-control layouts) draws each projectile's splash circle with
+`Utilities.DamageAreaOverlay.Draw(spriteBatch, screenCenter, screenRadius)`, next to `HitboxOverlay`: a white disc
+texture made once on first draw (FNA `new Texture2D(Main.instance.GraphicsDevice, 256, 256)` + `SetData(Color[])`,
+alpha-smoothed edge) scaled and tinted (`FillColor`), and a 64-segment outline of MagicPixel strips (rotated, stretched
+1 x 1 source), so the outline stays 2 px at any radius. Menu: `PlayerPreviewer` (DrawPosition, radius * zoom), before the
+projectiles; world: `InterpreterProjectile.PreDraw` -> `RealProjectileFacade.DrawDamageArea` before the sprite.
+
 ## Real examples in this repo
 - Content/Workshop/ProjectileHitbox.cs, ProjectileSprite.cs (Hitbox, HitboxForFrame), WorkshopValues.cs (CustomHitbox)
 - Content/Previewer/SimulatorProjectile.cs (ApplySprite, HalfHitbox, HandleImpact, KeepHitboxInsideBounds)

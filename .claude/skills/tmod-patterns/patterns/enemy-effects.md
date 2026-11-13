@@ -65,6 +65,28 @@ try { _runner.OnHitNPC(); } finally { _facade.EndHit(); }   // -1 / 0 in every o
 if (MotionPipeline.ChangesMotionOn(graph, GraphEventType.HitNPC)) Projectile.netUpdate = true;
 ```
 
+## Splash area (2026-11-13, Plans/BlackHole.md step 1; DRAFT, not tested in-game)
+A stat, not a block: when the projectile hits an enemy, every OTHER enemy whose hitbox reaches into the circle of the
+projectile's `SplashRadius` takes splash damage. One rule, `Behavior.Targets.SplashDamage`:
+```csharp
+// Host (InterpreterProjectile.OnHitNPC), before the On hit NPC actions; owner's machine only:
+SplashDamage.Strike(_facade, definition.SplashStyle, definition.SplashPercent, target.whoAmI, hit.SourceDamage);
+// Generated: OnHitNPC starts with  SplashAround(target, hit.SourceDamage);  + the SplashDamage.Helper(style, percent) method
+// and a  private float splashRadius = <stat>;  field (only when the stat is above 0: other projectiles are unchanged).
+// Each enemy: Vector2.Clamp(center, npc.position, npc.position + npc.Size) within the radius (nearest hitbox point),
+// skip friendly / lifeMax <= 5 / dontTakeDamage / the enemy hit, then
+npc.SimpleStrikeNPC(damage, hitDirection, false, Projectile.knockBack, Projectile.DamageType);
+```
+- `NPC.SimpleStrikeNPC(int damage, int hitDirection, bool crit = false, float knockBack = 0f, DamageClass damageType =
+  null, bool damageVariation = false, float luck = 0, bool noPlayerInteraction = false)` (IL + NPC.cs.patch docs):
+  `CalculateHitInfo` (the NPC's incoming modifiers, defense) + `StrikeNPC(hit)` + `NetMessage.SendStrikeNPC` when not
+  singleplayer: the strike is synced from the owner's client. It ignores immunity frames and doesn't run the NPC's
+  `CanBeHitByProjectile` / `OnHitByProjectile` hooks.
+- Damage = `hit.SourceDamage` (NPC.HitInfo, "the damage dealt before incoming multipliers, armor, critical strikes...;
+  use this to trigger effects which ... also deal damage"), styled by `SplashDamage.DamageAt` (Full, Part of the hit,
+  Falls off: int / float arithmetic written the same in the helper). No crit; hit direction = the projectile's side.
+- World members: `EnemiesTouchingCircle`, `DistanceToEnemyHitbox`, `StrikeEnemy`, `HitSourceDamage` (behavior-world.md).
+
 ## Why it works / undocumented details
 - **World members** (behavior-world.md): `HitEnemy` / `HitDamage` (OnHitNPC's `target.whoAmI` / `damageDone`, set by
   the host around the runner's OnHitNPC; -1 / 0 elsewhere and always in the menu), `EnemiesWithin(from, radius)`
@@ -109,6 +131,8 @@ if (MotionPipeline.ChangesMotionOn(graph, GraphEventType.HitNPC)) Projectile.net
   `BuffLoader.ReApply` (needs loaded content): give every scenario fresh `NPC` objects.
 
 ## Real examples in this repo
+- Content/Behavior/Targets/SplashDamage.cs (the splash rule: `Strike`, `DamageAt`, the generated `SplashAround` helper),
+  Content/Workshop/ProjectileStats.cs (the splash stats), Content/Utilities/DamageAreaOverlay.cs ("Show damage area")
 - Content/Behavior/Targets/EnemyScope.cs (`EnemyScopeKind`, the shared parameters, `ForEach`, `Wrap`)
 - Content/ActionBlocks/Blocks/DebuffBlock.cs (Dropdown of `BuffID` names, scope), PushBlock.cs (per-enemy direction,
   `SafeNormalize`, knockBackResist), LifestealBlock.cs (fixed / share of

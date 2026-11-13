@@ -56,6 +56,7 @@ On hit / combat
 - Pull enemies in or push them away: built 2026-11-13, not tested in-game (`PushBlock`, Combat group; test with "Dummies can be pushed" in the arena; singleplayer / host only)
 
 Area and visuals
+- Black hole weapon (the user, 2026-11-13; Plans/BlackHole.md): 1. splash area stat: built 2026-11-13, not tested in-game (Stats > Projectile > Splash radius + Splash damage Full / Part of the hit / Falls off; "Show damage area" toggle); 2. a block that triggers the splash / damage pulses (with a Repeat); 3. automation tracks to grow values (the radius is already a per-projectile value)
 - Area: configure a sprite and an effect over an area
 - Particle spawner: built 2026-11-12, not tested in-game (`ParticlesBlock`, Effects group: vanilla dust from a curated list; continuous = a Repeat node in front of it; the menu draws an approximation)
 - Screen shake within a radius of the player: built 2026-11-12, not tested in-game (`ScreenShakeBlock`; in the arena through StageCamera's own camera-modifier stack)

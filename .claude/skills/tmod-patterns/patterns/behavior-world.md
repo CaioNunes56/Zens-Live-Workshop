@@ -66,6 +66,10 @@ new SimulatorProjectile(velocity, lifetime, _world);   // PlayerPreviewer; the 2
 | `EnemiesWithin` | the generated "Enemies nearby" loop: `Main.ActiveNPCs`, not friendly, `lifeMax > 5`, not `dontTakeDamage`, `DistanceSquared` within the radius | empty | EnemyScope |
 | `AddBuff` | `NPC.AddBuff(int type, int time, bool quiet = false)` | nothing | DebuffBlock |
 | `HealOwner` | `Main.player[Projectile.owner].Heal(amount)` on the owner's machine | nothing | LifestealBlock |
+| `HitSourceDamage` | OnHitNPC's `hit.SourceDamage`, set with HitEnemy / HitDamage (`RealWorld.BeginHit`) | 0 | SplashDamage (via the host) |
+| `EnemiesTouchingCircle` | the generated `SplashAround` filter: `Main.ActiveNPCs`, not friendly, `lifeMax > 5`, not `dontTakeDamage`, nearest hitbox point (`Vector2.Clamp(center, npc.position, npc.position + npc.Size)`) within the radius | empty | SplashDamage |
+| `DistanceToEnemyHitbox` | the distance to that nearest point (`MathF.Sqrt(DistanceSquared)`) | 0 | SplashDamage (Falls off) |
+| `StrikeEnemy` | `npc.SimpleStrikeNPC(damage, hitDirection, false, Projectile.knockBack, Projectile.DamageType)` (synced by SimpleStrikeNPC) | nothing | SplashDamage |
 | `SetEnemyVelocity` | `npc.velocity = velocity * npc.knockBackResist` (or `= velocity`); singleplayer / host only (the server owns NPCs) | nothing | PushBlock |
 | `ShakeScreen` | `new PunchCameraModifier(Vector2 startPosition, Vector2 direction, float strength, float vibrationCyclesPerSecond, int frames, float distanceFalloff = -1f, string uniqueIdentity = null)` added to `Main.instance.CameraModifiers` (`CameraModifierStack`), in the arena to `StageCamera`'s stack; skipped when `Main.dedServ` | `PreviewEffects.AddShake` (the previewer's drawing shakes) | ScreenShakeBlock |
 

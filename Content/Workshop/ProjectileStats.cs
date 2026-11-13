@@ -2,8 +2,19 @@ using ZensLiveWorkshop.Content.Parameters;
 
 namespace ZensLiveWorkshop.Content.Workshop
 {
+    /// <summary>How a splash hurts the enemies around the hit (Behavior.Targets.SplashDamage). Stored by name: never rename one.</summary>
+    public enum SplashDamageStyle
+    {
+        /// <summary>Every splashed enemy takes the hit's damage.</summary>
+        Full,
+        /// <summary>Every splashed enemy takes the percentage of the hit's damage.</summary>
+        PartOfHit,
+        /// <summary>Full damage at the centre, down to the percentage at the edge (linear on the distance to the enemy's hitbox).</summary>
+        FallsOff,
+    }
+
     /// <summary>
-    /// The projectile's settings that aren't motion (the Stats panel's Projectile group): its lifetime and pierce.
+    /// The projectile's settings that aren't motion (the Stats panel's Projectile group): its lifetime, pierce and splash.
     /// <see cref="WorkshopValues.Lifetime"/> reads and writes through it, so the previewer, the timeline, the in-world
     /// interpreter (Definitions.ProjectileDefinition.LifetimeTicks) and the generated projectile all use the same value.
     /// Pierce only matters on enemy hits, which the menu previewer doesn't simulate (no NPCs): the in-world interpreter
@@ -44,7 +55,44 @@ namespace ZensLiveWorkshop.Content.Workshop
         /// <summary>Never dies from hitting enemies (Projectile.penetrate = -1); <see cref="PierceParameter"/> is ignored then.</summary>
         public static readonly BoolParameter InfinitePierceParameter = new("InfinitePierce", "Pierce infinitely", false);
 
-        private static readonly Parameter[] Declared = { LifetimeParameter, PierceParameter, InfinitePierceParameter };
+        /// <summary>The splash radius slider's top (pixels): about 25 tiles, room for a black hole.</summary>
+        public const float MaxSplashRadius = 400f;
+        public const int DefaultSplashPercent = 50;
+        private const float SplashStyleOptionWidth = 90f;
+
+        /// <summary>
+        /// The splash area: a circle of this radius (pixels) around the projectile's centre. When the projectile hits an
+        /// enemy, every OTHER enemy whose hitbox reaches into the circle takes splash damage (Behavior.Targets.SplashDamage).
+        /// 0 = no splash. Each projectile starts with this value and reads its own (IBehaviorProjectile.SplashRadius), so a
+        /// later block or automation track can change it in flight.
+        /// </summary>
+        public static readonly FloatParameter SplashRadiusParameter =
+            new("SplashRadius", "Splash radius (px)", 0f, 0f, MaxSplashRadius)
+            {
+                StoredDecimals = 0,
+                DisplayDecimals = 0,
+                Hint = "When it hits an enemy, every other enemy within this radius takes splash damage.\n0 = no splash. \"Show damage area\" draws it.",
+            };
+
+        // Style before Percent: the percent's visibility rule reads it (static fields initialize in order).
+        public static readonly OptionParameter<SplashDamageStyle> SplashStyleParameter =
+            new("SplashDamage", "Splash damage", SplashDamageStyle.Full, "Full", "Part of the hit", "Falls off")
+            {
+                OptionWidth = SplashStyleOptionWidth,
+                VisibleWhen = values => values.Get(SplashRadiusParameter) > 0f,
+                Hint = "Full: the hit's damage. Part of the hit: the percentage of it.\nFalls off: full at the centre, down to the percentage at the edge.",
+            };
+
+        public static readonly IntParameter SplashPercentParameter =
+            new("SplashPercent", "Splash (% of the hit)", DefaultSplashPercent, 1, 100)
+            {
+                VisibleWhen = values => values.Get(SplashRadiusParameter) > 0f && values.Get(SplashStyleParameter) != SplashDamageStyle.Full,
+            };
+
+        private static readonly Parameter[] Declared =
+        {
+            LifetimeParameter, PierceParameter, InfinitePierceParameter, SplashRadiusParameter, SplashStyleParameter, SplashPercentParameter,
+        };
 
         private ParameterSet _settings;
 
@@ -68,6 +116,24 @@ namespace ZensLiveWorkshop.Content.Workshop
         {
             get => Settings.Get(InfinitePierceParameter);
             set => Settings.Set(InfinitePierceParameter, value);
+        }
+
+        public float SplashRadius
+        {
+            get => Settings.Get(SplashRadiusParameter);
+            set => Settings.Set(SplashRadiusParameter, value);
+        }
+
+        public SplashDamageStyle SplashStyle
+        {
+            get => Settings.Get(SplashStyleParameter);
+            set => Settings.Set(SplashStyleParameter, value);
+        }
+
+        public int SplashPercent
+        {
+            get => Settings.Get(SplashPercentParameter);
+            set => Settings.Set(SplashPercentParameter, value);
         }
 
         /// <summary>Projectile.penetrate: <see cref="InfinitePenetrate"/> or the number of enemies.</summary>

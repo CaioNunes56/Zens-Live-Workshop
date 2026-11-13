@@ -37,6 +37,11 @@ namespace ZensLiveWorkshop.Content.Workshop
         /// </summary>
         public static bool ShowHitboxes = false;
         /// <summary>
+        /// Debug view ("Show damage area" in the previewer controls): draw every projectile's splash area (its splash
+        /// radius) while it flies, in the menu previewer and in the arena. Off by default.
+        /// </summary>
+        public static bool ShowDamageArea = false;
+        /// <summary>
         /// "Dummies can be pushed" (the previewer controls, arena only): the stage dummies get gravity, tile collision and
         /// full knockback, so a Push Block (or knockback) moves them; they go back to their spot after standing still for
         /// ArenaLayout.DummyReturnTicks. Off by default: they stand still.

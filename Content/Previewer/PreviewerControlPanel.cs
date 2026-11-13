@@ -107,6 +107,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             stackPanel.InsertChild(CreatePositionButtons());
             stackPanel.InsertSpace(ColumnToggleGap);
             stackPanel.InsertChild(CreateShowHitboxesCheckbox());
+            stackPanel.InsertChild(CreateShowDamageAreaCheckbox());
             return stackPanel;
         }
 
@@ -145,6 +146,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             StackPanel toggles = new StackPanel();
             toggles.InsertChild(autoSwing);
             toggles.InsertChild(CreateShowHitboxesCheckbox());
+            toggles.InsertChild(CreateShowDamageAreaCheckbox());
             // Push Block tests: the dummies fly, land and come back (arena only, so only in the strip).
             Checkbox pushable = new Checkbox("Dummies can be pushed", WorkshopValues.DummiesPushable);
             pushable.CheckedChanged += isChecked => WorkshopValues.DummiesPushable = isChecked;
@@ -164,6 +166,14 @@ namespace ZensLiveWorkshop.Content.Previewer
             Checkbox showHitboxes = new Checkbox("Show hitboxes", WorkshopValues.ShowHitboxes);
             showHitboxes.CheckedChanged += isChecked => WorkshopValues.ShowHitboxes = isChecked;
             return showHitboxes;
+        }
+
+        /// <summary>The "Show damage area" view: draws the projectiles' splash areas in flight (WorkshopValues.ShowDamageArea).</summary>
+        private static Checkbox CreateShowDamageAreaCheckbox()
+        {
+            Checkbox showArea = new Checkbox("Show damage area", WorkshopValues.ShowDamageArea);
+            showArea.CheckedChanged += isChecked => WorkshopValues.ShowDamageArea = isChecked;
+            return showArea;
         }
 
         private static UIText CreatePositionLabel()

@@ -66,6 +66,13 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// </summary>
         float Spin { get; set; }
 
+        /// <summary>
+        /// This projectile's splash area radius (pixels; 0 = none), started from the Stats panel's "Splash radius" and read
+        /// by the splash rule (Targets.SplashDamage) every time it hits: a value the projectile owns, so a later block or
+        /// automation track can grow it in flight. Generated: the <c>splashRadius</c> field.
+        /// </summary>
+        float SplashRadius { get; set; }
+
         /// <summary>Projectile.position += offset (a teleport: the velocity is kept). A real projectile also sets netUpdate.</summary>
         void MoveBy(Vector2 offset);
 

@@ -22,6 +22,15 @@ namespace ZensLiveWorkshop.Content.Workshop.Definitions
         /// <summary>Projectile.penetrate (the Stats panel's pierce), as the generated projectile sets it.</summary>
         public int Penetrate => WorkshopValues.ProjectileSettings.Penetrate;
 
+        /// <summary>The splash area's radius a new projectile starts with (pixels; 0 = no splash). Each projectile then reads its own.</summary>
+        public float SplashRadius => WorkshopValues.ProjectileSettings.SplashRadius;
+
+        /// <summary>How the splash hurts (Full / Part of the hit / Falls off).</summary>
+        public SplashDamageStyle SplashStyle => WorkshopValues.ProjectileSettings.SplashStyle;
+
+        /// <summary>The splash's percentage of the hit (Part of the hit; Falls off: at the edge).</summary>
+        public int SplashPercent => WorkshopValues.ProjectileSettings.SplashPercent;
+
         /// <summary>Projectile.usesLocalNPCImmunity (+ localNPCHitCooldown = hit each NPC once) for a piercing projectile.</summary>
         public bool UsesLocalNPCImmunity => WorkshopValues.ProjectileSettings.UsesLocalNPCImmunity;
 
