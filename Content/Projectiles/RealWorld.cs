@@ -72,6 +72,9 @@ namespace ZensLiveWorkshop.Content.Projectiles
         /// <summary><c>Main.MouseWorld</c> (this machine's mouse: only meaningful on the owner's).</summary>
         public Vector2 CursorWorld => Main.MouseWorld;
 
+        /// <summary><c>Main.player[Projectile.owner].controlUseItem</c> (a Player field, tModLoader.dll), as the generated code reads it.</summary>
+        public bool OwnerControlUseItem => Main.player[_projectile.owner].controlUseItem;
+
         /// <summary>
         /// Line for line the generated FindNearestEnemy helper (TargetSelector), which is ExampleMod's
         /// ExampleHomingProjectile.FindClosestNPC: <c>foreach (NPC npc in Main.ActiveNPCs)</c>, <c>npc.CanBeChasedBy()</c>

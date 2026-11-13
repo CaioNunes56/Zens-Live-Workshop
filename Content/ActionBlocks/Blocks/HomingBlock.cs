@@ -12,40 +12,20 @@ using ZensLiveWorkshop.Content.State;
 namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 {
     /// <summary>
-    /// Turns towards the nearest enemy (or the owner's cursor) while it flies: every tick of its window the velocity's
+    /// Turns towards the nearest enemy while it flies: every tick of its window the velocity's
     /// direction turns at most <see cref="TurnDegrees"/> towards the target and keeps its speed (ExampleMod's
     /// ExampleHomingProjectile: <c>velocity.ToRotation().AngleTowards(angleToTarget, radians).ToRotationVector2() * speed</c>).
     /// No target (none in range, none in sight) = the velocity is left alone.
     /// <para>Stage <see cref="MotionStage.Steering"/>: after gravity and drag, so a homing arrow still drops, unless
     /// "Flies on its own" (<see cref="ReplacesDefaultForces"/> reads that setting). The target comes from
-    /// <see cref="TargetSelector"/> (the nearest enemy looked up again every tick; the cursor in Synced slots, Cursor mode
-    /// only). Nearest enemy can't be shown in the menu previewer (no NPCs): its option description says so.</para>
+    /// <see cref="TargetSelector"/> (the nearest enemy, looked up again every tick). Can't be shown in the menu previewer
+    /// (no NPCs): its description says so. Its Cursor target was dropped on 2026-11-13 (a fixed turn rate orbits the
+    /// cursor): following the cursor is FollowCursorBlock's job.</para>
     /// </summary>
     internal class HomingBlock : TimedActionBlock
     {
-        /// <summary>What it homes on. Member names = TargetKind's (the stored values): never rename one.</summary>
-        public enum HomingTarget
-        {
-            NearestEnemy,
-            Cursor,
-        }
-
         private const float DefaultStartTime = 0.2f;
         private const float DefaultDuration = 3f;
-        private const float TargetOptionWidth = 150f;
-
-        // Target first: the settings below are only visible for some targets (static fields initialize in order).
-        private static readonly OptionParameter<HomingTarget> TargetParameter =
-            new("Target", "Homes on", HomingTarget.NearestEnemy, "Nearest enemy", "Cursor")
-            {
-                OptionWidth = TargetOptionWidth,
-                OptionDescriptions = new[]
-                {
-                    "The nearest enemy it can see. Needs an enemy: not shown in the menu previewer, test it in the arena.",
-                    "Your cursor, wherever it is.",
-                },
-            };
-
         private static readonly FloatParameter TurnDegreesParameter =
             new("TurnDegrees", "Turn speed (degrees per tick)", defaultValue: 3f, min: 0.5f, max: 30f) { StoredDecimals = 1, DisplayDecimals = 1 };
 
@@ -54,21 +34,20 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             {
                 StoredDecimals = 0,
                 DisplayDecimals = 0,
-                VisibleWhen = TargetParameter.IsAnyOf(HomingTarget.NearestEnemy),
             };
 
         private static readonly BoolParameter NeedsLineOfSightParameter =
-            new("NeedsLineOfSight", "Not through walls", defaultValue: true) { VisibleWhen = TargetParameter.IsAnyOf(HomingTarget.NearestEnemy) };
+            new("NeedsLineOfSight", "Not through walls", defaultValue: true);
 
         private static readonly BoolParameter IgnoreGravityParameter =
             new("IgnoreGravity", "Flies on its own (no gravity or drag)", defaultValue: false);
 
         private static readonly Parameter[] Declared =
         {
-            TargetParameter, TurnDegreesParameter, RangeParameter, NeedsLineOfSightParameter, IgnoreGravityParameter,
+            TurnDegreesParameter, RangeParameter, NeedsLineOfSightParameter, IgnoreGravityParameter,
         };
 
-        public override string InfoTag => "Turns towards the nearest enemy (or your cursor) while it flies. Keeps its speed.";
+        public override string InfoTag => "Turns towards the nearest enemy while it flies. Keeps its speed. Needs an enemy: not shown in the menu previewer, test it in the arena.";
 
         public override string BlockName => "Homing Block";
 
@@ -82,16 +61,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         protected override IReadOnlyList<Parameter> DeclaredParameters => Declared;
 
-        /// <summary>The cursor's aim slots, in Cursor mode only.</summary>
-        public override IReadOnlyList<StateSlot> StateSlots => TargetSelector.SlotsFor(Kind);
-
         public override IEnumerable<GeneratedHelper> RequiredHelpers => TargetSelector.HelpersFor(Kind);
-
-        public HomingTarget Target
-        {
-            get => Settings.Get(TargetParameter);
-            set => Settings.Set(TargetParameter, value);
-        }
 
         public float TurnDegrees
         {
@@ -117,7 +87,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             set => Settings.Set(IgnoreGravityParameter, value);
         }
 
-        private TargetKind Kind => Target == HomingTarget.Cursor ? TargetKind.Cursor : TargetKind.NearestEnemy;
+        /// <summary>Always the nearest enemy (no target option since 2026-11-13).</summary>
+        private const TargetKind Kind = TargetKind.NearestEnemy;
 
         /// <summary>The most it turns per tick, radians: one float, written into the generated code as a literal.</summary>
         public float TurnRadians => MathHelper.ToRadians(TurnDegrees);
@@ -151,7 +122,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             StringBuilder builder = new StringBuilder();
             builder.Append(TimelineWindowGuard);
             builder.Append("\t\t\t{\n");
-            builder.Append($"{Indent4}// {BlockName}: turn towards {(Kind == TargetKind.Cursor ? "the owner's cursor" : "the nearest enemy")}, keeping the speed\n");
+            builder.Append($"{Indent4}// {BlockName}: turn towards the nearest enemy, keeping the speed\n");
             builder.Append(GeneratedCodeFormat.Indent(TargetSelector.Statements(this, Kind, Range, NeedsLineOfSight)));
             builder.Append($"{Indent4}float homingSpeed = {velocity}.Length();\n");
             builder.Append($"{Indent4}if ({TargetSelector.HasTargetVariable} && homingSpeed > 0f)\n");

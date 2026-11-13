@@ -56,6 +56,40 @@ namespace ZensLiveWorkshop.Content.Behavior.Targets
         /// <summary>False until the owner stored a first aim (a machine that hasn't received one yet has no target).</summary>
         public static readonly StateSlot<bool> HasAimSlot = new("HasAim", false, StateSync.Synced);
 
+        /// <summary>
+        /// Whether the owner holds the use button (step 10, Follow Cursor). Synced: the owner's machine writes it when it
+        /// changes (<see cref="ResolveHolding"/>), every machine reads it. False until the first write.
+        /// </summary>
+        public static readonly StateSlot<bool> HoldingSlot = new("Holding", false, StateSync.Synced);
+
+        /// <summary>
+        /// Runner side: on the owner's machine the slot follows <see cref="IBehaviorWorld.OwnerControlUseItem"/> (written only
+        /// when it changes, so a sync is asked only then); every machine returns the slot.
+        /// </summary>
+        public static bool ResolveHolding(IBehaviorProjectile projectile, IStateOwner owner)
+        {
+            if (projectile.World.IsOwnerMachine)
+            {
+                bool holding = projectile.World.OwnerControlUseItem;
+                if (holding != projectile.GetState(owner, HoldingSlot))
+                    projectile.SetState(owner, HoldingSlot, holding);
+            }
+            return projectile.GetState(owner, HoldingSlot);
+        }
+
+        /// <summary>The generated twin of <see cref="ResolveHolding"/> (3-tab indent): after it, the slot's field holds the answer.</summary>
+        public static string HoldingStatements(ActionBlock block)
+        {
+            string holding = block.StateField(HoldingSlot);
+            StringBuilder builder = new StringBuilder();
+            builder.Append($"{Indent3}// The owner's use button, re-sent when it changes (other machines read the synced value)\n");
+            builder.Append($"{Indent3}if ({GeneratedCodeConstants.ProjectileOwnedByThisMachine} && {GeneratedCodeConstants.ProjectileOwnerControlUseItem} != {holding})\n");
+            builder.Append($"{Indent3}{{\n");
+            builder.Append(GeneratedCodeFormat.Indent(block.StateAssignment(HoldingSlot, GeneratedCodeConstants.ProjectileOwnerControlUseItem)));
+            builder.Append($"{Indent3}}}\n");
+            return builder.ToString();
+        }
+
         /// <summary>The slots a block declares while it uses the Cursor kind (in this order: field and sync order).</summary>
         public static readonly IReadOnlyList<StateSlot> CursorSlots = new StateSlot[] { HasAimSlot, AimSlot };
 
@@ -93,16 +127,15 @@ namespace ZensLiveWorkshop.Content.Behavior.Targets
 
         private static readonly GeneratedHelper[] NearestEnemyHelpers = { FindNearestEnemyHelper };
 
-        /// <summary>The squared <see cref="AimSyncDistance"/>, computed once as a float (both sides compare with it).</summary>
-        private static float AimSyncDistanceSquared => AimSyncDistance * AimSyncDistance;
-
         /// <summary>
         /// The target point this tick (runner side). Owner: always found. Nearest enemy: false without one in range.
         /// Cursor: may write <paramref name="owner"/>'s <see cref="CursorSlots"/> (on the owner's machine), then false
         /// until an aim is known.
         /// </summary>
         /// <param name="owner">The block using the target (owner of its aim slots).</param>
-        public static bool TryResolve(IBehaviorProjectile projectile, IStateOwner owner, TargetKind kind, float range, bool needsLineOfSight, out Vector2 point)
+        /// <param name="aimSyncDistance">Cursor: how far (pixels) the mouse must move from the stored aim before the owner re-sends
+        /// it; <see cref="AimSyncDistance"/> by default, 0 = whenever it changes (Follow Cursor: it must rest on the cursor).</param>
+        public static bool TryResolve(IBehaviorProjectile projectile, IStateOwner owner, TargetKind kind, float range, bool needsLineOfSight, out Vector2 point, float aimSyncDistance = AimSyncDistance)
         {
             switch (kind)
             {
@@ -118,7 +151,7 @@ namespace ZensLiveWorkshop.Content.Behavior.Targets
                     if (world.IsOwnerMachine)
                     {
                         Vector2 cursor = world.CursorWorld;
-                        if (!projectile.GetState(owner, HasAimSlot) || Vector2.DistanceSquared(projectile.GetState(owner, AimSlot), cursor) > AimSyncDistanceSquared)
+                        if (!projectile.GetState(owner, HasAimSlot) || Vector2.DistanceSquared(projectile.GetState(owner, AimSlot), cursor) > aimSyncDistance * aimSyncDistance)
                         {
                             projectile.SetState(owner, AimSlot, cursor);
                             projectile.SetState(owner, HasAimSlot, true);
@@ -140,7 +173,7 @@ namespace ZensLiveWorkshop.Content.Behavior.Targets
         /// <see cref="TargetPointVariable"/>) for <paramref name="block"/>'s code, inside its own scope. Cursor writes the
         /// block's <see cref="CursorSlots"/> through StateAssignment (netUpdate included); the block must declare them.
         /// </summary>
-        public static string Statements(ActionBlock block, TargetKind kind, float range, bool needsLineOfSight)
+        public static string Statements(ActionBlock block, TargetKind kind, float range, bool needsLineOfSight, float aimSyncDistance = AimSyncDistance)
         {
             StringBuilder builder = new StringBuilder();
             switch (kind)
@@ -154,8 +187,11 @@ namespace ZensLiveWorkshop.Content.Behavior.Targets
                 case TargetKind.Cursor:
                     string hasAim = block.StateField(HasAimSlot);
                     string aim = block.StateField(AimSlot);
-                    builder.Append($"{Indent3}// The owner's cursor, re-sent when it moved more than {AimSyncDistance.ToString(CultureInfo.InvariantCulture)} px (other machines read the synced aim)\n");
-                    builder.Append($"{Indent3}if ({GeneratedCodeConstants.ProjectileOwnedByThisMachine} && (!{hasAim} || Vector2.DistanceSquared({aim}, {GeneratedCodeConstants.MainMouseWorld}) > {GeneratedCodeFormat.Float(AimSyncDistanceSquared)}))\n");
+                    string movedEnough = aimSyncDistance > 0f
+                        ? $"moved more than {aimSyncDistance.ToString(CultureInfo.InvariantCulture)} px"
+                        : "moved";
+                    builder.Append($"{Indent3}// The owner's cursor, re-sent when it {movedEnough} (other machines read the synced aim)\n");
+                    builder.Append($"{Indent3}if ({GeneratedCodeConstants.ProjectileOwnedByThisMachine} && (!{hasAim} || Vector2.DistanceSquared({aim}, {GeneratedCodeConstants.MainMouseWorld}) > {GeneratedCodeFormat.Float(aimSyncDistance * aimSyncDistance)}))\n");
                     builder.Append($"{Indent3}{{\n");
                     builder.Append(GeneratedCodeFormat.Indent(block.StateAssignment(AimSlot, GeneratedCodeConstants.MainMouseWorld)));
                     builder.Append(GeneratedCodeFormat.Indent(block.StateAssignment(HasAimSlot, "true")));

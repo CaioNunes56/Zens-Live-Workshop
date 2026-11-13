@@ -10,7 +10,8 @@ Magnet, Orbit's Cursor centre, generated helpers, chaseable stage dummy) built 2
 (hit context, enemy scope, Debuff, Lifesteal, On hit NPC texts + netUpdate) built 2026-11-13, not tested in-game. Step 6
 (Push, pushable dummies) built 2026-11-13, not tested in-game. Step 7 (motion hold, Stick) built 2026-11-13, not
 tested in-game. Step 8 (Stick to enemy, enemy hold, Synced slots in the interpreter) built 2026-11-13, not tested in-game.
-Step 9 (Spin Block, added to the batch by the user on 2026-11-13) built 2026-11-13, not tested in-game. Written by a
+Step 9 (Spin Block, added to the batch by the user on 2026-11-13) built 2026-11-13, not tested in-game. Step 10 (Follow
+Cursor, after the user's in-game test of Homing's Cursor mode) built 2026-11-13, not tested in-game. Written by a
 `tmod-expert` (Fable) pass that read the code, the patterns and tModLoader's source (`ModSources/TmodRepo`: ExampleMod
 and the patches).
 Source list: TODOS.md "# New action blocks", plus "Conditions for other nodes", "Add particles support", the release
@@ -36,6 +37,7 @@ tiles); **arena** = the real world with `InterpreterProjectile` / `RealProjectil
 | 10 | Stick (`StickBlock`): stick in tiles | Collision | impact | On impact | Collision | M5 | 7 |
 | 11 | Stick to enemy (`StickToEnemyBlock`) | Collision | instant | On hit NPC | None | M1, M3, M5 | 8 |
 | 12 | Spin (`SpinBlock`): adds rigid-body spin | Motion | instant | Timeline, On hit NPC (as Speed) | None | facade `Spin` | 9 |
+| 13 | Follow Cursor (`FollowCursorBlock`): Magic Missile's feel, Follow / Circle around | Motion | timed | Timeline | Override | M2 cursor, world `OwnerControlUseItem`, window end moment | 10 |
 | - | Area | - | - | - | - | not a block: the "Enemies nearby" scope of blocks 7-9 (M3), Q9 | 5 |
 | - | Effect ("change an entity property") | Appearance / Combat | instant | - | - | proposed scope in 3.1, recommend after this batch (Q10) | later |
 | - | Tween | - | - | - | - | recommend its own plan after this batch (3.2, Q11) | later |
@@ -330,6 +332,30 @@ each side does it. `World` is the new facade part of M1.
 - **Multiplayer:** from the timeline every machine adds it; from On hit NPC only the owner (the spin isn't synced:
   a small visual difference on other clients).
 
+### 1.13 Follow Cursor Block (step 10, 2026-11-13)
+
+- **Why:** the user tested the Homing Block's Cursor target in-game: a fixed turn rate makes the projectile orbit the
+  cursor. They want vanilla Magic Missile's feel (`Projectile.AI_009_MagicMissiles`, IL read: on the owner's machine, while
+  channeling, the target is `Main.MouseWorld` limited to the player's reach, stored in ai[0]/ai[1] with netUpdate when it
+  changes; beyond 64 px `velocity = SafeNormalize(target - Center) * min(32, distance)` with a 45 degree kick of 4 below
+  speed 4; within 64 px `velocity = velocity * 0.3 + (target - Center) * 0.3`). Homing loses its Cursor target (nearest
+  enemy only); Orbit and Magnet keep theirs.
+- **Type / events:** timed, Motion group, Timeline (as Orbit); stage Override, no gravity or drag while it runs.
+- **Parameters (the user's answers, defaults decided here):** `Mode` (Follow / Circle around, first); `Radius` (80,
+  16..400), `TurnsPerSecond` (1, 0.1..5), `Clockwise` (true): Circle around only, Orbit's parameters; `MaxSpeed` (32 =
+  vanilla, 1..64); `FollowSpeed` (4 px/tick each tick: from rest to 32 in 8 ticks; 0.5..20, 20 = instant = vanilla's
+  clipped feel); `WhenEnds` (Restores its old speed / Keeps its current velocity; default Restores); `OnlyWhileHolding`
+  (default off: works without holding, in the menu too); `WhenReleased` (Stops for good = vanilla / Follows again when
+  held; default Stops for good).
+- **Rule (one for both modes):** the chased point is the cursor (Follow) or `cursor + radius * (cos a, sin a)` with `a`
+  advancing by `OrbitBlock.AngleStep` every tick, starting at the angle from the cursor to the projectile (Circle around).
+  Wanted speed = min(max, distance, `sqrt(f*f/4 + 2*f*d) - f/2`) (the speed it can stop from in that distance when it slows
+  by f each tick), towards the point; Circle around adds the point's own move this tick (the circle tangent, feed-forward)
+  and caps the sum at the max. The velocity moves towards the wanted one by at most f (instant at the top). It ends (the
+  tick after its window, or when the button is released) with "When it ends".
+- **Sides:** runner = `FollowCursorBlock.ExecuteBehavior` / `OnWindowEnd`; generated = the same statements (window code +
+  the end moment's guard); cursor and button through TargetSelector's Synced slots.
+
 ## 2. Shared mechanisms (each built once, with its pattern)
 
 ### M1. The world around the projectile: `IBehaviorWorld` (pattern `behavior-world.md`, DRAFT; updates `projectile-facade.md`)
@@ -511,6 +537,7 @@ Split into Stick (tiles, step 7) and Stick to enemy (step 8), both with a durati
 | 7 | M5 (motion hold) + **Stick** (BUILT 2026-11-13, not tested in-game) | M | - (can move earlier) | 6.7 |
 | 8 | **Stick to enemy** + Synced slots in the interpreter (`SendExtraAI` / `ReceiveExtraAI`) (BUILT 2026-11-13, not tested in-game) | M | 5, 7 | 6.8 |
 | 9 | **Spin** (facade `Spin`) (added by the user 2026-11-13; BUILT 2026-11-13, not tested in-game) | S | - | 8.9 below |
+| 10 | **Follow Cursor** + window end moment + world `OwnerControlUseItem`; Homing loses Cursor (BUILT 2026-11-13, not tested in-game) | M | 4 | 8.10 below |
 | later | Property (Effect) block, Tween, Area visuals, Heal target, locked homing target, conditions on the hold | - | own plans | - |
 
 Steps 1, 2 and 7 touch no NPC and no new facade part: they can be done in any order or first. Every step that adds
@@ -635,6 +662,10 @@ UNVERIFIED (from memory or inferred; each is checked in tModLoader.dll or in-gam
 8. **Stick to enemy:** sticks in the dummy where it hit, deals no further damage, with pushable dummies it rides
    along; disappears after its time or when the enemy is gone; pierce 3 still sticks on the first hit; export matches.
 
+10. **Follow Cursor:** Follow: flies to the cursor and rests on it, no circling or wobble; Follow speed 20 = snappy
+    (vanilla), 1 = smooth; Circle around: circles the cursor at the radius and follows it when it moves; "Only while
+    holding": menu = left mouse held over the previewer, arena = auto-swing or holding the click on the stage; release =
+    stops for good / follows again; "When it ends" after the window; export matches.
 9. **Spin:** rigid body: a Spin at 0.3 s visibly speeds up the tumbling and fades (Stability); a negative value spins the
    other way; Simple physics: no visible change; menu, arena and export look the same; Spin on hit NPC in the arena.
 
@@ -843,3 +874,34 @@ Filled in while steps 1 to 8 are built: anything uncertain, skipped or simplifie
 - Step 9: headless: rigid body with +0.3, -0.4 and three +0.5 kicks (clamped) and a Gravity Off: previewer == interpreter
   (float rounding); the compiled generated code compiles and gets the same statements, but its rigid body can't be run
   headless (no silhouette in the harness, as for the older rigid-body scenarios); Simple physics: no change in motion.
+- Step 10: braking is the discrete stopping speed `sqrt(f*f/4 + 2*f*d) - f/2` (the continuous `sqrt(2fd)` overshot by about
+  half a tick of speed) plus "at most the distance"; headless it lands and rests exactly (follow speed 4: no overshoot).
+  With a low follow speed and a fast sideways launch (0.5 against 6 px/tick) it overshoots once (about 13 px) and then
+  settles: the acceleration cap can't cancel the sideways speed in time. Check the feel.
+- Step 10: Circle around chases the point where it is now plus the point's move this tick (feed-forward), so it holds the
+  radius exactly at normal settings (radius 80, 1 turn/s: on the circle within a pixel). It can't hold a circle that needs
+  more than the Max speed (radius x turns per second x 2 pi / 60) or more turning than the Follow speed (speed^2 / radius):
+  e.g. radius 150, 2 turns/s, follow 1.5 swings between 50 and 220 px. A hint in the menu could say so.
+- Step 10: the circle's angle is Local: every machine starts it from its own projectile position and aim, then advances
+  it by the same step; small differences are corrected by vanilla's position syncs (the owner's netUpdate on every cursor
+  move). Not synced as a slot, since a late packet would set a per-tick counter back (state-slots.md).
+- Step 10: the cursor is re-sent whenever it moves (aim sync distance 0, as vanilla) instead of after 16 px: more
+  netUpdates while following. `LimitPointToPlayerReachableArea` (vanilla limits the target to the player's reach) is
+  not applied.
+- Step 10: "Only while holding" is off by default (it works without holding, also in the menu). While released ("Follows
+  again") the window still replaces gravity and drag, so the projectile flies straight on with its end velocity until held
+  again or the window ends.
+- Step 10: "Restores its old speed" uses the velocity on the window's first tick; a projectile resting on the cursor (zero
+  velocity) leaves in that first velocity's direction. The end moment only exists for timed blocks in a motion stage
+  (Steering / Override), on the tick after the window, after that tick's default forces.
+- Step 10: the use button: arena = `controlUseItem` of the owner (StagePlayer keeps it: auto-swing presses it every tick,
+  manual keeps vanilla's click); whether it stays true while the mouse is held between two swings without auto-reuse is
+  an in-game check. Menu = `Main.mouseLeft` over the previewer box (also true while dragging other UI over it).
+- Step 10: not built (possible follow-ups): vanilla's "stays alive while held" (timeLeft kept at 60 or more) and "homes on
+  an NPC after release".
+- Step 10: Homing's Cursor target and its option are gone (Homing = nearest enemy); TargetKind's member names are
+  unchanged. Follow Cursor icon is a script-drawn placeholder (a cursor arrow and a glowing missile).
+- Step 10: headless: Follow (cursor jumps, two shots, window end restoring the old speed), instant with max 16 keeping its
+  velocity, a slow follow, "Only while holding" with stops for good / follows again (Circle around), and two Circle
+  around runs: interpreter == compiled export bit for bit, previewer equal to float rounding; the older scenarios give
+  identical traces and byte-identical generated code (except the ones that used Homing's Cursor target, changed to Magnet).

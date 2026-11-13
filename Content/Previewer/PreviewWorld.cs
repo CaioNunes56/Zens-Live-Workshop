@@ -45,6 +45,11 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         public Vector2 CursorWorld => Cursor;
 
+        /// <summary>The left mouse button held over the previewer (set by PlayerPreviewer every frame, like <see cref="Cursor"/>).</summary>
+        public bool UseButtonHeld { get; set; }
+
+        public bool OwnerControlUseItem => UseButtonHeld;
+
         /// <summary>No NPCs in the menu: enemy-based blocks say so in their option descriptions ("test it in the arena").</summary>
         public int FindNearestEnemy(Vector2 from, float maxDistance, bool needsLineOfSight) => NoEnemy;
 

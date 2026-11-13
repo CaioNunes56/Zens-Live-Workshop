@@ -10,8 +10,8 @@ in-world interpreter and the compiled generated code; the previewer matches them
 (owner, cursor; it has no enemies). Graphs without these blocks generate byte-identical code.
 
 ## Use when
-- A block steers, pulls or circles around "something": the owner, the nearest enemy, the owner's cursor (Homing,
-  Magnet, Orbit's Cursor centre; later Recall / Teleport "to owner", Push targets).
+- A block steers, pulls or circles around "something": the owner, the nearest enemy, the owner's cursor (Homing:
+  nearest enemy only since 2026-11-13; Magnet; Orbit's Cursor centre; Follow Cursor; later Recall / Teleport "to owner", Push targets).
 - A block's generated code needs a method that must exist once per file however many blocks call it (a
   `GeneratedHelper`, e.g. `FindNearestEnemy`).
 
@@ -35,7 +35,7 @@ public override IReadOnlyList<StateSlot> StateSlots => TargetSelector.SlotsFor(K
 public override IEnumerable<GeneratedHelper> RequiredHelpers => TargetSelector.HelpersFor(Kind); // NearestEnemy: FindNearestEnemy
 
 // Its own option enum with the kinds it offers; member names = TargetKind's (stored values):
-public enum HomingTarget { NearestEnemy, Cursor }
+public enum MagnetTarget { Owner, NearestEnemy, Cursor }
 ```
 What the three kinds generate (3-tab base indent, inside the block's window `{ }`):
 ```csharp
@@ -75,6 +75,16 @@ private static NPC FindNearestEnemy(Vector2 from, float maxDistance, bool needsL
 }
 ```
 
+**Aim sync distance** (2026-11-13): `TryResolve(..., aimSyncDistance)` / `Statements(..., aimSyncDistance)`, default
+`AimSyncDistance` (16 px). Follow Cursor passes 0 (re-sent whenever the mouse moves, like vanilla Magic Missile's
+ai[0]/ai[1]): it must rest exactly on the cursor.
+
+**The owner's use button** (2026-11-13, Follow Cursor's "Only while holding the button"): `IBehaviorWorld.OwnerControlUseItem`
+(`Main.player[Projectile.owner].controlUseItem`; menu: `Main.mouseLeft` over the previewer box) through
+`TargetSelector.ResolveHolding(projectile, owner)` / `HoldingStatements(block)`: the owner's machine writes the Synced
+`HoldingSlot` only when it changes; every machine reads the slot. In the arena auto-swing presses use every tick (held);
+without it, vanilla's own click is kept by StagePlayer.SetControls.
+
 ## Why it works / undocumented details
 - **World members** (behavior-world.md): `IsOwnerMachine` (`Projectile.owner == Main.myPlayer`; menu: true),
   `CursorWorld` (`Main.MouseWorld`; menu: `PreviewWorld.Cursor`, the mouse in simulation space set by `PlayerPreviewer`
@@ -112,6 +122,7 @@ private static NPC FindNearestEnemy(Vector2 from, float maxDistance, bool needsL
 
 ## Real examples in this repo
 - Content/Behavior/Targets/TargetKind.cs, TargetSelector.cs
+- Content/ActionBlocks/Blocks/FollowCursorBlock.cs (cursor with aim sync distance 0, the use button)
 - Content/ActionBlocks/Blocks/HomingBlock.cs (Steering, `ReplacesDefaultForces` from a setting), MagnetBlock.cs
   (Steering, additive), OrbitBlock.cs (Cursor centre, resolved once per tick)
 - Content/Behavior/IBehaviorWorld.cs, Content/Projectiles/RealWorld.cs, Content/Previewer/PreviewWorld.cs (`Cursor`),

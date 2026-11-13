@@ -148,7 +148,21 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         /// The angle added every tick (radians; positive = clockwise on screen, since Y is down). One float, computed
         /// here and written into the generated code as a literal, so both sides add exactly the same number.
         /// </summary>
-        public float Step => (Clockwise ? 1f : -1f) * TurnsPerSecond * MathHelper.TwoPi / TickRule.TicksPerSecond;
+        public float Step => AngleStep(Clockwise, TurnsPerSecond);
+
+        /// <summary>
+        /// The angle added per tick for a turn rate (radians; positive = clockwise on screen, Y down). Shared with
+        /// FollowCursorBlock's "Circle around", so both turn by exactly the same float.
+        /// </summary>
+        public static float AngleStep(bool clockwise, float turnsPerSecond) =>
+            (clockwise ? 1f : -1f) * turnsPerSecond * MathHelper.TwoPi / TickRule.TicksPerSecond;
+
+        /// <summary>
+        /// "+ step" as generated code: a negative step is written "- x" (a - b is exactly a + (-b) in IEEE floats), so the
+        /// generated sum is the same float as the runner's <c>angle + step</c>.
+        /// </summary>
+        public static string AngleStepTerm(float step) =>
+            step < 0f ? $"- {GeneratedCodeFormat.Float(-step)}" : $"+ {GeneratedCodeFormat.Float(step)}";
 
         public override void SetStaticDefaults()
         {
@@ -267,8 +281,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             builder.Append($"{Indent4}}}\n");
 
             // a - b is exactly a + (-b) in IEEE floats, so "- 0.1f" adds the same number as the previewer's "+ Step".
-            float step = Step;
-            string stepTerm = step < 0f ? $"- {GeneratedCodeFormat.Float(-step)}" : $"+ {GeneratedCodeFormat.Float(step)}";
+            string stepTerm = AngleStepTerm(Step);
             builder.Append(GeneratedCodeFormat.Indent(StateAssignment(AngleSlot, $"MathHelper.WrapAngle({angle} {stepTerm})")));
             builder.Append($"{Indent4}Vector2 orbitTarget = {CenterExpression()} + new Vector2(MathF.Cos({angle}), MathF.Sin({angle})) * {GeneratedCodeFormat.Float(Radius)};\n");
             builder.Append($"{Indent4}Vector2 toOrbit = orbitTarget - {center};\n");

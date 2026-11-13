@@ -50,6 +50,14 @@ namespace ZensLiveWorkshop.Content.Behavior
         Vector2 CursorWorld { get; }
 
         /// <summary>
+        /// <c>Main.player[Projectile.owner].controlUseItem</c>: the owner holds the use button (left click) this tick. Only
+        /// meaningful where <see cref="IsOwnerMachine"/>: blocks store it in a Synced slot (TargetSelector.ResolveHolding).
+        /// Arena: auto-swing presses it every tick (held); without auto-swing, the click on the stage. Menu: the left mouse
+        /// button held over the previewer (step 10: Follow Cursor's "Only while holding the button").
+        /// </summary>
+        bool OwnerControlUseItem { get; }
+
+        /// <summary>
         /// The nearest enemy a homing projectile may chase, as an index into <c>Main.npc</c>, or -1 for none: the generated
         /// <c>FindNearestEnemy</c> helper (ExampleMod's ExampleHomingProjectile): every active NPC with
         /// <c>npc.CanBeChasedBy()</c>, in line of sight (<c>Collision.CanHit(from, 1, 1, npc.position, npc.width,

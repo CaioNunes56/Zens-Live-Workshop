@@ -207,6 +207,13 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 if (i > 0)
                     body.Append('\n');
                 body.Append(_behavior.TimelineActionCode(actions[i]));
+                if (actions[i].HasWindowEnd)
+                {
+                    body.Append(actions[i].WindowEndGuard);
+                    body.Append($"{Indent3}{{\n");
+                    body.Append(GeneratedCodeFormat.Indent(actions[i].WindowEndStatements()));
+                    body.Append($"{Indent3}}}\n");
+                }
             }
 
             if (skipCondition != null)

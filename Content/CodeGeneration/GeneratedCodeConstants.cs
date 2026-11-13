@@ -154,6 +154,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const string ProjectileOwnedByThisMachine = "Projectile.owner == Main.myPlayer";
         /// <summary>This machine's cursor in world pixels (a static property of Main, tModLoader.dll: MouseScreen + screenPosition).</summary>
         public const string MainMouseWorld = "Main.MouseWorld";
+        /// <summary>The owner holds the use button this tick (Player.controlUseItem, a public bool field; tModLoader.dll). Only meaningful on the owner's machine.</summary>
+        public const string ProjectileOwnerControlUseItem = "Main.player[Projectile.owner].controlUseItem";
         /// <summary>The active NPCs, for foreach (a static property of Main, ActiveEntityIterator&lt;NPC&gt;; ExampleHomingProjectile loops over it).</summary>
         public const string MainActiveNPCs = "Main.ActiveNPCs";
         /// <summary>Line of sight between two boxes: <c>Collision.CanHit(Vector2, int, int, Vector2, int, int)</c> (tModLoader.dll; ExampleHomingProjectile).</summary>

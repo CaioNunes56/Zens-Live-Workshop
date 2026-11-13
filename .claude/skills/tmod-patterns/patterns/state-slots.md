@@ -157,7 +157,7 @@ public override void ReceiveExtraAI(BinaryReader reader)
 - Content/Behavior/Motion/MotionPipeline.cs (`GravityOnSlot`; the motion hold's `HoldUntilTickSlot` (initial
   `TickRule.NotScheduled`, `HoldForever`) and `HoldKillsSlot`, owner `MotionPipeline.Hold`, allocated as `motionHold0...`
   after the graph's fields only when `MotionPipeline.UsesHold`; Local: StickBlock writes them from OnTileCollide)
-- Content/Behavior/Targets/TargetSelector.cs (`HasAimSlot` / `AimSlot`: Synced, owner = the block; targets.md)
+- Content/Behavior/Targets/TargetSelector.cs (`HoldingSlot`: Synced, the owner's use button, written only when it changes; `HasAimSlot` / `AimSlot`: Synced, owner = the block; targets.md)
 - Content/ActionBlocks/Blocks/GravityBlock.cs (writes the shared `MotionPipeline.GravityOnSlot` from the timeline and
   On impact; not offered On hit NPC since the slot is Local)
 - Content/Previewer/SimulatorProjectile.cs (`_state`, `GetState`/`SetState`: the store); Content/Behavior/BehaviorRunner.cs

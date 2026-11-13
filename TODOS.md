@@ -42,8 +42,8 @@
 # New action blocks
 
 Movement (since phase 1 step 9 each movement block declares its stage in the per-tick motion pipeline, pattern `motion-pipeline.md`)
-- Homing toward the nearest enemy: built 2026-11-13, not tested in-game (`HomingBlock`, timed Steering, "Homes on: Nearest enemy / Cursor", "Flies on its own" = `ReplacesDefaultForces`; targets from `Behavior.Targets.TargetSelector`; the stage dummies are chaseable now: no longer `immortal`, they refill their life)
-- Home toward the cursor: built 2026-11-13 as the Homing Block's Cursor target (Synced aim slots; the in-world interpreter sends them from step 8 of Plans/NewBlocks.md)
+- Homing toward the nearest enemy: built 2026-11-13, not tested in-game (`HomingBlock`, timed Steering, nearest enemy only, "Flies on its own" = `ReplacesDefaultForces`; targets from `Behavior.Targets.TargetSelector`; the stage dummies are chaseable now: no longer `immortal`, they refill their life)
+- Home toward the cursor: now the Follow Cursor Block (2026-11-13, not tested in-game; Plans/NewBlocks.md step 10): Magic Missile's feel, Follow / Circle around, only while holding the button; the Homing Block lost its Cursor target (a fixed turn rate orbited the cursor)
 - Orbit a point or the owner: built 2026-11-12, not tested in-game (`OrbitBlock`, timed Override: Owner / Where it started / Cursor (2026-11-13))
 - Magnet: pull every projectile onto a target: built 2026-11-13, not tested in-game (`MagnetBlock`, timed Steering, Owner / Nearest enemy / Cursor, Repel; several pulls and gravity add up)
 - Gravity on/off switch at a point in the timeline: built 2026-11-12, NEEDS REWORK with the physics rework below, not tested in-game (`GravityBlock`: Off / On / Toggle, Timeline + On impact; placeholder icon)

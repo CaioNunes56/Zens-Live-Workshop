@@ -350,6 +350,30 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
 
         /// <summary>On the timeline: every tick of <see cref="TimelineWindowGuard"/>'s window.</summary>
         public sealed override bool RunsOnTimelineTick(int elapsedTicks) => TickRule.InWindow(elapsedTicks, StartTick, EndTick);
+
+        // --- The window's end (step 10, Follow Cursor): one extra moment, the tick after the window's last one. ---
+
+        /// <summary>
+        /// Whether the block does something when its window is over (<see cref="OnWindowEnd"/> / <see cref="WindowEndStatements"/>).
+        /// Only for timed blocks in a motion stage (Steering, Override): the runner calls it in the stage, in timeline order,
+        /// on <see cref="WindowEndTick"/>, and the generator writes it right after the block's window code in the stage.
+        /// </summary>
+        public virtual bool HasWindowEnd => false;
+
+        /// <summary>The tick after the window's last one: <see cref="EndTick"/> + 1.</summary>
+        public int WindowEndTick => EndTick + 1;
+
+        /// <summary>The previewer's / interpreter's end moment (runs once per projectile, on <see cref="WindowEndTick"/>).</summary>
+        public virtual void OnWindowEnd(IBehaviorProjectile projectile)
+        {
+        }
+
+        /// <summary>The generated end moment's statements (3-tab indent, no guard: the generator adds <c>if (elapsedTicks == WindowEndTick)</c>).</summary>
+        public virtual string WindowEndStatements() => string.Empty;
+
+        /// <summary>The generated guard line of the end moment (3-tab indent, newline).</summary>
+        public string WindowEndGuard =>
+            $"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} == {WindowEndTick.ToString(CultureInfo.InvariantCulture)}) // {BlockName}: its window is over\n";
     }
 
     /// <summary>

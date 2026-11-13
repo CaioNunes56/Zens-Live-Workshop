@@ -188,6 +188,9 @@ namespace ZensLiveWorkshop.Content.Previewer
             // The cursor for Cursor-target blocks (Homing, Magnet, Orbit): the mouse in simulation space, the inverse of
             // ToScreenPosition (the shake offset is drawing only, so it is left out, like for the collision box).
             _world.Cursor = (Main.MouseScreen - _projectileSpawnPoint) / _zoom;
+            // "Holding the use button" in the menu: the left mouse button (Main.mouseLeft, as the UI widgets read it) held
+            // over the previewer box.
+            _world.UseButtonHeld = Main.mouseLeft && _previewerArea.Contains(Main.mouseX, Main.mouseY);
             foreach (SimulatorProjectile proj in _displayProjectiles)
             {
                 proj.SetCollisionBounds(collisionMin, collisionMax);

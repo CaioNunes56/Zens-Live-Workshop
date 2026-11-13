@@ -77,6 +77,7 @@ then         Terraria: tile collision + OnTileCollide (Collision stage: Bounce),
 | Stick (impact) | Collision | - | starts the motion hold: zero velocity on impact, then held (no stages 1-2, zero velocity after stage 3) until its end tick |
 | Stick to enemy (instant, On hit NPC) | None | - | starts the enemy hold: rides along with the enemy, then dies |
 | Spin (instant) | None | no | adds to the rigid body's spin (`IBehaviorProjectile.Spin`, clamped to MaxSpin); the rigid-body step (stage 1 or 4) then turns the sprite with it; nothing in Simple physics |
+| Follow Cursor (timed) | Override | yes (default for overrides) | steers to the cursor (or a point circling it) with an acceleration cap and braking; "When it ends" on the window's end moment (below) |
 | Gravity (instant) | DefaultForces | no | runs before stage 1, so it applies that tick; from On impact it applies from the next tick (stage 1 already ran) |
 
 Motion hold (2026-11-13, Plans/NewBlocks.md M5, not tested in-game): one more piece of shared pipeline state, like
@@ -102,6 +103,13 @@ first stuck tick its release tick = elapsed + duration; held while `elapsed < re
 killed. A tick held on an enemy is a held tick (no stages 1-2, zero velocity) and, after the overrides,
 `MotionPipeline.FollowEnemy` moves it onto `enemyCenter + offset` (`MoveBy(c + offset - Center)`; generated
 `Projectile.position += c + offset - Projectile.Center`, the same float order). Generated only when `UsesEnemyHold`.
+
+Window end moment (2026-11-13, step 10, Follow Cursor; not tested in-game): a timed block in a motion stage that
+overrides `HasWindowEnd => true` gets one more call on `WindowEndTick` = `EndTick + 1`, the tick after its window:
+`OnWindowEnd(projectile)` in the runner's stage loop (in timeline order, where the block would have run), and
+`WindowEndGuard` + `WindowEndStatements()` written right after the block's window code in the generated stage. The
+default forces of that tick already ran (stage 1: the window is over), so an end that sets the velocity has the last
+word that tick. Only for stage blocks (Steering / Override) today.
 
 ## Why it works / undocumented details
 - **One set of rules:** `MotionPipeline` (static, `Content/Behavior/Motion/MotionPipeline.cs`) answers every question

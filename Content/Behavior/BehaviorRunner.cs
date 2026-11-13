@@ -393,11 +393,17 @@ namespace ZensLiveWorkshop.Content.Behavior
         {
             foreach (TimedActionBlock block in MotionPipeline.StageActions(_graph, stage).ToList())
             {
-                if (!block.RunsOnTimelineTick(_projectile.ElapsedTicks))
-                    continue;
-
-                RunAction(block);
-                Report(_graph.NodeOf(block));
+                int elapsedTicks = _projectile.ElapsedTicks;
+                if (block.RunsOnTimelineTick(elapsedTicks))
+                {
+                    RunAction(block);
+                    Report(_graph.NodeOf(block));
+                }
+                else if (block.HasWindowEnd && elapsedTicks == block.WindowEndTick)
+                {
+                    // The block's end moment, in its place in the stage (generated: right after its window code).
+                    block.OnWindowEnd(_projectile);
+                }
             }
         }
 
