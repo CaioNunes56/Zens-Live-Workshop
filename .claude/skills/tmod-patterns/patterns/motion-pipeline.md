@@ -76,6 +76,7 @@ then         Terraria: tile collision + OnTileCollide (Collision stage: Bounce),
 | Magnet (timed) | Steering | no | adds `direction * strength` towards (or away from) the target within its range; several Magnets and gravity add up |
 | Stick (impact) | Collision | - | starts the motion hold: zero velocity on impact, then held (no stages 1-2, zero velocity after stage 3) until its end tick |
 | Stick to enemy (instant, On hit NPC) | None | - | starts the enemy hold: rides along with the enemy, then dies |
+| Spin (instant) | None | no | adds to the rigid body's spin (`IBehaviorProjectile.Spin`, clamped to MaxSpin); the rigid-body step (stage 1 or 4) then turns the sprite with it; nothing in Simple physics |
 | Gravity (instant) | DefaultForces | no | runs before stage 1, so it applies that tick; from On impact it applies from the next tick (stage 1 already ran) |
 
 Motion hold (2026-11-13, Plans/NewBlocks.md M5, not tested in-game): one more piece of shared pipeline state, like

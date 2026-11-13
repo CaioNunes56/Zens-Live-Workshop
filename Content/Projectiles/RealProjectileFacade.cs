@@ -98,6 +98,13 @@ namespace ZensLiveWorkshop.Content.Projectiles
         /// <inheritdoc/>
         public bool RotationFollowsMotion { get; set; } = true;
 
+        /// <summary>The rigid body's spin (the generated _spin field), radians per tick, positive = clockwise.</summary>
+        public float Spin
+        {
+            get => _spin;
+            set => _spin = value;
+        }
+
         /// <summary>
         /// Projectile.position += offset (a teleport). Sets netUpdate, like the generated code: other clients only see a
         /// teleport through a sync. Unlike the previewer, nothing keeps it out of tiles (in-game a teleport can land in them).

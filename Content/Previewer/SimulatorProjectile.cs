@@ -23,6 +23,14 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// <inheritdoc/>
         public bool RotationFollowsMotion { get; set; } = true;
 
+        /// <inheritdoc/>
+        /// <summary>The rigid body's <see cref="_spin"/> (radians per tick, screen space, positive = clockwise).</summary>
+        public float Spin
+        {
+            get => _spin;
+            set => _spin = value;
+        }
+
         /// <summary>
         /// THIS projectile's per-projectile state, keyed by (owner, slot): trigger-limit counters (owner: the link), Delay
         /// timers, conditions' state (Branch "first N" counter; owner: the branch's condition) and any block's own slots.

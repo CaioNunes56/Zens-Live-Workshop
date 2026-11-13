@@ -75,6 +75,7 @@ public override void ExecuteBehavior(IBehaviorProjectile projectile)
 | `MoveBy` | `_center += offset`, then clamp into the box | `Projectile.position += offset; Projectile.netUpdate = true;` (no clamp: can land in tiles) | Teleport |
 | `SwitchSprite` | `ApplySprite` + clamp | the generated `SetSprite` (frame 0, `Projectile.Resize(hitbox, hitbox)`) + new texture, cut, silhouette, facing; nothing without a readable file | Transform |
 | `StopDealingDamage` (2026-11-13) | nothing (the menu never deals damage) | `Projectile.damage = 0; penetrate = -1; tileCollide = false;` (IL of `Projectile.Damage`: NPC hits only while `damage > 0`; ExampleJavelinProjectile) | Stick to enemy |
+| `Spin` (2026-11-13) | `_spin` (rigid body angular velocity, radians per tick, + = clockwise) | `_spin` (the generated `_spin` field, `ProjectileMotionCodeGenerator.SpinField`) | Spin Block (adds, clamped to `RigidBodyPhysics.MaxSpin`); meaningless in Simple physics |
 | `Kill` | `Active = false`, then `BehaviorRunner.OnKill()` (Death event), once | `Projectile.Kill()` (returns early when inactive; its `OnKill` calls `BehaviorRunner.OnKill()`) | Recall (catch) |
 | `World` | `PreviewWorld` given by `PlayerPreviewer` (3-argument constructor; `PreviewWorld.Detached` with 2 arguments): the previewer's approximate particles and shake | `RealWorld`: `Dust.NewDustPerfect`, `PunchCameraModifier` (arena: `StageCamera.AddShake`) | Particles, Screen shake (behavior-world.md: its members have their own table) |
 

@@ -74,7 +74,9 @@ Generic
   straight, so drag lines the sprite up with it and nothing turns it after that. Launch Spin + low Stability already
   gives a tumbling projectile (the user: "kind of works better"). The rework is about making this intuitive: a Spin
   block (set / add spin at a point or on impact, e.g. together with Gravity Off), a "free spin" option for axes /
-  shurikens (no spin damping, no weathervane), and UI hints on what Stability and Launch Spin do. Also ties in with
+  shurikens (no spin damping, no weathervane), and UI hints on what Stability and Launch Spin do. (2026-11-13: a first
+  Spin Block is built, not tested in-game: `SpinBlock` adds spin on the timeline or on hit NPC, rigid body only;
+  Plans/NewBlocks.md step 9.) Also ties in with
   Recall under rigid body (bugs below) and rotating hitboxes. Design it before coding (previewer, interpreter and
   generated code together).
 - Mirror rigid-body physics with the player's direction, so it behaves the same both ways (hook point: one direction multiplier applied in `MotionPipeline` to what the steering and override stages compute, not in every block)

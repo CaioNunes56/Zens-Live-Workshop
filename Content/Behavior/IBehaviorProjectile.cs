@@ -58,6 +58,14 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// </summary>
         bool RotationFollowsMotion { get; set; }
 
+        /// <summary>
+        /// The rigid body's angular velocity, radians per tick, positive = clockwise on screen (Y down; the Launch Spin
+        /// slider's unit and sign, RigidBodyPhysics): the generated <c>_spin</c> field. Damped by Stability and turned
+        /// into the airflow by the drag torque every rigid-body step; meaningless in Simple physics (the rotation follows
+        /// the velocity there). The Spin Block adds to it.
+        /// </summary>
+        float Spin { get; set; }
+
         /// <summary>Projectile.position += offset (a teleport: the velocity is kept). A real projectile also sets netUpdate.</summary>
         void MoveBy(Vector2 offset);
 

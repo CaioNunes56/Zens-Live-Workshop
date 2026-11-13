@@ -272,6 +272,8 @@ and Particles / Screen shake blocks; they show no header until a block uses them
   names, and a `VisibleWhen` reading a float parameter)
 - Content/ActionBlocks/Blocks/DebuffBlock.cs, LifestealBlock.cs, PushBlock.cs (Combat group, On hit NPC first, `ActionStatements(eventType)`,
   EnemyScope's shared parameters appended to their own)
+- Content/ActionBlocks/Blocks/SpinBlock.cs (instant, stage None, writes the facade's `Spin`; generated code depends on the
+  physics mode: a comment in Simple physics, where the `_spin` field doesn't exist)
 - Content/ActionBlocks/Blocks/HomingBlock.cs, MagnetBlock.cs (timed Steering with a target from TargetSelector;
   Homing's `ReplacesDefaultForces` reads a setting; option descriptions tell that "Nearest enemy" needs the arena)
 - Content/CodeGeneration/WeaponCompiler.cs (GenerateProjectileCode), BehaviorCodeGenerator.cs (TimelineActionCode,

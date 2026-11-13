@@ -27,7 +27,10 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
         private const string SpriteIndexField = "_spriteIndex";
         private const string InitializedField = "_motionInitialized";
-        private const string SpinField = "_spin";
+        /// <summary>The generated rigid body's angular velocity field (radians per tick; only in rigid-body mode). The Spin Block writes it.</summary>
+        public const string SpinField = "_spin";
+        /// <summary>The generated rigid body's spin limit constant (RigidBodyPhysics.MaxSpin; only in rigid-body mode).</summary>
+        public const string MaxSpinConstant = "MaxSpin";
         private const string StepMethod = "StepRigidBody";
         private const string TexturesField = "SpriteTextures";
 

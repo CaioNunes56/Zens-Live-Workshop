@@ -9,7 +9,8 @@ by the user 2026-11-13 (good); the Gravity Block (step 1) is not tested in-game 
 Magnet, Orbit's Cursor centre, generated helpers, chaseable stage dummy) built 2026-11-13, not tested in-game. Step 5
 (hit context, enemy scope, Debuff, Lifesteal, On hit NPC texts + netUpdate) built 2026-11-13, not tested in-game. Step 6
 (Push, pushable dummies) built 2026-11-13, not tested in-game. Step 7 (motion hold, Stick) built 2026-11-13, not
-tested in-game. Step 8 (Stick to enemy, enemy hold, Synced slots in the interpreter) built 2026-11-13, not tested in-game. Written by a
+tested in-game. Step 8 (Stick to enemy, enemy hold, Synced slots in the interpreter) built 2026-11-13, not tested in-game.
+Step 9 (Spin Block, added to the batch by the user on 2026-11-13) built 2026-11-13, not tested in-game. Written by a
 `tmod-expert` (Fable) pass that read the code, the patterns and tModLoader's source (`ModSources/TmodRepo`: ExampleMod
 and the patches).
 Source list: TODOS.md "# New action blocks", plus "Conditions for other nodes", "Add particles support", the release
@@ -34,6 +35,7 @@ tiles); **arena** = the real world with `InterpreterProjectile` / `RealProjectil
 | 9 | Push (`PushBlock`): push / pull enemies, replaces "Knockback override" | Combat (new) | instant | On hit NPC first, all four | None | M1, M3, M7 | 6 |
 | 10 | Stick (`StickBlock`): stick in tiles | Collision | impact | On impact | Collision | M5 | 7 |
 | 11 | Stick to enemy (`StickToEnemyBlock`) | Collision | instant | On hit NPC | None | M1, M3, M5 | 8 |
+| 12 | Spin (`SpinBlock`): adds rigid-body spin | Motion | instant | Timeline, On hit NPC (as Speed) | None | facade `Spin` | 9 |
 | - | Area | - | - | - | - | not a block: the "Enemies nearby" scope of blocks 7-9 (M3), Q9 | 5 |
 | - | Effect ("change an entity property") | Appearance / Combat | instant | - | - | proposed scope in 3.1, recommend after this batch (Q10) | later |
 | - | Tween | - | - | - | - | recommend its own plan after this batch (3.2, Q11) | later |
@@ -309,6 +311,25 @@ each side does it. `World` is the new facade part of M1.
 - **Multiplayer:** the first Synced slots: the interpreter needs `SendExtraAI` / `ReceiveExtraAI` (in-world-
   interpreter.md lists it as missing), the generator already writes them.
 
+### 1.12 Spin Block (step 9, added 2026-11-13)
+
+- **User terms (the user):** "a spin block that acts like the speed block but only adds spin to it".
+- **Choices made for the user (main session, change freely):** `InstantActionBlock`, Motion group, the same events as
+  SpeedBlock (its default: Timeline and On hit NPC); one effect only: ADD to the rigid body's angular velocity; no Set
+  mode (could be added later as an option, like Speed's modes).
+- **Parameters:** `Spin` ("Spin added (radians per tick, + = clockwise)", 0.2, -0.5..0.5 = the Launch Spin slider's range,
+  2 decimals).
+- **Rule (all sides):** `spin = Clamp(spin + Spin, -RigidBodyPhysics.MaxSpin, RigidBodyPhysics.MaxSpin)` (the clamp
+  RigidBodyPhysics.Step uses). Stage None: it doesn't touch the velocity.
+- **Menu / Arena:** new facade member `float Spin { get; set; }` (SimulatorProjectile and RealProjectileFacade `_spin`).
+- **Generated:** `_spin = MathHelper.Clamp(_spin + 0.2f, -MaxSpin, MaxSpin);` (the field and constant
+  ProjectileMotionCodeGenerator writes in rigid-body mode); in Simple physics a comment only (no `_spin` field exists).
+- **Can't show:** nothing in Simple physics (the rotation follows the velocity): the description says "Rigid body physics
+  only". The kick fades: Stability damps the spin and the drag torque turns the sprite into the airflow (TODOS "REWORK
+  physics"; RigidBodyPhysics unchanged).
+- **Multiplayer:** from the timeline every machine adds it; from On hit NPC only the owner (the spin isn't synced:
+  a small visual difference on other clients).
+
 ## 2. Shared mechanisms (each built once, with its pattern)
 
 ### M1. The world around the projectile: `IBehaviorWorld` (pattern `behavior-world.md`, DRAFT; updates `projectile-facade.md`)
@@ -489,6 +510,7 @@ Split into Stick (tiles, step 7) and Stick to enemy (step 8), both with a durati
 | 6 | **Push** + M7 (pushable dummies) (BUILT 2026-11-13, not tested in-game) | M | 5 | 6.6 |
 | 7 | M5 (motion hold) + **Stick** (BUILT 2026-11-13, not tested in-game) | M | - (can move earlier) | 6.7 |
 | 8 | **Stick to enemy** + Synced slots in the interpreter (`SendExtraAI` / `ReceiveExtraAI`) (BUILT 2026-11-13, not tested in-game) | M | 5, 7 | 6.8 |
+| 9 | **Spin** (facade `Spin`) (added by the user 2026-11-13; BUILT 2026-11-13, not tested in-game) | S | - | 8.9 below |
 | later | Property (Effect) block, Tween, Area visuals, Heal target, locked homing target, conditions on the hold | - | own plans | - |
 
 Steps 1, 2 and 7 touch no NPC and no new facade part: they can be done in any order or first. Every step that adds
@@ -612,6 +634,9 @@ UNVERIFIED (from memory or inferred; each is checked in tModLoader.dll or in-gam
    second: sticks once, then bounces; export matches.
 8. **Stick to enemy:** sticks in the dummy where it hit, deals no further damage, with pushable dummies it rides
    along; disappears after its time or when the enemy is gone; pierce 3 still sticks on the first hit; export matches.
+
+9. **Spin:** rigid body: a Spin at 0.3 s visibly speeds up the tumbling and fades (Stability); a negative value spins the
+   other way; Simple physics: no visible change; menu, arena and export look the same; Spin on hit NPC in the arena.
 
 ## 9. Open questions for the user (recommended answer first)
 
@@ -805,3 +830,16 @@ Filled in while steps 1 to 8 are built: anything uncertain, skipped or simplifie
   its time, dies when the enemy goes inactive, a second hit re-sticks; the interpreter and the compiled generated code
   give bit-identical traces, the same damage / penetrate / tileCollide after the hit and byte-identical SendExtraAI data
   (also with a Homing cursor's aim slots), which ReceiveExtraAI reads back exactly (round trip); older scenarios unchanged.
+- Step 9: Spin follows SpeedBlock's events (InstantActionBlock's default: Timeline + On hit NPC), not On impact: "spin on
+  every bounce" would need On impact added to `SupportedEvents` (one line; check whether wanted). No "Set" mode (only
+  add); could become an option like Speed's modes.
+- Step 9: in Simple physics the block does nothing on every side; the generated code then gets a comment instead of the
+  statement (Simple exports have no `_spin` field). The previewer and the interpreter still add to their spin value,
+  which nothing reads in Simple mode.
+- Step 9: the spin is clamped to `RigidBodyPhysics.MaxSpin` (0.6) as soon as it is added, like Step clamps it; three
+  +0.5 kicks on one tick give 0.6, not 1.5.
+- Step 9: Spin from On hit NPC is not synced (owner only): other clients don't see that kick.
+- Step 9: Spin icon is a script-drawn placeholder (a purple spiral).
+- Step 9: headless: rigid body with +0.3, -0.4 and three +0.5 kicks (clamped) and a Gravity Off: previewer == interpreter
+  (float rounding); the compiled generated code compiles and gets the same statements, but its rigid body can't be run
+  headless (no silhouette in the harness, as for the older rigid-body scenarios); Simple physics: no change in motion.
