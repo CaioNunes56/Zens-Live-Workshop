@@ -46,7 +46,7 @@ Movement (since phase 1 step 9 each movement block declares its stage in the per
 - Home toward the cursor: same Steering block with the cursor as target (the cursor is per player: needs sync)
 - Orbit a point or the owner: built 2026-11-12, not tested in-game (`OrbitBlock`, timed Override: Owner / Where it started; the Cursor centre comes with Plans/NewBlocks.md step 4)
 - Magnet: pull every projectile onto a target: Steering, so several pulls and gravity add up instead of the last one winning
-- Gravity on/off switch at a point in the timeline: built 2026-11-12, not tested in-game (`GravityBlock`: Off / On / Toggle, Timeline + On impact; placeholder icon)
+- Gravity on/off switch at a point in the timeline: built 2026-11-12, NEEDS REWORK with the physics rework below, not tested in-game (`GravityBlock`: Off / On / Toggle, Timeline + On impact; placeholder icon)
 
 On hit / combat
 - Sticky: the projectile sticks instead of dying on collision
@@ -67,6 +67,13 @@ Generic
 # Physics and motion
 
 - Make the physics much more intuitive
+- REWORK physics, starting with the Gravity Block (the user, 2026-11-13): when gravity is switched off mid-flight the
+  projectile just translates along its last direction and stops rotating on its axis. The rigid body already has an
+  angular velocity (`spin` in `RigidBodyPhysics.Step`), but only drag torque drives it, so nothing keeps or starts a
+  spin once gravity is gone. Idea: make angular velocity a real part of the body: keep the spin it has (conserved,
+  slowed only by angular drag), and/or an "Angular velocity" setting / toggle (initial spin, maybe a block to set or
+  add spin), so a projectile can tumble without gravity. Also ties in with Recall under rigid body (bugs below) and
+  rotating hitboxes. Design it before coding (previewer, interpreter and generated code together).
 - Mirror rigid-body physics with the player's direction, so it behaves the same both ways (hook point: one direction multiplier applied in `MotionPipeline` to what the steering and override stages compute, not in every block)
 - Setting to enable, disable or customize collision
 
