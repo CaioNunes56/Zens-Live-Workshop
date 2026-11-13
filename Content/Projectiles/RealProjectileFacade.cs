@@ -29,6 +29,8 @@ namespace ZensLiveWorkshop.Content.Projectiles
     {
         private readonly Projectile _projectile;
         private readonly ProjectileDefinition _definition;
+        /// <summary>The real world around this projectile (its hit context is set by InterpreterProjectile.OnHitNPC).</summary>
+        private readonly RealWorld _world;
         /// <summary>This projectile's state slots (the generated code's one field per (owner, slot)).</summary>
         private readonly StateStore _state = new();
         /// <summary>Projectile.timeLeft at spawn: the generated LifeTime field.</summary>
@@ -57,7 +59,7 @@ namespace ZensLiveWorkshop.Content.Projectiles
             _projectile = projectile;
             _definition = definition;
             _lifetimeTicks = lifetimeTicks;
-            World = new RealWorld(projectile);
+            _world = new RealWorld(projectile);
         }
 
         // ---------------------------------------------------------------- IBehaviorProjectile
@@ -77,7 +79,7 @@ namespace ZensLiveWorkshop.Content.Projectiles
 
         /// <inheritdoc/>
         /// <summary>The real world (<see cref="RealWorld"/>: Terraria's Dust and camera modifiers), exactly as the generated code calls them.</summary>
-        public IBehaviorWorld World { get; }
+        public IBehaviorWorld World => _world;
 
         /// <summary>OnTileCollide's oldVelocity: set by <see cref="InterpreterProjectile.OnTileCollide"/> before the runner's OnTileCollide.</summary>
         public Vector2 ImpactOldVelocity { get; set; }
@@ -214,6 +216,12 @@ namespace ZensLiveWorkshop.Content.Projectiles
         {
             _timeLeftAtKill = timeLeft;
         }
+
+        /// <summary>OnHitNPC's target and damageDone for the On hit NPC actions (World.HitEnemy / HitDamage), until <see cref="EndHit"/>.</summary>
+        public void BeginHit(int enemy, int damageDone) => _world.BeginHit(enemy, damageDone);
+
+        /// <summary>After the On hit NPC actions: the other hooks have no hit context.</summary>
+        public void EndHit() => _world.EndHit();
 
         /// <summary>
         /// Once, on the first AI tick before anything else (the previewer does it at spawn, the generated code at the start

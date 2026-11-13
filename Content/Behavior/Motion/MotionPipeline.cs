@@ -94,6 +94,15 @@ namespace ZensLiveWorkshop.Content.Behavior.Motion
         public static bool ChangesDefaultForces(BehaviorGraph graph) =>
             ConnectedActions(graph).Any(action => action.MotionStage == MotionStage.DefaultForces);
 
+        /// <summary>
+        /// Whether an action reached from <paramref name="eventType"/> changes the motion (a <see cref="MotionStage"/> other
+        /// than None: Speed, Gravity...). After the On hit NPC actions, which run on the owner's machine only, the projectile
+        /// is then synced: the generated OnHitNPC ends with <c>Projectile.netUpdate = true;</c> and the in-world interpreter
+        /// sets it too (blocks that move the projectile, Teleport, set it themselves).
+        /// </summary>
+        public static bool ChangesMotionOn(BehaviorGraph graph, GraphEventType eventType) =>
+            graph.Nodes.OfType<ActionNode>().Any(node => graph.RootEvent(node) == eventType && node.Action.MotionStage != MotionStage.None);
+
         private static IEnumerable<ActionBlock> ConnectedActions(BehaviorGraph graph) =>
             graph.Nodes.OfType<ActionNode>().Where(node => graph.RootEvent(node) != null).Select(node => node.Action);
 

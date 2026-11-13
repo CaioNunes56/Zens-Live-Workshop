@@ -3,6 +3,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.Behavior.Motion;
 using ZensLiveWorkshop.Content.Items;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Workshop.Definitions;
@@ -111,12 +112,27 @@ namespace ZensLiveWorkshop.Content.Projectiles
         }
 
         /// <summary>
-        /// Hit an NPC (Projectile.Damage, after the move, before timeLeft--). Owner's machine only (tModLoader's doc):
-        /// multiplayer needs netUpdate after the actions that change the projectile (TODOS.md "Bugs").
+        /// Hit an NPC (Projectile.Damage, after the move, before timeLeft--; with pierce once per NPC hit). Owner's machine
+        /// only (tModLoader's doc): the actions see the hit (World.HitEnemy = target.whoAmI, HitDamage = damageDone) while
+        /// they run, and when one of them changes the motion the projectile is synced (netUpdate), as the generated
+        /// OnHitNPC ends (MotionPipeline.ChangesMotionOn).
         /// </summary>
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
-            _runner.OnHitNPC();
+            _facade.BeginHit(target.whoAmI, damageDone);
+            try
+            {
+                _runner.OnHitNPC();
+            }
+            finally
+            {
+                _facade.EndHit();
+            }
+
+            if (MotionPipeline.ChangesMotionOn(WorkshopProject.Current.Projectile.Behavior, GraphEventType.HitNPC))
+            {
+                Projectile.netUpdate = true;
+            }
         }
 
         /// <summary>

@@ -282,6 +282,14 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         /// <summary>The action's generated statements, indented with 3 tabs, each ending in a newline. No time guard.</summary>
         protected abstract string ActionStatements();
 
+        /// <summary>
+        /// The statements for the hook the action is reached in (<paramref name="eventType"/>: Spawn = AI(), TileImpact =
+        /// OnTileCollide, HitNPC = OnHitNPC, Death = OnKill), for blocks whose code depends on what that hook has in scope
+        /// (OnHitNPC's <c>target</c> and <c>damageDone</c>: Behavior.Targets.EnemyScope). By default
+        /// <see cref="ActionStatements()"/> for every hook; the timeline code passes Spawn.
+        /// </summary>
+        protected virtual string ActionStatements(GraphEventType eventType) => ActionStatements();
+
         /// <summary>The timeline's time guard line: the action runs on the tick elapsedTicks == <see cref="ActionBlock.StartTick"/>.</summary>
         public string TimelineGuard =>
             $"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} == {StartTick.ToString(CultureInfo.InvariantCulture)})\n";
@@ -295,13 +303,13 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
             StringBuilder builder = new StringBuilder();
             builder.Append(TimelineGuard);
             builder.Append($"\t\t\t{{\n");
-            builder.Append(GeneratedCodeFormat.Indent(ActionStatements()));
+            builder.Append(GeneratedCodeFormat.Indent(ActionStatements(GraphEventType.Spawn)));
             builder.Append($"\t\t\t}}\n");
             return builder.ToString();
         }
 
         /// <summary>The statements alone: other events, chains and delays run the action every time they reach it.</summary>
-        public sealed override string GenerateStatements(GraphEventType eventType) => ActionStatements();
+        public sealed override string GenerateStatements(GraphEventType eventType) => ActionStatements(eventType);
     }
 
     public abstract class TimedActionBlock : ActionBlock

@@ -54,7 +54,7 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
   |---|---|---|
   | Spawn | `AI()`, guarded by `elapsedTicks` (timing still on the block: StartTime/Duration) | yes |
   | TileImpact | `public override bool OnTileCollide(Vector2 oldVelocity)` | yes (box edges) |
-  | HitNPC | `public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)` (only on the owner's side) | **no**: no NPCs; the strip, menu and tooltips say "not previewed" |
+  | HitNPC | `public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)` (only on the owner's side; `target` / `damageDone` in scope: `InstantActionBlock.ActionStatements(eventType)`) | **no**: no NPCs; the strip, menu and tooltips say "not previewed" |
   | Death | `public override void OnKill(int timeLeft)` (ExampleBullet overrides it the same way) | yes: lifetime over or killed on impact (`SimulatorProjectile.Kill` calls `BehaviorRunner.OnKill` once) |
 - Code per event: `ActionBlock.GenerateStatements(eventType)` (virtual; by default the block's `ToString()`).
   Instant blocks implement `protected abstract string ActionStatements()`: `InstantActionBlock` seals both
@@ -62,9 +62,12 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
   `TimelineGuard`, `if (elapsedTicks == <start tick>)`). On the timeline the generator uses
   `BehaviorCodeGenerator.TimelineActionCode(block)` instead, which puts the chain inside the same guard. Timed and
   impact blocks override `ToString()`. Actions add generated usings with `RequiredUsings`.
-- Trigger limits only on repeating events (`GraphEventInfo.CanRepeat`: TileImpact). HitNPC fires once because the
-  generated projectile pierces 1 NPC (`penetrate = 1`). ExampleMod has no projectile killing itself inside OnHitNPC,
-  so "despawn after N hits" is left out until that's verified.
+- Trigger limits only on TileImpact (`GraphEventInfo.CanRepeat`). Since the pierce stat HitNPC fires once per enemy
+  hit (the texts say so since 2026-11-13), but its links still take no trigger limit and no Delay / Repeat
+  (Plans/NewBlocks.md section 6). ExampleMod has no projectile killing itself inside OnHitNPC, so "despawn after N
+  hits" is left out until that's verified. While the HitNPC actions run, the host sets the hit context
+  (`IBehaviorWorld.HitEnemy` / `HitDamage`), and OnHitNPC ends with `Projectile.netUpdate = true;` when an action
+  reached from it changes the motion (enemy-effects.md).
 - Impact kill rule: only impact blocks (Bounce) can keep the projectile alive (`impactBlockRan`). Other actions on
   impact (a sound) run and the projectile still dies, as with tModLoader's default.
 - Trigger limits are per link and per projectile: the link owns a state slot (`GraphLink.StateSlots` =

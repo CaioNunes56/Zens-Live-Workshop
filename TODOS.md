@@ -19,7 +19,7 @@
 - Some button hitboxes are shifted from where the button is drawn
 - ~~Generated class names lose their inner capitals~~: fixed in item stats step 3 (2026-11-11, tested in-game: works): `CodeGeneration.GeneratedIdentifiers.ToClassName` keeps inner capitals ("MyWeapon" -> `MyWeapon`, "sword of doom" -> `SwordOfDoom`), drops accents and apostrophes inside words, prefixes a leading digit, ASCII only
 - ~~The generated projectile's class name is the sprite's file name as is (`WorkshopValues.RuntimeProjectileName`): a file name with spaces or a leading digit gives code that doesn't compile. Fix: `GeneratedIdentifiers.ToClassName` for it too, AND copy the texture under that name (the default ModProjectile.Texture is namespace path + class name)~~: fixed 2026-11-12, not tested in-game: `WeaponCompiler.ProjectileClassName()` (ToClassName of the file name; + "Projectile" when it equals the item's class name), used for the class, its .cs, the main .png and the Transform/Sound files' prefix
-- Multiplayer: actions run from `OnHitNPC` (owner only, e.g. Speed) don't set `Projectile.netUpdate`, so other clients only see the change at the next sync
+- ~~Multiplayer: actions run from `OnHitNPC` (owner only, e.g. Speed) don't set `Projectile.netUpdate`, so other clients only see the change at the next sync~~: fixed 2026-11-13, not tested in-game (Plans/NewBlocks.md step 5): when an action reached from On hit NPC changes the motion (`MotionPipeline.ChangesMotionOn`), the generated OnHitNPC ends with `Projectile.netUpdate = true;` and `InterpreterProjectile.OnHitNPC` sets it too
 - Generated projectiles without a Transform Block get compiler warnings CS0169 (`SpriteTextures` never used) and CS0649 (`_spriteIndex` never assigned): harmless, but they show in the user's build
 - ~~Generated `OnKill` reads the age as `(LifeTime - Projectile.timeLeft)`, but `Projectile.Kill` sets `timeLeft = 0` before calling OnKill, so a Death-event Branch on "elapsed at least" always sees the full lifetime (previewer and in-world interpreter use the real age). Fix: use OnKill's `timeLeft` parameter there (`GeneratedCodeConstants.ElapsedTicksInAnyHook` is wrong only in OnKill)~~: fixed in item stats step 3 (2026-11-11, tested in-game: works): conditions read the age through `BehaviorCondition.ElapsedTicksExpression`, which BehaviorCodeGenerator sets to `GeneratedCodeConstants.ElapsedTicksInOnKill` (`(LifeTime - timeLeft)`, OnKill's parameter) in OnKill, the same age the interpreter uses (RealProjectileFacade.MarkKilled)
 - Small cleanups: a doc comment in `GeneratedCodeConstants.cs` sits above the wrong constant; unused usings in `WeaponCompiler.cs`; `WorkshopValues.ResetValues` is never called (so `SpeedMultiplier` starts at 0 until the motion panel writes it)
@@ -50,8 +50,8 @@ Movement (since phase 1 step 9 each movement block declares its stage in the per
 
 On hit / combat
 - Sticky: the projectile sticks instead of dying on collision
-- Apply buff or debuff (type, duration)
-- Heal the owner or the target
+- Apply buff or debuff (type, duration): built 2026-11-13, not tested in-game (`DebuffBlock`, Combat group: 12 vanilla debuffs on the enemy hit or every enemy nearby; buffs on the owner not offered, Plans/NewBlocks.md Q15)
+- Heal the owner or the target: the owner built 2026-11-13, not tested in-game (`LifestealBlock`: a fixed amount, or a share of the damage dealt); the target left out (Plans/NewBlocks.md Q8)
 - Knockback override
 - Pull enemies in or push them away
 

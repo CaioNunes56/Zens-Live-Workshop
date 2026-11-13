@@ -28,7 +28,7 @@
         {
             GraphEventType.Spawn => "Runs at its time on the timeline, counted from when the projectile spawns",
             GraphEventType.TileImpact => "Runs every time the projectile hits a tile",
-            GraphEventType.HitNPC => "Runs when the projectile hits an NPC (it pierces 1 NPC, so it then dies)",
+            GraphEventType.HitNPC => "Runs every time the projectile hits an NPC (once per enemy with pierce; it dies when its pierce runs out)",
             GraphEventType.Death => "Runs once, when the projectile dies (lifetime over, or killed on impact)",
             _ => string.Empty,
         };
@@ -43,15 +43,16 @@
 
         /// <summary>
         /// Whether a Delay or a Repeat (FlowNode.RunsFollowingNodesLater) may follow the event: their timers are counted
-        /// down in AI(), which stops when the projectile dies, so not after OnKill or OnHitNPC (the projectile pierces 1
-        /// NPC and dies on that hit).
+        /// down in AI(), which stops when the projectile dies, so not after OnKill, nor after OnHitNPC (kept as it was
+        /// when projectiles pierced 1 NPC; with the pierce stat a hit can be followed by more flight: Plans/NewBlocks.md
+        /// section 6, out of scope for now).
         /// </summary>
         public static bool AllowsDelay(GraphEventType eventType) =>
             eventType == GraphEventType.Spawn || eventType == GraphEventType.TileImpact;
 
         /// <summary>
-        /// True for events that can fire several times per projectile, so their links take a trigger limit.
-        /// HitNPC fires once: the generated projectile pierces 1 NPC (Projectile.penetrate = 1) and dies on its first hit.
+        /// True for events whose links take a trigger limit (TileImpact). HitNPC can fire several times since the pierce stat
+        /// (once per enemy hit), but trigger limits after it aren't offered yet (Plans/NewBlocks.md section 6).
         /// </summary>
         public static bool CanRepeat(GraphEventType eventType) => eventType == GraphEventType.TileImpact;
     }

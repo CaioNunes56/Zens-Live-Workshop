@@ -6,7 +6,8 @@ is fine for now; if anything isn't good we can revert or change it after") and a
 Progress: step 1 (groups + Gravity), step 2 (Orbit) and step 3 (IBehaviorWorld effects half, preview effects,
 arena shake stack, Particles, Screen shake, dropdowns in block menus) built 2026-11-12; step 3 tested in-game
 by the user 2026-11-13 (good); the Gravity Block (step 1) is not tested in-game yet. Step 4 (targets: Homing,
-Magnet, Orbit's Cursor centre, generated helpers, chaseable stage dummy) built 2026-11-13, not tested in-game. Written by a
+Magnet, Orbit's Cursor centre, generated helpers, chaseable stage dummy) built 2026-11-13, not tested in-game. Step 5
+(hit context, enemy scope, Debuff, Lifesteal, On hit NPC texts + netUpdate) built 2026-11-13, not tested in-game. Written by a
 `tmod-expert` (Fable) pass that read the code, the patterns and tModLoader's source (`ModSources/TmodRepo`: ExampleMod
 and the patches).
 Source list: TODOS.md "# New action blocks", plus "Conditions for other nodes", "Add particles support", the release
@@ -482,7 +483,7 @@ Split into Stick (tiles, step 7) and Stick to enemy (step 8), both with a durati
 | 2 | **Orbit Block** (Owner / Where it started): the first block with its own state slots (BUILT 2026-11-12, not tested in-game) | S-M | - | 6.2 |
 | 3 | M1 (`IBehaviorWorld`, effects half) + M6 + **Particles** + **Screen shake**; `ActionBlock`'s default config section passes the popup host so Dropdown options open (today the block menu falls back to a row of buttons) (BUILT 2026-11-12, not tested in-game) | M-L | - | 6.3 |
 | 4 | M1 (targets half) + M2 + M4 + M7 (chaseable dummy) + **Homing** + **Magnet** + Orbit's Cursor centre (BUILT 2026-11-13, not tested in-game) | L | 3 | 6.4 |
-| 5 | M3 (hit context, enemy scope, `ActionStatements(eventType)`, OnHitNPC texts + netUpdate) + **Debuff** + **Lifesteal** | M-L | 3 | 6.5 |
+| 5 | M3 (hit context, enemy scope, `ActionStatements(eventType)`, OnHitNPC texts + netUpdate) + **Debuff** + **Lifesteal** (BUILT 2026-11-13, not tested in-game) | M-L | 3 | 6.5 |
 | 6 | **Push** + M7 (pushable dummies) | M | 5 | 6.6 |
 | 7 | M5 (motion hold) + **Stick** | M | - (can move earlier) | 6.7 |
 | 8 | **Stick to enemy** + Synced slots in the interpreter (`SendExtraAI` / `ReceiveExtraAI`) | M | 5, 7 | 6.8 |
@@ -728,3 +729,23 @@ Filled in while steps 1 to 8 are built: anything uncertain, skipped or simplifie
   `nb/wh`, enemies written into `Main.npc`, cursor through `Main.mouseX/Y`): the six step 4 scenarios give bit-identical
   traces in the interpreter and the compiled generated code; the previewer matches for owner / cursor targets (no enemies
   in the menu); the 17 older scenarios give identical traces and byte-identical generated code.
+- Step 5: the "does nothing outside On hit NPC" warning for "Affects: The enemy hit" and Lifesteal's "Part of the damage"
+  is each option's description line (shown while it is selected), not a separate line that depends on the chosen event
+  in the config menu; the block still offers every event. Check that it reads clearly.
+- Step 5: Lifesteal's "Of the damage (%)" is an `IntParameter` (1..100) instead of a float with 0 decimals, so both
+  sides use the same int arithmetic: `Math.Max(1, damageDone * percent / 100)`.
+- Step 5: all 12 debuffs were checked in `BuffID` (tModLoader.dll), including the five the plan had from memory
+  (CursedInferno, ShadowFlame, Daybreak, Midas, Oiled). Whether a damage-over-time debuff shows numbers on the stage dummy
+  (now non-immortal, its life refilled every tick) is an in-game check.
+- Step 5: `Player.Heal` (IL) adds the life, calls `HealEffect` (the green number, broadcast) and caps it; whether that
+  alone keeps the life in sync for the other players (vanilla lifesteal sends its own messages) is unverified. The arena
+  player is never hurt: no "hurt me" button was added (section 7), so test Lifesteal after taking damage in a normal
+  world ("Test in world") or with a hurt player.
+- Step 5: "Enemies nearby" includes the enemy just hit (in On hit NPC it gets the effect from the scope too) and skips
+  friendly NPCs, critters (`lifeMax <= 5`) and `dontTakeDamage`; it runs on the owner's machine only.
+- Step 5: Debuff and Lifesteal default to On hit NPC (their first event); on the timeline they start at 0.5 s.
+- Step 5: Debuff and Lifesteal icons are script-drawn placeholders (a green drop with a flame, a red heart with a plus).
+- Step 5: headless (scratchpad `nb/wh`, OnHitNPC called by hand with a default `NPC.HitInfo` on enemies written into
+  `Main.npc`): Debuff on the enemy hit + Lifesteal 25% + Speed on two hits, and "Enemies nearby" on death (one in, one out,
+  a critter) with "The enemy hit" / "Part of the damage" on the timeline: the interpreter and the compiled generated code
+  leave the same buffs (type and ticks), the same life and netUpdate on every tick; older scenarios unchanged.

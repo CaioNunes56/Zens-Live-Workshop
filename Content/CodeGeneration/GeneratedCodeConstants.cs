@@ -158,5 +158,17 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const string MainActiveNPCs = "Main.ActiveNPCs";
         /// <summary>Line of sight between two boxes: <c>Collision.CanHit(Vector2, int, int, Vector2, int, int)</c> (tModLoader.dll; ExampleHomingProjectile).</summary>
         public const string CollisionCanHit = "Collision.CanHit";
+
+        // --- Hits and enemies (Plans/NewBlocks.md step 5: DebuffBlock, LifestealBlock; Behavior.Targets.EnemyScope) ---
+
+        /// <summary>The class whose constant fields name the vanilla buffs (BuffID.OnFire = 24...); needs <see cref="TerrariaIdNamespace"/>.</summary>
+        public const string BuffIdClass = "BuffID";
+        /// <summary>
+        /// <c>Player.Heal(int amount)</c> on the owner (tModLoader.dll IL: statLife += amount, HealEffect shows the green
+        /// number, capped at statLifeMax2).
+        /// </summary>
+        public const string ProjectileOwnerHeal = "Main.player[Projectile.owner].Heal";
+        /// <summary>The damage OnHitNPC's hit did (its third parameter, <see cref="ModProjectileOnHitNPCSignature"/>).</summary>
+        public const string OnHitNPCDamageDoneParameter = "damageDone";
     }
 }

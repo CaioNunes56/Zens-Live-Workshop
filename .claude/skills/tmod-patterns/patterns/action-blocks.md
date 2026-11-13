@@ -135,6 +135,11 @@ A block that steers towards a target (Homing, Magnet, Orbit's Cursor centre) get
 `RequiredHelpers => TargetSelector.HelpersFor(kind)` (targets.md). `RequiredHelpers` (virtual, `GeneratedHelper`: key +
 method source) is how any block asks for a method written once per generated file.
 
+An instant block whose code depends on the hook it lands in (OnHitNPC's `target` / `damageDone`) overrides
+`protected virtual string ActionStatements(GraphEventType eventType)` (default: `ActionStatements()`; the timeline passes
+Spawn) and implements the abstract `ActionStatements()` as `ActionStatements(GraphEventType.Spawn)`. Enemy effects go
+through `EnemyScope` (enemy-effects.md): Debuff, Lifesteal.
+
 A block that writes a shared owner's slot (GravityBlock: `MotionPipeline.GravityOnSlot`, owner
 `MotionPipeline.DefaultForces`) uses the owner overloads: `projectile.GetState/SetState(MotionPipeline.DefaultForces,
 MotionPipeline.GravityOnSlot, ...)` and `StateField(owner, slot)` / `StateAssignment(owner, slot, value)`; the generator
@@ -262,6 +267,8 @@ and Particles / Screen shake blocks; they show no header until a block uses them
   the world through `projectile.World` (behavior-world.md), random only in visuals, generated code inside
   `if (!Main.dedServ)` with its own scoped locals; Particles: a `Dropdown` option whose member names are `DustID` field
   names, and a `VisibleWhen` reading a float parameter)
+- Content/ActionBlocks/Blocks/DebuffBlock.cs, LifestealBlock.cs (Combat group, On hit NPC first, `ActionStatements(eventType)`,
+  EnemyScope's shared parameters appended to their own)
 - Content/ActionBlocks/Blocks/HomingBlock.cs, MagnetBlock.cs (timed Steering with a target from TargetSelector;
   Homing's `ReplacesDefaultForces` reads a setting; option descriptions tell that "Nearest enemy" needs the arena)
 - Content/CodeGeneration/WeaponCompiler.cs (GenerateProjectileCode), BehaviorCodeGenerator.cs (TimelineActionCode,

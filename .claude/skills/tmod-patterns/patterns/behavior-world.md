@@ -29,6 +29,10 @@ public interface IBehaviorWorld
     Vector2 CursorWorld { get; }
     int FindNearestEnemy(Vector2 from, float maxDistance, bool needsLineOfSight);   // index into Main.npc, -1 = none
     bool TryGetEnemyCenter(int enemy, out Vector2 center);
+    int HitEnemy { get; } int HitDamage { get; }                                   // step 5: hits and enemies (enemy-effects.md)
+    IEnumerable<int> EnemiesWithin(Vector2 from, float radius);
+    void AddBuff(int enemy, int buffType, int ticks);
+    void HealOwner(int amount);
 }
 // IBehaviorProjectile.World { get; } reaches it: SimulatorProjectile.World (PreviewWorld), RealProjectileFacade.World (RealWorld)
 
@@ -56,6 +60,10 @@ new SimulatorProjectile(velocity, lifetime, _world);   // PlayerPreviewer; the 2
 | `CursorWorld` | `Main.MouseWorld` (MouseScreen + screenPosition; only meaningful on the owner's machine) | `PreviewWorld.Cursor`: the mouse in simulation space, set by PlayerPreviewer every frame | TargetSelector (Cursor) |
 | `FindNearestEnemy` | the generated `FindNearestEnemy` helper line for line (`Main.ActiveNPCs`, `npc.CanBeChasedBy()`, `Collision.CanHit(from, 1, 1, npc.position, npc.width, npc.height)`, `Vector2.DistanceSquared`), returns `npc.whoAmI` | -1 (no NPCs) | TargetSelector (NearestEnemy) |
 | `TryGetEnemyCenter` | `Main.npc[i].Center` while `active` | false | TargetSelector (NearestEnemy) |
+| `HitEnemy` / `HitDamage` | OnHitNPC's `target.whoAmI` / `damageDone`, set by `InterpreterProjectile.OnHitNPC` (`RealWorld.BeginHit` / `EndHit`) around the runner; -1 / 0 elsewhere | -1 / 0 | EnemyScope, LifestealBlock |
+| `EnemiesWithin` | the generated "Enemies nearby" loop: `Main.ActiveNPCs`, not friendly, `lifeMax > 5`, not `dontTakeDamage`, `DistanceSquared` within the radius | empty | EnemyScope |
+| `AddBuff` | `NPC.AddBuff(int type, int time, bool quiet = false)` | nothing | DebuffBlock |
+| `HealOwner` | `Main.player[Projectile.owner].Heal(amount)` on the owner's machine | nothing | LifestealBlock |
 | `ShakeScreen` | `new PunchCameraModifier(Vector2 startPosition, Vector2 direction, float strength, float vibrationCyclesPerSecond, int frames, float distanceFalloff = -1f, string uniqueIdentity = null)` added to `Main.instance.CameraModifiers` (`CameraModifierStack`), in the arena to `StageCamera`'s stack; skipped when `Main.dedServ` | `PreviewEffects.AddShake` (the previewer's drawing shakes) | ScreenShakeBlock |
 
 ## Why it works / undocumented details

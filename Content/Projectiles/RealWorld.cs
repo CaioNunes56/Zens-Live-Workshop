@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using System.Collections.Generic;
 using Terraria;
 using Terraria.Graphics.CameraModifiers;
 using ZensLiveWorkshop.Content.Behavior;
@@ -109,6 +110,71 @@ namespace ZensLiveWorkshop.Content.Projectiles
 
             center = Vector2.Zero;
             return false;
+        }
+
+        // ---------------------------------------------------------------- hits and enemies (step 5)
+
+        /// <summary>No enemy is being hit (any hook but OnHitNPC).</summary>
+        private const int NoEnemy = -1;
+
+        /// <summary>Vanilla's "not a critter" rule (ExampleHomingProjectile, CanBeChasedBy): lifeMax must be above this.</summary>
+        private const int CritterLifeMax = 5;
+
+        /// <inheritdoc/>
+        public int HitEnemy { get; private set; } = NoEnemy;
+
+        /// <inheritdoc/>
+        public int HitDamage { get; private set; }
+
+        /// <summary>InterpreterProjectile.OnHitNPC, before the runner: OnHitNPC's target and damageDone.</summary>
+        public void BeginHit(int enemy, int damageDone)
+        {
+            HitEnemy = enemy;
+            HitDamage = damageDone;
+        }
+
+        /// <summary>InterpreterProjectile.OnHitNPC, after the runner: no hit context in the other hooks.</summary>
+        public void EndHit()
+        {
+            HitEnemy = NoEnemy;
+            HitDamage = 0;
+        }
+
+        /// <summary>
+        /// The generated "Enemies nearby" loop (Behavior.Targets.EnemyScope.Wrap) line for line: <c>foreach (NPC npc in
+        /// Main.ActiveNPCs)</c>, skip friendly, critters (<c>lifeMax &lt;= 5</c>) and <c>dontTakeDamage</c>, keep the centres
+        /// within the radius (<c>Vector2.DistanceSquared</c> against the squared radius).
+        /// </summary>
+        public IEnumerable<int> EnemiesWithin(Vector2 from, float radius)
+        {
+            float radiusSquared = radius * radius;
+            List<int> enemies = new List<int>();
+            foreach (NPC npc in Main.ActiveNPCs)
+            {
+                if (npc.friendly || npc.lifeMax <= CritterLifeMax || npc.dontTakeDamage)
+                    continue;
+                if (Vector2.DistanceSquared(npc.Center, from) > radiusSquared)
+                    continue;
+                enemies.Add(npc.whoAmI);
+            }
+            return enemies;
+        }
+
+        /// <summary><c>NPC.AddBuff(int type, int time, bool quiet = false)</c> (tModLoader.dll): quiet false = vanilla sends it in multiplayer.</summary>
+        public void AddBuff(int enemy, int buffType, int ticks)
+        {
+            if (enemy >= 0 && enemy < Main.maxNPCs && Main.npc[enemy].active)
+                Main.npc[enemy].AddBuff(buffType, ticks);
+        }
+
+        /// <summary>
+        /// <c>Player.Heal(int)</c> (IL: statLife += amount, HealEffect = the green number, capped at statLifeMax2), on the
+        /// owner's machine only, as the generated <c>if (Projectile.owner == Main.myPlayer)</c>.
+        /// </summary>
+        public void HealOwner(int amount)
+        {
+            if (IsOwnerMachine)
+                Main.player[_projectile.owner].Heal(amount);
         }
     }
 }

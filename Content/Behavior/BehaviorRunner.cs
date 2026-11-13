@@ -131,9 +131,10 @@ namespace ZensLiveWorkshop.Content.Behavior
         }
 
         /// <summary>
-        /// The projectile hit an NPC (ModProjectile.OnHitNPC, owner's side only): the HitNPC event's links run in order,
-        /// as the generated OnHitNPC (no trigger limits: the generated projectile pierces one NPC). Not previewed (the
-        /// menu has no NPCs), so nothing calls it yet.
+        /// The projectile hit an NPC (ModProjectile.OnHitNPC, owner's side only; with pierce once per enemy hit): the HitNPC
+        /// event's links run in order, as the generated OnHitNPC (no trigger limits on this event yet). The host sets the hit
+        /// context first (IBehaviorWorld.HitEnemy / HitDamage: OnHitNPC's target and damageDone) and clears it after. Not
+        /// previewed (the menu has no NPCs): only the in-world interpreter calls it.
         /// </summary>
         public void OnHitNPC()
         {

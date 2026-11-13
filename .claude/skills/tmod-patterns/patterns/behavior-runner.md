@@ -2,6 +2,8 @@
 
 Status: VERIFIED
 Tested in-game 2026-11-08 by the user: the previewer and the in-world interpreter both run through it and work. Multiplayer: still untested.
+Changed 2026-11-13 (Plans/NewBlocks.md step 5): the host sets the hit context around `OnHitNPC` (re-test On hit NPC
+actions in the arena).
 
 Verified on: not yet tested in-game. Introduced 2026-11-08 ("step 0" of the in-world spike: the graph walk and the
 motion pipeline moved out of `SimulatorProjectile`, a pure refactor). Compiles on tModLoader TML_2026_09. Headless
@@ -36,7 +38,7 @@ public sealed class BehaviorRunner
     public void OnSpawn();        // ModProjectile.OnSpawn: reports the Spawn event (nothing else runs here)
     public void AI();             // ModProjectile.AI: reset tick flags, spawn-time flow (1st tick), due waits, timeline, motion stages
     public bool OnTileCollide();  // ModProjectile.OnTileCollide: TileImpact links + limits + votes; true = the projectile dies
-    public void OnHitNPC();       // ModProjectile.OnHitNPC: HitNPC links (not previewed: nothing calls it yet)
+    public void OnHitNPC();       // ModProjectile.OnHitNPC: HitNPC links (not previewed; the host sets World.HitEnemy / HitDamage first)
     public void OnKill();         // ModProjectile.OnKill: Death links; the host guarantees "once"
 }
 
@@ -82,7 +84,12 @@ public override void OnSpawn(IEntitySource source) => _runner.OnSpawn();      //
 public override void AI() { if (!_launched) { _launched = true; _facade.Launch(); } _facade.AdvanceAnimation(); _runner.AI(); }
 public override bool OnTileCollide(Vector2 oldVelocity)                       // HandleMovement, after AI, before the move
 { _facade.ImpactOldVelocity = oldVelocity; return _runner.OnTileCollide(); }  // true -> Terraria: position += velocity; Kill()
-public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) => _runner.OnHitNPC();   // Projectile.Damage, owner only
+public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)   // Projectile.Damage, owner only
+{
+    _facade.BeginHit(target.whoAmI, damageDone);                // the hit context (enemy-effects.md)
+    try { _runner.OnHitNPC(); } finally { _facade.EndHit(); }
+    if (MotionPipeline.ChangesMotionOn(graph, GraphEventType.HitNPC)) Projectile.netUpdate = true;
+}
 public override void OnKill(int timeLeft) { _facade.MarkKilled(timeLeft); _runner.OnKill(); }       // Kill zeroed timeLeft first
 // Per update: AI -> HandleMovement (tile collision, OnTileCollide, move) -> Damage (OnHitNPC) -> timeLeft-- -> Kill at 0.
 ```

@@ -61,7 +61,12 @@ public class InterpreterProjectile : ModProjectile
         _runner.AI();
     }
     public override bool OnTileCollide(Vector2 oldVelocity) { _facade.ImpactOldVelocity = oldVelocity; return _runner.OnTileCollide(); }
-    public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) => _runner.OnHitNPC();
+    public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)    // 2026-11-13: hit context + netUpdate
+    {
+        _facade.BeginHit(target.whoAmI, damageDone);
+        try { _runner.OnHitNPC(); } finally { _facade.EndHit(); }
+        if (MotionPipeline.ChangesMotionOn(graph, GraphEventType.HitNPC)) Projectile.netUpdate = true;
+    }
     public override void OnKill(int timeLeft) { _facade.MarkKilled(timeLeft); _runner.OnKill(); }   // MarkKilled FIRST
     public override bool PreDraw(ref Color lightColor) => !_facade.TryDraw(lightColor);
 }
@@ -136,7 +141,9 @@ caller.Player.QuickSpawnItem(new EntitySource_DebugCommand("..."), ModContent.It
 - `WorkshopProject.Current` must be the synced project document on every machine (today each reads its own statics).
 - Several definitions: pass the definition id through `ai[]` at spawn so other clients pick the same one (TODOS.md).
 - Synced state slots: the interpreter has no SendExtraAI/ReceiveExtraAI yet (no built-in slot is Synced).
-- OnHitNPC runs on the owner only: actions there need netUpdate (TODOS.md "Bugs").
+- OnHitNPC runs on the owner only: when an action there changes the motion the interpreter sets `netUpdate` (as the
+  generated OnHitNPC does; fixed 2026-11-13, enemy-effects.md). The hit context (`World.HitEnemy` / `HitDamage`) is set
+  around the runner's call.
 - Sprites/sounds: user files exist on one disk; a dedicated server loads no texture (`Main.dedServ`) and reads the
   hitbox size from the file (`ProjectileHitbox.TryGetFrameSize`), which it doesn't have yet.
 - Item stats: NetSend/NetReceive + `Item.NetStateChanged()` (ExampleMod UseStyleShowcase).

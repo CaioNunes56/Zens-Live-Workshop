@@ -380,6 +380,14 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 builder.AppendLine($"{Indent3}// {NodeName(links[i].To)}");
                 builder.Append(EmitNode(links[i].To, eventType, HookContext.OtherHook));
             }
+            // OnHitNPC runs on the owner's machine only: a motion change made there reaches the others through a sync
+            // (InterpreterProjectile.OnHitNPC does the same).
+            if (eventType == GraphEventType.HitNPC && MotionPipeline.ChangesMotionOn(_graph, eventType))
+            {
+                builder.AppendLine();
+                builder.AppendLine($"{Indent3}// Multiplayer: OnHitNPC only runs for the owner, so send the changed motion to the others.");
+                builder.AppendLine($"{Indent3}{GeneratedCodeConstants.ProjectileNetUpdate} = true;");
+            }
             builder.AppendLine("\t\t}");
             return builder.ToString();
         }

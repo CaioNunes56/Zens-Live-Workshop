@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using System.Collections.Generic;
 
 namespace ZensLiveWorkshop.Content.Behavior
 {
@@ -10,7 +11,8 @@ namespace ZensLiveWorkshop.Content.Behavior
     /// Every member is named after, and means, the Terraria member the generated code calls; positions are in the same
     /// space as <see cref="IBehaviorProjectile.Center"/> (spawn-relative in the menu, world pixels in a world), Y down.
     /// <para>Members are added by the step that first needs them (no speculative members; Plans/NewBlocks.md M1):
-    /// step 3 = the effects half (dust, screen shake); step 4 = the targets half (owner machine, cursor, nearest enemy).
+    /// step 3 = the effects half (dust, screen shake); step 4 = the targets half (owner machine, cursor, nearest enemy);
+    /// step 5 = hits and enemies (the hit context, enemies in a radius, buffs, healing the owner).
     /// Enemies are indexes into <c>Main.npc</c> (<c>NPC.whoAmI</c>), never NPC objects, so this namespace keeps no
     /// Terraria entity types and a state slot can hold one. See the behavior-world pattern (DRAFT).</para>
     /// </summary>
@@ -58,5 +60,32 @@ namespace ZensLiveWorkshop.Content.Behavior
 
         /// <summary><c>Main.npc[enemy].Center</c> while that NPC is active; false otherwise (and always in the menu).</summary>
         bool TryGetEnemyCenter(int enemy, out Vector2 center);
+
+        // ---------------------------------------------------------------- hits and enemies (step 5: Debuff, Lifesteal)
+
+        /// <summary>
+        /// While the On hit NPC event's actions run: OnHitNPC's <c>target.whoAmI</c> (set by the host before
+        /// BehaviorRunner.OnHitNPC and cleared after, like ImpactOldVelocity); -1 in every other hook and in the menu.
+        /// </summary>
+        int HitEnemy { get; }
+
+        /// <summary>OnHitNPC's <c>damageDone</c> while the On hit NPC actions run; 0 elsewhere.</summary>
+        int HitDamage { get; }
+
+        /// <summary>
+        /// The enemies whose centre is within <paramref name="radius"/> of <paramref name="from"/>: active, not friendly,
+        /// <c>lifeMax &gt; 5</c>, not <c>dontTakeDamage</c> (NOT CanBeChasedBy: a debuff should reach a target dummy), in
+        /// <c>Main.npc</c> order. The generated twin is Behavior.Targets.EnemyScope's loop. Empty in the menu.
+        /// </summary>
+        IEnumerable<int> EnemiesWithin(Vector2 from, float radius);
+
+        /// <summary><c>Main.npc[enemy].AddBuff(buffType, ticks)</c> (vanilla sends it in multiplayer: quiet = false). Nothing in the menu.</summary>
+        void AddBuff(int enemy, int buffType, int ticks);
+
+        /// <summary>
+        /// <c>Main.player[Projectile.owner].Heal(amount)</c> on the owner's machine only (life + the green number, capped at
+        /// the maximum life). Nothing in the menu.
+        /// </summary>
+        void HealOwner(int amount);
     }
 }

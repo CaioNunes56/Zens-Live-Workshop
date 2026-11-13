@@ -1,4 +1,6 @@
 using Microsoft.Xna.Framework;
+using System;
+using System.Collections.Generic;
 using ZensLiveWorkshop.Content.Behavior;
 
 namespace ZensLiveWorkshop.Content.Previewer
@@ -50,6 +52,23 @@ namespace ZensLiveWorkshop.Content.Previewer
         {
             center = Vector2.Zero;
             return false;
+        }
+
+        /// <summary>The menu never hits an NPC (no On hit NPC event runs there).</summary>
+        public int HitEnemy => NoEnemy;
+
+        public int HitDamage => 0;
+
+        public IEnumerable<int> EnemiesWithin(Vector2 from, float radius) => Array.Empty<int>();
+
+        /// <summary>No NPCs to buff (never called: no enemy is ever found or hit in the menu).</summary>
+        public void AddBuff(int enemy, int buffType, int ticks)
+        {
+        }
+
+        /// <summary>The menu player has no life to heal: Lifesteal's option descriptions send the user to the arena.</summary>
+        public void HealOwner(int amount)
+        {
         }
     }
 }
