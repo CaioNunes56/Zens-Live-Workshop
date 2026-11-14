@@ -3,7 +3,9 @@ using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.Graphics.CameraModifiers;
+using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.Behavior.Children;
 using ZensLiveWorkshop.Content.Utilities;
 using ZensLiveWorkshop.Content.World;
 
@@ -241,9 +243,18 @@ namespace ZensLiveWorkshop.Content.Projectiles
                 DamageAreaFlashes.InWorld.Add(center, radius);
         }
 
-        /// <summary>Placeholder until ChildProjectile exists (Plans/EffectBlocks.md step 5).</summary>
-        public void SpawnChild(Behavior.Children.ChildSpawn spawn)
+        /// <summary>
+        /// <c>Projectile.NewProjectile</c> of a <see cref="ChildProjectile"/> (signature from tModLoader.dll; children spawned
+        /// on the owner like ExampleMod's ExampleExplosive.OnKill), with a <see cref="ChildSpawnSource"/> that carries the
+        /// spawner to the child's OnSpawn. Owner's machine only: NewProjectile sends the new projectile to everyone.
+        /// </summary>
+        public void SpawnChild(ChildSpawn spawn)
         {
+            if (!IsOwnerMachine)
+                return;
+
+            Projectile.NewProjectile(new ChildSpawnSource(_projectile, spawn.Spawner), spawn.Center, spawn.Velocity,
+                ModContent.ProjectileType<ChildProjectile>(), spawn.Damage, spawn.Knockback, _projectile.owner, spawn.Ai0, spawn.Ai1, spawn.Ai2);
         }
 
         /// <summary>The point of the NPC's hitbox nearest to <paramref name="point"/> (the generated <c>Vector2.Clamp</c>).</summary>

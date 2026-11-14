@@ -303,7 +303,7 @@ options; "Choose sprite..." sized by `LabeledButton.WidthFor`. Heights: 7 slider
   built-in segment texture; room numbers measured.
 - [x] 4. Menu host: PreviewChildren / PreviewChild, PreviewWorld.SpawnChild, PlayerPreviewer step + draw, band with
   "Show damage area".
-- [ ] 5. World host: ChildProjectile, RealChildBody, ChildSpawnSource, RealWorld.SpawnChild; check the UNVERIFIED draw
+- [x] 5. World host: ChildProjectile, RealChildBody, ChildSpawnSource, RealWorld.SpawnChild; check the UNVERIFIED draw
   overload by reflection.
 - [ ] 6. Export: ProjectileExportPlan.Children, ChildCodeGenerator, the spawn statement, WeaponCompiler saving the child
   .cs + .png; gencheck byte-identical without waves; Roslyn compile of a weapon with two waves (one automated, one own
