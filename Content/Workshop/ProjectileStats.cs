@@ -1,3 +1,4 @@
+using System.Linq;
 using ZensLiveWorkshop.Content.Parameters;
 
 namespace ZensLiveWorkshop.Content.Workshop
@@ -69,6 +70,7 @@ namespace ZensLiveWorkshop.Content.Workshop
         /// <summary>The splash radius slider's top (pixels): about 25 tiles, room for a black hole.</summary>
         public const float MaxSplashRadius = 400f;
         public const int DefaultSplashPercent = 50;
+        /// <summary>The style dropdown's narrowest button: "Part of the hit  v" fits (the Dropdown widens it to its longest option anyway).</summary>
         private const float SplashStyleOptionWidth = 90f;
 
         /// <summary>
@@ -90,6 +92,8 @@ namespace ZensLiveWorkshop.Content.Workshop
             new("SplashDamage", "Splash damage", SplashDamageStyle.Full, "Full", "Part of the hit", "Falls off")
             {
                 OptionWidth = SplashStyleOptionWidth,
+                // A dropdown: one 28 px line, so the Splash group fits the menu's 200 px Stats panel with the percent under it.
+                Presentation = OptionPresentation.Dropdown,
                 VisibleWhen = HasSplash,
                 Hint = "Full: the hit's damage. Part of the hit: the percentage of it.\nFalls off: full at the centre, down to the percentage at the edge.",
             };
@@ -104,10 +108,11 @@ namespace ZensLiveWorkshop.Content.Workshop
         private static bool HasSplash(ParameterSet values) =>
             values.Get(SplashRadiusParameter) > 0f || values.IsAutomated(SplashRadiusParameter);
 
-        private static readonly Parameter[] Declared =
-        {
-            LifetimeParameter, PierceParameter, InfinitePierceParameter, CollidesWithTilesParameter, SplashRadiusParameter, SplashStyleParameter, SplashPercentParameter,
-        };
+        /// <summary>The Stats panel's groups (ItemStatsPanel): the projectile itself, and its splash area.</summary>
+        public static readonly Parameter[] ProjectileParameters = { LifetimeParameter, PierceParameter, InfinitePierceParameter, CollidesWithTilesParameter };
+        public static readonly Parameter[] SplashParameters = { SplashRadiusParameter, SplashStyleParameter, SplashPercentParameter };
+
+        private static readonly Parameter[] Declared = ProjectileParameters.Concat(SplashParameters).ToArray();
 
         private ParameterSet _settings;
 

@@ -101,6 +101,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
                     continue;
 
                 bool dense = schedule.Every * pixelsPerTick < BehaviourPanelLayout.GhostMinSpacing;
+                TimelineBundle bundle = Workshop.WorkshopValues.Behavior.BundleOf(block);
                 int windowWidth = (int)(schedule.Window * pixelsPerTick);
                 int lastX = int.MinValue;
                 bool first = true;
@@ -120,7 +121,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
                     if (dense)
                     {
                         int tickHeight = (int)(fullHeight * BehaviourPanelLayout.GhostTickHeightFraction);
-                        spriteBatch.Draw(pixel, new Rectangle(x, (int)inner.Y, 1, tickHeight), block.DisplayColor * BehaviourPanelLayout.GhostOpacity);
+                        spriteBatch.Draw(pixel, new Rectangle(x, (int)inner.Y, BehaviourPanelLayout.GhostTickWidth, tickHeight), block.DisplayColor * BehaviourPanelLayout.GhostOpacity);
                         continue;
                     }
 
@@ -129,6 +130,12 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
                     if (barWidth > 0)
                         spriteBatch.Draw(pixel, new Rectangle(x, (int)inner.Y, barWidth, fullHeight), block.DisplayColor * BehaviourPanelLayout.GhostBarOpacity);
                     spriteBatch.Draw(pixel, new Rectangle(x - (needleWidth / 2), (int)inner.Y, needleWidth, fullHeight), block.DisplayColor * BehaviourPanelLayout.GhostOpacity);
+                    if (bundle != null)
+                    {
+                        // The bundle's strip beside the ghost needle too, as faint as the ghost.
+                        Rectangle strip = new Rectangle(x - (needleWidth / 2) + needleWidth + BehaviourPanelLayout.BundleStripGap, (int)inner.Y, BehaviourPanelLayout.BundleStripWidth, fullHeight);
+                        spriteBatch.Draw(pixel, strip, BehaviourPanelLayout.BundleColor(bundle.ColorIndex) * BehaviourPanelLayout.GhostOpacity);
+                    }
                 }
             }
         }

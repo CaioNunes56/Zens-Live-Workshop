@@ -39,6 +39,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         private const string ItemTitle = "Item";
         private const string ShopTitle = "Shop";
         private const string ProjectileTitle = "Projectile";
+        private const string SplashTitle = "Splash";
         private const string ClassNameNotePrefix = "Class name: ";
         /// <summary>Height of the Item group's class-name line.</summary>
         private const float NoteLineHeight = 20f;
@@ -48,6 +49,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         private GroupBox _useGroup;
         private GroupBox _itemGroup;
         private GroupBox _projectileGroup;
+        private GroupBox _splashGroup;
         private UIText _classNameNote;
 
         /// <summary>Set by the window hosting the panel (after it was built): the dropdowns open their lists through it.</summary>
@@ -70,7 +72,10 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
                 CreateGroup(UseTitle, WorkshopValues.CurrentWeapon.Settings, WeaponState.UseParameters, out _useGroup),
                 CreateItemGroup(out _itemGroup),
                 CreateGroup(ShopTitle, WorkshopValues.CurrentWeapon.Settings, WeaponState.ShopParameters, out _),
-                CreateGroup(ProjectileTitle, WorkshopValues.ProjectileSettings.Settings, null, out _projectileGroup, OnProjectileStatChanged),
+                CreateGroup(ProjectileTitle, WorkshopValues.ProjectileSettings.Settings, ProjectileStats.ProjectileParameters, out _projectileGroup, OnProjectileStatChanged),
+                // Its own group (radius, style, percent): in the menu's 200 px panel the percent was below the Projectile
+                // group's visible part (seven settings, about 286 px in a 150 px body) and only showed by scrolling.
+                CreateGroup(SplashTitle, WorkshopValues.ProjectileSettings.Settings, ProjectileStats.SplashParameters, out _splashGroup, OnProjectileStatChanged),
             };
             UpdateTitles();
 
@@ -122,6 +127,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
                 DeferredUIActions.Enqueue(() => DeferredUIActions.Enqueue(() =>
                 {
                     _projectileGroup.FitHeight();
+                    _splashGroup?.FitHeight();
                     Recalculate();
                 }));
             }

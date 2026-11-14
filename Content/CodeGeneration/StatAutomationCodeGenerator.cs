@@ -1,4 +1,5 @@
 using System.Text;
+using ZensLiveWorkshop.Content.Behavior.Motion;
 using ZensLiveWorkshop.Content.Behavior.Targets;
 using ZensLiveWorkshop.Content.Parameters;
 using ZensLiveWorkshop.Content.Workshop;
@@ -48,8 +49,11 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             builder.AppendLine($"\t\tprivate float {LaunchKnockbackField};");
         }
 
-        /// <summary>Inside AI(), after the elapsedTicks local (the caller sets the AI hook's age): the automated stats at this age.</summary>
-        public void AppendUpdates(StringBuilder builder)
+        /// <summary>
+        /// Inside AI(), after the elapsedTicks local (the caller sets the AI hook's age): the automated stats at this age.
+        /// <paramref name="behavior"/> gives the enemy hold's fields (Stick to enemy), when the projectile has them.
+        /// </summary>
+        public void AppendUpdates(StringBuilder builder, BehaviorCodeGenerator behavior)
         {
             if (!AutomatesSplashRadius && !KeepsLaunchValues)
                 return;
@@ -76,10 +80,21 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 ParameterSet weapon = _weapon.Settings;
                 string automated = GeneratedParameterValue.Int(weapon, WeaponState.DamageParameter);
                 string baseDamage = GeneratedCodeFormat.Float(weapon.GetBase(WeaponState.DamageParameter));
+                string scaled = $"Math.Max({WeaponState.MinDamage}, (int)MathF.Round({LaunchDamageField} * ({automated} / {baseDamage})))";
                 builder.AppendLine($"{Indent3}if ({GeneratedCodeConstants.ProjectileDamage} != 0)");
                 builder.AppendLine($"{Indent3}{{");
-                builder.AppendLine($"{Indent3}\t{GeneratedCodeConstants.ProjectileDamage} = Math.Max({WeaponState.MinDamage}, (int)MathF.Round({LaunchDamageField} * ({automated} / {baseDamage})));");
+                builder.AppendLine($"{Indent3}\t{GeneratedCodeConstants.ProjectileDamage} = {scaled};");
                 builder.AppendLine($"{Indent3}}}");
+                // Stuck in an enemy (only when the projectile has Stick to enemy's fields): the held damage follows the lane.
+                string stuckEnemy = behavior.SharedStateField(MotionPipeline.EnemyHold, MotionPipeline.HoldEnemySlot);
+                string heldDamage = behavior.SharedStateField(MotionPipeline.EnemyHold, MotionPipeline.HeldDamageSlot);
+                if (stuckEnemy != null && heldDamage != null)
+                {
+                    builder.AppendLine($"{Indent3}else if ({stuckEnemy} != 0) // stuck in an enemy: its Splash Burst strikes still follow the damage lane");
+                    builder.AppendLine($"{Indent3}{{");
+                    builder.AppendLine($"{Indent3}\t{heldDamage} = {scaled};");
+                    builder.AppendLine($"{Indent3}}}");
+                }
             }
 
             if (AutomatesKnockback)

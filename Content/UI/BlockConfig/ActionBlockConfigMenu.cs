@@ -21,8 +21,20 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
     /// </summary>
     internal class ActionBlockConfigMenu : UIElement, ICancellable
     {
-        private const float MenuWidth = 440f;
-        private const float MenuHeight = 620f;
+        /// <summary>
+        /// The menu's size (2026-11-14, the user: too cramped): 480 wide, and as tall as the window allows between
+        /// <see cref="MinMenuHeight"/> and <see cref="MaxMenuHeight"/> (<see cref="FitToHost"/>), 10 px from its edges.
+        /// The two main sections, When (the timing area) and Options, both scroll and share the room between the fixed
+        /// parts, each at least its minimum (<see cref="FitSections"/>).
+        /// </summary>
+        private const float MenuWidth = 480f;
+        private const float MaxMenuHeight = 760f;
+        /// <summary>Fixed parts (about 380 px: title, label, description, headers, colours, buttons) + both section minimums.</summary>
+        private const float MinMenuHeight = 540f;
+        private const float HostMargin = 10f;
+        /// <summary>The When section never gets less (a slider and a half), the Options section neither.</summary>
+        private const float MinTimingSectionHeight = 70f;
+        private const float MinOptionsSectionHeight = 90f;
 
         private const float TitleTextScale = 0.6f;
         private const float DescriptionTextScale = 0.9f;
@@ -102,7 +114,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             _draft = draft;
             _timedDraft = draft as TimedActionBlock;
 
-            this.WithSize(Dim.Px(MenuWidth), Dim.Px(MenuHeight));
+            this.WithSize(Dim.Px(MenuWidth), Dim.Px(MaxMenuHeight));
 
             UIPanel background = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill());
 
@@ -171,6 +183,8 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             }
 
             _timingArea = new StackPanel().WithSize(Dim.Fill(), Dim.Px(TimingAreaHeight));
+            // Scrolls when the repeat, bundle and timed controls are taller than its share (FitSections).
+            _timingArea.EnableScrolling();
             layout.InsertChild(_timingArea);
             BuildTimingArea(_timingArea);
             FitTimingArea();
@@ -182,7 +196,8 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             BuildTimingArea(_timingArea);
             FitTimingArea();
             _timingArea.Activate();
-            _layout.Recalculate();
+            // The whole menu: FitSections shares the room between When and Options again.
+            Recalculate();
         }
 
         /// <summary>
@@ -193,7 +208,46 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
         /// </summary>
         private void FitTimingArea()
         {
+            // The menu shares the room on its next layout (FitSections, in Recalculate).
             _timingArea.Height.Set(Math.Max(TimingAreaHeight, _timingArea.ContentHeight), 0f);
+        }
+
+        /// <summary>Runtime layout: the menu as tall as its host (the popup over the window) allows, within its limits.</summary>
+        private void FitToHost()
+        {
+            if (Parent == null)
+                return;
+            float room = Parent.GetInnerDimensions().Height - (2f * HostMargin);
+            if (room <= 0f)
+                return;
+            float height = Math.Clamp(room, MinMenuHeight, MaxMenuHeight);
+            if (Math.Abs(Height.Pixels - height) > 0.5f)
+                Height.Set(height, 0f);
+        }
+
+        /// <summary>
+        /// Runtime layout, after a layout pass: the When section gets its content's height (at least the old
+        /// <see cref="TimingAreaHeight"/>, so switching events doesn't move the rest) but no more than leaves the Options
+        /// section (the filling child, which gets the rest) its minimum, and never less than its own minimum; both scroll
+        /// what doesn't fit. True when it changed the height (the caller lays out again).
+        /// </summary>
+        private bool FitSections()
+        {
+            if (_timingArea == null || _layout == null)
+                return false;
+
+            float inner = _layout.GetInnerDimensions().Height;
+            if (inner <= 0f)
+                return false;
+            float others = _layout.ContentHeight - _timingArea.Height.Pixels;
+            float free = inner - others;
+            float wanted = Math.Max(TimingAreaHeight, _timingArea.ContentHeight);
+            float allowed = Math.Max(MinTimingSectionHeight, free - MinOptionsSectionHeight);
+            float height = Math.Min(wanted, allowed);
+            if (Math.Abs(_timingArea.Height.Pixels - height) <= 0.5f)
+                return false;
+            _timingArea.Height.Set(height, 0f);
+            return true;
         }
 
         private void BuildTimingArea(StackPanel area)
@@ -379,7 +433,10 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
         /// <summary>The notes are cut to the area's width, known only once laid out.</summary>
         public override void Recalculate()
         {
+            FitToHost();
             base.Recalculate();
+            if (FitSections())
+                base.Recalculate();
             UpdateRepeatNotes();
         }
 

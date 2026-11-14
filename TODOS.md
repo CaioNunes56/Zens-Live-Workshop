@@ -72,7 +72,9 @@ Area and visuals
 Generic
 - Effect: change an entity property from a list of options
 - Tween: change any slider value over time (automate sliders)
-  - Automation tracks prototype built 2026-11-14 (Plans/AutomationTracks.md), not tested in-game yet
+  - Automation tracks prototype built 2026-11-14 (Plans/AutomationTracks.md); retested on WIP a125391 (2026-11-14), fixes for
+    items 2-6 and 9/11 built (bigger scrolling config menu, wider needles, damage lane while stuck, splash percent shown in
+    its own Stats group, controls hidden by an automated value now shown, bundle colour strip + colour choice): retest
   - **Switch lanes** for on/off parameters (the user, 2026-11-14, agreed): the same lane and 5 points, but for a bool parameter each point snaps to the top (on) or bottom (off), dragging past the middle flips it, drawn as a square wave (holds until the next point, so every switch is a point you can see and drag); the helper returns the last passed point's value. Later: dropdown / option parameters as step lanes with one level per option
 
 # Physics and motion

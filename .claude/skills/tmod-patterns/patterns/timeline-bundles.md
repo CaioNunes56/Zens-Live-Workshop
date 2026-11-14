@@ -49,6 +49,10 @@ foreach (string code in behaviorCodeGenerator.TimelineCode(actionsInOrder)) buil
   original order. A group of one is `TimelineActionCode` unchanged (byte-identical exports without shared ticks). Timed
   bodies are taken out of their `ToString()` (window guard + braces, `TimedActionBlock.TimelineWindowGuardText`); a
   block not written that way keeps its own guard. Ends share one `EndCondition` guard after the window guard.
+- Colour (2026-11-14 retest): a thin strip (`BehaviourPanelLayout.BundleStripWidth`, beside the needle, over the track's
+  inner height) in the bundle's colour on each member's start needle and its ghost repeats, not a band on the bubble
+  nor a lane tint (a lane can hold members of different bundles). `TimelineBundle.ColorIndex` is settable: the next
+  colour when made, the user picks another in the Bundles popup (a swatch per `BundleColors` entry).
 - Comments for beginners: the shared `if` says when it runs ("At 0.5 s (tick 30), then again every 0.25 s until the
   projectile dies (bundle "Pulse")"), each part names its block (`BehaviorGraph.DisplayNameOf`, plus the block type
   when the label differs) and what it does (`ActionBlock.CodeSummary`, the description by default).

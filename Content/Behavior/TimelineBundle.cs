@@ -29,8 +29,8 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// <summary>The members' repeat (Every, Until it dies / N runs); never null, <see cref="TimelineRepeat.Repeats"/> false = runs once.</summary>
         public TimelineRepeat Repeat { get; set; }
 
-        /// <summary>Which tag colour its needles share on the lanes (UI: BehaviourPanelLayout.BundleColors), set once when it is created.</summary>
-        public int ColorIndex { get; }
+        /// <summary>Which colour its needles' strips share on the lanes (UI: BehaviourPanelLayout.BundleColors); the next one when it is made, the user can pick another (the Bundles popup).</summary>
+        public int ColorIndex { get; set; }
 
         public TimelineBundle(string name, float startTime, TimelineRepeat repeat, int colorIndex)
         {

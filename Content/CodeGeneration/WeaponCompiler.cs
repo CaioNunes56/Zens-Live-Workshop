@@ -272,7 +272,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             {
                 // The automated stats this projectile owns (splash radius, damage, knockback), before the behaviour.
                 int lengthBeforeFlow = codeBuilder.Length;
-                stats.AppendUpdates(codeBuilder);
+                stats.AppendUpdates(codeBuilder, behavior);
 
                 // The graph walk, as in the previewer: flow nodes linked straight from Spawn (first tick), the delays and
                 // repeats due this tick, then the timeline pass (each action at its time, with what is chained after it).

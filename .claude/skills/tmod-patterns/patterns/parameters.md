@@ -123,6 +123,9 @@ so custom sections look like generated ones.
   automatable parameter gets an `AutomationLock` instead, which shows the hint, or "Automated on the timeline" and
   greys the control out while a lane is bound).
   For warnings that need no room in the layout, e.g. the Lifetime slider's "moves your timeline blocks".
+- A rule that reads an AUTOMATED parameter of its set (automation-tracks.md) never hides: `IsVisible` records which values
+  the rule read (through `Get` / `GetValue`) and returns true when one of them follows a lane. Read the dependency
+  through the set (not a captured value), or the record misses it.
 - `VisibleWhen` can be any rule over the set, e.g. `values => !values.Get(UntilDeathParameter)` (RepeatNode hides
   `Times` while "Until the projectile dies" is checked).
 - Every action block's set starts with `ActionBlock.LabelParameter` (key "Label", TextParameter, empty default = the

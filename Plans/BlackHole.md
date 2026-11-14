@@ -100,5 +100,7 @@ the first on its start tick (checked headless: the same lives lost on the same t
 - Knockback uses `Projectile.knockBack` (the weapon's at shot time); the interpreter's projectile gets it from the
   shot like the export's.
 - The Stats panel in the menu is a fixed 200 px tall: its groups now scroll when the splash settings appear; in the arena
-  the Projectile group is fitted again (next frame) when they appear or hide. Check both.
+  the Projectile group is fitted again (next frame) when they appear or hide. Check both. 2026-11-14: the splash
+  settings moved to their own "Splash" group (radius, style as a dropdown, percent), so in the menu the percent is
+  visible without scrolling.
 - The disc texture is made once on the first draw (FNA `new Texture2D` + `SetData`, 256 x 256).

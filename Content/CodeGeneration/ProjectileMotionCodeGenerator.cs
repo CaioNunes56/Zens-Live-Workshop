@@ -75,8 +75,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             builder.AppendLine($"\t\tprivate static readonly int[] SpriteHitboxWidths = {{ {List(Sprites, sprite => Int(sprite.Hitbox.Width))} }};");
             builder.AppendLine($"\t\tprivate static readonly int[] SpriteHitboxHeights = {{ {List(Sprites, sprite => Int(sprite.Hitbox.Height))} }};");
             builder.AppendLine($"\t\t/// <summary>Direction each sprite's art points in its frame (radians, 0 = right, Y down).</summary>");
-            string facingsModifiers = AnyTransformFacingAutomated ? "private readonly" : "private static readonly";
-            builder.AppendLine($"\t\t{facingsModifiers} float[] {SpriteFacingsField} = {{ {List(Sprites, sprite => GeneratedCodeFormat.Float(sprite.Sprite.Facing))} }};");
+            builder.AppendLine($"\t\tprivate static readonly float[] {SpriteFacingsField} = {{ {List(Sprites, sprite => GeneratedCodeFormat.Float(sprite.Sprite.Facing))} }};");
             builder.AppendLine($"\t\t/// <summary>Center of mass of each sprite in frame pixels: the point it is drawn and rotated around.</summary>");
             builder.AppendLine($"\t\tprivate static readonly Vector2[] SpriteOrigins = {{ {List(Sprites, sprite => Vector(sprite.DrawOrigin))} }};");
             builder.AppendLine($"\t\tprivate static Asset<Texture2D>[] {TexturesField};");
@@ -380,10 +379,6 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 "}",
             });
         }
-
-        /// <summary>Whether a placed Transform Block's facing follows an automation lane (SpriteFacings is then per projectile).</summary>
-        private static bool AnyTransformFacingAutomated =>
-            WorkshopValues.Behavior.Nodes.OfType<Behavior.ActionNode>().Any(node => node.Action is ActionBlocks.Blocks.TransformBlock transform && transform.FacingAutomatedInCode);
 
         /// <summary>The Motion panel's values (automatable: their members follow a lane when one is bound).</summary>
         private static ParameterSet Motion => WorkshopValues.Motion.Settings;

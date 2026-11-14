@@ -248,12 +248,13 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
                 spriteBatch.Draw(pixel, gripLine, Color.White);
             }
 
-            // A bundle's member: a band in the bundle's colour on top of its start needle's bubble, the same on every lane.
+            // A bundle's member: a thin strip in the bundle's colour beside its start needle, over the track's height (the
+            // same colour on every lane; a lane can hold members of different bundles).
             TimelineBundle bundle = WorkshopValues.Behavior.BundleOf(_connectedBlock);
             if (bundle != null && _controlStartTime)
             {
-                Rectangle tag = new Rectangle(bubble.X, bubble.Y, bubble.Width, (int)BehaviourPanelLayout.BundleTagHeight);
-                spriteBatch.Draw(pixel, tag, BehaviourPanelLayout.BundleColor(bundle.ColorIndex));
+                Rectangle strip = new Rectangle(needle.Right + BehaviourPanelLayout.BundleStripGap, area.Y, BehaviourPanelLayout.BundleStripWidth, (int)BehaviourPanelLayout.TrackInnerHeight);
+                spriteBatch.Draw(pixel, strip, BehaviourPanelLayout.BundleColor(bundle.ColorIndex));
             }
 
             if (IsMouseHovering)

@@ -127,7 +127,9 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         // --- Needle + counter (TimelineBlockIndicator, TimedBlockIndicator) ---
 
         /// <summary>Not scaled with the lane, like the ticks.</summary>
-        public const float NeedleWidth = 2f;
+        public const float NeedleWidth = 4f;
+        /// <summary>A dense repeat's ghost tick (runs closer than GhostMinSpacing): thinner than a needle, still visible.</summary>
+        public const int GhostTickWidth = 2;
         public const float BubbleHeight = 18f * LaneScale;
         public const float ValueTextScale = 0.65f * LaneScale;
         /// <summary>The grip under the counter: this many vertical lines, each <see cref="GripLineWidth"/> x <see cref="GripLineHeight"/>.</summary>
@@ -199,12 +201,17 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         public const float PointEditorTextScale = 0.8f;
         public const float PointEditorButtonHeight = 26f;
 
-        // --- Timeline bundles (Plans/Bundles.md): a band in the bundle's colour on its members' start needles ---
+        // --- Timeline bundles (Plans/Bundles.md): a thin strip in the bundle's colour beside each member's start needle
+        // (and its ghost repeats), over the track's height: a lane can hold members of different bundles ---
 
         /// <summary>The tag colours, one per bundle (TimelineBundle.ColorIndex, wrapping around).</summary>
         public static readonly Color[] BundleColors = { Color.Cyan, Color.Orange, Color.LimeGreen, Color.HotPink, Color.MediumPurple, Color.Gold };
-        /// <summary>The band's height at the top of a bundled start needle's bubble.</summary>
-        public const float BundleTagHeight = 4f * LaneScale;
+        /// <summary>The strip beside a bundled needle: its width and its gap from the needle (to the needle's right).</summary>
+        public const int BundleStripWidth = 3;
+        public const int BundleStripGap = 1;
+        /// <summary>The Bundles popup's colour swatches (one per BundleColors entry).</summary>
+        public const float BundleSwatchSize = 20f;
+        public const float BundleSwatchGap = 6f;
 
         public static Color BundleColor(int colorIndex) => BundleColors[((colorIndex % BundleColors.Length) + BundleColors.Length) % BundleColors.Length];
 

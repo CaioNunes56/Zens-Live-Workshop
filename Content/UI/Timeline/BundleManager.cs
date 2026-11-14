@@ -78,8 +78,8 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
 
         /// <summary>The editor column's height: name + start + repeat area + members + the buttons, with the gaps (StackPanel.ChildGap).</summary>
         private static float EditorHeight() =>
-            (2f * NumberField.DefaultHeight) + BehaviourPanelLayout.BundleManagerRepeatHeight + BehaviourPanelLayout.BundleManagerNoteHeight
-            + BehaviourPanelLayout.BundleManagerButtonHeight + (4f * BehaviourPanelLayout.PointEditorGap);
+            (2f * NumberField.DefaultHeight) + BehaviourPanelLayout.BundleSwatchSize + BehaviourPanelLayout.BundleManagerRepeatHeight
+            + BehaviourPanelLayout.BundleManagerNoteHeight + BehaviourPanelLayout.BundleManagerButtonHeight + (5f * BehaviourPanelLayout.PointEditorGap);
 
         private void BuildList()
         {
@@ -139,6 +139,8 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
             };
             _editor.InsertChild(name);
 
+            _editor.InsertChild(ColorRow(bundle));
+
             DecimalField start = new DecimalField(StartLabel, bundle.StartTime, 0f, LatestStart(bundle), StartDecimals);
             start.ValueChanged += value => _graph.MoveBundle(bundle, value);
             _editor.InsertChild(start);
@@ -160,6 +162,37 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
             _editor.InsertChild(CloseRow(withDelete: true));
             _editor.Activate();
             _editor.Recalculate();
+        }
+
+        private const string ColorLabel = "Colour";
+        private const float ColorLabelWidth = 60f;
+
+        /// <summary>"Colour" and one swatch per strip colour (BehaviourPanelLayout.BundleColors); the bundle's is framed.</summary>
+        private UIElement ColorRow(TimelineBundle bundle)
+        {
+            Row row = new Row(BehaviourPanelLayout.BundleSwatchGap) { AutoHeight = false }.WithSize(Dim.Fill(), Dim.Px(BehaviourPanelLayout.BundleSwatchSize));
+            UIText label = new UIText(ColorLabel, BehaviourPanelLayout.BundleManagerTextScale).WithWidth(Dim.Px(ColorLabelWidth)).WithVAlign(0.5f);
+            label.IgnoresMouseInteraction = true;
+            row.InsertChild(label);
+            List<ColorSwatch> swatches = new List<ColorSwatch>();
+            for (int i = 0; i < BehaviourPanelLayout.BundleColors.Length; i++)
+            {
+                int index = i;
+                ColorSwatch swatch = new ColorSwatch(BehaviourPanelLayout.BundleColors[i], BehaviourPanelLayout.BundleSwatchSize)
+                {
+                    Selected = BehaviourPanelLayout.BundleColor(bundle.ColorIndex) == BehaviourPanelLayout.BundleColors[i],
+                };
+                swatch.OnLeftClick += (evt, element) =>
+                {
+                    bundle.ColorIndex = index;
+                    foreach (ColorSwatch other in swatches)
+                        other.Selected = other == swatch;
+                    DeferredUIActions.Enqueue(BuildList);
+                };
+                swatches.Add(swatch);
+                row.InsertChild(swatch);
+            }
+            return row;
         }
 
         /// <summary>The latest start that keeps every member (with its own length) inside the lifetime.</summary>

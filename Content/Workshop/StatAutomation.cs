@@ -11,7 +11,8 @@ namespace ZensLiveWorkshop.Content.Workshop
     /// (generated: <c>splashRadius = ...;</c>);</item>
     /// <item>the damage (<see cref="WeaponState.Damage"/>) into Projectile.damage, as <see cref="ScaledDamage"/>: the
     /// projectile's damage at launch (the weapon's with the player's bonuses) times automated / base, so the bonuses still
-    /// count; skipped while Projectile.damage is 0 (Stick to enemy stopped the damage);</item>
+    /// count; while Projectile.damage is 0 because it is stuck in an enemy (Stick to enemy), the held damage its deliberate
+    /// strikes use (MotionPipeline.HeldDamageSlot) gets the value instead;</item>
     /// <item>the knockback (<see cref="WeaponState.Knockback"/>) into Projectile.knockBack, as <see cref="ScaledKnockback"/>.</item>
     /// </list>
     /// "At launch" = the projectile's values on its first AI tick. The menu previewer only has the radius (no NPCs, its

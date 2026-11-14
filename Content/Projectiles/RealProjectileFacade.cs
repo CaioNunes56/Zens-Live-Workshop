@@ -289,6 +289,10 @@ namespace ZensLiveWorkshop.Content.Projectiles
                     SplashRadius = _definition.SplashRadius;
                 if (damage && _projectile.damage != 0)
                     _projectile.damage = StatAutomation.ScaledDamage(_launchDamage, weapon.Damage, weapon.BaseDamage);
+                else if (damage && GetState(MotionPipeline.EnemyHold, MotionPipeline.HoldEnemySlot) != 0)
+                    // Stuck in an enemy (damage 0, no contact hits): the damage its deliberate strikes use (Splash Burst,
+                    // MotionPipeline.StrikeDamage) keeps following the lane.
+                    SetState(MotionPipeline.EnemyHold, MotionPipeline.HeldDamageSlot, StatAutomation.ScaledDamage(_launchDamage, weapon.Damage, weapon.BaseDamage));
                 if (knockback)
                     _projectile.knockBack = StatAutomation.ScaledKnockback(_launchKnockback, weapon.Knockback, weapon.BaseKnockback);
             }

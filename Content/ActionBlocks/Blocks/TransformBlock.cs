@@ -52,7 +52,11 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         /// <summary>Direction the new sprite's art points (radians, 0 = right, Y down), like WorkshopValues.SpriteFacing.</summary>
         private static readonly FloatParameter FacingParameter =
-            new("Facing", "Art points", WorkshopValues.DefaultSpriteFacing, min: -MathHelper.TwoPi, max: MathHelper.TwoPi);
+            new("Facing", "Art points", WorkshopValues.DefaultSpriteFacing, min: -MathHelper.TwoPi, max: MathHelper.TwoPi)
+            {
+                // Sprite data, not behaviour: a sprite always points the same way (the user, 2026-11-14).
+                Automatable = false,
+            };
 
         private static readonly Parameter[] Declared = { SpriteParameter, FacingParameter };
 
@@ -84,13 +88,6 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         /// <summary>Index of <see cref="Sprite"/> among the exported sprites, set by the code generator before
         /// <see cref="ToString"/>; <see cref="NoExportSprite"/> when there is nothing to export.</summary>
         public int ExportSpriteIndex { get; set; } = NoExportSprite;
-
-        /// <summary>
-        /// An automation lane drives the facing in the file being generated: the switch then writes the facing at that age
-        /// into this projectile's own SpriteFacings (an instance array then, ProjectileMotionCodeGenerator), like the
-        /// previewer's sprite snapshot at the switch (<see cref="Sprite"/> read inside the runner's clock).
-        /// </summary>
-        public bool FacingAutomatedInCode => IsAutomatedInCode(FacingParameter);
 
         public override void SetStaticDefaults()
         {
@@ -165,11 +162,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             if (ExportSpriteIndex == NoExportSprite)
                 return $"\t\t\t// {BlockName}: no sprite chosen, nothing happens.\n";
 
-            string index = ExportSpriteIndex.ToString(CultureInfo.InvariantCulture);
-            string facing = FacingAutomatedInCode
-                ? $"\t\t\t{ProjectileMotionCodeGenerator.SpriteFacingsField}[{index}] = {Code(FacingParameter)}; // the automated facing at this age\n"
-                : string.Empty;
-            return $"{facing}\t\t\t{ProjectileMotionCodeGenerator.SetSpriteMethod}({index}); // {Sprite.FileName}\n";
+            return $"\t\t\t{ProjectileMotionCodeGenerator.SetSpriteMethod}({ExportSpriteIndex.ToString(CultureInfo.InvariantCulture)}); // {Sprite.FileName}\n";
         }
 
         private string SpriteDescription

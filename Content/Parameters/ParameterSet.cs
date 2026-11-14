@@ -133,6 +133,9 @@ namespace ZensLiveWorkshop.Content.Parameters
 
         private object ValueAt(int index)
         {
+            if (_ruleReads != null)
+                _ruleReads[index] = true;
+
             AutomationCurve curve = _automation?[index];
             if (curve != null && AutomationClock.TryGet(out int ageTicks, out int lifetimeTicks))
                 return curve.ValueAt(_parameters[index], ageTicks, lifetimeTicks);
@@ -183,8 +186,37 @@ namespace ZensLiveWorkshop.Content.Parameters
             return false;
         }
 
-        /// <summary>Whether the parameter currently applies (its <see cref="Parameter.VisibleWhen"/> rule; always true without one).</summary>
-        public bool IsVisible(Parameter parameter) => parameter.VisibleWhen?.Invoke(this) ?? true;
+        /// <summary>
+        /// Whether the parameter currently applies (its <see cref="Parameter.VisibleWhen"/> rule; always true without one).
+        /// A rule that reads an automated parameter of this set (Plans/AutomationTracks.md) counts as "it could be anything":
+        /// the parameter is shown whatever the rule says, since the automated value changes during the flight (Particles'
+        /// aim shows while its spread follows a lane). The reads are recorded while the rule runs.
+        /// </summary>
+        public bool IsVisible(Parameter parameter)
+        {
+            if (parameter.VisibleWhen == null)
+                return true;
+
+            bool[] previousReads = _ruleReads;
+            _ruleReads = new bool[_values.Length];
+            try
+            {
+                bool visible = parameter.VisibleWhen(this);
+                for (int i = 0; i < _ruleReads.Length; i++)
+                {
+                    if (_ruleReads[i] && _automation?[i] != null)
+                        return true;
+                }
+                return visible;
+            }
+            finally
+            {
+                _ruleReads = previousReads;
+            }
+        }
+
+        /// <summary>While a VisibleWhen rule runs (<see cref="IsVisible"/>): which of this set's values it read.</summary>
+        private bool[] _ruleReads;
 
         /// <summary>A copy with the same parameters, values and automation lanes (copied, same order), and no <see cref="Changed"/> subscribers.</summary>
         public ParameterSet Clone() => new ParameterSet(this);

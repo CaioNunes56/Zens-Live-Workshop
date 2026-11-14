@@ -64,6 +64,11 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         public override void ExecuteBehavior(IBehaviorProjectile projectile)
         {
+            // Already stuck: a second enemy hit on the same tick (two touching hitboxes) must not re-stick it or overwrite
+            // the held damage with the zeroed one (the splash then did 1).
+            if (projectile.GetState(MotionPipeline.EnemyHold, MotionPipeline.HoldEnemySlot) != 0)
+                return;
+
             int enemy = projectile.World.HitEnemy;
             if (enemy < 0 || !projectile.World.TryGetEnemyCenter(enemy, out Vector2 enemyCenter))
                 return;
@@ -82,7 +87,6 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         {
             const string Indent3 = "\t\t\t";
             StringBuilder builder = new StringBuilder();
-            builder.Append($"{Indent3}// {BlockName}: stuck in the enemy hit (sent to the other machines); the enemy hold in AI() carries it\n");
             builder.Append(StateAssignment(MotionPipeline.EnemyHold, MotionPipeline.HoldEnemySlot, $"{GeneratedCodeConstants.OnHitNPCTargetParameter}.whoAmI + 1"));
             builder.Append(StateAssignment(MotionPipeline.EnemyHold, MotionPipeline.HoldOffsetSlot,
                 $"{GeneratedCodeConstants.ProjectileCenter} - {GeneratedCodeConstants.OnHitNPCTargetParameter}.Center + {WeaponCompiler.ProjectileVelocityVariable}.SafeNormalize(Vector2.Zero) * {Code(DepthParameter)}"));
@@ -93,7 +97,14 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             builder.Append($"{Indent3}{GeneratedCodeConstants.ProjectileDamage} = 0;\n");
             builder.Append($"{Indent3}{GeneratedCodeConstants.ProjectilePenetrate} = -1;\n");
             builder.Append($"{Indent3}{GeneratedCodeConstants.ProjectileTileCollide} = false;\n");
-            return builder.ToString();
+
+            // Only when not stuck yet: a second enemy touched on the same tick must not re-stick it or overwrite the held damage.
+            string stuckEnemy = StateField(MotionPipeline.EnemyHold, MotionPipeline.HoldEnemySlot);
+            return $"{Indent3}// {BlockName}: stuck in the enemy hit (sent to the other machines); the enemy hold in AI() carries it\n"
+                + $"{Indent3}if ({stuckEnemy} == 0) // not stuck in an enemy yet\n"
+                + $"{Indent3}{{\n"
+                + GeneratedCodeFormat.Indent(builder.ToString())
+                + $"{Indent3}}}\n";
         }
     }
 }

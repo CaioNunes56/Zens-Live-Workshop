@@ -121,7 +121,7 @@ values carry the C# twin of the property's formula:
 | Debuff | Duration (`(int)MathF.Round(v * 60)`), Radius (EnemyScope: `v * v`) | - |
 | Push | Strength, Radius | - |
 | Lifesteal | Amount, Share (%) | - |
-| Transform | Art points / facing (automated: `SpriteFacings[i] = ...;` before `SetSprite(i)`, SpriteFacings an instance array then; the previewer snapshots the facing at the switch) | - |
+| Transform | - | Art points / facing (opted out 2026-11-14, the user: a sprite always has the same facing; the automated path was removed) |
 
 Stats: the splash percent is automatable too (automated: `SplashAround(target, damage, splashPercent)`, each call
 passing the lane's value at its hook's age, OnKill's included; the interpreter's OnHitNPC strike runs inside a clock).
@@ -178,6 +178,12 @@ longer automatable drops its lane (log it).
 
 - [x] 10. UI step 2: block labels, two-step picker, point popup (see "UI step 2"). gencheck: identical except the main
   session's concurrent stick-to-enemy fix (HeldDamageSlot); automated scenario 0 mismatches.
+
+- [x] 11. Retest fixes (2026-11-14, after WIP a125391): a damage lane keeps the held damage of a projectile stuck in an
+  enemy following it (Splash Burst while stuck); VisibleWhen rules that read an automated value show their controls
+  (ParameterSet.IsVisible); the Stats panel's splash settings in their own "Splash" group with the style as a dropdown
+  (the percent was below the Projectile group's visible part in the menu's 200 px panel); the block config menu 480 x
+  up to 760 px (fits its host), both sections scrolling with minimums.
 
 Left / to check in-game (2026-11-14): everything above is built and compiles, nothing tested in-game. Uncertain: the
 drag feel of the 5 points in an 81 px lane (the menu's Behaviour panel is 200 px tall: the lanes list scrolls); the

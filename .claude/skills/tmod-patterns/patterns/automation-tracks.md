@@ -22,7 +22,7 @@ Design and status: Plans/AutomationTracks.md.
   automated (`IsAutomatedInCode`): Bounce always writes its multiplication, Follow Cursor decides instant / braking at
   run time on a `followSpeed` local, Particles decides the full circle on a `particleSpread` local. A value baked into
   a shared helper becomes the helper's argument (the splash percent: `SplashDamage.CallArguments`), a value baked into a
-  static table becomes per projectile (Transform facing: `SpriteFacings` an instance array, written at the switch).
+  static table becomes per projectile. (Transform facing was automatable that way until 2026-11-14; opted out: a sprite always points the same way, the user's call.)
 
 ## Code
 ```csharp
@@ -79,6 +79,11 @@ private float SplashRadiusAutomation1(int ageTicks)
   SimulatorProjectile, RealProjectileFacade.ApplyAutomatedStats; generated: StatAutomationCodeGenerator): splash
   radius (even from a base of 0: the generator then writes the field and SplashAround), damage = launch damage x lane
   / base (at least 1, not while 0 after Stick to enemy), knockback likewise (the lane's value over a base of 0).
+- Stuck in an enemy (2026-11-14 retest fix): Projectile.damage is 0, so the damage lane writes the enemy hold's held
+  damage instead (`MotionPipeline.HeldDamageSlot`, what Splash Burst strikes with); generated only when the projectile
+  has the enemy hold's fields (`else if (motionEnemyHold0Enemy != 0)`).
+- Visibility (2026-11-14): a VisibleWhen rule that reads an automated parameter shows its controls whatever the rule
+  says (`ParameterSet.IsVisible` records the rule's reads): the value changes during the flight.
 - Multiplayer: nothing to sync, every machine computes the value from the projectile's age (damage only counts on
   the owner's).
 - Bound control: `UI.Components.AutomationLock` (attached by ParameterControls to every automatable parameter's

@@ -61,7 +61,9 @@ not committed (the user tests first).
 
 ## Save/load later
 
-Per graph: the bundle list (Name, StartTime, the repeat's parameters by key like TimelineRepeat, ColorIndex), in order.
+Per graph: the bundle list (Name, StartTime, the repeat's parameters by key like TimelineRepeat, ColorIndex: the user
+can pick it in the Bundles popup, so it is saved as chosen, an index into BehaviourPanelLayout.BundleColors), in order;
+also the graph's next auto colour (`_nextBundleColor`), or recompute it as the highest saved ColorIndex + 1.
 Per Spawn link: the index of its bundle (or none), saved with the link's other data (its repeat). On load: rebuild
 the bundles, set `GraphLink.Bundle`, then `SyncBundles` (the bundle wins over a member's saved start and repeat).
 
@@ -77,7 +79,9 @@ the bundles, set `GraphLink.Bundle`, then `SyncBundles` (the bundle wins over a 
 - [x] 8. Checks: gencheck byte-identical (5 scenarios, no shared ticks) vs the build before bundles; gencompile (scratchpad): Roslyn compile against tModLoader.dll + the generated AI() run on a real headless Projectile vs the previewer, 5 scenarios (repeating bundle of instants, bundle with timed members + a chained child, same-tick blocks without a bundle, the order guard): all compile, 0 mismatches.
 - [x] 9. Docs: pattern timeline-bundles.md (DRAFT) + SKILL.md row, timeline-repeat.md, code-generation.md, CLAUDE.md.
 
+- [x] 10. Retest fixes (2026-11-14, after WIP a125391): a strip beside each bundled needle (and its ghosts) instead of
+  the bubble band; a colour choice per bundle in the popup; needles 4 px (ghost ticks 2 px).
+
 Left / uncertain (2026-11-14): nothing tested in-game. The default-forces replacers' guards in AppendStages (one `if` per
-block that replaces gravity) are not merged. The needle's colour band may touch the counter's digits (5 px band on a
-24 px bubble). Joining a bundle whose start leaves a timed member past the lifetime isn't clamped (TimelineFit only runs
+block that replaces gravity) are not merged. Joining a bundle whose start leaves a timed member past the lifetime isn't clamped (TimelineFit only runs
 on lifetime edits).
