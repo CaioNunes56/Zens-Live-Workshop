@@ -18,7 +18,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
     /// </summary>
     internal class OutputFolderButton : LabeledButton
     {
-        private const string HoverFormat = "Export folder: {0}\nClick to choose another folder";
+        private const string HoverFormat = "Export folder: {0}\nThis weapon goes into: {1}\nClick to choose another folder";
         private const string NoFolderText = "No export folder";
         /// <summary>Space kept free on both sides of the text.</summary>
         private const float TextMargin = 8f;
@@ -54,8 +54,12 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         protected override void DrawSelf(SpriteBatch spriteBatch)
         {
             base.DrawSelf(spriteBatch);
-            if (IsMouseHovering)
-                Main.instance.MouseText(string.Format(HoverFormat, string.IsNullOrEmpty(_shownPath) ? NoFolderText : _shownPath));
+            if (!IsMouseHovering)
+                return;
+
+            Main.instance.MouseText(string.IsNullOrEmpty(_shownPath)
+                ? NoFolderText
+                : string.Format(HoverFormat, _shownPath, WeaponCompiler.ExportFolder()));
         }
     }
 }

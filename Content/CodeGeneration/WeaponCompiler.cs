@@ -61,19 +61,37 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         }
 
         /// <summary>
-        /// The namespace both generated files use: the output folder's path inside ModSources ("MyMod.Content.Items"), the
-        /// mod the user picked in the output folder step (GeneratedIdentifiers.NamespaceForFolder).
+        /// The folder Export writes this weapon into: a folder named after the item's class inside the chosen output folder
+        /// ("MyMod/Content/Items/SwordOfDoom"), so a weapon's files (code, sprites, sounds, child projectiles) stay
+        /// together. When the chosen folder already is that folder it isn't nested again. Temporary until the melee weapon
+        /// and the projectile are created separately (the user, 2026-11-14).
+        /// </summary>
+        public static string ExportFolder()
+        {
+            string chosen = WorkshopValues.OutputPath;
+            if (string.IsNullOrEmpty(chosen))
+                return chosen;
+
+            string weaponFolderName = ItemClassName(WorkshopValues.CurrentWeapon);
+            string chosenName = Path.GetFileName(Path.TrimEndingDirectorySeparator(chosen));
+            return chosenName == weaponFolderName ? chosen : Path.Combine(chosen, weaponFolderName);
+        }
+
+        /// <summary>
+        /// The namespace every generated file uses: the export folder's path inside ModSources
+        /// ("MyMod.Content.Items.SwordOfDoom", <see cref="ExportFolder"/>, GeneratedIdentifiers.NamespaceForFolder), so
+        /// tModLoader's default Texture (namespace path + class name) finds the PNGs next to the .cs files.
         /// </summary>
         public static string GeneratedNamespace()
         {
-            string generatedNamespace = GeneratedIdentifiers.NamespaceForFolder(WorkshopValues.OutputPath, out string warning);
+            string generatedNamespace = GeneratedIdentifiers.NamespaceForFolder(ExportFolder(), out string warning);
             if (warning != null)
                 ModContent.GetInstance<ZensLiveWorkshop>().Logger.Warn(warning);
             return generatedNamespace;
         }
 
         /// <summary>
-        /// Exports the whole weapon into <see cref="WorkshopValues.OutputPath"/>: the projectile (code and textures), its child
+        /// Exports the whole weapon into <see cref="ExportFolder"/>: the projectile (code and textures), its child
         /// projectiles (one class per Wave Block, ChildCodeGenerator) and the item that shoots it. All use
         /// <see cref="GeneratedNamespace"/>, so the ProjectileType references resolve.
         /// </summary>
@@ -81,7 +99,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         {
             string generatedNamespace = GeneratedNamespace();
             SaveGeneratedWeaponCode(ProjectileClassName(), GenerateProjectileCode(generatedNamespace));
-            ChildCodeGenerator.SaveAll(ProjectileExportPlan.Build(), generatedNamespace, WorkshopValues.OutputPath);
+            ChildCodeGenerator.SaveAll(ProjectileExportPlan.Build(), generatedNamespace, ExportFolder());
             SaveGeneratedItemCode(WorkshopValues.CurrentWeapon, generatedNamespace);
         }
 
@@ -92,7 +110,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// </summary>
         public static void SaveGeneratedItemCode(WeaponState weapon, string generatedNamespace)
         {
-            string targetFolder = WorkshopValues.OutputPath;
+            string targetFolder = ExportFolder();
             Directory.CreateDirectory(targetFolder);
 
             string className = ItemClassName(weapon);
@@ -342,7 +360,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// </summary>
         public static void SaveGeneratedWeaponCode(string className, string generatedCodeText)
         {
-            string targetFolder = WorkshopValues.OutputPath;
+            string targetFolder = ExportFolder();
             Directory.CreateDirectory(targetFolder);
 
             string textureDestinationPath = Path.Combine(targetFolder, className + ProjectileExportPlan.TextureExtension);

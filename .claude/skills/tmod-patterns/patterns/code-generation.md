@@ -131,10 +131,13 @@ scratchpad `wavecheck` (Roslyn compile of parent + children, each compiled child
   and divides it by `inverseMeleeSpeed` (= `1 / GetTotalAttackSpeed(DamageClass.Melee)`) for melee items, so melee
   speed bonuses make the in-game shot faster than the previewer. ExampleGun: "measured in pixels per frame". Only the
   speed is exported: the previewer's shooting angle is preview-only aim.
-- **Export (what the Create button writes):** `WeaponCompiler.ExportWeapon()` writes both classes into
-  `WorkshopValues.OutputPath` (the folder chosen in the file explorer), both in `WeaponCompiler.GeneratedNamespace()` so the
-  item's `ModContent.ProjectileType<...>` resolves. The namespace is the output folder's path inside ModSources
-  (`GeneratedIdentifiers.NamespaceForFolder`: "..../ModSources/MyMod/Content/Items" -> `MyMod.Content.Items`): tModLoader's
+- **Export (what the Create button writes):** `WeaponCompiler.ExportWeapon()` writes every generated file into
+  `WeaponCompiler.ExportFolder()`: a folder named after the item's class inside `WorkshopValues.OutputPath` (the folder
+  chosen in the file explorer), e.g. ".../MyMod/Content/Items/SwordOfDoom/", not nested again when the chosen folder already
+  has that name (the user, 2026-11-14: a weapon's files grow with its blocks; temporary until the weapon and the
+  projectile are created separately; DRAFT, not tested in-game). All files use `WeaponCompiler.GeneratedNamespace()` so the
+  item's `ModContent.ProjectileType<...>` resolves. The namespace is the export folder's path inside ModSources
+  (`GeneratedIdentifiers.NamespaceForFolder`: "..../ModSources/MyMod/Content/Items/SwordOfDoom" -> `MyMod.Content.Items.SwordOfDoom`): tModLoader's
   default `Texture` is namespace path + class name, so only then the PNGs next to the .cs load. A folder outside
   ModSources gets its own name, a folder name that isn't an identifier is cleaned up; both log a warning (2026-11-11,
   item stats step 3, tested in-game 2026-11-11: works; it used to be the fixed `ArsTest.Content.Items`):
