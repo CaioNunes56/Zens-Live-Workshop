@@ -7,8 +7,10 @@ using Terraria.GameContent;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.ActionBlocks;
+using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.ControlPanels;
+using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.UI.Timeline
 {
@@ -174,7 +176,21 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
             float percentage = MathHelper.Clamp((Main.MouseScreen.X - axis.X) / axis.Width, 0f, 1f);
             Value = MinValue + percentage * (MaxValue - MinValue);
 
-            if (_controlStartTime)
+            // A bundle's member (Plans/Bundles.md): its start needle moves the whole bundle; every member keeps its length,
+            // so the bundle stops where its longest member would run past the lifetime.
+            TimelineBundle bundle = _controlStartTime ? WorkshopValues.Behavior.BundleOf(_connectedBlock) : null;
+            if (bundle != null)
+            {
+                float longest = 0f;
+                foreach (ActionBlock member in WorkshopValues.Behavior.MembersOf(bundle))
+                {
+                    if (member is TimedActionBlock timedMember)
+                        longest = Math.Max(longest, timedMember.Duration);
+                }
+                Value = MathHelper.Clamp(Value, MinValue, Math.Max(MinValue, MaxValue - longest));
+                WorkshopValues.Behavior.MoveBundle(bundle, Value);
+            }
+            else if (_controlStartTime)
             {
                 if (timedBlock != null)
                 {
@@ -232,9 +248,18 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
                 spriteBatch.Draw(pixel, gripLine, Color.White);
             }
 
+            // A bundle's member: a band in the bundle's colour on top of its start needle's bubble, the same on every lane.
+            TimelineBundle bundle = WorkshopValues.Behavior.BundleOf(_connectedBlock);
+            if (bundle != null && _controlStartTime)
+            {
+                Rectangle tag = new Rectangle(bubble.X, bubble.Y, bubble.Width, (int)BehaviourPanelLayout.BundleTagHeight);
+                spriteBatch.Draw(pixel, tag, BehaviourPanelLayout.BundleColor(bundle.ColorIndex));
+            }
+
             if (IsMouseHovering)
             {
-                Main.instance.MouseText($"{Label}: {FormatValue()}s");
+                string bundleLine = bundle != null ? $"\nIn bundle \"{bundle.Name}\": dragging the start moves every block in it" : string.Empty;
+                Main.instance.MouseText($"{WorkshopValues.Behavior.DisplayNameOf(_connectedBlock)}\n{Label}: {FormatValue()}s{bundleLine}");
             }
         }
     }

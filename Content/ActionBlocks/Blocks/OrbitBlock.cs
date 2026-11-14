@@ -161,6 +161,13 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         /// "+ step" as generated code: a negative step is written "- x" (a - b is exactly a + (-b) in IEEE floats), so the
         /// generated sum is the same float as the runner's <c>angle + step</c>.
         /// </summary>
+        /// <summary>
+        /// The generated twin of <see cref="AngleStep"/> with an automated turn rate (same float operations, in brackets):
+        /// <c>(1f * turns * 6.2831855f / 60)</c>, -1f counter-clockwise.
+        /// </summary>
+        public static string AngleStepExpression(bool clockwise, string turnsPerSecond) =>
+            $"({GeneratedCodeFormat.Float(clockwise ? 1f : -1f)} * {turnsPerSecond} * {GeneratedCodeFormat.Float(MathHelper.TwoPi)} / {TickRule.TicksPerSecond.ToString(System.Globalization.CultureInfo.InvariantCulture)})";
+
         public static string AngleStepTerm(float step) =>
             step < 0f ? $"- {GeneratedCodeFormat.Float(-step)}" : $"+ {GeneratedCodeFormat.Float(step)}";
 
@@ -281,14 +288,15 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             builder.Append($"{Indent4}}}\n");
 
             // a - b is exactly a + (-b) in IEEE floats, so "- 0.1f" adds the same number as the previewer's "+ Step".
-            string stepTerm = AngleStepTerm(Step);
+            string stepTerm = Code(TurnsPerSecondParameter, AngleStepTerm(Step), turns => $"+ {AngleStepExpression(Clockwise, turns)}");
             builder.Append(GeneratedCodeFormat.Indent(StateAssignment(AngleSlot, $"MathHelper.WrapAngle({angle} {stepTerm})")));
-            builder.Append($"{Indent4}Vector2 orbitTarget = {CenterExpression()} + new Vector2(MathF.Cos({angle}), MathF.Sin({angle})) * {GeneratedCodeFormat.Float(Radius)};\n");
+            builder.Append($"{Indent4}Vector2 orbitTarget = {CenterExpression()} + new Vector2(MathF.Cos({angle}), MathF.Sin({angle})) * {Code(RadiusParameter)};\n");
             builder.Append($"{Indent4}Vector2 toOrbit = orbitTarget - {center};\n");
             builder.Append($"{Indent4}float orbitDistance = toOrbit.Length();\n");
-            builder.Append($"{Indent4}if (orbitDistance > {GeneratedCodeFormat.Float(CatchUpSpeed)})\n");
+            string catchUpSpeed = Code(CatchUpSpeedParameter);
+            builder.Append($"{Indent4}if (orbitDistance > {catchUpSpeed})\n");
             builder.Append($"{Indent4}{{\n");
-            builder.Append($"{Indent4}\ttoOrbit *= {GeneratedCodeFormat.Float(CatchUpSpeed)} / orbitDistance;\n");
+            builder.Append($"{Indent4}\ttoOrbit *= {catchUpSpeed} / orbitDistance;\n");
             builder.Append($"{Indent4}}}\n");
             builder.Append($"{Indent4}{velocity} = toOrbit;\n");
             builder.Append("\t\t\t}\n");

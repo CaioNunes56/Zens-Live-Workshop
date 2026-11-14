@@ -100,6 +100,9 @@ From the IL of `Terraria.GameContent.UI.Elements.UISearchBar` (public):
 - Added 2026-11-11 (step 2, tested in-game 2026-11-11: works; the mechanism above is unchanged): `NumberField(label, value, min,
   max, boxWidth)` and `NumberField.LabelColor`; Content/UI/Components/CoinPriceField.cs (four narrow NumberFields,
   `IntControl.Coins`) for the sell price.
+- Added 2026-11-14 (not tested in-game; same mechanism): Content/UI/Components/DecimalField.cs (NumberField's twin for
+  floats: digits, '.', '-' when Min < 0, invariant parse, clamp + round to `Decimals`, `SetValue` / `SetRange`,
+  `Enabled` false = box ignores the mouse + dark overlay), used by the automation point popup.
 - Added 2026-11-11 (step 3, tested in-game 2026-11-11: works; same mechanism): Content/UI/Components/TextField.cs (label + a
   TextInputBox filling the line, `ValueChanged(string)`, `SetValue`), the control of a `TextParameter` (the weapon's
   Name: letters, spaces, ' and - are typed, so in a world more keys than digits must stay away from keybinds).

@@ -98,6 +98,10 @@ caller.Player.QuickSpawnItem(new EntitySource_DebugCommand("..."), ModContent.It
 ```
 
 ## Why it works / undocumented details
+- Automation (2026-11-14, automation-tracks.md): `AI()` calls `_facade.ApplyAutomatedStats()` after the animation and
+  before `_runner.AI()`: the splash radius, `Projectile.damage` and `Projectile.knockBack` from their lanes at the
+  projectile's age (damage / knockback scaled from the values `Launch()` kept on the first AI tick), as the generated
+  AI() does. Physics reads (`ProjectileDefinition.Gravity`...) are automated by the runner's clock.
 - **One update of a projectile** (tModLoader.dll IL, `Terraria.Projectile.Update(int)`, extraUpdates loop
   `while (numUpdates >= 0)`): `oldVelocity = velocity` (IL_0402) -> `AI()` (IL_0499; Projectile.cs.patch `AI()` ->
   `ProjectileLoader.ProjectileAI`: PreAI, VanillaAI (aiStyle -1: nothing), AI, PostAI, ProjectileLoader.cs:142-157) ->

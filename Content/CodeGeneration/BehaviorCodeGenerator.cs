@@ -276,10 +276,231 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             if (action is not InstantActionBlock instant)
                 return action.ToString();
 
-            ActionNode node = _graph.NodeOf(action);
-            string body = instant.GenerateStatements(GraphEventType.Spawn) + VelocityClaim(instant) + EmitChildren(node, GraphNode.ThenPin, GraphEventType.Spawn, HookContext.AI);
-            return instant.TimelineGuard + $"{Indent3}{{\n" + GeneratedCodeFormat.Indent(body) + $"{Indent3}}}\n";
+            return instant.TimelineGuard + $"{Indent3}{{\n" + GeneratedCodeFormat.Indent(InstantBody(instant)) + $"{Indent3}}}\n";
         }
+
+        /// <summary>An instant timeline action's statements, its velocity claim and what is chained after it (3-tab indent).</summary>
+        private string InstantBody(InstantActionBlock instant)
+        {
+            ActionNode node = _graph.NodeOf(instant);
+            return instant.GenerateStatements(GraphEventType.Spawn) + VelocityClaim(instant) + EmitChildren(node, GraphNode.ThenPin, GraphEventType.Spawn, HookContext.AI);
+        }
+
+        // ---------------------------------------------------------------- merged timeline guards (Plans/Bundles.md)
+
+        /// <summary>
+        /// The code of timeline actions written in <paramref name="actions"/>' order (the timeline pass, or one motion
+        /// stage), one chunk per guard. Blocks that run on exactly the same ticks share ONE guard: instants with the same
+        /// schedule (start tick and repeat), timed blocks with the same window and schedule (their end moments share one end
+        /// guard too). A block joins an earlier group only if the resulting order still runs, on every tick of the lifetime,
+        /// every pair of blocks that can both run on that tick in today's order (checked tick by tick), so the projectile
+        /// does exactly what it did with one guard per block. A group of one is today's code, unchanged
+        /// (<see cref="TimelineActionCode"/>): a weapon whose blocks never share a tick exports the same text as before.
+        /// The previewer has no guards: nothing to change there.
+        /// </summary>
+        public List<string> TimelineCode(IReadOnlyList<ActionBlock> actions)
+        {
+            int lifetimeTicks = WeaponCompiler.LifetimeTicks(WorkshopValues.Lifetime);
+            List<System.Collections.BitArray> runTicks = actions.Select(action => RunTicks(action, lifetimeTicks)).ToList();
+            // Which pairs can run on the same tick (once: every join attempt checks the order against it).
+            bool[,] overlaps = new bool[actions.Count, actions.Count];
+            for (int a = 0; a < actions.Count; a++)
+            {
+                for (int b = a + 1; b < actions.Count; b++)
+                {
+                    overlaps[a, b] = overlaps[b, a] = Overlap(runTicks[a], runTicks[b]);
+                }
+            }
+            List<List<int>> groups = new List<List<int>>();
+
+            for (int index = 0; index < actions.Count; index++)
+            {
+                bool placed = false;
+                if (CanShareGuard(actions[index]))
+                {
+                    foreach (List<int> group in groups)
+                    {
+                        if (!SameGuard(actions[group[0]], actions[index]))
+                            continue;
+
+                        group.Add(index);
+                        if (KeepsOrder(groups, overlaps))
+                        {
+                            placed = true;
+                            break;
+                        }
+                        group.RemoveAt(group.Count - 1);
+                    }
+                }
+                if (!placed)
+                    groups.Add(new List<int> { index });
+            }
+
+            return groups.Select(group => group.Count == 1
+                ? TimelineActionCode(actions[group[0]])
+                : SharedGuardCode(group.Select(i => actions[i]).ToList())).ToList();
+        }
+
+        /// <summary>The ticks (0 .. lifetime - 1) a timeline action's code runs on: its windows and, if it has one, its end moments.</summary>
+        private static System.Collections.BitArray RunTicks(ActionBlock action, int lifetimeTicks)
+        {
+            System.Collections.BitArray ticks = new System.Collections.BitArray(System.Math.Max(1, lifetimeTicks));
+            TimelineRepeat.Schedule schedule = action.TimelineSchedule;
+            bool hasEnd = action is TimedActionBlock timed && timed.HasCycleEnd;
+            for (int tick = 0; tick < lifetimeTicks; tick++)
+            {
+                ticks[tick] = schedule.RunsOn(tick) || (hasEnd && schedule.IsEndTick(tick));
+            }
+            return ticks;
+        }
+
+        /// <summary>
+        /// Whether the groups, written in order, keep every pair of blocks that share a tick in their original order
+        /// (lower index first): for each such pair, the earlier block's group comes first, or both are in one group in order.
+        /// </summary>
+        private static bool KeepsOrder(List<List<int>> groups, bool[,] overlaps)
+        {
+            Dictionary<int, (int Group, int Place)> position = new Dictionary<int, (int, int)>();
+            for (int g = 0; g < groups.Count; g++)
+            {
+                for (int place = 0; place < groups[g].Count; place++)
+                {
+                    position[groups[g][place]] = (g, place);
+                }
+            }
+
+            List<int> placed = position.Keys.OrderBy(index => index).ToList();
+            for (int a = 0; a < placed.Count; a++)
+            {
+                for (int b = a + 1; b < placed.Count; b++)
+                {
+                    (int Group, int Place) first = position[placed[a]];
+                    (int Group, int Place) second = position[placed[b]];
+                    bool inOrder = first.Group < second.Group || (first.Group == second.Group && first.Place < second.Place);
+                    if (!inOrder && overlaps[placed[a], placed[b]])
+                        return false;
+                }
+            }
+            return true;
+        }
+
+        private static bool Overlap(System.Collections.BitArray first, System.Collections.BitArray second)
+        {
+            for (int tick = 0; tick < first.Length; tick++)
+            {
+                if (first[tick] && second[tick])
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Instants always; a timed block when its ToString() is its window guard around a braced body (every timed block
+        /// today), so the body can move into a shared guard unchanged. Anything else keeps its own guard.
+        /// </summary>
+        private static bool CanShareGuard(ActionBlock action) =>
+            action is InstantActionBlock || (action is TimedActionBlock timed && TimedBody(timed) != null);
+
+        /// <summary>Same kind and the same schedule (start tick, window, repeat interval and count): the same guard.</summary>
+        private static bool SameGuard(ActionBlock first, ActionBlock second)
+        {
+            if ((first is TimedActionBlock) != (second is TimedActionBlock))
+                return false;
+            TimelineRepeat.Schedule a = first.TimelineSchedule;
+            TimelineRepeat.Schedule b = second.TimelineSchedule;
+            return a.Start == b.Start && a.Window == b.Window && a.Every == b.Every && a.Count == b.Count;
+        }
+
+        /// <summary>A timed block's window code without its guard and braces (4-tab indent), or null when it isn't written that way.</summary>
+        private static string TimedBody(TimedActionBlock timed)
+        {
+            string code = timed.ToString();
+            string opening = timed.TimelineWindowGuardText + $"{Indent3}{{\n";
+            string closing = $"{Indent3}}}\n";
+            if (!code.StartsWith(opening, System.StringComparison.Ordinal) || !code.EndsWith(closing, System.StringComparison.Ordinal) || code.Length < opening.Length + closing.Length)
+                return null;
+            return code.Substring(opening.Length, code.Length - opening.Length - closing.Length);
+        }
+
+        /// <summary>
+        /// One shared guard: a plain-words comment saying when it runs (and its bundle, when every block in it is in the
+        /// same one), then each block's code under a comment naming the block (its label) and what it does. Timed blocks:
+        /// the window guard, then one end guard with the blocks that do something when their window is over.
+        /// </summary>
+        private string SharedGuardCode(List<ActionBlock> blocks)
+        {
+            TimelineRepeat.Schedule schedule = blocks[0].TimelineSchedule;
+            string elapsed = WeaponCompiler.ElapsedTimeVariable;
+            TimelineBundle bundle = _graph.BundleOf(blocks[0]);
+            string bundleText = bundle != null && blocks.All(block => _graph.BundleOf(block) == bundle) ? $" (bundle \"{bundle.Name}\")" : string.Empty;
+
+            StringBuilder builder = new StringBuilder();
+            builder.AppendLine($"{Indent3}// {DescribeSchedule(schedule)}{bundleText}: these {blocks.Count} blocks run together, in this order");
+            builder.AppendLine($"{Indent3}if ({schedule.Condition(elapsed)})");
+            builder.AppendLine($"{Indent3}{{");
+            for (int i = 0; i < blocks.Count; i++)
+            {
+                if (i > 0)
+                    builder.AppendLine();
+                builder.AppendLine($"{Indent3}\t// {i + 1}. {BlockComment(blocks[i])}");
+                string body = blocks[i] is TimedActionBlock timed ? TimedBody(timed) : GeneratedCodeFormat.Indent(InstantBody((InstantActionBlock)blocks[i]));
+                builder.Append(body);
+            }
+            builder.AppendLine($"{Indent3}}}");
+
+            List<TimedActionBlock> withEnd = blocks.OfType<TimedActionBlock>().Where(timed => timed.HasCycleEnd).ToList();
+            if (withEnd.Count > 0)
+            {
+                builder.AppendLine($"{Indent3}// The tick after that window (tick {(schedule.Start + schedule.Window + 1).ToString(CultureInfo.InvariantCulture)}{(schedule.IsRepeating ? ", and after each repeat" : string.Empty)}): what these blocks do when their time is over");
+                builder.AppendLine($"{Indent3}if ({schedule.EndCondition(elapsed)})");
+                builder.AppendLine($"{Indent3}{{");
+                for (int i = 0; i < withEnd.Count; i++)
+                {
+                    if (i > 0)
+                        builder.AppendLine();
+                    builder.AppendLine($"{Indent3}\t// {BlockComment(withEnd[i])}");
+                    builder.Append(GeneratedCodeFormat.Indent(CycleEndBody(withEnd[i])));
+                }
+                builder.AppendLine($"{Indent3}}}");
+            }
+            return builder.ToString();
+        }
+
+        /// <summary>"Fast start (Speed Block): sets the projectile's velocity": the block's label (its block name when it differs), what it does.</summary>
+        private string BlockComment(ActionBlock block)
+        {
+            string name = _graph.DisplayNameOf(block);
+            string type = name.StartsWith(block.BlockName, System.StringComparison.Ordinal) ? string.Empty : $" ({block.BlockName})";
+            return $"{name}{type}: {Phrase(block.CodeSummary)}";
+        }
+
+        /// <summary>A description as a phrase after a colon: no final full stop, a lowercase first letter (unless it starts a name such as "ZOOM").</summary>
+        private static string Phrase(string text)
+        {
+            string phrase = (text ?? string.Empty).Trim().TrimEnd('.');
+            return phrase.Length > 1 && char.IsUpper(phrase[0]) && char.IsLower(phrase[1]) ? char.ToLowerInvariant(phrase[0]) + phrase.Substring(1) : phrase;
+        }
+
+        /// <summary>
+        /// When a guard runs, in plain words: "At 1.50 s (tick 90)" / "From 1.50 s to 2 s (ticks 90 to 120)", then
+        /// ", then every 0.25 s until the projectile dies" or ", then every 0.25 s, 3 times in all".
+        /// </summary>
+        private static string DescribeSchedule(TimelineRepeat.Schedule schedule)
+        {
+            string text = schedule.Window == 0
+                ? $"At {SecondsOf(schedule.Start)} s (tick {Ticks(schedule.Start)})"
+                : $"From {SecondsOf(schedule.Start)} s to {SecondsOf(schedule.Start + schedule.Window)} s (ticks {Ticks(schedule.Start)} to {Ticks(schedule.Start + schedule.Window)})";
+            if (schedule.IsRepeating)
+            {
+                text += $", then again every {SecondsOf(schedule.Every)} s";
+                text += schedule.Count == TimelineRepeat.Schedule.Forever ? " until the projectile dies" : $", {Ticks(schedule.Count)} times in all";
+            }
+            return text;
+        }
+
+        private static string SecondsOf(int ticks) => (ticks / (float)TickRule.TicksPerSecond).ToString("0.##", CultureInfo.InvariantCulture);
+
+        private static string Ticks(int value) => value.ToString(CultureInfo.InvariantCulture);
 
         /// <summary>
         /// A timed block's end moment (BehaviorRunner.RunCycleEnd), right after its window code: on the tick after each of
@@ -291,6 +512,12 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             if (!timed.HasCycleEnd)
                 return string.Empty;
 
+            return timed.WindowEndGuard + $"{Indent3}{{\n" + GeneratedCodeFormat.Indent(CycleEndBody(timed)) + $"{Indent3}}}\n";
+        }
+
+        /// <summary>The end moment's statements (3-tab indent): WindowEndStatements, then the state reset when it repeats.</summary>
+        private string CycleEndBody(TimedActionBlock timed)
+        {
             StringBuilder body = new StringBuilder(timed.HasWindowEnd ? timed.WindowEndStatements() : string.Empty);
             if (timed.TimelineSchedule.IsRepeating)
             {
@@ -299,7 +526,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                     body.Append(_state.ResetAssignment(timed, slot));
                 }
             }
-            return timed.WindowEndGuard + $"{Indent3}{{\n" + GeneratedCodeFormat.Indent(body.ToString()) + $"{Indent3}}}\n";
+            return body.ToString();
         }
 
         /// <summary>
@@ -389,6 +616,9 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// hook is then written even without links.</param>
         public string GenerateEventMethod(string signature, GraphEventType eventType, string firstStatements = null)
         {
+            // OnKill reads the age from its parameter (Projectile.Kill zeroes Projectile.timeLeft first): automated values too.
+            using GeneratedAutomation.AgeScope age = GeneratedAutomation.InHook(
+                eventType == GraphEventType.Death ? GeneratedCodeConstants.ElapsedTicksInOnKill : GeneratedCodeConstants.ElapsedTicksInAnyHook);
             List<GraphLink> links = _graph.LinksFrom(_graph.Event(eventType), GraphNode.ThenPin).ToList();
             if (links.Count == 0 && string.IsNullOrEmpty(firstStatements))
                 return string.Empty;

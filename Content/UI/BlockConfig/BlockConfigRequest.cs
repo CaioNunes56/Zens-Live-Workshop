@@ -31,6 +31,12 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
         /// </summary>
         public bool RunsFromGraphWiring { get; init; }
 
+        /// <summary>The timeline bundle chosen in the menu (Plans/Bundles.md), or null; the owner applies it on confirm.</summary>
+        public TimelineBundle BundleDraft { get; set; }
+
+        /// <summary>"+ New bundle" was chosen: on confirm the owner makes one at the draft's start and repeat and puts the block in it.</summary>
+        public bool NewBundleDraft { get; set; }
+
         public BlockConfigRequest(ActionBlock draft, GraphEventType eventDraft, TriggerLimit limitDraft, TimelineRepeat repeatDraft,
             Action<ActionBlock, GraphEventType, TriggerLimit, TimelineRepeat> onConfirm)
         {

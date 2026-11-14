@@ -85,6 +85,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         public override string BlockName => "Sound Block";
 
+        public override string CodeSummary => "plays a sound";
+
         public override BlockGroup Group => BlockGroup.Audio;
 
         public override IReadOnlyList<GraphEventType> SupportedEvents => Events;

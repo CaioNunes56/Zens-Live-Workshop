@@ -118,7 +118,7 @@ namespace ZensLiveWorkshop.Content.Behavior
     /// <summary>Runs what follows it <see cref="DelaySeconds"/> later (per projectile; reaching it again restarts the wait).</summary>
     public sealed class DelayNode : FlowNode
     {
-        private static readonly FloatParameter DelaySecondsParameter = new("DelaySeconds", "Delay (s)", defaultValue: 0.5f, min: 0.05f, max: 10f);
+        private static readonly FloatParameter DelaySecondsParameter = new("DelaySeconds", "Delay (s)", defaultValue: 0.5f, min: 0.05f, max: 10f) { Automatable = false };
 
         private static readonly Parameter[] Declared = { DelaySecondsParameter };
 
@@ -163,13 +163,15 @@ namespace ZensLiveWorkshop.Content.Behavior
     /// </summary>
     public sealed class RepeatNode : FlowNode
     {
-        private static readonly FloatParameter IntervalSecondsParameter = new("IntervalSeconds", "Every (s)", defaultValue: 0.5f, min: 0.05f, max: 10f);
+        private static readonly FloatParameter IntervalSecondsParameter = new("IntervalSeconds", "Every (s)", defaultValue: 0.5f, min: 0.05f, max: 10f) { Automatable = false };
 
         private static readonly BoolParameter UntilDeathParameter = new("UntilDeath", "Until the projectile dies", defaultValue: false);
 
         private static readonly IntParameter TimesParameter = new("Times", "Times in all", defaultValue: 3, min: 1, max: 100)
         {
             VisibleWhen = values => !values.Get(UntilDeathParameter),
+            // Flow nodes aren't offered by the automation picker (only blocks and the stats are).
+            Automatable = false,
         };
 
         private static readonly Parameter[] Declared = { IntervalSecondsParameter, UntilDeathParameter, TimesParameter };

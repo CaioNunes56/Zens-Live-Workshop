@@ -86,9 +86,10 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks   // must match the folde
         // Generated code: the SAME behaviour, as statements indented with 3 tabs, each ending in "\n".
         // Instant blocks: no time guard here. InstantActionBlock's sealed ToString() wraps this in TimelineGuard
         // (`if (elapsedTicks == <start tick>)`) for the timeline, and its sealed GenerateStatements(eventType)
-        // returns it bare for other events, chains and delays. Numbers through GeneratedCodeFormat.Float.
+        // returns it bare for other events, chains and delays. Setting values through Code(parameter): the literal, or
+        // the automation lane's call when one is bound (automation-tracks.md).
         protected override string ActionStatements() =>
-            $"\t\t\t{WeaponCompiler.ProjectileVelocityVariable} *= {GeneratedCodeFormat.Float(Multiplier)};\n";
+            $"\t\t\t{WeaponCompiler.ProjectileVelocityVariable} *= {Code(MultiplierParameter)};\n";
     }
 }
 ```
@@ -222,6 +223,11 @@ and Particles / Screen shake blocks; they show no header until a block uses them
   stacks it above the menu and closes it with the menu); see TransformBlock. Custom layouts of standard controls
   (side by side in a `Row`) use `ParameterControls.Create(parameter, settings)` per parameter, like the impact
   trigger-limit row (ActionBlockConfigMenu.BuildTriggerLimitRow).
+- A setting's value in generated code always goes through `Code(parameter)` (or `Code(parameter, literal, derived)`
+  for a value derived from it: radians, ticks, a percentage as a multiplier; `CommentValue` in comments;
+  `IsAutomatedInCode` where the code's shape depends on the value), so an automation lane works in the export too and
+  a block without one writes exactly the old literal (automation-tracks.md). A numeric setting whose value changes the
+  code's shape opts out with `Automatable = false`.
 - Numbers in generated code are never interpolated with the current culture (a pt-BR locale writes `1,5f`, which
   doesn't compile). Float literals: `GeneratedCodeFormat.Float(value)` (invariant, shortest round-trip form, `f`
   suffix, never `-0f`); don't write a private copy in the block. Ints such as tick counts:

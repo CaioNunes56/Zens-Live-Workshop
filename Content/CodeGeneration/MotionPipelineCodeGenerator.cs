@@ -62,9 +62,10 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// </summary>
         public void AppendTimelinePass(StringBuilder builder)
         {
-            foreach (ActionBlock block in MotionPipeline.TimelinePassActions(_graph))
+            // Blocks running on exactly the same ticks share one guard (BehaviorCodeGenerator.TimelineCode).
+            foreach (string code in _behavior.TimelineCode(MotionPipeline.TimelinePassActions(_graph).ToList()))
             {
-                builder.AppendLine(_behavior.TimelineActionCode(block));
+                builder.AppendLine(code);
             }
         }
 
@@ -202,12 +203,13 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 return;
 
             StringBuilder body = new StringBuilder();
-            for (int i = 0; i < actions.Count; i++)
+            // Each guard's code (blocks with the same window and schedule share one), then its end moment.
+            List<string> codes = _behavior.TimelineCode(actions.Cast<ActionBlock>().ToList());
+            for (int i = 0; i < codes.Count; i++)
             {
                 if (i > 0)
                     body.Append('\n');
-                // The block's window code, then its end moment (BehaviorCodeGenerator.TimelineActionCode includes it).
-                body.Append(_behavior.TimelineActionCode(actions[i]));
+                body.Append(codes[i]);
             }
 
             if (skipCondition != null)

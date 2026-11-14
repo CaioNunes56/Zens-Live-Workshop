@@ -46,6 +46,15 @@ namespace ZensLiveWorkshop.Content.Behavior
                 if (repeat != null && repeat.Repeats)
                     repeat.EverySeconds *= Math.Max(0f, factor);
             }
+            // Bundles (Plans/Bundles.md) move as one: each bundle's start and repeat are scaled once, then every member
+            // takes them again (the members' own scaled copies above are replaced by the same values).
+            foreach (TimelineBundle bundle in graph.Bundles)
+            {
+                bundle.StartTime *= Math.Max(0f, factor);
+                if (bundle.Repeat.Repeats)
+                    bundle.Repeat.EverySeconds *= Math.Max(0f, factor);
+            }
+            graph.ApplyBundles();
             return true;
         }
 

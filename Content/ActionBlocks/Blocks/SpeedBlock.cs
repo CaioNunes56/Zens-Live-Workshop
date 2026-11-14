@@ -51,6 +51,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         public override string BlockName => "Speed Block";
 
+        public override string CodeSummary => Mode == SpeedMode.SetVelocity ? "sets the projectile's velocity (speed and direction)" : "multiplies the projectile's current speed";
+
         public override BlockGroup Group => BlockGroup.Motion;
 
         /// <summary>
@@ -111,10 +113,12 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             {
                 case SpeedMode.SetVelocity:
                     Vector2 velocity = GetVelocity();
-                    return $"\t\t\t{WeaponCompiler.ProjectileVelocityVariable} = new Vector2({GeneratedCodeFormat.Float(velocity.X)}, {GeneratedCodeFormat.Float(velocity.Y)});\n";
+                    string newVelocity = Code(SpeedParameter, $"new Vector2({GeneratedCodeFormat.Float(velocity.X)}, {GeneratedCodeFormat.Float(velocity.Y)})",
+                        speed => GeneratedParameterValue.ScreenVector(DirectionRadiansParameter, DirectionRadians, speed));
+                    return $"\t\t\t{WeaponCompiler.ProjectileVelocityVariable} = {newVelocity};\n";
                 case SpeedMode.ScaleCurrent:
                 default:
-                    return $"\t\t\t{WeaponCompiler.ProjectileVelocityVariable} *= {GeneratedCodeFormat.Float(SpeedMultiplier)};\n";
+                    return $"\t\t\t{WeaponCompiler.ProjectileVelocityVariable} *= {Code(SpeedMultiplierParameter)};\n";
             }
         }
 

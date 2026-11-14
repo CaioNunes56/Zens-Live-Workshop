@@ -29,6 +29,38 @@ namespace ZensLiveWorkshop.Content.Parameters
         /// </summary>
         public string Hint { get; init; }
 
+        private readonly bool _automatable;
+
+        /// <summary>
+        /// Whether an automation lane can bind this parameter (Plans/AutomationTracks.md): its value then follows the lane's
+        /// points over the projectile's age (<see cref="Automation.AutomationCurve"/>). True by default for the kinds that
+        /// can be automated (<see cref="CanBeAutomated"/>: numbers), false for the others; a declaration opts out with
+        /// <c>Automatable = false</c> (the lifetime, use time...). Setting it to true on a kind that can't be automated
+        /// leaves it false.
+        /// </summary>
+        public bool Automatable
+        {
+            get => _automatable;
+            init => _automatable = value && CanBeAutomated;
+        }
+
+        /// <summary>Whether this kind of parameter has a range a lane can map onto (<see cref="AutomationMin"/> / <see cref="AutomationMax"/>).</summary>
+        protected virtual bool CanBeAutomated => false;
+
+        /// <summary>The value a lane's bottom (level 0) stands for. Only meaningful when <see cref="CanBeAutomated"/>.</summary>
+        public virtual float AutomationMin => 0f;
+
+        /// <summary>The value a lane's top (level 1) stands for. Only meaningful when <see cref="CanBeAutomated"/>.</summary>
+        public virtual float AutomationMax => 0f;
+
+        /// <summary>
+        /// A lane's raw value (<see cref="Automation.AutomationCurve.RawValueAt"/>) as this parameter stores it: rounded and
+        /// clamped by the parameter's own rule, so an automated value is always one the control could have set. The
+        /// generated helper does the same (CodeGeneration.GeneratedAutomation).
+        /// </summary>
+        public virtual object NormalizeAutomated(float raw) =>
+            throw new InvalidOperationException($"{Key} can't be automated.");
+
         public abstract Type ValueType { get; }
 
         public abstract object DefaultValue { get; }
@@ -40,6 +72,8 @@ namespace ZensLiveWorkshop.Content.Parameters
 
             Key = key;
             Label = label ?? key;
+            // A virtual call in the constructor: the overrides only return constants.
+            _automatable = CanBeAutomated;
         }
 
         /// <summary>

@@ -1,6 +1,7 @@
 using System.Linq;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Behavior.Motion;
+using ZensLiveWorkshop.Content.Parameters.Automation;
 
 namespace ZensLiveWorkshop.Content.Behavior
 {
@@ -81,6 +82,9 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// </summary>
         public void AI()
         {
+            // Automated parameters read this projectile's age for the whole tick (blocks, conditions, physics).
+            using AutomationClock.Scope clock = Clock();
+
             // A new tick: nothing has claimed the velocity yet, and the rotation follows the motion unless a block (Freeze)
             // says otherwise during this tick.
             _velocityClaimed = false;
@@ -108,6 +112,7 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// </summary>
         public bool OnTileCollide()
         {
+            using AutomationClock.Scope clock = Clock();
             EventNode impactEvent = _graph.Event(GraphEventType.TileImpact);
             Report(impactEvent);
 
@@ -153,10 +158,18 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// <summary>An event without trigger limits or votes (HitNPC, Death): reported, then what is linked from it.</summary>
         private void RunEvent(GraphEventType eventType)
         {
+            using AutomationClock.Scope clock = Clock();
             EventNode eventNode = _graph.Event(eventType);
             Report(eventNode);
             RunChildren(eventNode, GraphNode.ThenPin, null);
         }
+
+        /// <summary>
+        /// The automation clock at this projectile's age (Plans/AutomationTracks.md): while it is set, every automated
+        /// parameter a block, condition or IMotionBody reads gives its lane's value at ElapsedTicks / LifetimeTicks, the
+        /// value the generated code computes from its age and <c>LifeTime</c>. Set by every hook.
+        /// </summary>
+        private AutomationClock.Scope Clock() => AutomationClock.At(_projectile.ElapsedTicks, _projectile.LifetimeTicks);
 
         // ---------------------------------------------------------------- graph walk
 

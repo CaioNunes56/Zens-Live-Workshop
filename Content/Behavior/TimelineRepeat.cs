@@ -34,13 +34,13 @@ namespace ZensLiveWorkshop.Content.Behavior
         public static readonly BoolParameter RepeatsParameter = new("Repeats", "Repeats", defaultValue: false);
 
         public static readonly FloatParameter EverySecondsParameter =
-            new("EverySeconds", "Every (seconds)", DefaultEverySeconds, MinEverySeconds, MaxEverySeconds) { StoredDecimals = 2, DisplayDecimals = 2 };
+            new("EverySeconds", "Every (seconds)", DefaultEverySeconds, MinEverySeconds, MaxEverySeconds) { StoredDecimals = 2, DisplayDecimals = 2, Automatable = false };
 
         public static readonly OptionParameter<RepeatUntil> UntilParameter =
             new("Until", "Until", RepeatUntil.Forever, "Until it dies", "N times");
 
         /// <summary>The number of runs IN ALL, the first one included ("3" = the first run and 2 repeats).</summary>
-        public static readonly IntParameter TimesParameter = new("Times", "Runs in all", DefaultTimes, MinTimes, MaxTimes);
+        public static readonly IntParameter TimesParameter = new("Times", "Runs in all", DefaultTimes, MinTimes, MaxTimes) { Automatable = false };
 
         private static readonly Parameter[] Declared = { RepeatsParameter, EverySecondsParameter, UntilParameter, TimesParameter };
 

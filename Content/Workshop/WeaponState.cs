@@ -53,7 +53,7 @@ namespace ZensLiveWorkshop.Content.Workshop
 
         /// <summary>Item.crit: bonus critical strike chance in percent (the player's own 4 % comes on top).</summary>
         public static readonly IntParameter CritChanceParameter =
-            new("CritChance", "Crit chance (%)", DefaultCritChance, 0, MaxCritChance);
+            new("CritChance", "Crit chance (%)", DefaultCritChance, 0, MaxCritChance) { Automatable = false };
 
         public static readonly FloatParameter KnockbackParameter =
             new("Knockback", "Knockback", DefaultKnockback, 0f, MaxKnockback)
@@ -65,7 +65,7 @@ namespace ZensLiveWorkshop.Content.Workshop
         // Use
         /// <summary>Item.useTime and Item.useAnimation, in ticks: also the menu previewer's swing length.</summary>
         public static readonly IntParameter UseTimeParameter =
-            new("UseTime", "Use time (ticks)", DefaultUseTime, MinUseTime, MaxUseTime);
+            new("UseTime", "Use time (ticks)", DefaultUseTime, MinUseTime, MaxUseTime) { Automatable = false };
 
         /// <summary>Item.autoReuse: holding the button keeps swinging.</summary>
         public static readonly BoolParameter AutoReuseParameter = new("AutoReuse", "Auto-reuse", false);
@@ -89,6 +89,7 @@ namespace ZensLiveWorkshop.Content.Workshop
             {
                 StoredDecimals = ScaleDecimals,
                 DisplayDecimals = ScaleDecimals,
+                Automatable = false,
             };
 
         // Shop
@@ -104,7 +105,7 @@ namespace ZensLiveWorkshop.Content.Workshop
 
         /// <summary>What a merchant pays for it, in copper (Item.value = Item.sellPrice(platinum, gold, silver, copper)).</summary>
         public static readonly IntParameter SellPriceParameter =
-            new("SellPrice", "Sell price", DefaultSellPriceCopper, 0, CoinPrice.MaxCopper) { Control = IntControl.Coins };
+            new("SellPrice", "Sell price", DefaultSellPriceCopper, 0, CoinPrice.MaxCopper) { Control = IntControl.Coins, Automatable = false };
 
         /// <summary>The Stats panel's groups, in panel order.</summary>
         public static readonly Parameter[] CombatParameters = { DamageParameter, CritChanceParameter, KnockbackParameter };

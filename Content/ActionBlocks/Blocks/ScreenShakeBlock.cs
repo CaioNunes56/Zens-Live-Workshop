@@ -113,8 +113,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             builder.Append($"{Indent3}{{\n");
             builder.Append($"{Indent4}{GeneratedCodeConstants.MainCameraModifiersAdd}(new {GeneratedCodeConstants.PunchCameraModifierClass}(" +
                 $"{GeneratedCodeConstants.ProjectileCenter}, (Main.rand.NextFloat() * MathHelper.TwoPi).ToRotationVector2(), " +
-                $"{GeneratedCodeFormat.Float(Strength)}, {GeneratedCodeFormat.Float(VibrationsPerSecond)}, " +
-                $"{Frames.ToString(CultureInfo.InvariantCulture)}, {GeneratedCodeFormat.Float(Range)}, {GeneratedCodeConstants.ModTypeFullName}));\n");
+                $"{Code(StrengthParameter)}, {Code(VibrationsPerSecondParameter)}, " +
+                $"{Code(DurationSecondsParameter, Frames.ToString(CultureInfo.InvariantCulture), GeneratedParameterValue.WaitTicks)}, {Code(RangeParameter)}, {GeneratedCodeConstants.ModTypeFullName}));\n");
             builder.Append($"{Indent3}}}\n");
             return builder.ToString();
         }

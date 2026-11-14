@@ -111,7 +111,8 @@ public override void ReceiveExtraAI(BinaryReader reader)
 - **Enemy hold (step 8, Stick to enemy):** owner `MotionPipeline.EnemyHold`: `HoldEnemySlot` (int, enemy index + 1),
   `HoldOffsetSlot` (Vector2), `HoldDurationSlot` (int, a length in ticks) are Synced (decided by the owner in OnHitNPC,
   ExampleJavelinProjectile's ai[] + netUpdate); `EnemyHoldUntilTickSlot` is Local: each machine sets its own release
-  tick on its first stuck tick (elapsed + duration), since elapsed ticks differ per machine. The release writes the
+  tick on its first stuck tick (elapsed + duration), since elapsed ticks differ per machine. `HeldDamageSlot` (int,
+  Local): the damage when it stuck, written and read (Splash Burst) on the owner's machine only. The release writes the
   enemy slot back to 0 on every machine (a Synced write: netUpdate on the owner, right before the kill).
 - **Which slots are Synced (decision, step 7):** every built-in slot is **Local**:
   - Delay fire tick: delays can only follow Spawn and TileImpact (`GraphEventInfo.AllowsDelay`), and are checked in

@@ -97,6 +97,10 @@ public override void OnKill(int timeLeft) { _facade.MarkKilled(timeLeft); _runne
 ```
 
 ## Why it works / undocumented details
+- Automation (2026-11-14, automation-tracks.md): every hook (AI, OnTileCollide, OnHitNPC, OnKill) runs inside
+  `AutomationClock.At(ElapsedTicks, LifetimeTicks)`, so every automated parameter a block, a condition or the
+  IMotionBody reads gives its lane's value at this projectile's age. A host reading an automated setting outside the
+  runner sets the clock itself (SimulatorProjectile / RealProjectileFacade `ApplyAutomatedStats`).
 - **Depends only on Content/Behavior** (+ ActionBlocks, State, Parameters): the graph it was given, the projectile
   through `IBehaviorProjectile` (state via `GetState`/`SetState`, `ElapsedTicks`, `RotationFollowsMotion`,
   `ImpactOldVelocity`), the physics through `IMotionBody`. It reads no `WorkshopValues`: the host passes the graph

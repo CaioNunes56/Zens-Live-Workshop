@@ -28,7 +28,13 @@ namespace ZensLiveWorkshop.Content.UI.Components
         public static UIElement Create(Parameter parameter, ParameterSet values, Action<Parameter> userChanged = null, IPopupHost popupHost = null)
         {
             UIElement control = CreateControl(parameter, values, userChanged, popupHost);
-            if (control != null && parameter.Hint != null)
+            if (control == null)
+                return null;
+
+            // An automatable parameter's control greys out while an automation lane drives it (and shows its hint otherwise).
+            if (parameter.Automatable)
+                AutomationLock.AttachTo(control, values, parameter, parameter.Hint);
+            else if (parameter.Hint != null)
                 HoverHint.AttachTo(control, parameter.Hint);
             return control;
         }

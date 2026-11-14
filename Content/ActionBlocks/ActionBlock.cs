@@ -156,7 +156,39 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         protected virtual IReadOnlyList<Parameter> DeclaredParameters => System.Array.Empty<Parameter>();
 
         /// <summary>This block's values of <see cref="DeclaredParameters"/> (created with the defaults on first use).</summary>
-        public ParameterSet Settings => _settings ??= new ParameterSet(DeclaredParameters);
+        public ParameterSet Settings => _settings ??= new ParameterSet(WithLabel(DeclaredParameters));
+
+        // --- The block's own name (2026-11-14): a Label in every block's settings, so Clone / CopyFrom / undo / save
+        // by key carry it. Empty = the block's name (BehaviorGraph.DisplayNameOf: "Speed Block", "Speed Block #2"). ---
+
+        /// <summary>Longest label: fits the automation picker's owner list and the lanes' name boxes (cut with "..." there).</summary>
+        public const int MaxLabelLength = 24;
+
+        /// <summary>The user's name for this placed block (empty = its block name). Shown in the automation picker and lanes, and the timeline / strip hovers.</summary>
+        public static readonly TextParameter LabelParameter = new("Label", "Label", string.Empty)
+        {
+            MaxLength = MaxLabelLength,
+            AllowedCharacter = IsLabelCharacter,
+            Hint = "Your name for this block (empty = its block name).\nShown in the automation picker, on its lanes and in the timeline's hover texts.",
+        };
+
+        /// <summary>Letters, digits, spaces and a few marks: nothing that breaks the generated comments it appears in.</summary>
+        public static bool IsLabelCharacter(char c) => char.IsLetterOrDigit(c) || LabelMarks.IndexOf(c) >= 0;
+
+        private const string LabelMarks = " -_'#.,()!?:+";
+
+        /// <summary>The label as typed, or empty.</summary>
+        public string Label
+        {
+            get => Settings.Get(LabelParameter);
+            set => Settings.Set(LabelParameter, value);
+        }
+
+        /// <summary>One combined list per declaration, so every instance (and clone) of a block type shares it (ParameterSet.CopyFrom compares the lists).</summary>
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IReadOnlyList<Parameter>, Parameter[]> LabelledDeclarations = new();
+
+        private static IReadOnlyList<Parameter> WithLabel(IReadOnlyList<Parameter> declared) =>
+            LabelledDeclarations.GetValue(declared, list => new[] { (Parameter)LabelParameter }.Concat(list).ToArray());
 
         /// <summary>
         /// The per-projectile state the block needs, as <c>static readonly</c> <see cref="StateSlot"/>s (none by default).
@@ -191,6 +223,30 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
 
         /// <summary><see cref="StateAssignment(StateSlot, string)"/> for a slot of another, shared owner (see <see cref="StateField(IStateOwner, StateSlot)"/>).</summary>
         protected string StateAssignment(IStateOwner owner, StateSlot slot, string valueExpression) => RequireGeneratedState().Assignment(owner, slot, valueExpression);
+
+        // --- Parameter values in generated code (Plans/AutomationTracks.md): every value goes through
+        // CodeGeneration.GeneratedParameterValue, so an automated parameter becomes its lane's call and a block without
+        // automation writes exactly the literal it wrote before. ---
+
+        /// <summary>A float setting in generated code: its literal, or the automation lane's call at the hook's age.</summary>
+        protected string Code(FloatParameter parameter) => GeneratedParameterValue.Float(Settings, parameter);
+
+        /// <summary>An int setting in generated code: its literal, or the automation lane's call.</summary>
+        protected string Code(IntParameter parameter) => GeneratedParameterValue.Int(Settings, parameter);
+
+        /// <summary>
+        /// A value derived from a setting (radians from degrees, ticks from seconds...): <paramref name="literal"/> (the text
+        /// written before automation) when not automated; otherwise <paramref name="derived"/> applied to the lane's call,
+        /// which must compute what the block's property computes, with the same float operations.
+        /// </summary>
+        protected string Code(Parameter parameter, string literal, System.Func<string, string> derived) =>
+            GeneratedParameterValue.Value(Settings, parameter, literal, derived);
+
+        /// <summary>Whether the setting is written as an automation call in the file being generated (code whose shape depends on the value uses its general form then).</summary>
+        protected bool IsAutomatedInCode(Parameter parameter) => GeneratedParameterValue.IsAutomated(Settings, parameter);
+
+        /// <summary>For generated comments: <paramref name="literal"/>, or "automated".</summary>
+        protected string CommentValue(Parameter parameter, string literal) => GeneratedParameterValue.Comment(Settings, parameter, literal);
 
         private GeneratedStateFields RequireGeneratedState() =>
             GeneratedState ?? throw new System.InvalidOperationException($"{BlockName}: state fields are only known while BehaviorCodeGenerator generates this block's code.");
@@ -256,7 +312,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         /// Inside <see cref="BuildConfigSection(StackPanel, IPopupHost)"/> the editor gets the menu's popup host (dropdowns).
         /// </summary>
         private protected ParameterEditor BuildParameterControls(StackPanel section) =>
-            new ParameterEditor(section, Settings, popupHost: _configPopupHost);
+            new ParameterEditor(section, Settings, only: DeclaredParameters, popupHost: _configPopupHost);
 
         /// <summary>
         /// Copies every field (MemberwiseClone) and gives the copy its own <see cref="Settings"/> values (without the
@@ -292,6 +348,13 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         public virtual string GenerateStatements(GraphEventType eventType) => ToString();
 
         /// <summary>Namespaces the generated code needs for this action (added to the generated file's usings).</summary>
+        /// <summary>
+        /// What the block does, in a few plain words, for the generated code's comments (Plans/Bundles.md: a shared timeline
+        /// guard names each block inside it and what it does). The block's description by default; blocks whose
+        /// description is a joke or depends on a mode say it here.
+        /// </summary>
+        public virtual string CodeSummary => InfoTag;
+
         public virtual IEnumerable<string> RequiredUsings => System.Array.Empty<string>();
 
         /// <summary>
@@ -378,7 +441,10 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         public override TimelineRepeat.Schedule TimelineSchedule => TimelineRepeat.ScheduleFor(ActiveTimelineRepeat, StartTick, EndTick - StartTick);
 
         /// <summary>The generated time window line: <c>if (</c><see cref="TimelineWindowCondition"/><c>)</c> (3-tab indent, newline).</summary>
-        protected string TimelineWindowGuard => $"\t\t\tif ({TimelineWindowCondition})\n";
+        protected string TimelineWindowGuard => TimelineWindowGuardText;
+
+        /// <summary>The window guard line every timed block's ToString() starts with (the code generator takes the body out of it to share a guard).</summary>
+        public string TimelineWindowGuardText => $"\t\t\tif ({TimelineWindowCondition})\n";
 
         /// <summary>On the timeline: every tick of <see cref="TimelineWindowGuard"/>'s window.</summary>
         public sealed override bool RunsOnTimelineTick(int elapsedTicks) => TimelineSchedule.RunsOn(elapsedTicks);

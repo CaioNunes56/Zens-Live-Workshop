@@ -35,6 +35,15 @@ namespace ZensLiveWorkshop.Content.Parameters
             _max = max;
         }
 
+        protected override bool CanBeAutomated => true;
+
+        public override float AutomationMin => Min;
+
+        public override float AutomationMax => Max;
+
+        /// <summary>Clamped into [Min, Max], then rounded to <see cref="StoredDecimals"/> (<see cref="Normalize"/>).</summary>
+        public override object NormalizeAutomated(float raw) => Normalize(raw);
+
         public override float Normalize(float value)
         {
             if (!float.IsFinite(value))

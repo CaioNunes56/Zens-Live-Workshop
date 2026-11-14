@@ -161,8 +161,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         protected override string ActionStatements(GraphEventType eventType)
         {
             string resist = HeavyResist ? $" * {EnemyScope.NpcVariable}.{GeneratedCodeConstants.NpcKnockBackResistField}" : string.Empty;
-            string statement = $"\t\t\t{EnemyScope.NpcVariable}.velocity = {DirectionExpression()} * {GeneratedCodeFormat.Float(Strength)}{resist};\n";
-            return EnemyScope.Wrap(eventType, Affects, Radius, statement, BlockName);
+            string statement = $"\t\t\t{EnemyScope.NpcVariable}.velocity = {DirectionExpression()} * {Code(StrengthParameter)}{resist};\n";
+            return EnemyScope.Wrap(eventType, Affects, Settings, statement, BlockName);
         }
     }
 }

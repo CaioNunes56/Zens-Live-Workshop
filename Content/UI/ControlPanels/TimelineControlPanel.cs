@@ -83,6 +83,10 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             _timelineView.LaneRemoveRequested += RemoveLane;
             _timelineView.BlockDeleteRequested += RemoveActionBlock;
             _timelineView.BlockEditRequested += OnBlockEditRequested;
+            _timelineView.AutomationAddRequested += OpenAutomationPicker;
+            _timelineView.AutomationRemoveRequested += RemoveAutomation;
+            _timelineView.AutomationPointEditRequested += OpenAutomationPointEditor;
+            _timelineView.BundlesRequested += OpenBundleManager;
             _overlayHost.Append(_timelineView);
 
             // Leaves the previewer's knob strip free at the bottom, like the lanes.
@@ -158,7 +162,13 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             TimelineFit.FitBlock(freshBlock, WorkshopValues.Lifetime);
 
             // Starts on the block's default event; the menu lets the user pick another event it supports.
-            BlockConfigRequest request = new BlockConfigRequest(freshBlock, freshBlock.DefaultEvent, new TriggerLimit(), null, AddActionBlock);
+            BlockConfigRequest request = null;
+            request = new BlockConfigRequest(freshBlock, freshBlock.DefaultEvent, new TriggerLimit(), null, (block, eventType, limit, repeat) =>
+            {
+                float start = block.StartTime;
+                AddActionBlock(block, eventType, limit, repeat);
+                ApplyBundleChoice(request, block, start, repeat);
+            });
 
             if (BlockConfigRequested == null)
             {
@@ -192,14 +202,50 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
                 return;
             }
 
-            BlockConfigRequested?.Invoke(new BlockConfigRequest(original.Clone(), eventType, limitDraft, repeatDraft,
-                (edited, editedEvent, limit, repeat) => ReplaceActionBlock(original, edited, editedEvent, limit, repeat)));
+            BlockConfigRequest editRequest = null;
+            editRequest = new BlockConfigRequest(original.Clone(), eventType, limitDraft, repeatDraft, (edited, editedEvent, limit, repeat) =>
+            {
+                // Read before the graph syncs the old bundle's values onto the edited copy.
+                float start = edited.StartTime;
+                ReplaceActionBlock(original, edited, editedEvent, limit, repeat);
+                ApplyBundleChoice(editRequest, edited, start, repeat);
+            })
+            { BundleDraft = WorkshopValues.Behavior.BundleOf(original) };
+            BlockConfigRequested?.Invoke(editRequest);
         }
 
         /// <summary>Puts the edited copy (and limit) in the original's place, or moves it when its event changed.</summary>
         private void ReplaceActionBlock(ActionBlock original, ActionBlock edited, GraphEventType eventType, TriggerLimit limit, TimelineRepeat repeat)
         {
             WorkshopValues.Behavior.ReplaceAction(original, edited, eventType, limit, repeat);
+            RebuildLanes();
+        }
+
+        /// <summary>
+        /// The config menu's bundle choice (Plans/Bundles.md), after the block is in the graph: a new bundle is made at the
+        /// draft's start and repeat; a chosen one takes the draft's start and repeat (the menu's controls edit the bundle),
+        /// so every member follows; "No bundle" takes the block out, keeping the start and repeat it was given. Only for a
+        /// block straight on the timeline.
+        /// </summary>
+        private void ApplyBundleChoice(BlockConfigRequest request, ActionBlock block, float start, TimelineRepeat repeat)
+        {
+            BehaviorGraph graph = WorkshopValues.Behavior;
+            if (graph.EventOf(block) != GraphEventType.Spawn || !graph.IsDirectlyOnEvent(block))
+                return;
+
+            TimelineBundle bundle = request.NewBundleDraft ? graph.AddBundle(start, repeat) : request.BundleDraft;
+            if (bundle != null)
+            {
+                bundle.StartTime = start;
+                bundle.Repeat = repeat?.Clone() ?? new TimelineRepeat();
+                graph.SetBundle(block, bundle);
+            }
+            else if (graph.BundleOf(block) != null)
+            {
+                graph.SetBundle(block, null);
+                block.StartTime = start;
+                graph.SetRepeat(block, repeat);
+            }
             RebuildLanes();
         }
 
@@ -222,6 +268,66 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         {
             WorkshopValues.Behavior.RemoveAction(actionBlock);
             RebuildLanes();
+        }
+
+        /// <summary>
+        /// "+ Automation": the list of values a lane can bind (AutomationTargets.Candidates), under the button; a pick binds a
+        /// new lane (5 points, flat at the current value) and rebuilds the lanes. Closed after the click is handled.
+        /// </summary>
+        private void OpenAutomationPicker(Microsoft.Xna.Framework.Rectangle anchor)
+        {
+            if (PopupHost == null)
+                return;
+
+            AutomationPicker picker = new AutomationPicker(AutomationTargets.CandidatesByOwner());
+            picker.Picked += target => DeferredUIActions.Enqueue(() =>
+            {
+                PopupHost.ClosePopup(picker);
+                AutomationTargets.Bind(target);
+                RebuildLanes();
+            });
+            picker.Cancelled += () => DeferredUIActions.Enqueue(() => PopupHost.ClosePopup(picker));
+            PopupHost.ShowPopupAt(picker, anchor);
+        }
+
+        /// <summary>
+        /// A double-clicked automation point: its Time (s) / Value boxes, anchored under the point. They apply as they are
+        /// typed (the lane is edited in place: no rebuild needed); Escape or a click outside puts the point back. Closed
+        /// after the click is handled.
+        /// </summary>
+        private void OpenAutomationPointEditor(AutomationTarget target, int index, Microsoft.Xna.Framework.Rectangle anchor)
+        {
+            if (PopupHost == null || target.Curve == null)
+                return;
+
+            AutomationPointEditor editor = new AutomationPointEditor(target, index, WorkshopValues.Lifetime);
+            editor.Closed += () => DeferredUIActions.Enqueue(() => PopupHost.ClosePopup(editor));
+            PopupHost.ShowPopupAt(editor, anchor);
+        }
+
+        /// <summary>The timeline bundles popup (Plans/Bundles.md), anchored to its button; the lanes are rebuilt when it closes (names, deleted bundles).</summary>
+        private void OpenBundleManager(Microsoft.Xna.Framework.Rectangle anchor)
+        {
+            if (PopupHost == null)
+                return;
+
+            BundleManager manager = new BundleManager(WorkshopValues.Behavior);
+            manager.Closed += () => DeferredUIActions.Enqueue(() =>
+            {
+                PopupHost.ClosePopup(manager);
+                RebuildLanes();
+            });
+            PopupHost.ShowPopupAt(manager, anchor);
+        }
+
+        /// <summary>An automation lane's remove button: the parameter goes back to its control's value (deferred: the button is rebuilt away).</summary>
+        private void RemoveAutomation(AutomationTarget target)
+        {
+            DeferredUIActions.Enqueue(() =>
+            {
+                AutomationTargets.Unbind(target);
+                RebuildLanes();
+            });
         }
 
         private void RemoveLane(TimelineLane laneToRemove)

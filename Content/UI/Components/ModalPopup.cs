@@ -51,7 +51,13 @@ namespace ZensLiveWorkshop.Content.UI.Components
             // Clicks on the content bubble up to here too (UIElement events go up the Parent chain): only the backdrop's own count.
             OnLeftClick += (evt, element) =>
             {
-                if (evt.Target == this)
+                if (evt.Target != this)
+                    return;
+                // Content with layers (the two-step automation picker) may close everything on a click outside, where
+                // Escape only closes its top layer.
+                if (_content is IOutsideClickCancellable outside)
+                    outside.CancelFromOutsideClick();
+                else
                     TryCancel();
             };
         }

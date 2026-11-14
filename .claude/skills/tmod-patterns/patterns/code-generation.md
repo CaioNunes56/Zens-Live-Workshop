@@ -53,6 +53,21 @@ public override bool PreDraw(ref Color lightColor)
 }
 ```
 
+## Timeline guards (2026-11-14, timeline-bundles.md)
+The timeline pass and each motion stage are written through `BehaviorCodeGenerator.TimelineCode(actions)`: blocks on
+identical ticks share one guard with a plain-words comment, a lone block is today's `TimelineActionCode`. To check a
+change that moves code: scratchpad `gencompile` (Roslyn compile against tModLoader.dll + run the generated AI() next to
+the previewer).
+
+## Parameter values (2026-11-14, automation-tracks.md)
+Every parameter value written into the generated projectile goes through `GeneratedParameterValue` (blocks:
+`ActionBlock.Code(...)`): the literal it wrote before, or an automation lane's call. `WeaponCompiler.GenerateProjectileCode`
+runs inside `GeneratedAutomation.Begin()` (it collects the lanes and writes their helpers last), its AI section inside
+`GeneratedAutomation.InHook(elapsedTicks)`, OnKill inside `InHook(ElapsedTicksInOnKill)`. Motion constants become
+computed members when automated (`private float Gravity => ...`, same name). The item (`GenerateWeaponCode`) keeps
+plain literals: it has no projectile age. Check byte-identity of a non-automated export after any change
+(behavior-graph.md "Checking codegen", scratchpad `gencheck`).
+
 ## Why it works / undocumented details
 - **Units:** the previewer simulation uses Terraria's conventions: px/tick at a fixed 1/60 s step, Y down
   (Terraria: px/tick at 60 ticks/s, Y down). Values carry over unchanged, gravity included (`velocity.Y += Gravity`

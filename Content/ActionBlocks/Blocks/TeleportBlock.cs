@@ -112,12 +112,14 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             {
                 case TeleportMode.BlinkForward:
                     builder.Append($"\t\t\tif ({velocity} != Vector2.Zero)\n\t\t\t{{\n");
-                    builder.Append($"\t\t\t\t{position} += Vector2.Normalize({velocity}) * {GeneratedCodeFormat.Float(Distance)};\n");
+                    builder.Append($"\t\t\t\t{position} += Vector2.Normalize({velocity}) * {Code(DistanceParameter)};\n");
                     builder.Append($"\t\t\t}}\n");
                     break;
                 case TeleportMode.ByOffset:
                     Vector2 offset = GetOffset();
-                    builder.Append($"\t\t\t{position} += new Vector2({GeneratedCodeFormat.Float(offset.X)}, {GeneratedCodeFormat.Float(offset.Y)});\n");
+                    string offsetCode = Code(DistanceParameter, $"new Vector2({GeneratedCodeFormat.Float(offset.X)}, {GeneratedCodeFormat.Float(offset.Y)})",
+                        distance => GeneratedParameterValue.ScreenVector(DirectionRadiansParameter, DirectionRadians, distance));
+                    builder.Append($"\t\t\t{position} += {offsetCode};\n");
                     break;
                 case TeleportMode.ToOwner:
                     builder.Append($"\t\t\t{GeneratedCodeConstants.ProjectileCenter} = {GeneratedCodeConstants.ProjectileOwnerCenter};\n");

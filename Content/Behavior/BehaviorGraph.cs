@@ -19,6 +19,9 @@ namespace ZensLiveWorkshop.Content.Behavior
     {
         private readonly List<GraphNode> _nodes = new();
         private readonly List<GraphLink> _links = new();
+        private readonly List<TimelineBundle> _bundles = new();
+        /// <summary>The next bundle's tag colour (never reused, so two bundles look different until the palette wraps).</summary>
+        private int _nextBundleColor;
 
         public IReadOnlyList<GraphNode> Nodes => _nodes;
 
@@ -156,6 +159,21 @@ namespace ZensLiveWorkshop.Content.Behavior
             return link;
         }
 
+        /// <summary>
+        /// What the user calls a placed block: its Label when it has one, otherwise its block name, with "#2", "#3"... (its
+        /// place among the blocks of its type in the graph) when the type is placed more than once. The automation picker
+        /// and lanes, the timeline needles' and the strip buttons' hovers show it.
+        /// </summary>
+        public string DisplayNameOf(ActionBlock block)
+        {
+            if (!string.IsNullOrEmpty(block.Label))
+                return block.Label;
+
+            List<ActionBlock> sameType = _nodes.OfType<ActionNode>().Select(node => node.Action).Where(action => action.Type == block.Type).ToList();
+            int place = sameType.IndexOf(block);
+            return sameType.Count > 1 && place >= 0 ? $"{block.BlockName} #{place + 1}" : block.BlockName;
+        }
+
         /// <summary>Adds an unconnected flow node (a draft until the user wires it).</summary>
         public void AddFlowNode(FlowNode node)
         {
@@ -218,6 +236,7 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// </summary>
         private void SyncTimelineRepeats()
         {
+            SyncBundles();
             foreach (ActionNode node in _nodes.OfType<ActionNode>())
             {
                 GraphLink link = LinkInto(node);
@@ -332,6 +351,101 @@ namespace ZensLiveWorkshop.Content.Behavior
         {
             _nodes.Clear();
             _links.Clear();
+            _bundles.Clear();
+        }
+
+        // ---------------------------------------------------------------- timeline bundles (Plans/Bundles.md)
+
+        /// <summary>The timeline's bundles, in the order they were made.</summary>
+        public IReadOnlyList<TimelineBundle> Bundles => _bundles;
+
+        /// <summary>"Bundle 1", "Bundle 2"...: the first number no bundle uses yet.</summary>
+        public string NextBundleName()
+        {
+            for (int number = 1; ; number++)
+            {
+                string name = TimelineBundle.NamePrefix + number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                if (!_bundles.Any(bundle => bundle.Name == name))
+                    return name;
+            }
+        }
+
+        /// <summary>A new bundle at <paramref name="startTime"/> with a copy of <paramref name="repeat"/> (null = runs once), added to the list.</summary>
+        public TimelineBundle AddBundle(float startTime, TimelineRepeat repeat)
+        {
+            TimelineBundle bundle = new TimelineBundle(NextBundleName(), startTime, repeat?.Clone() ?? new TimelineRepeat(), _nextBundleColor++);
+            _bundles.Add(bundle);
+            return bundle;
+        }
+
+        /// <summary>Deletes a bundle; its members stay where they are, unbundled (their start and repeat are kept).</summary>
+        public void RemoveBundle(TimelineBundle bundle)
+        {
+            foreach (GraphLink link in _links.Where(link => link.Bundle == bundle))
+            {
+                link.Bundle = null;
+            }
+            _bundles.Remove(bundle);
+            SyncTimelineRepeats();
+        }
+
+        /// <summary>The bundle <paramref name="action"/> belongs to (its Spawn link's), or null.</summary>
+        public TimelineBundle BundleOf(ActionBlock action)
+        {
+            GraphLink link = LinkInto(action);
+            return link != null && link.IsTimelineLink ? link.Bundle : null;
+        }
+
+        /// <summary>The timeline actions in <paramref name="bundle"/>, in timeline order.</summary>
+        public IEnumerable<ActionBlock> MembersOf(TimelineBundle bundle) =>
+            _links.Where(link => link.Bundle == bundle && link.IsTimelineLink && link.Action != null).Select(link => link.Action);
+
+        /// <summary>
+        /// Puts <paramref name="action"/> (sitting straight on the timeline) in <paramref name="bundle"/>, taking its start
+        /// and repeat, or takes it out (null: it keeps its current start and repeat). Unknown bundles and actions off the
+        /// timeline are ignored.
+        /// </summary>
+        public void SetBundle(ActionBlock action, TimelineBundle bundle)
+        {
+            GraphLink link = LinkInto(action);
+            if (link == null || !link.IsTimelineLink || (bundle != null && !_bundles.Contains(bundle)))
+                return;
+            link.Bundle = bundle;
+            SyncTimelineRepeats();
+        }
+
+        /// <summary>Moves a bundle to <paramref name="startTime"/>: every member follows (a lane drag of any member's start needle).</summary>
+        public void MoveBundle(TimelineBundle bundle, float startTime)
+        {
+            bundle.StartTime = startTime;
+            SyncTimelineRepeats();
+        }
+
+        /// <summary>
+        /// After a bundle's start or repeat changed outside the graph's own methods (the bundles popup, TimelineFit): every
+        /// member takes them again.
+        /// </summary>
+        public void ApplyBundles() => SyncTimelineRepeats();
+
+        /// <summary>
+        /// The bundles onto their members: a link that no longer comes from the Spawn event leaves its bundle; every
+        /// member's action gets the bundle's start time and its link a copy of the bundle's repeat (copies, so scaling one
+        /// member's repeat can never scale another's). Called first by SyncTimelineRepeats, so by every link change.
+        /// </summary>
+        private void SyncBundles()
+        {
+            foreach (GraphLink link in _links)
+            {
+                if (link.Bundle == null)
+                    continue;
+                if (!link.IsTimelineLink || link.Action == null || !_bundles.Contains(link.Bundle))
+                {
+                    link.Bundle = null;
+                    continue;
+                }
+                link.Action.StartTime = link.Bundle.StartTime;
+                link.Repeat = link.Bundle.Repeat.Clone();
+            }
         }
 
         private static bool RunsFollowingLater(GraphNode node) => node is FlowNode flowNode && flowNode.RunsFollowingNodesLater;

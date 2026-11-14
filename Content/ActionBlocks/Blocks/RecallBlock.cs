@@ -118,7 +118,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
             if (CatchOnReturn)
             {
-                builder.Append($"\t\t\t\tif (distanceToOwner <= {GeneratedCodeFormat.Float(CatchRadius)})\n\t\t\t\t{{\n");
+                string catchRadius = Code(ReturnSpeedParameter, GeneratedCodeFormat.Float(CatchRadius), speed => $"MathF.Max({GeneratedCodeFormat.Float(CatchDistance)}, {speed})");
+                builder.Append($"\t\t\t\tif (distanceToOwner <= {catchRadius})\n\t\t\t\t{{\n");
                 builder.Append($"\t\t\t\t\t{GeneratedCodeConstants.ProjectileKillCall};\n");
                 builder.Append($"\t\t\t\t}}\n");
                 builder.Append($"\t\t\t\telse if (distanceToOwner > {GeneratedCodeFormat.Float(MinSteerDistance)})\n\t\t\t\t{{\n");
@@ -128,8 +129,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
                 builder.Append($"\t\t\t\tif (distanceToOwner > {GeneratedCodeFormat.Float(MinSteerDistance)})\n\t\t\t\t{{\n");
             }
 
-            builder.Append($"\t\t\t\t\tVector2 returnVelocity = toOwner / distanceToOwner * {GeneratedCodeFormat.Float(ReturnSpeed)};\n");
-            builder.Append($"\t\t\t\t\t{velocity} = Vector2.Lerp({velocity}, returnVelocity, {GeneratedCodeFormat.Float(TurnAmount)});\n");
+            builder.Append($"\t\t\t\t\tVector2 returnVelocity = toOwner / distanceToOwner * {Code(ReturnSpeedParameter)};\n");
+            builder.Append($"\t\t\t\t\t{velocity} = Vector2.Lerp({velocity}, returnVelocity, {Code(TurnPercentParameter, GeneratedCodeFormat.Float(TurnAmount), percent => $"({percent} / {GeneratedCodeFormat.Float(PercentPerUnit)})")});\n");
             builder.Append($"\t\t\t\t}}\n");
             builder.Append($"\t\t\t}}\n");
             return builder.ToString();

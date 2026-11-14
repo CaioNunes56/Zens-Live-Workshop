@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.Workshop.Definitions;
 
 namespace ZensLiveWorkshop.Content.Behavior.Targets
 {
@@ -83,9 +84,26 @@ namespace ZensLiveWorkshop.Content.Behavior.Targets
         /// the radius is the projectile's field). <c>hitTarget</c> may be null (Splash Burst outside a hit, also when it repeats on the timeline:
         /// nobody is left out). Line for line <see cref="Strike"/> and Projectiles.RealWorld's members.
         /// </summary>
-        public static GeneratedHelper Helper(SplashDamageStyle style, int percent)
+        public static GeneratedHelper Helper(SplashDamageStyle style, int percent) => Helper(style, percent, PercentIsArgument);
+
+        /// <summary>
+        /// Whether the generated SplashAround takes the percent as a third argument: when an automation lane drives it, each
+        /// call passes the lane's value at its hook's age (OnKill included). Otherwise it is baked in, as before.
+        /// </summary>
+        public static bool PercentIsArgument =>
+            GeneratedParameterValue.IsAutomated(WorkshopProject.Current.Projectile.StatSettings, ProjectileStats.SplashPercentParameter);
+
+        /// <summary>The arguments of a generated SplashAround call: <c>hitTarget, hitDamage</c>, plus the percent when it is an argument.</summary>
+        public static string CallArguments(string hitTarget, string hitDamage) =>
+            PercentIsArgument
+                ? $"{hitTarget}, {hitDamage}, {GeneratedParameterValue.Int(WorkshopProject.Current.Projectile.StatSettings, ProjectileStats.SplashPercentParameter)}"
+                : $"{hitTarget}, {hitDamage}";
+
+        private const string PercentArgument = "splashPercent";
+
+        private static GeneratedHelper Helper(SplashDamageStyle style, int percent, bool percentArgument)
         {
-            string percentText = percent.ToString(CultureInfo.InvariantCulture);
+            string percentText = percentArgument ? PercentArgument : percent.ToString(CultureInfo.InvariantCulture);
             string damage = style switch
             {
                 SplashDamageStyle.PartOfHit => $"Math.Max({MinSplashDamage}, hitDamage * {percentText} / {PercentPerUnit})",
@@ -94,8 +112,8 @@ namespace ZensLiveWorkshop.Content.Behavior.Targets
             };
             string styleText = style switch
             {
-                SplashDamageStyle.PartOfHit => $"{percentText}% of the hit",
-                SplashDamageStyle.FallsOff => $"full at the centre, {percentText}% at the edge",
+                SplashDamageStyle.PartOfHit => percentArgument ? "the automated percentage of the hit" : $"{percentText}% of the hit",
+                SplashDamageStyle.FallsOff => percentArgument ? "full at the centre, the automated percentage at the edge" : $"full at the centre, {percentText}% at the edge",
                 _ => "the hit's damage",
             };
 
@@ -104,7 +122,7 @@ namespace ZensLiveWorkshop.Content.Behavior.Targets
                 "",
                 $"\t\t/// <summary>Splash damage ({styleText}) on every other enemy whose hitbox reaches into the {RadiusField} circle (owner only;",
                 "\t\t/// SimpleStrikeNPC also sends the strike in multiplayer).</summary>",
-                $"\t\tprivate void {HelperMethod}(NPC hitTarget, int hitDamage)",
+                percentArgument ? $"\t\tprivate void {HelperMethod}(NPC hitTarget, int hitDamage, int {PercentArgument})" : $"\t\tprivate void {HelperMethod}(NPC hitTarget, int hitDamage)",
                 "\t\t{",
                 $"\t\t\tif ({RadiusField} <= 0f || !({GeneratedCodeConstants.ProjectileOwnedByThisMachine}))",
                 "\t\t\t\treturn;",

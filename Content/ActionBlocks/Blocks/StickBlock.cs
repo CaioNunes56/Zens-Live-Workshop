@@ -99,7 +99,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         {
             string untilTick = Forever
                 ? $"{MotionPipeline.HoldForever.ToString(CultureInfo.InvariantCulture)} /* until it runs out of time */"
-                : $"{GeneratedCodeConstants.ElapsedTicksInAnyHook} + {StickTicks.ToString(CultureInfo.InvariantCulture)}";
+                : $"{GeneratedCodeConstants.ElapsedTicksInAnyHook} + {Code(StickSecondsParameter, StickTicks.ToString(CultureInfo.InvariantCulture), seconds => $"({GeneratedParameterValue.WaitTicks(seconds)})")}";
 
             StringBuilder builder = new StringBuilder();
             builder.Append($"\t\t\t// {BlockName}: stop here; the motion hold in AI() keeps it still{(Forever ? "" : KillsWhenReleased ? ", then it disappears" : ", then it falls")}\n");

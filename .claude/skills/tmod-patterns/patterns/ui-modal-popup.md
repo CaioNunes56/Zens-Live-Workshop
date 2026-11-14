@@ -67,6 +67,10 @@ ModalPopup.FindTopmost(_state)?.TryCancel();                  // WorkshopWorldUI
 - Cancel only raises the content's event, so the owner closes the popup through its usual handler (resetting its
   `_activeModal`, disposing the cutter's texture...). Closing the ModalPopup directly would leave the owner thinking it's
   still open and block the next one.
+- Layered content (two-step automation picker, 2026-11-14, DRAFT): implement `IOutsideClickCancellable`
+  (`CancelFromOutsideClick`): the backdrop click calls it instead of `Cancel`, so a click outside can close everything
+  while Escape (`Cancel`) closes the top layer first. The content resizes itself and calls `Parent.Recalculate()`: the
+  anchored popup places and clamps it again.
 - Content that isn't `ICancellable` is never closed by Escape. Today: `ActionBlockConfigMenu`, `FlowNodeConfigMenu`
   (its Cancel = `Closed` without copying the draft), `SpritePickerWindow`, `SpriteCutterWindow`.
 - Order is the hit order (last child first, `ui-hit-testing.md`), so a popup opened from a popup closes first.

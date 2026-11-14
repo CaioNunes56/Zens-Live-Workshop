@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.Behavior.Motion;
 using ZensLiveWorkshop.Content.Behavior.Targets;
 using ZensLiveWorkshop.Content.CodeGeneration;
 using ZensLiveWorkshop.Content.Workshop.Definitions;
@@ -47,19 +48,33 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         /// <summary>
         /// One splash with the projectile's damage, the Stats panel's style and percent; the enemy being hit (On hit NPC) is
-        /// left out (World.HitEnemy is -1 elsewhere).
+        /// left out (World.HitEnemy is -1 elsewhere). Stuck in an enemy (Stick to enemy zeroed the damage), it uses the
+        /// damage it had when it stuck (<see cref="MotionPipeline.StrikeDamage"/>).
         /// </summary>
         internal static void Burst(IBehaviorProjectile projectile)
         {
             ProjectileDefinition definition = WorkshopProject.Current.Projectile;
-            SplashDamage.Strike(projectile, definition.SplashStyle, definition.SplashPercent, projectile.World.HitEnemy, projectile.Damage);
+            SplashDamage.Strike(projectile, definition.SplashStyle, definition.SplashPercent, projectile.World.HitEnemy, MotionPipeline.StrikeDamage(projectile));
         }
 
         /// <summary>The generated twin of <see cref="Burst"/> (3-tab indent): in OnHitNPC the hit target is left out.</summary>
-        internal static string BurstStatement(GraphEventType eventType)
+        private string BurstStatement(GraphEventType eventType)
         {
             string hitTarget = eventType == GraphEventType.HitNPC ? GeneratedCodeConstants.OnHitNPCTargetParameter : "null";
-            return $"\t\t\t{SplashDamage.HelperMethod}({hitTarget}, {GeneratedCodeConstants.ProjectileDamage}); // splash with the projectile's damage\n";
+            return $"\t\t\t{SplashDamage.HelperMethod}({SplashDamage.CallArguments(hitTarget, StrikeDamageCode())}); // splash with the projectile's damage\n";
+        }
+
+        /// <summary>
+        /// <see cref="MotionPipeline.StrikeDamage"/> in generated code. Only with an enemy hold in the file (its fields exist
+        /// only when a connected block starts one: Stick to enemy) does it read the held damage, so a weapon without Stick
+        /// to enemy exports the same code as before.
+        /// </summary>
+        private string StrikeDamageCode()
+        {
+            string damage = GeneratedCodeConstants.ProjectileDamage;
+            return GeneratedState != null && GeneratedState.TryGetName(MotionPipeline.EnemyHold, MotionPipeline.HeldDamageSlot, out string heldDamage)
+                ? $"({damage} > 0 ? {damage} : {heldDamage})"
+                : damage;
         }
 
         /// <summary>The SplashAround helper with the Stats panel's style and percent (read when generating).</summary>

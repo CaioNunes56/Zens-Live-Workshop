@@ -1,3 +1,4 @@
+using Microsoft.Xna.Framework;
 using ZensLiveWorkshop.Content.UI.BlockPicker;
 
 namespace ZensLiveWorkshop.Content.UI.ControlPanels
@@ -141,6 +142,84 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         public const float DragThresholdPixels = 3f;
         /// <summary>A timed block's duration bar uses the block's DisplayColor at this opacity, so the needles stand out.</summary>
         public const float DurationBarOpacity = 0.4f;
+
+        // --- Automation lanes (Timeline/AutomationLane, AutomationCurveTrack; Plans/AutomationTracks.md): under the block
+        // lanes, the same three parts and widths ([name box] [curve] [remove button]) so the curve's time axis lines up
+        // with the block lanes' (same TrackPadding). Taller, so the points have room to move up and down. ---
+
+        /// <summary>Height of an automation lane: its name box, curve and remove button.</summary>
+        public const float AutomationTrackHeight = 60f * LaneScale;
+        /// <summary>The name box's two lines (owner, parameter).</summary>
+        public const float AutomationNameTextScale = 0.6f * LaneScale;
+        /// <summary>Space between the curve's outline and its highest / lowest point (plus half a point).</summary>
+        public const float AutomationCurvePadding = 4f * LaneScale;
+        /// <summary>A point's square handle (side, pixels).</summary>
+        public const float AutomationPointSize = 7f * LaneScale;
+        /// <summary>A press this close to a point (pixels) grabs it.</summary>
+        public const float AutomationPointHitRadius = 9f * LaneScale;
+        /// <summary>Not scaled with the lane, like the ticks.</summary>
+        public const float AutomationLineThickness = 2f;
+        /// <summary>The faint grid on the curve: vertical lines at the scale's labelled ticks, and the middle level.</summary>
+        public const float AutomationGridOpacity = 0.25f;
+        /// <summary>The "+ Automation" button under the lanes.</summary>
+        public const float AddAutomationHeight = 30f;
+        public const float AddAutomationTextScale = 0.8f;
+
+        // --- Automation picker (Timeline/AutomationPicker, the "+ Automation" list) ---
+
+        public const float PickerOptionHeight = 24f;
+        public const float PickerOptionTextScale = 0.8f;
+        public const float PickerListPadding = 4f;
+        /// <summary>The list never grows taller than this; longer lists scroll.</summary>
+        public const float PickerMaxListHeight = 360f;
+        /// <summary>
+        /// Each list is as wide as its longest label needs, between the minimum and its maximum (a longer label is cut with
+        /// "..."): both lists at their widest (+ scrollbars, gap, padding) are about 596 px, inside the arena's left part at
+        /// 1280x720 (640 - 2 x 10 px margin).
+        /// </summary>
+        public const float PickerMinWidth = 140f;
+        /// <summary>The second list (values: parameter labels).</summary>
+        public const float PickerMaxWidth = 320f;
+        /// <summary>The first list (owners: Projectile, Weapon, Motion, block labels of up to ActionBlock.MaxLabelLength).</summary>
+        public const float PickerOwnerMaxWidth = 220f;
+        /// <summary>Between the owner list and the value list beside it.</summary>
+        public const float PickerColumnGap = 6f;
+        public const float PickerTitleHeight = 22f;
+        public const float PickerTitleTextScale = 0.8f;
+
+        // --- An automation point's popup (Timeline/AutomationPointEditor: double-click a point) ---
+
+        /// <summary>Wide enough for "Time (s)" / "Value" (scale 0.9, about 60 px) and a box showing "-8888.888" (about 90 px), and the title cut to it.</summary>
+        public const float PointEditorWidth = 240f;
+        public const float PointEditorPadding = 8f;
+        /// <summary>Between the title, the two boxes and the Done button.</summary>
+        public const float PointEditorGap = 6f;
+        public const float PointEditorTitleHeight = 20f;
+        public const float PointEditorTitleTextScale = 0.8f;
+        public const float PointEditorTextScale = 0.8f;
+        public const float PointEditorButtonHeight = 26f;
+
+        // --- Timeline bundles (Plans/Bundles.md): a band in the bundle's colour on its members' start needles ---
+
+        /// <summary>The tag colours, one per bundle (TimelineBundle.ColorIndex, wrapping around).</summary>
+        public static readonly Color[] BundleColors = { Color.Cyan, Color.Orange, Color.LimeGreen, Color.HotPink, Color.MediumPurple, Color.Gold };
+        /// <summary>The band's height at the top of a bundled start needle's bubble.</summary>
+        public const float BundleTagHeight = 4f * LaneScale;
+
+        public static Color BundleColor(int colorIndex) => BundleColors[((colorIndex % BundleColors.Length) + BundleColors.Length) % BundleColors.Length];
+
+        /// <summary>The Bundles button beside "+ Automation" (BundleManager popup).</summary>
+        public const float BundleManagerListWidth = 150f;
+        public const float BundleManagerEditorWidth = 280f;
+        public const float BundleManagerGap = 8f;
+        public const float BundleManagerPadding = 8f;
+        /// <summary>The repeat controls' area: scrolls if the repeat's controls grow past it (Repeats + Every + Until + Times fit).</summary>
+        public const float BundleManagerRepeatHeight = 170f;
+        public const float BundleManagerRowHeight = 24f;
+        public const float BundleManagerTextScale = 0.8f;
+        public const float BundleManagerTitleHeight = 22f;
+        public const float BundleManagerButtonHeight = 26f;
+        public const float BundleManagerNoteHeight = 20f;
 
         // --- Timeline repeat ghosts (Plans/TimelineRepeat.md): fainter copies at every later run within the lifetime ---
 

@@ -14,6 +14,8 @@ namespace ZensLiveWorkshop.Content.Behavior.Conditions
         private static readonly FloatParameter SecondsParameter = new("Seconds", "Seconds", defaultValue: 1f, min: 0f, max: 1f)
         {
             DynamicMax = () => WorkshopValues.Lifetime,
+            // Conditions aren't offered by the automation picker (only blocks and the stats are).
+            Automatable = false,
         };
 
         private static readonly Parameter[] Declared = { SecondsParameter };

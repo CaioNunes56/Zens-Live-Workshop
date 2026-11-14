@@ -84,10 +84,12 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             builder.Append($"\t\t\t\t{velocity}.Y = -{oldVelocity}.Y;\n");
             builder.Append($"\t\t\t}}\n");
 
-            // At 100% the multiplication is a no-op in the previewer too, so leaving it out keeps them in sync.
-            if (EnergyConservedPercent != EnergyParameter.Default)
+            // At 100% the multiplication is a no-op in the previewer too, so leaving it out keeps them in sync (an automated
+            // energy is always written: SpeedMultiplier's formula on the lane's value).
+            if (EnergyConservedPercent != EnergyParameter.Default || IsAutomatedInCode(EnergyParameter))
             {
-                builder.Append($"\t\t\t{velocity} *= {GeneratedCodeFormat.Float(SpeedMultiplier)}; // {EnergyConservedPercent.ToString(CultureInfo.InvariantCulture)}% of the speed is kept\n");
+                string multiplier = Code(EnergyParameter, GeneratedCodeFormat.Float(SpeedMultiplier), energy => $"({energy} / {GeneratedCodeFormat.Float(PercentPerUnit)})");
+                builder.Append($"\t\t\t{velocity} *= {multiplier}; // {CommentValue(EnergyParameter, EnergyConservedPercent.ToString(CultureInfo.InvariantCulture))}% of the speed is kept\n");
             }
 
             return builder.ToString();

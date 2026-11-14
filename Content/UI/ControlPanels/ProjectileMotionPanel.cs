@@ -10,6 +10,7 @@ using Terraria.ID;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
+using ZensLiveWorkshop.Content.Parameters;
 using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.UI.ControlPanels
@@ -88,6 +89,13 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             _stabilitySlider.Decimals = 2;
             _launchSpinSlider = new LinearSlider(0f, 0f, -0.5f, 0.5f, "Launch Spin").WithWidth(Dim.Fill());
             _launchSpinSlider.Decimals = 2;
+
+            // Greyed out while an automation lane drives them (Speed and Launch Spin are read at launch only: never bound).
+            ParameterSet flight = WorkshopValues.Motion.Settings;
+            AutomationLock.AttachTo(_gravitySlider, flight, MotionSettings.GravityParameter, null);
+            AutomationLock.AttachTo(_airDragSlider, flight, MotionSettings.AirDragParameter, null);
+            AutomationLock.AttachTo(_weightSlider, flight, MotionSettings.WeightParameter, null);
+            AutomationLock.AttachTo(_stabilitySlider, flight, MotionSettings.StabilityParameter, null);
 
             SetSliderDefaults();
 

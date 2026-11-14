@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ZensLiveWorkshop.Content.Parameters.Automation;
 
 namespace ZensLiveWorkshop.Content.Parameters
 {
@@ -36,6 +37,8 @@ namespace ZensLiveWorkshop.Content.Parameters
         /// <summary>Key -> index in <see cref="_parameters"/>; shared between a set and its clones (the parameter list never changes).</summary>
         private readonly Dictionary<string, int> _indexByKey;
         private readonly object[] _values;
+        /// <summary>The automation lane of each parameter (null = none); allocated with the first lane.</summary>
+        private AutomationCurve[] _automation;
 
         /// <summary>
         /// Raised after a value actually changed (not when a write leaves it as it was). Not copied by <see cref="Clone"/>.
@@ -71,18 +74,81 @@ namespace ZensLiveWorkshop.Content.Parameters
             _parameters = source._parameters;
             _indexByKey = source._indexByKey;
             _values = (object[])source._values.Clone();
+            if (source._automation != null)
+            {
+                _automation = new AutomationCurve[source._automation.Length];
+                for (int i = 0; i < _automation.Length; i++)
+                {
+                    _automation[i] = source._automation[i]?.Clone();
+                }
+            }
         }
 
-        public T Get<T>(Parameter<T> parameter) => (T)_values[IndexOf(parameter)];
+        /// <summary>
+        /// The value a reader sees: the base value, or, while an <see cref="AutomationClock"/> is set (a projectile's code
+        /// is running) and the parameter is automated, the lane's value at that projectile's age.
+        /// </summary>
+        public T Get<T>(Parameter<T> parameter) => (T)ValueAt(IndexOf(parameter));
+
+        /// <summary>The value the user set (the control's value), ignoring automation even inside a clock (e.g. the base a launch value is scaled by).</summary>
+        public T GetBase<T>(Parameter<T> parameter) => (T)_values[IndexOf(parameter)];
+
+        // ---------------------------------------------------------------- automation (Plans/AutomationTracks.md)
+
+        /// <summary>Whether an automation lane is bound to <paramref name="parameter"/>.</summary>
+        public bool IsAutomated(Parameter parameter) => GetAutomation(parameter) != null;
+
+        /// <summary>The lane bound to <paramref name="parameter"/>, or null.</summary>
+        public AutomationCurve GetAutomation(Parameter parameter) => _automation?[IndexOf(parameter)];
+
+        /// <summary>Binds a lane to <paramref name="parameter"/> (null removes it). Throws for a parameter that isn't <see cref="Parameter.Automatable"/>.</summary>
+        public void SetAutomation(Parameter parameter, AutomationCurve curve)
+        {
+            int index = IndexOf(parameter);
+            if (curve != null && !parameter.Automatable)
+                throw new ArgumentException($"The parameter \"{parameter.Key}\" can't be automated.", nameof(parameter));
+
+            if (curve == null && _automation == null)
+                return;
+
+            _automation ??= new AutomationCurve[_values.Length];
+            _automation[index] = curve;
+        }
+
+        /// <summary>Every automated parameter of this set with its lane, in declaration order.</summary>
+        public IEnumerable<(Parameter Parameter, AutomationCurve Curve)> Automations
+        {
+            get
+            {
+                if (_automation == null)
+                    yield break;
+
+                for (int i = 0; i < _automation.Length; i++)
+                {
+                    if (_automation[i] != null)
+                        yield return (_parameters[i], _automation[i]);
+                }
+            }
+        }
+
+        private object ValueAt(int index)
+        {
+            AutomationCurve curve = _automation?[index];
+            if (curve != null && AutomationClock.TryGet(out int ageTicks, out int lifetimeTicks))
+                return curve.ValueAt(_parameters[index], ageTicks, lifetimeTicks);
+
+            return _values[index];
+        }
 
         /// <summary>Stores the normalized value (clamped, rounded...) and raises <see cref="Changed"/> if it differs from the current one.</summary>
         public void Set<T>(Parameter<T> parameter, T value) => Store(IndexOf(parameter), parameter.Normalize(value));
 
-        public object GetValue(Parameter parameter) => _values[IndexOf(parameter)];
+        /// <summary>The value a reader sees, like <see cref="Get{T}"/> (automated inside an <see cref="AutomationClock"/>).</summary>
+        public object GetValue(Parameter parameter) => ValueAt(IndexOf(parameter));
 
-        /// <summary>The current value of the parameter with <paramref name="key"/>; throws for an unknown key.</summary>
+        /// <summary>The current value of the parameter with <paramref name="key"/> (like <see cref="Get{T}"/>); throws for an unknown key.</summary>
         public object GetValue(string key) =>
-            _indexByKey.TryGetValue(key, out int index) ? _values[index] : throw new KeyNotFoundException($"No parameter with the key \"{key}\".");
+            _indexByKey.TryGetValue(key, out int index) ? ValueAt(index) : throw new KeyNotFoundException($"No parameter with the key \"{key}\".");
 
         /// <summary>Converts and normalizes <paramref name="value"/> (see <see cref="Parameter.TryNormalize"/>), then stores it. False with a reason when the parameter can't take it.</summary>
         public bool TrySetValue(Parameter parameter, object value, out string error)
@@ -120,7 +186,7 @@ namespace ZensLiveWorkshop.Content.Parameters
         /// <summary>Whether the parameter currently applies (its <see cref="Parameter.VisibleWhen"/> rule; always true without one).</summary>
         public bool IsVisible(Parameter parameter) => parameter.VisibleWhen?.Invoke(this) ?? true;
 
-        /// <summary>A copy with the same parameters and values, and no <see cref="Changed"/> subscribers.</summary>
+        /// <summary>A copy with the same parameters, values and automation lanes (copied, same order), and no <see cref="Changed"/> subscribers.</summary>
         public ParameterSet Clone() => new ParameterSet(this);
 
         /// <summary>Takes every value of <paramref name="source"/>, which must come from the same declaration; raises <see cref="Changed"/> for each one that differs.</summary>

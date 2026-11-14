@@ -8,7 +8,7 @@ namespace ZensLiveWorkshop.Content.Behavior.Conditions
     /// <summary>True the first <see cref="Times"/> times it is checked, per projectile (then false).</summary>
     public sealed class FirstTimesCondition : BehaviorCondition
     {
-        private static readonly IntParameter TimesParameter = new("Times", "Times", defaultValue: 1, min: 1, max: 20);
+        private static readonly IntParameter TimesParameter = new("Times", "Times", defaultValue: 1, min: 1, max: 20) { Automatable = false };
 
         private static readonly Parameter[] Declared = { TimesParameter };
 

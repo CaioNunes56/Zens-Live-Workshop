@@ -383,7 +383,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             StringBuilder builder = new StringBuilder();
             builder.Append(TimelineWindowGuard);
             builder.Append("\t\t\t{\n");
-            builder.Append($"{Indent4}// {BlockName}: {(Mode == FollowMode.CircleAround ? "around the owner's cursor at " + GeneratedCodeFormat.Float(Radius) + " px" : "to the owner's cursor and rest on it")} (max {GeneratedCodeFormat.Float(MaxSpeed)} px/tick, {(IsInstant ? "instant" : "+" + GeneratedCodeFormat.Float(FollowSpeed) + " px/tick each tick")})\n");
+            builder.Append($"{Indent4}// {BlockName}: {(Mode == FollowMode.CircleAround ? "around the owner's cursor at " + CommentValue(RadiusParameter, GeneratedCodeFormat.Float(Radius)) + " px" : "to the owner's cursor and rest on it")} (max {CommentValue(MaxSpeedParameter, GeneratedCodeFormat.Float(MaxSpeed))} px/tick, {(IsAutomatedInCode(FollowSpeedParameter) ? "automated follow speed" : IsInstant ? "instant" : "+" + GeneratedCodeFormat.Float(FollowSpeed) + " px/tick each tick")})\n");
             builder.Append($"{Indent4}if (!{StateField(StartedSlot)})\n");
             builder.Append($"{Indent4}{{\n");
             builder.Append(Indent(StateAssignment(StartedSlot, "true"), 2));
@@ -448,7 +448,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             if (Mode == FollowMode.CircleAround)
             {
                 string angle = StateField(CircleAngleSlot);
-                string radius = GeneratedCodeFormat.Float(Radius);
+                string radius = Code(RadiusParameter);
                 builder.Append($"{Indent4}// Circle around: the point on the circle now, plus its move this tick (it keeps up instead of braking behind it)\n");
                 builder.Append($"{Indent4}if (!{StateField(CircleStartedSlot)})\n");
                 builder.Append($"{Indent4}{{\n");
@@ -457,7 +457,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
                 builder.Append(Indent(StateAssignment(CircleAngleSlot, "MathF.Atan2(fromCursor.Y, fromCursor.X)"), 2));
                 builder.Append($"{Indent4}}}\n");
                 builder.Append($"{Indent4}float circleAngle = {angle};\n");
-                builder.Append(Indent(StateAssignment(CircleAngleSlot, $"MathHelper.WrapAngle(circleAngle {OrbitBlock.AngleStepTerm(CircleStep)})"), 1));
+                builder.Append(Indent(StateAssignment(CircleAngleSlot, $"MathHelper.WrapAngle(circleAngle {Code(TurnsPerSecondParameter, OrbitBlock.AngleStepTerm(CircleStep), turns => $"+ {OrbitBlock.AngleStepExpression(Clockwise, turns)}")})"), 1));
                 builder.Append($"{Indent4}Vector2 circlePoint = {TargetSelector.TargetPointVariable} + new Vector2(MathF.Cos(circleAngle), MathF.Sin(circleAngle)) * {radius};\n");
                 builder.Append($"{Indent4}Vector2 nextCirclePoint = {TargetSelector.TargetPointVariable} + new Vector2(MathF.Cos({angle}), MathF.Sin({angle})) * {radius};\n");
                 builder.Append($"{Indent4}Vector2 circlePointMove = nextCirclePoint - circlePoint;\n");
@@ -465,13 +465,24 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             }
             builder.Append($"{Indent4}Vector2 toCursor = {chased} - {GeneratedCodeConstants.ProjectileCenter};\n");
             builder.Append($"{Indent4}float cursorDistance = toCursor.Length();\n");
-            builder.Append($"{Indent4}float wantedSpeed = MathF.Min({GeneratedCodeFormat.Float(MaxSpeed)}, cursorDistance);\n");
-            if (!IsInstant)
+            // An automated follow speed: the general form, deciding instant / braking at run time with the same formulas.
+            bool followAutomated = IsAutomatedInCode(FollowSpeedParameter);
+            const string FollowVariable = "followSpeed";
+            string instant = GeneratedCodeFormat.Float(InstantFollowSpeed);
+            if (followAutomated)
+                builder.Append($"{Indent4}float {FollowVariable} = {Code(FollowSpeedParameter)};\n");
+            builder.Append($"{Indent4}float wantedSpeed = MathF.Min({Code(MaxSpeedParameter)}, cursorDistance);\n");
+            if (followAutomated)
+            {
+                builder.Append($"{Indent4}if ({FollowVariable} < {instant})\n");
+                builder.Append($"{Indent4}\twantedSpeed = MathF.Min(wantedSpeed, MathF.Sqrt({FollowVariable} * {FollowVariable} / 4f + 2f * {FollowVariable} * cursorDistance) - {FollowVariable} / 2f); // brakes so it stops on the target\n");
+            }
+            else if (!IsInstant)
                 builder.Append($"{Indent4}wantedSpeed = MathF.Min(wantedSpeed, MathF.Sqrt({GeneratedCodeFormat.Float(QuarterFollowSpeedSquared)} + {GeneratedCodeFormat.Float(TwiceFollowSpeed)} * cursorDistance) - {GeneratedCodeFormat.Float(HalfFollowSpeed)}); // brakes so it stops on the target\n");
             builder.Append($"{Indent4}Vector2 wantedVelocity = cursorDistance > 0f ? toCursor * (wantedSpeed / cursorDistance) : Vector2.Zero;\n");
             if (Mode == FollowMode.CircleAround)
             {
-                string max = GeneratedCodeFormat.Float(MaxSpeed);
+                string max = Code(MaxSpeedParameter);
                 builder.Append($"{Indent4}wantedVelocity += circlePointMove;\n");
                 builder.Append($"{Indent4}float wantedLength = wantedVelocity.Length();\n");
                 builder.Append($"{Indent4}if (wantedLength > {max})\n");
@@ -479,7 +490,24 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
                 builder.Append($"{Indent4}\twantedVelocity *= {max} / wantedLength;\n");
                 builder.Append($"{Indent4}}}\n");
             }
-            if (IsInstant)
+            if (followAutomated)
+            {
+                builder.Append($"{Indent4}if ({FollowVariable} >= {instant})\n");
+                builder.Append($"{Indent4}{{\n");
+                builder.Append($"{Indent4}\t{velocity} = wantedVelocity;\n");
+                builder.Append($"{Indent4}}}\n");
+                builder.Append($"{Indent4}else\n");
+                builder.Append($"{Indent4}{{\n");
+                builder.Append($"{Indent4}\tVector2 velocityChange = wantedVelocity - {velocity};\n");
+                builder.Append($"{Indent4}\tfloat changeLength = velocityChange.Length();\n");
+                builder.Append($"{Indent4}\tif (changeLength > {FollowVariable})\n");
+                builder.Append($"{Indent4}\t{{\n");
+                builder.Append($"{Indent4}\t\tvelocityChange *= {FollowVariable} / changeLength;\n");
+                builder.Append($"{Indent4}\t}}\n");
+                builder.Append($"{Indent4}\t{velocity} += velocityChange;\n");
+                builder.Append($"{Indent4}}}\n");
+            }
+            else if (IsInstant)
             {
                 builder.Append($"{Indent4}{velocity} = wantedVelocity;\n");
             }

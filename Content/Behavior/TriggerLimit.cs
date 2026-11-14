@@ -17,7 +17,7 @@ namespace ZensLiveWorkshop.Content.Behavior
 
         /// <summary>How many times the action runs per projectile (<see cref="Unlimited"/> = every time the event fires).</summary>
         public static readonly IntParameter MaxTriggersParameter =
-            new("MaxTriggers", "Max triggers (0 = unlimited)", defaultValue: Unlimited, min: Unlimited, max: MaxLimit);
+            new("MaxTriggers", "Max triggers (0 = unlimited)", defaultValue: Unlimited, min: Unlimited, max: MaxLimit) { Automatable = false };
 
         /// <summary>When true (and limited), the time that uses up the last trigger runs the action and then kills the projectile.</summary>
         public static readonly BoolParameter DespawnParameter = new("DespawnAfterMaxTriggers", "Despawn after max", defaultValue: false);

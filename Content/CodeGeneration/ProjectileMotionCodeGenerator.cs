@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using ZensLiveWorkshop.Content.Parameters;
 using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.CodeGeneration
@@ -24,6 +25,9 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
     {
         /// <summary>Generated method that switches the current sprite (called by TransformBlock's generated code).</summary>
         public const string SetSpriteMethod = "SetSprite";
+
+        /// <summary>The per-sprite facing table (an instance array when a Transform Block's facing is automated: each projectile switches to its own).</summary>
+        public const string SpriteFacingsField = "SpriteFacings";
 
         private const string SpriteIndexField = "_spriteIndex";
         private const string InitializedField = "_motionInitialized";
@@ -71,7 +75,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             builder.AppendLine($"\t\tprivate static readonly int[] SpriteHitboxWidths = {{ {List(Sprites, sprite => Int(sprite.Hitbox.Width))} }};");
             builder.AppendLine($"\t\tprivate static readonly int[] SpriteHitboxHeights = {{ {List(Sprites, sprite => Int(sprite.Hitbox.Height))} }};");
             builder.AppendLine($"\t\t/// <summary>Direction each sprite's art points in its frame (radians, 0 = right, Y down).</summary>");
-            builder.AppendLine($"\t\tprivate static readonly float[] SpriteFacings = {{ {List(Sprites, sprite => GeneratedCodeFormat.Float(sprite.Sprite.Facing))} }};");
+            string facingsModifiers = AnyTransformFacingAutomated ? "private readonly" : "private static readonly";
+            builder.AppendLine($"\t\t{facingsModifiers} float[] {SpriteFacingsField} = {{ {List(Sprites, sprite => GeneratedCodeFormat.Float(sprite.Sprite.Facing))} }};");
             builder.AppendLine($"\t\t/// <summary>Center of mass of each sprite in frame pixels: the point it is drawn and rotated around.</summary>");
             builder.AppendLine($"\t\tprivate static readonly Vector2[] SpriteOrigins = {{ {List(Sprites, sprite => Vector(sprite.DrawOrigin))} }};");
             builder.AppendLine($"\t\tprivate static Asset<Texture2D>[] {TexturesField};");
@@ -79,8 +84,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             builder.AppendLine();
 
             builder.AppendLine($"\t\t// Physics from the workshop previewer ({(_rigidBodyMode ? "rigid body" : "simple")} mode).");
-            builder.AppendLine($"\t\tprivate const float Gravity = {GeneratedCodeFormat.Float(WorkshopValues.Gravity)};");
-            builder.AppendLine($"\t\tprivate const float AirDrag = {GeneratedCodeFormat.Float(WorkshopValues.AirDrag)};");
+            AppendFloatMember(builder, "Gravity", MotionSettings.GravityParameter);
+            AppendFloatMember(builder, "AirDrag", MotionSettings.AirDragParameter);
             builder.AppendLine($"\t\tprivate bool {InitializedField};");
 
             if (_rigidBodyMode)
@@ -93,16 +98,32 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         private void AppendRigidBodyMembers(StringBuilder builder)
         {
             builder.AppendLine($"\t\tprivate const float LaunchSpin = {GeneratedCodeFormat.Float(WorkshopValues.LaunchSpin)};");
-            builder.AppendLine($"\t\tprivate const float DragCoefficient = {GeneratedCodeFormat.Float(RigidBodyPhysics.DragCoefficient(WorkshopValues.AirDrag))};");
-            builder.AppendLine($"\t\tprivate const float SpinDamping = {GeneratedCodeFormat.Float(RigidBodyPhysics.SpinDamping(WorkshopValues.BodyStability))};");
+            // Derived from automated values: computed members with RigidBodyPhysics' formulas (the same float operations).
+            AppendDerivedMember(builder, "DragCoefficient", MotionSettings.AirDragParameter,
+                GeneratedCodeFormat.Float(RigidBodyPhysics.DragCoefficient(WorkshopValues.AirDrag)),
+                airDrag => $"MathHelper.Clamp(1f - {airDrag}, 0f, 1f) * {GeneratedCodeFormat.Float(RigidBodyPhysics.DragScale)}");
+            AppendDerivedMember(builder, "SpinDamping", MotionSettings.StabilityParameter,
+                GeneratedCodeFormat.Float(RigidBodyPhysics.SpinDamping(WorkshopValues.BodyStability)),
+                stability => $"{GeneratedCodeFormat.Float(RigidBodyPhysics.BaseSpinDamping)} + MathHelper.Clamp({stability}, 0f, 1f) * {GeneratedCodeFormat.Float(RigidBodyPhysics.MaxStabilitySpinDamping)}");
             builder.AppendLine($"\t\tprivate const float TorqueScale = {GeneratedCodeFormat.Float(RigidBodyPhysics.TorqueScale)};");
             builder.AppendLine($"\t\tprivate const float MaxSpin = {GeneratedCodeFormat.Float(RigidBodyPhysics.MaxSpin)};");
             builder.AppendLine($"\t\tprivate const float MaxSpeedLossPerTick = {GeneratedCodeFormat.Float(RigidBodyPhysics.MaxSpeedLossPerTick)};");
             builder.AppendLine($"\t\tprivate const float MinAirflowSpeed = {GeneratedCodeFormat.Float(RigidBodyPhysics.MinAirflowSpeed)};");
             builder.AppendLine($"\t\t/// <summary>Per sprite: false = no readable shape, Simple physics (as in the previewer).</summary>");
             builder.AppendLine($"\t\tprivate static readonly bool[] SpriteUsesRigidBody = {{ {List(Sprites, sprite => sprite.Silhouette != null ? "true" : "false")} }};");
-            builder.AppendLine($"\t\tprivate static readonly float[] BodyMasses = {{ {List(Sprites, sprite => sprite.Silhouette != null ? GeneratedCodeFormat.Float(RigidBodyPhysics.Mass(sprite.Silhouette, WorkshopValues.BodyWeight)) : GeneratedCodeFormat.Float(0f))} }};");
-            builder.AppendLine($"\t\tprivate static readonly float[] BodyInertias = {{ {List(Sprites, sprite => sprite.Silhouette != null ? GeneratedCodeFormat.Float(RigidBodyPhysics.Inertia(sprite.Silhouette, WorkshopValues.BodyWeight, RigidBodyCenterOfMass(sprite))) : GeneratedCodeFormat.Float(0f))} }};");
+            if (GeneratedParameterValue.IsAutomated(Motion, MotionSettings.WeightParameter))
+            {
+                // Automated weight: the tables follow it, with RigidBodyPhysics.Mass / Inertia's formulas per sprite.
+                string weight = GeneratedParameterValue.Float(Motion, MotionSettings.WeightParameter);
+                string minWeight = GeneratedCodeFormat.Float(RigidBodyPhysics.MinWeight);
+                builder.AppendLine($"\t\tprivate float[] BodyMasses => new float[] {{ {List(Sprites, sprite => sprite.Silhouette != null ? $"Math.Max({minWeight}, {weight}) * {Int(sprite.Silhouette.PixelCount)}" : GeneratedCodeFormat.Float(0f))} }};");
+                builder.AppendLine($"\t\tprivate float[] BodyInertias => new float[] {{ {List(Sprites, sprite => sprite.Silhouette != null ? $"Math.Max({GeneratedCodeFormat.Float(RigidBodyPhysics.MinInertia)}, Math.Max({minWeight}, {weight}) * {GeneratedCodeFormat.Float(sprite.Silhouette.MomentOfInertia(RigidBodyCenterOfMass(sprite)))})" : GeneratedCodeFormat.Float(0f))} }};");
+            }
+            else
+            {
+                builder.AppendLine($"\t\tprivate static readonly float[] BodyMasses = {{ {List(Sprites, sprite => sprite.Silhouette != null ? GeneratedCodeFormat.Float(RigidBodyPhysics.Mass(sprite.Silhouette, WorkshopValues.BodyWeight)) : GeneratedCodeFormat.Float(0f))} }};");
+                builder.AppendLine($"\t\tprivate static readonly float[] BodyInertias = {{ {List(Sprites, sprite => sprite.Silhouette != null ? GeneratedCodeFormat.Float(RigidBodyPhysics.Inertia(sprite.Silhouette, WorkshopValues.BodyWeight, RigidBodyCenterOfMass(sprite))) : GeneratedCodeFormat.Float(0f))} }};");
+            }
             builder.AppendLine($"\t\t/// <summary>Per sprite: center of mass minus the center of the opaque area, in frame pixels.</summary>");
             builder.AppendLine($"\t\tprivate static readonly Vector2[] CenterOfMassOffsets = {{ {List(Sprites, sprite => Vector(sprite.Silhouette != null ? RigidBodyCenterOfMass(sprite) - sprite.Silhouette.AreaCentroid : Vector2.Zero))} }};");
             builder.AppendLine($"\t\t/// <summary>Per sprite: shadow width across the airflow, sampled every 2pi/{SpriteSilhouette.SampleCount} rad of flow angle.</summary>");
@@ -358,6 +379,31 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 "\treturn false;",
                 "}",
             });
+        }
+
+        /// <summary>Whether a placed Transform Block's facing follows an automation lane (SpriteFacings is then per projectile).</summary>
+        private static bool AnyTransformFacingAutomated =>
+            WorkshopValues.Behavior.Nodes.OfType<Behavior.ActionNode>().Any(node => node.Action is ActionBlocks.Blocks.TransformBlock transform && transform.FacingAutomatedInCode);
+
+        /// <summary>The Motion panel's values (automatable: their members follow a lane when one is bound).</summary>
+        private static ParameterSet Motion => WorkshopValues.Motion.Settings;
+
+        /// <summary><c>private const float {name} = 0.1f;</c>, or, automated, <c>private float {name} => {name}Automation0(...);</c> (same name, so its uses don't change).</summary>
+        private static void AppendFloatMember(StringBuilder builder, string name, FloatParameter parameter)
+        {
+            string value = GeneratedParameterValue.Float(Motion, parameter);
+            builder.AppendLine(GeneratedParameterValue.IsAutomated(Motion, parameter)
+                ? $"\t\tprivate float {name} => {value};"
+                : $"\t\tprivate const float {name} = {value};");
+        }
+
+        /// <summary>A constant derived from a parameter (<paramref name="literal"/>), or, automated, a computed member (<paramref name="derived"/> of the lane's call).</summary>
+        private static void AppendDerivedMember(StringBuilder builder, string name, FloatParameter parameter, string literal, Func<string, string> derived)
+        {
+            string value = GeneratedParameterValue.Value(Motion, parameter, literal, derived);
+            builder.AppendLine(GeneratedParameterValue.IsAutomated(Motion, parameter)
+                ? $"\t\tprivate float {name} => {value};"
+                : $"\t\tprivate const float {name} = {value};");
         }
 
         /// <summary>Center of mass in silhouette frame pixels, as SimulatorProjectile.StepRigidBody computes it.</summary>

@@ -37,6 +37,11 @@ if (elapsedTicks >= 12 && (elapsedTicks - 12) % 60 <= 18 && elapsedTicks < 192) 
 if (elapsedTicks >= 55 && (elapsedTicks - 55) % 120 == 0) // Orbit Block: its window is over  (+ slots reset)
 ```
 
+## Bundles (2026-11-14, timeline-bundles.md)
+A bundled block's repeat is a copy of its bundle's (`BehaviorGraph.SyncBundles` writes it on every link change): edit
+the bundle, not the link. TimelineFit scales each bundle once. In the export, blocks with the same schedule share one
+guard (`BehaviorCodeGenerator.TimelineCode`).
+
 ## Why it works / undocumented details
 - **Stateless:** the tick alone decides (no counters), so every machine computes the same runs and nothing is synced.
 - **Ticks:** start truncated (`TickRule.TimelineTick`), every rounded and at least 1 (`TickRule.WaitTicks`); a timed

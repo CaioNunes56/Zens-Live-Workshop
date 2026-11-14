@@ -123,12 +123,12 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             builder.Append(TimelineWindowGuard);
             builder.Append("\t\t\t{\n");
             builder.Append($"{Indent4}// {BlockName}: turn towards the nearest enemy, keeping the speed\n");
-            builder.Append(GeneratedCodeFormat.Indent(TargetSelector.Statements(this, Kind, Range, NeedsLineOfSight)));
+            builder.Append(GeneratedCodeFormat.Indent(TargetSelector.Statements(this, Kind, Code(RangeParameter), NeedsLineOfSight)));
             builder.Append($"{Indent4}float homingSpeed = {velocity}.Length();\n");
             builder.Append($"{Indent4}if ({TargetSelector.HasTargetVariable} && homingSpeed > 0f)\n");
             builder.Append($"{Indent4}{{\n");
             builder.Append($"{Indent5}float targetAngle = {GeneratedCodeConstants.ProjectileCenter}.AngleTo({TargetSelector.TargetPointVariable});\n");
-            builder.Append($"{Indent5}{velocity} = {velocity}.ToRotation().AngleTowards(targetAngle, {GeneratedCodeFormat.Float(TurnRadians)}).ToRotationVector2() * homingSpeed;\n");
+            builder.Append($"{Indent5}{velocity} = {velocity}.ToRotation().AngleTowards(targetAngle, {Code(TurnDegreesParameter, GeneratedCodeFormat.Float(TurnRadians), degrees => $"MathHelper.ToRadians({degrees})")}).ToRotationVector2() * homingSpeed;\n");
             builder.Append($"{Indent4}}}\n");
             builder.Append("\t\t\t}\n");
             return builder.ToString();

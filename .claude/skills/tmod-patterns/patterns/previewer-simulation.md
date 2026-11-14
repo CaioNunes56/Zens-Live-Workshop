@@ -82,6 +82,9 @@ generated `AI()` has the same order). `ElapsedTicks` is the generated `elapsedTi
    `Active = false` once and calls `_runner.OnKill()` (Death event).
 
 ## Why it works / undocumented details
+- Automation (2026-11-14, automation-tracks.md): `AI()` calls `ApplyAutomatedStats()` (the splash radius from its
+  lane, at this projectile's age) before `_runner.AI()`; `WorkshopValues.Gravity` / `AirDrag`... read inside the
+  runner's clock give their lanes' values. `LifetimeTicks` (the spawn-time snapshot) is the clock's lifetime.
 - **Conventions (Terraria's):** pixels, **Y down**, velocities in px/tick, angles clockwise (SpriteBatch rotation,
   `Projectile.rotation`). `Center` is the hitbox center measured from the spawn point (the player's top-left corner,
   `_projectileSpawnPoint`) in **unzoomed** pixels. It is not a screen position: `ToScreenPosition` converts it every

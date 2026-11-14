@@ -79,7 +79,11 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         // Spread before Aim: Aim's visibility rule reads it (static fields initialize in order).
         private static readonly FloatParameter SpreadDegreesParameter =
-            new("SpreadDegrees", "Spread (degrees)", defaultValue: FullCircleDegrees, min: 0f, max: FullCircleDegrees) { StoredDecimals = 0, DisplayDecimals = 0 };
+            new("SpreadDegrees", "Spread (degrees)", defaultValue: FullCircleDegrees, min: 0f, max: FullCircleDegrees)
+            {
+                StoredDecimals = 0,
+                DisplayDecimals = 0,
+            };
 
         private static readonly OptionParameter<ParticleAim> DirectionParameter =
             new("Direction", "Aim", ParticleAim.AlongFlight, "Along its flight", "Against its flight", "Up")
@@ -242,25 +246,33 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             const string Indent3 = "\t\t\t";
             const string Indent4 = "\t\t\t\t";
             const string Indent5 = "\t\t\t\t\t";
-            string count = Count.ToString(CultureInfo.InvariantCulture);
+            string count = Code(CountParameter);
             string dustType = $"{GeneratedCodeConstants.DustIdClass}.{Enum.GetName(Dust)}";
 
             StringBuilder builder = new StringBuilder();
-            builder.Append($"{Indent3}// {BlockName}: {count} particles (none on a dedicated server: no graphics)\n");
+            builder.Append($"{Indent3}// {BlockName}: {CommentValue(CountParameter, count)} particles (none on a dedicated server: no graphics)\n");
             builder.Append($"{Indent3}if (!{GeneratedCodeConstants.MainDedicatedServer})\n");
             builder.Append($"{Indent3}{{\n");
-            if (!IsFullCircle)
+            // An automated spread: the general form, full circle or not decided at run time (IsFullCircle, SpreadRadians).
+            bool spreadAutomated = IsAutomatedInCode(SpreadDegreesParameter);
+            if (spreadAutomated)
+            {
+                builder.Append($"{Indent4}float particleSpread = {Code(SpreadDegreesParameter)};\n");
+            }
+            if (!IsFullCircle || spreadAutomated)
             {
                 builder.Append($"{Indent4}float particleBaseAngle = {AimAngleExpression()};\n");
             }
             builder.Append($"{Indent4}for (int particleIndex = 0; particleIndex < {count}; particleIndex++)\n");
             builder.Append($"{Indent4}{{\n");
-            string angle = IsFullCircle
+            string angle = spreadAutomated
+                ? $"particleSpread >= {GeneratedCodeFormat.Float(FullCircleDegrees)} ? Main.rand.NextFloat() * MathHelper.TwoPi : particleBaseAngle + (Main.rand.NextFloat() - {GeneratedCodeFormat.Float(SpreadCentre)}) * MathHelper.ToRadians(particleSpread)"
+                : IsFullCircle
                 ? "Main.rand.NextFloat() * MathHelper.TwoPi"
                 : $"particleBaseAngle + (Main.rand.NextFloat() - {GeneratedCodeFormat.Float(SpreadCentre)}) * {GeneratedCodeFormat.Float(SpreadRadians)}";
             builder.Append($"{Indent5}float particleAngle = {angle};\n");
-            builder.Append($"{Indent5}Vector2 particleVelocity = particleAngle.ToRotationVector2() * ({GeneratedCodeFormat.Float(Speed)} * Main.rand.NextFloat({GeneratedCodeFormat.Float(MinSpeedFraction)}, 1f));\n");
-            builder.Append($"{Indent5}Dust particleDust = {GeneratedCodeConstants.DustNewDustPerfect}({GeneratedCodeConstants.ProjectileCenter}, {dustType}, particleVelocity, 0, default, {GeneratedCodeFormat.Float(Scale)});\n");
+            builder.Append($"{Indent5}Vector2 particleVelocity = particleAngle.ToRotationVector2() * ({Code(SpeedParameter)} * Main.rand.NextFloat({GeneratedCodeFormat.Float(MinSpeedFraction)}, 1f));\n");
+            builder.Append($"{Indent5}Dust particleDust = {GeneratedCodeConstants.DustNewDustPerfect}({GeneratedCodeConstants.ProjectileCenter}, {dustType}, particleVelocity, 0, default, {Code(ScaleParameter)});\n");
             if (Floats)
             {
                 builder.Append($"{Indent5}particleDust.{GeneratedCodeConstants.DustNoGravityField} = true;\n");

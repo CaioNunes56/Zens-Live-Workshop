@@ -81,6 +81,8 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
         private UIText _repeatClampNote;
         private readonly List<ColorSwatch> _swatches = new List<ColorSwatch>();
         private LinearSlider _startSlider;
+        /// <summary>Shows the bundle dropdown's list (the menu's popup host); null = no dropdown.</summary>
+        private readonly IPopupHost _popupHost;
         private LinearSlider _endSlider;
 
         public event Action Confirmed;
@@ -96,6 +98,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
         {
             _request = request;
             ActionBlock draft = request.Draft;
+            _popupHost = popupHost;
             _draft = draft;
             _timedDraft = draft as TimedActionBlock;
 
@@ -107,6 +110,8 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             _layout = layout;
 
             layout.InsertChild(new UIText(draft.BlockName, TitleTextScale, large: true));
+            // The block's own name (empty = its block name): what the automation picker, its lanes and the hovers show.
+            layout.InsertChild(ParameterControls.Create(ActionBlock.LabelParameter, draft.Settings));
             layout.InsertChild(WrappedText(draft.InfoTag));
 
             layout.InsertSpace(SectionGap, true);
@@ -233,6 +238,14 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             float end = _timedDraft != null ? _timedDraft.StartTime + _timedDraft.Duration : start;
             float maxTime = Math.Max(WorkshopValues.Lifetime, Math.Max(start, end));
 
+            // The bundle (Plans/Bundles.md): joining one sets the start and repeat to the bundle's; while in it, both edit
+            // the bundle (every member follows, applied on confirm by the owner).
+            if (_popupHost != null)
+            {
+                layout.InsertChild(BuildBundleDropdown());
+                layout.InsertSpace(SliderGap);
+            }
+
             _startSlider = new LinearSlider(0f, 0f, 0f, maxTime, "Start (s)");
             _startSlider.Value = start;
             _startSlider.ValueChanged += OnStartChanged;
@@ -252,6 +265,55 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
                 layout.InsertSpace(SliderGap);
                 BuildRepeatSection(layout);
             }
+        }
+
+        private const string BundleLabel = "Bundle";
+        private const string NoBundleText = "No bundle";
+        private const string NewBundleFormat = "+ New bundle ({0})";
+        private const string BundleOptionFormat = "{0} ({1} s)";
+        private const float BundleDropdownMinWidth = 150f;
+
+        /// <summary>"No bundle" / each bundle as "Name (1.50 s)" / "+ New bundle (Bundle 3)": index 0, 1..n, n + 1.</summary>
+        private Dropdown BuildBundleDropdown()
+        {
+            BehaviorGraph graph = WorkshopValues.Behavior;
+            IReadOnlyList<TimelineBundle> bundles = graph.Bundles;
+            List<string> options = new List<string> { NoBundleText };
+            foreach (TimelineBundle bundle in bundles)
+            {
+                options.Add(string.Format(BundleOptionFormat, bundle.Name, bundle.StartTime.ToString("0.00", CultureInfo.InvariantCulture)));
+            }
+            options.Add(string.Format(NewBundleFormat, graph.NextBundleName()));
+
+            int selected = _request.NewBundleDraft ? options.Count - 1
+                : _request.BundleDraft != null ? 1 + IndexOfBundle(bundles, _request.BundleDraft)
+                : 0;
+            Dropdown dropdown = new Dropdown(BundleLabel, options, selected, BundleDropdownMinWidth, _popupHost);
+            dropdown.SelectionChanged += index => DeferredUIActions.Enqueue(() => PickBundle(bundles, index));
+            return dropdown;
+        }
+
+        private static int IndexOfBundle(IReadOnlyList<TimelineBundle> bundles, TimelineBundle bundle)
+        {
+            for (int i = 0; i < bundles.Count; i++)
+            {
+                if (bundles[i] == bundle)
+                    return i;
+            }
+            return -1;
+        }
+
+        /// <summary>A bundle picked: its start (a timed block keeps its length) and repeat go into the drafts, and the timing area is built again.</summary>
+        private void PickBundle(IReadOnlyList<TimelineBundle> bundles, int index)
+        {
+            _request.NewBundleDraft = index == bundles.Count + 1;
+            _request.BundleDraft = index >= 1 && index <= bundles.Count ? bundles[index - 1] : null;
+            if (_request.BundleDraft != null)
+            {
+                _draft.StartTime = _request.BundleDraft.StartTime;
+                _request.RepeatDraft.Settings.CopyFrom(_request.BundleDraft.Repeat.Settings);
+            }
+            RebuildTimingArea();
         }
 
         /// <summary>

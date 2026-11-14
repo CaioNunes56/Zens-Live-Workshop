@@ -37,6 +37,15 @@ namespace ZensLiveWorkshop.Content.Parameters
 
         public override int Normalize(int value) => Math.Clamp(value, Min, Max);
 
+        protected override bool CanBeAutomated => true;
+
+        public override float AutomationMin => Min;
+
+        public override float AutomationMax => Max;
+
+        /// <summary>Rounded to the nearest whole number (MathF.Round, as the slider does), then clamped.</summary>
+        public override object NormalizeAutomated(float raw) => Normalize((int)MathF.Round(raw));
+
         /// <summary>Accepts any number; a fractional one is rounded to the nearest whole number (MathF.Round, as the slider does).</summary>
         protected override bool TryConvert(object value, out int converted, out string error)
         {

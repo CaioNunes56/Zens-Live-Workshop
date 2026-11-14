@@ -18,6 +18,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         public override string BlockName => "Freeze Block";
 
+        public override string CodeSummary => "holds the projectile still (no movement) while it runs";
+
         public override BlockGroup Group => BlockGroup.Motion;
 
         /// <summary>

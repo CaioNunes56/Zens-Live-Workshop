@@ -57,9 +57,29 @@ namespace ZensLiveWorkshop.Content.Workshop
             get => CurrentWeapon.UseTime;
             set => CurrentWeapon.UseTime = value;
         }
-        public static float Gravity;
-        public static float SpeedMultiplier;
-        public static float AirDrag;
+        /// <summary>The Motion panel's flight values as parameters (automatable, Plans/AutomationTracks.md); the properties below delegate to it.</summary>
+        public static MotionSettings Motion = new();
+
+        /// <summary>Added to velocity.Y per tick while gravity is on (<see cref="MotionSettings.Gravity"/>).</summary>
+        public static float Gravity
+        {
+            get => Motion.Gravity;
+            set => Motion.Gravity = value;
+        }
+
+        /// <summary>The launch speed, px/tick (<see cref="MotionSettings.Speed"/>).</summary>
+        public static float SpeedMultiplier
+        {
+            get => Motion.Speed;
+            set => Motion.Speed = value;
+        }
+
+        /// <summary><see cref="MotionSettings.AirDrag"/>.</summary>
+        public static float AirDrag
+        {
+            get => Motion.AirDrag;
+            set => Motion.AirDrag = value;
+        }
 
         /// <summary>The projectile's non-motion settings (the Stats panel's Projectile group).</summary>
         public static ProjectileStats ProjectileSettings = new();
@@ -108,14 +128,26 @@ namespace ZensLiveWorkshop.Content.Workshop
         /// </summary>
         public static ProjectileHitbox? CustomHitbox;
 
-        /// <summary>Rigid body: mass per opaque pixel. Heavier projectiles lose less speed to drag.</summary>
-        public static float BodyWeight = 1f;
+        /// <summary>Rigid body: mass per opaque pixel. Heavier projectiles lose less speed to drag (<see cref="MotionSettings.Weight"/>).</summary>
+        public static float BodyWeight
+        {
+            get => Motion.Weight;
+            set => Motion.Weight = value;
+        }
 
-        /// <summary>Rigid body: 0..1, how quickly wobbling and spinning die down.</summary>
-        public static float BodyStability = 0.3f;
+        /// <summary>Rigid body: 0..1, how quickly wobbling and spinning die down (<see cref="MotionSettings.Stability"/>).</summary>
+        public static float BodyStability
+        {
+            get => Motion.Stability;
+            set => Motion.Stability = value;
+        }
 
-        /// <summary>Rigid body: spin at launch, in radians per tick (negative = counter-clockwise).</summary>
-        public static float LaunchSpin;
+        /// <summary>Rigid body: spin at launch, in radians per tick (negative = counter-clockwise; <see cref="MotionSettings.LaunchSpin"/>).</summary>
+        public static float LaunchSpin
+        {
+            get => Motion.LaunchSpin;
+            set => Motion.LaunchSpin = value;
+        }
 
         public static WeaponState CurrentWeapon = new();
 

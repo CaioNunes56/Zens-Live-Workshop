@@ -119,12 +119,25 @@ so custom sections look like generated ones.
   registered content such as the Branch conditions, later targets). `ParameterChoice` = key, label, optional
   description line. Use `OptionParameter<TEnum>` when the options are a fixed enum.
 - `Hint = "..."` (any parameter): shown next to the mouse while it is over the control (`ParameterControls` attaches a
-  `HoverHint`, which calls `Main.instance.MouseText` from DrawSelf: that call draws at once, so never from Update).
+  `HoverHint`, which calls `Main.instance.MouseText` from DrawSelf: that call draws at once, so never from Update; an
+  automatable parameter gets an `AutomationLock` instead, which shows the hint, or "Automated on the timeline" and
+  greys the control out while a lane is bound).
   For warnings that need no room in the layout, e.g. the Lifetime slider's "moves your timeline blocks".
 - `VisibleWhen` can be any rule over the set, e.g. `values => !values.Get(UntilDeathParameter)` (RepeatNode hides
   `Times` while "Until the projectile dies" is checked).
+- Every action block's set starts with `ActionBlock.LabelParameter` (key "Label", TextParameter, empty default = the
+  block's name: `BehaviorGraph.DisplayNameOf`), added by `ActionBlock.Settings` to the block's `DeclaredParameters` (one
+  combined list per declaration, so clones share it and `CopyFrom` works). The config menu shows it at its top;
+  `BuildParameterControls` shows only `DeclaredParameters`. A block's own key must never be "Label".
+- `Automatable` (any parameter; true by default for Float / Int, false for every other kind; `Automatable = false`
+  opts out): an automation lane can bind it (automation-tracks.md). Then `Get<T>` / `GetValue` give the lane's value
+  while an `AutomationClock` is set (a projectile's code runs), `GetBase<T>` the control's value; outside a clock both
+  are the base. A Float / Int parameter's generated code goes through `ActionBlock.Code(...)` /
+  `GeneratedParameterValue` (never `GeneratedCodeFormat.Float(Property)` directly).
 - `ParameterSet` (one per owner, created lazily with the defaults): `Get/Set<T>` (typed, for properties),
-  `GetValue/TrySetValue` (by descriptor or key), `IsVisible`, `Changed`, `Clone`, `CopyFrom`, `ResetToDefaults`.
+  `GetValue/TrySetValue` (by descriptor or key), `IsVisible`, `Changed`, `Clone` (copies the automation lanes too),
+  `CopyFrom` (values only), `ResetToDefaults`; automation: `SetAutomation`, `GetAutomation`, `IsAutomated`,
+  `Automations`, `GetBase`.
 - `ParameterEditor` (UI.Components): fills a StackPanel in declaration order. Spacing: `ControlGap` (6 px) between
   two value controls, nothing after an option toggle unless the owner passes `optionGap` (FlowNodeConfigMenu: 10),
   24 px label space before a dial. "No options" when nothing is shown. Rebuilds the panel (deferred, see below) when a
@@ -210,7 +223,10 @@ Editor / controls options added for it:
 
 ## Not covered yet
 - `StartTime` / `Duration` / `DisplayColor` (timeline timing has coupled start/end sliders in ActionBlockConfigMenu).
-- Weapon name and pierce (deferred), physics and class settings (`WorkshopValues`) are not parameters yet.
+- Class settings (`WorkshopValues`) are not parameters yet. The Motion panel's flight values are
+  (`Workshop.MotionSettings`, `WorkshopValues.Motion`, 2026-11-14, for the automation lanes): Gravity, Speed, AirDrag,
+  Weight, Stability, LaunchSpin; `WorkshopValues.Gravity`... delegate to it; the panel keeps its own LinearSliders and
+  writes through those properties (no ParameterEditor there).
 
 ## Checking (scratchpad harnesses, see behavior-graph.md "Checking codegen")
 - `codegen3 <dll> <culture> bykey` sets every block, flow-node and trigger-limit setting through

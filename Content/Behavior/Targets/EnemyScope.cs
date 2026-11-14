@@ -91,8 +91,10 @@ namespace ZensLiveWorkshop.Content.Behavior.Targets
         /// <see cref="NpcVariable"/>) for every enemy in the scope, in the hook of <paramref name="eventType"/>.
         /// </summary>
         /// <param name="blockName">For the comment written where "The enemy hit" can't work.</param>
-        public static string Wrap(GraphEventType eventType, EnemyScopeKind kind, float radius, string npcStatements, string blockName)
+        /// <param name="settings">The block's settings: the radius is <see cref="RadiusParameter"/>'s (automatable, CodeGeneration.GeneratedParameterValue).</param>
+        public static string Wrap(GraphEventType eventType, EnemyScopeKind kind, ParameterSet settings, string npcStatements, string blockName)
         {
+            float radius = settings.GetBase(RadiusParameter);
             StringBuilder builder = new StringBuilder();
             if (kind == EnemyScopeKind.TheEnemyHit)
             {
@@ -109,14 +111,16 @@ namespace ZensLiveWorkshop.Content.Behavior.Targets
                 return builder.ToString();
             }
 
-            builder.Append($"{Indent3}// {blockName}: every enemy within {GeneratedCodeFormat.Float(radius)} px, applied by the owner's machine\n");
+            builder.Append($"{Indent3}// {blockName}: every enemy within {GeneratedParameterValue.Comment(settings, RadiusParameter, GeneratedCodeFormat.Float(radius))} px, applied by the owner's machine\n");
             builder.Append($"{Indent3}if ({GeneratedCodeConstants.ProjectileOwnedByThisMachine})\n");
             builder.Append($"{Indent3}{{\n");
             builder.Append($"{Indent4}foreach (NPC {NpcVariable} in {GeneratedCodeConstants.MainActiveNPCs})\n");
             builder.Append($"{Indent4}{{\n");
             builder.Append($"{Indent5}if ({NpcVariable}.friendly || {NpcVariable}.lifeMax <= {CritterLifeMax} || {NpcVariable}.dontTakeDamage)\n");
             builder.Append($"{Indent5}\tcontinue;\n");
-            builder.Append($"{Indent5}if (Vector2.DistanceSquared({NpcVariable}.Center, {GeneratedCodeConstants.ProjectileCenter}) > {GeneratedCodeFormat.Float(radius * radius)})\n");
+            // Automated: the radius squared as RealWorld.EnemiesWithin computes it (radius * radius).
+            string radiusSquared = GeneratedParameterValue.Value(settings, RadiusParameter, GeneratedCodeFormat.Float(radius * radius), call => $"{call} * {call}");
+            builder.Append($"{Indent5}if (Vector2.DistanceSquared({NpcVariable}.Center, {GeneratedCodeConstants.ProjectileCenter}) > {radiusSquared})\n");
             builder.Append($"{Indent5}\tcontinue;\n");
             builder.Append(GeneratedCodeFormat.Indent(GeneratedCodeFormat.Indent(npcStatements)));
             builder.Append($"{Indent4}}}\n");

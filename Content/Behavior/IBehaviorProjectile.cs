@@ -48,6 +48,13 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// </summary>
         int ElapsedTicks { get; }
 
+        /// <summary>
+        /// The projectile's whole life in ticks (its Projectile.timeLeft at spawn, the generated LifeTime). With
+        /// <see cref="ElapsedTicks"/> it sets the automation clock: an automated parameter reads its lane at
+        /// ElapsedTicks / LifetimeTicks (Parameters.Automation.AutomationClock, Plans/AutomationTracks.md).
+        /// </summary>
+        int LifetimeTicks { get; }
+
         /// <summary>Time alive in seconds: <see cref="ElapsedTicks"/> / 60 (derived, for display and second-based settings).</summary>
         float ElapsedSeconds { get; }
 

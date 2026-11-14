@@ -114,6 +114,21 @@ namespace ZensLiveWorkshop.Content.Behavior.Motion
         public static readonly StateSlot<int> EnemyHoldUntilTickSlot = new("UntilTick", TickRule.NotScheduled);
 
         /// <summary>
+        /// Per projectile: its damage when it got stuck (Stick to enemy zeroes Projectile.damage to stop the contact hits),
+        /// so the strikes it still makes on purpose (Splash Burst) keep their strength (<see cref="StrikeDamage"/>). Local:
+        /// written in OnHitNPC and read by the splash, both on the owner's machine only.
+        /// </summary>
+        public static readonly StateSlot<int> HeldDamageSlot = new("Damage", 0);
+
+        /// <summary>
+        /// The damage a deliberate strike (Splash Burst) uses: the projectile's damage, or while it is stuck in an enemy
+        /// (damage 0) the damage it had when it stuck (<see cref="HeldDamageSlot"/>). Generated twin:
+        /// SplashBurstBlock's StrikeDamageCode.
+        /// </summary>
+        public static int StrikeDamage(IBehaviorProjectile projectile) =>
+            projectile.Damage > 0 ? projectile.Damage : projectile.GetState(EnemyHold, HeldDamageSlot);
+
+        /// <summary>
         /// The state owner of the enemy hold (Stick to enemy): while stuck, the projectile follows the enemy (moved onto its
         /// centre + offset after the overrides), gets no default forces or steering and ends every tick at zero velocity;
         /// it dies when the time is up or the enemy is gone (<see cref="UpdateEnemyHold"/>). The generated fields
@@ -229,8 +244,8 @@ namespace ZensLiveWorkshop.Content.Behavior.Motion
 
         private sealed class EnemyHoldOwner : IStateOwner
         {
-            // Order = field and sync order: the three Synced slots, then the Local release tick.
-            private static readonly StateSlot[] Slots = { HoldEnemySlot, HoldOffsetSlot, HoldDurationSlot, EnemyHoldUntilTickSlot };
+            // Order = field and sync order: the three Synced slots, then the Local release tick and held damage.
+            private static readonly StateSlot[] Slots = { HoldEnemySlot, HoldOffsetSlot, HoldDurationSlot, EnemyHoldUntilTickSlot, HeldDamageSlot };
 
             public IReadOnlyList<StateSlot> StateSlots => Slots;
         }

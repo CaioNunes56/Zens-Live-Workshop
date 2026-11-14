@@ -115,7 +115,10 @@ npc.SimpleStrikeNPC(damage, hitDirection, false, Projectile.knockBack, Projectil
   (`Center - target.Center + velocity.SafeNormalize(Vector2.Zero) * depth`) and the duration in the Synced enemy-hold
   slots, then `StopDealingDamage()` (damage 0: `Projectile.Damage` only hits NPCs while `damage > 0`, IL; penetrate -1 so
   running out of pierce can't kill it; tileCollide false). The motion pipeline carries it (motion-pipeline.md, "Enemy
-  hold").
+  hold"). It first saves the damage in the Local `MotionPipeline.HeldDamageSlot`: a deliberate strike while stuck
+  (Splash Burst) uses `MotionPipeline.StrikeDamage` = damage, or the held damage when it is 0 (generated:
+  `(Projectile.damage > 0 ? Projectile.damage : motionEnemyHold0Damage)`, only when the enemy-hold fields exist).
+  Before 2026-11-14 the splash read the zeroed damage and every stuck splash did 1.
 - **Int arithmetic** for a share of the damage: `Math.Max(1, damageDone * percent / 100)` with an int percent, the same
   on both sides (no float rounding to disagree on).
 - **netUpdate after On hit NPC** (TODOS bug fixed 2026-11-13): OnHitNPC runs on the owner only, so when an action

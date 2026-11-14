@@ -35,6 +35,8 @@ namespace ZensLiveWorkshop.Content.Workshop
                 StoredDecimals = LifetimeDecimals,
                 DisplayDecimals = LifetimeDecimals,
                 Hint = LifetimeHint,
+                // The lifetime is the automation lanes' time axis itself.
+                Automatable = false,
             };
 
         /// <summary>The Lifetime slider's hover warning: shortening it moves the timeline blocks (Behavior.TimelineFit).</summary>
@@ -50,7 +52,7 @@ namespace ZensLiveWorkshop.Content.Workshop
         public const int MaxPierce = 20;
 
         /// <summary>How many enemies the projectile hits before it dies (Projectile.penetrate); 1 = dies on the first.</summary>
-        public static readonly IntParameter PierceParameter = new("Pierce", "Enemies hit", SingleHit, SingleHit, MaxPierce);
+        public static readonly IntParameter PierceParameter = new("Pierce", "Enemies hit", SingleHit, SingleHit, MaxPierce) { Automatable = false };
 
         /// <summary>Never dies from hitting enemies (Projectile.penetrate = -1); <see cref="PierceParameter"/> is ignored then.</summary>
         public static readonly BoolParameter InfinitePierceParameter = new("InfinitePierce", "Pierce infinitely", false);
@@ -88,15 +90,19 @@ namespace ZensLiveWorkshop.Content.Workshop
             new("SplashDamage", "Splash damage", SplashDamageStyle.Full, "Full", "Part of the hit", "Falls off")
             {
                 OptionWidth = SplashStyleOptionWidth,
-                VisibleWhen = values => values.Get(SplashRadiusParameter) > 0f,
+                VisibleWhen = HasSplash,
                 Hint = "Full: the hit's damage. Part of the hit: the percentage of it.\nFalls off: full at the centre, down to the percentage at the edge.",
             };
 
         public static readonly IntParameter SplashPercentParameter =
             new("SplashPercent", "Splash (% of the hit)", DefaultSplashPercent, 1, 100)
             {
-                VisibleWhen = values => values.Get(SplashRadiusParameter) > 0f && values.Get(SplashStyleParameter) != SplashDamageStyle.Full,
+                VisibleWhen = values => HasSplash(values) && values.Get(SplashStyleParameter) != SplashDamageStyle.Full,
             };
+
+        /// <summary>A splash exists: a radius above 0, or an automation lane on the radius (it may grow from 0 in flight).</summary>
+        private static bool HasSplash(ParameterSet values) =>
+            values.Get(SplashRadiusParameter) > 0f || values.IsAutomated(SplashRadiusParameter);
 
         private static readonly Parameter[] Declared =
         {

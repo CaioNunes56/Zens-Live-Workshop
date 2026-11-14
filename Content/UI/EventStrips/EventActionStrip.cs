@@ -10,6 +10,7 @@ using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.UI.BlockPicker;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.ControlPanels;
+using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.UI.EventStrips
 {
@@ -198,7 +199,7 @@ namespace ZensLiveWorkshop.Content.UI.EventStrips
 
         private string BuildHoverText(GraphLink link)
         {
-            string text = link.Action.BlockName;
+            string text = WorkshopValues.Behavior.DisplayNameOf(link.Action);
             TriggerLimit triggerLimit = link.Limit;
             if (GraphEventInfo.CanRepeat(_eventType))
             {

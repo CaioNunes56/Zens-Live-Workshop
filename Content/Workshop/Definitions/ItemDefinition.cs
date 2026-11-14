@@ -29,6 +29,18 @@ namespace ZensLiveWorkshop.Content.Workshop.Definitions
         /// <summary>Item.knockBack.</summary>
         public float Knockback => Weapon.Knockback;
 
+        /// <summary>Whether an automation lane drives the projectile's damage (Workshop.StatAutomation); <see cref="Damage"/> is then the lane's value inside a projectile's clock.</summary>
+        public bool DamageAutomated => StatAutomation.DamageAutomated(Weapon);
+
+        /// <summary>The Damage the user set, ignoring automation (what the lane's value is compared with).</summary>
+        public int BaseDamage => Weapon.Settings.GetBase(WeaponState.DamageParameter);
+
+        /// <summary>Whether an automation lane drives the projectile's knockback.</summary>
+        public bool KnockbackAutomated => StatAutomation.KnockbackAutomated(Weapon);
+
+        /// <summary>The Knockback the user set, ignoring automation.</summary>
+        public float BaseKnockback => Weapon.Settings.GetBase(WeaponState.KnockbackParameter);
+
         /// <summary>Item.crit (bonus crit chance in percent).</summary>
         public int CritChance => Weapon.CritChance;
 

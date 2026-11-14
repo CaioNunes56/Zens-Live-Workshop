@@ -7,7 +7,7 @@ namespace ZensLiveWorkshop.Content.Behavior.Conditions
     /// <summary>True while the projectile's speed is at least <see cref="Speed"/> pixels per tick.</summary>
     public sealed class SpeedAtLeastCondition : BehaviorCondition
     {
-        private static readonly FloatParameter SpeedParameter = new("Speed", "Speed (px/tick)", defaultValue: 1f, min: 0f, max: 30f);
+        private static readonly FloatParameter SpeedParameter = new("Speed", "Speed (px/tick)", defaultValue: 1f, min: 0f, max: 30f) { Automatable = false };
 
         private static readonly Parameter[] Declared = { SpeedParameter };
 

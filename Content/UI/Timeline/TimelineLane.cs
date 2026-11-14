@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Terraria;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
@@ -9,6 +10,7 @@ using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.UI.ControlPanels;
+using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.UI.Timeline
 {
@@ -21,11 +23,11 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
     /// lanes' UIList only draws and hit-tests its items' rectangles.
     /// A view only: it raises requests, the owner changes WorkshopValues.Behavior and rebuilds the lanes.
     /// </summary>
-    internal class TimelineLane : UIElement
+    internal class TimelineLane : OrderedListItem
     {
         private const string ActiveCountFormat = "active: {0}";
-        /// <summary>The active box's hover text: block name, count.</summary>
-        private const string ActiveHoverFormat = "{0}: {1} on the timeline";
+        /// <summary>The active box's hover text: block name, count, then each block's display name (its label, or "Speed Block #2").</summary>
+        private const string ActiveHoverFormat = "{0}: {1} on the timeline\n{2}";
         /// <summary>The remove button's hover text: block name.</summary>
         private const string RemoveHoverFormat = "Removes every {0} on the timeline";
 
@@ -65,7 +67,8 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
         private UIElement BuildActiveBox()
         {
             string blockName = ActionBlockLoader.GetDescription(LaneType);
-            HoverPanel box = new HoverPanel(string.Format(ActiveHoverFormat, blockName, _blocks.Count), highlightOnHover: false)
+            string names = string.Join("\n", _blocks.Select(block => WorkshopValues.Behavior.DisplayNameOf(block)));
+            LaneHoverPanel box = new LaneHoverPanel(string.Format(ActiveHoverFormat, blockName, _blocks.Count, names), highlightOnHover: false)
                 .WithSize(Dim.Px(BehaviourPanelLayout.ActiveBoxWidth), Dim.Px(BehaviourPanelLayout.TrackHeight))
                 .WithPadding(BehaviourPanelLayout.ActiveBoxPadding);
 
@@ -114,7 +117,7 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
         private UIElement BuildRemoveButton()
         {
             string blockName = ActionBlockLoader.GetDescription(LaneType);
-            HoverPanel button = new HoverPanel(string.Format(RemoveHoverFormat, blockName), highlightOnHover: true)
+            LaneHoverPanel button = new LaneHoverPanel(string.Format(RemoveHoverFormat, blockName), highlightOnHover: true)
                 .WithSize(Dim.Px(BehaviourPanelLayout.DeleteWidth), Dim.Px(BehaviourPanelLayout.TrackHeight))
                 .WithPadding(0f);
 
@@ -127,28 +130,5 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
             return button;
         }
 
-        /// <summary>A panel that shows a tooltip while hovered and, as a button, the shared button tones.</summary>
-        private sealed class HoverPanel : UIPanel
-        {
-            private readonly string _hoverText;
-            private readonly bool _highlightOnHover;
-
-            public HoverPanel(string hoverText, bool highlightOnHover)
-            {
-                _hoverText = hoverText;
-                _highlightOnHover = highlightOnHover;
-            }
-
-            protected override void DrawSelf(SpriteBatch spriteBatch)
-            {
-                if (_highlightOnHover)
-                    BackgroundColor = IsMouseHovering ? LabeledButton.HoverBackground : LabeledButton.IdleBackground;
-
-                base.DrawSelf(spriteBatch);
-
-                if (IsMouseHovering)
-                    Main.instance.MouseText(_hoverText);
-            }
-        }
     }
 }

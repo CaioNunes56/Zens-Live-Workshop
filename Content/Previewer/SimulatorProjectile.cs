@@ -6,6 +6,7 @@ using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.Behavior.Motion;
 using ZensLiveWorkshop.Content.State;
+using ZensLiveWorkshop.Content.Parameters.Automation;
 
 namespace ZensLiveWorkshop.Content.Previewer
 {
@@ -220,6 +221,9 @@ namespace ZensLiveWorkshop.Content.Previewer
 
             AdvanceAnimation();
 
+            // Automated stats this projectile owns, at its age (Workshop.StatAutomation; generated: start of AI()).
+            ApplyAutomatedStats();
+
             // Same order as the generated AI(): the graph walk, then the motion pipeline's stages (BehaviorRunner.AI).
             _runner.AI();
 
@@ -246,6 +250,22 @@ namespace ZensLiveWorkshop.Content.Previewer
         }
 
         /// <summary>Sets the collision box (see <see cref="CollisionMin"/>). Called by the previewer every frame before <see cref="AI"/>.</summary>
+        /// <summary>
+        /// The splash radius follows its automation lane (Workshop.StatAutomation), read at this projectile's age. The menu
+        /// has no NPCs, so the damage and knockback lanes have nothing to change here (<see cref="Damage"/> reads the stat).
+        /// </summary>
+        private void ApplyAutomatedStats()
+        {
+            ProjectileStats stats = WorkshopValues.ProjectileSettings;
+            if (!StatAutomation.SplashRadiusAutomated(stats))
+                return;
+
+            using (AutomationClock.At(_elapsedTicks, LifetimeTicks))
+            {
+                SplashRadius = stats.SplashRadius;
+            }
+        }
+
         public void SetCollisionBounds(Vector2 min, Vector2 max)
         {
             CollisionMin = min;

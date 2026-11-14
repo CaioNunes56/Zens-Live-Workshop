@@ -31,6 +31,13 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// </summary>
         public TimelineRepeat Repeat { get; set; }
 
+        /// <summary>
+        /// The timeline bundle this Spawn link's action belongs to (Plans/Bundles.md), or null. BehaviorGraph.SyncBundles
+        /// keeps the action's start time and this link's <see cref="Repeat"/> equal to the bundle's, and drops it when the
+        /// link no longer comes from the Spawn event.
+        /// </summary>
+        public TimelineBundle Bundle { get; set; }
+
         /// <summary>Whether this link puts its action on the timeline (from the Spawn event), where <see cref="Repeat"/> applies.</summary>
         public bool IsTimelineLink => From is EventNode eventNode && eventNode.EventType == GraphEventType.Spawn;
 

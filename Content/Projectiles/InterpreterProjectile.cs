@@ -7,6 +7,7 @@ using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.Behavior.Motion;
 using ZensLiveWorkshop.Content.Behavior.Targets;
 using ZensLiveWorkshop.Content.State;
+using ZensLiveWorkshop.Content.Parameters.Automation;
 using ZensLiveWorkshop.Content.Items;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Workshop.Definitions;
@@ -102,6 +103,8 @@ namespace ZensLiveWorkshop.Content.Projectiles
             }
 
             _facade.AdvanceAnimation();
+            // Automated stats this projectile owns (splash radius, damage, knockback), at its age, before the graph walk.
+            _facade.ApplyAutomatedStats();
             _runner.AI();
         }
 
@@ -126,7 +129,11 @@ namespace ZensLiveWorkshop.Content.Projectiles
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
             ProjectileDefinition definition = WorkshopProject.Current.Projectile;
-            SplashDamage.Strike(_facade, definition.SplashStyle, definition.SplashPercent, target.whoAmI, hit.SourceDamage);
+            // Outside the runner: an automated splash percent reads this projectile's age (as the generated call does).
+            using (AutomationClock.At(_facade.ElapsedTicks, _facade.LifetimeTicks))
+            {
+                SplashDamage.Strike(_facade, definition.SplashStyle, definition.SplashPercent, target.whoAmI, hit.SourceDamage);
+            }
 
             _facade.BeginHit(target.whoAmI, damageDone, hit.SourceDamage);
             try

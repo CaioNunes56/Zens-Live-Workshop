@@ -113,12 +113,12 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             string amount;
             if (Mode == HealMode.FixedAmount)
             {
-                amount = Amount.ToString(CultureInfo.InvariantCulture);
+                amount = Code(AmountParameter);
             }
             else if (eventType == GraphEventType.HitNPC)
             {
                 amount = $"Math.Max({MinShareHeal.ToString(CultureInfo.InvariantCulture)}, {GeneratedCodeConstants.OnHitNPCDamageDoneParameter} * " +
-                    $"{DamagePercent.ToString(CultureInfo.InvariantCulture)} / {PercentPerUnit.ToString(CultureInfo.InvariantCulture)})";
+                    $"{Code(DamagePercentParameter)} / {PercentPerUnit.ToString(CultureInfo.InvariantCulture)})";
             }
             else
             {

@@ -146,8 +146,9 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         protected override string ActionStatements(GraphEventType eventType)
         {
-            string statement = $"\t\t\t{EnemyScope.NpcVariable}.AddBuff({GeneratedCodeConstants.BuffIdClass}.{Enum.GetName(Debuff)}, {DurationTicks.ToString(CultureInfo.InvariantCulture)});\n";
-            return EnemyScope.Wrap(eventType, Affects, Radius, statement, BlockName);
+            string ticks = Code(DurationSecondsParameter, DurationTicks.ToString(CultureInfo.InvariantCulture), GeneratedParameterValue.RoundedTicks);
+            string statement = $"\t\t\t{EnemyScope.NpcVariable}.AddBuff({GeneratedCodeConstants.BuffIdClass}.{Enum.GetName(Debuff)}, {ticks});\n";
+            return EnemyScope.Wrap(eventType, Affects, Settings, statement, BlockName);
         }
     }
 }

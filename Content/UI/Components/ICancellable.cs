@@ -9,4 +9,14 @@ namespace ZensLiveWorkshop.Content.UI.Components
     {
         void Cancel();
     }
+
+    /// <summary>
+    /// Anchored popup content that reacts to a click outside it differently from Escape (ModalPopup calls this instead of
+    /// <see cref="ICancellable.Cancel"/> on a backdrop click): the two-step automation picker closes both lists on a
+    /// click outside, while Escape closes the second list first.
+    /// </summary>
+    internal interface IOutsideClickCancellable : ICancellable
+    {
+        void CancelFromOutsideClick();
+    }
 }

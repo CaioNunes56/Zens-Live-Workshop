@@ -133,18 +133,18 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             string velocity = WeaponCompiler.ProjectileVelocityVariable;
             const string Indent4 = "\t\t\t\t";
             const string Indent5 = "\t\t\t\t\t";
-            string range = GeneratedCodeFormat.Float(Range);
+            string range = Code(RangeParameter);
 
             StringBuilder builder = new StringBuilder();
             builder.Append(TimelineWindowGuard);
             builder.Append("\t\t\t{\n");
-            builder.Append($"{Indent4}// {BlockName}: {(Repel ? "pushed away from" : "pulled towards")} {TargetDescription()} within {range} px\n");
-            builder.Append(GeneratedCodeFormat.Indent(TargetSelector.Statements(this, Kind, Range, needsLineOfSight: false)));
+            builder.Append($"{Indent4}// {BlockName}: {(Repel ? "pushed away from" : "pulled towards")} {TargetDescription()} within {CommentValue(RangeParameter, range)} px\n");
+            builder.Append(GeneratedCodeFormat.Indent(TargetSelector.Statements(this, Kind, range, needsLineOfSight: false)));
             builder.Append($"{Indent4}Vector2 toMagnet = {TargetSelector.TargetPointVariable} - {GeneratedCodeConstants.ProjectileCenter};\n");
             builder.Append($"{Indent4}float magnetDistance = toMagnet.Length();\n");
             builder.Append($"{Indent4}if ({TargetSelector.HasTargetVariable} && magnetDistance > 0f && magnetDistance <= {range})\n");
             builder.Append($"{Indent4}{{\n");
-            builder.Append($"{Indent5}{velocity} += toMagnet / magnetDistance * {GeneratedCodeFormat.Float(SignedStrength)};\n");
+            builder.Append($"{Indent5}{velocity} += toMagnet / magnetDistance * {Code(StrengthParameter, GeneratedCodeFormat.Float(SignedStrength), strength => Repel ? $"-{strength}" : strength)};\n");
             builder.Append($"{Indent4}}}\n");
             builder.Append("\t\t\t}\n");
             return builder.ToString();

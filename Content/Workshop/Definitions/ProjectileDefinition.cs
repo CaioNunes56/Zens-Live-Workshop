@@ -28,8 +28,14 @@ namespace ZensLiveWorkshop.Content.Workshop.Definitions
         /// <summary>The splash area's radius a new projectile starts with (pixels; 0 = no splash). Each projectile then reads its own.</summary>
         public float SplashRadius => WorkshopValues.ProjectileSettings.SplashRadius;
 
+        /// <summary>Whether an automation lane drives the splash radius: each projectile then writes <see cref="SplashRadius"/> (read inside its clock) every AI tick (Workshop.StatAutomation).</summary>
+        public bool SplashRadiusAutomated => StatAutomation.SplashRadiusAutomated(WorkshopValues.ProjectileSettings);
+
         /// <summary>How the splash hurts (Full / Part of the hit / Falls off).</summary>
         public SplashDamageStyle SplashStyle => WorkshopValues.ProjectileSettings.SplashStyle;
+
+        /// <summary>The projectile stats' parameters, for the code generator (an automated splash percent is written as a lane's call).</summary>
+        public Parameters.ParameterSet StatSettings => WorkshopValues.ProjectileSettings.Settings;
 
         /// <summary>The splash's percentage of the hit (Part of the hit; Falls off: at the edge).</summary>
         public int SplashPercent => WorkshopValues.ProjectileSettings.SplashPercent;

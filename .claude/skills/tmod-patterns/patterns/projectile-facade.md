@@ -33,6 +33,7 @@ public interface IBehaviorProjectile
     IBehaviorWorld World { get; }           // what is AROUND the projectile: dust, camera shake (behavior-world.md)
     Vector2 ImpactOldVelocity { get; }      // OnTileCollide's oldVelocity (only while impact actions run)
     int ElapsedTicks { get; }               // generated elapsedTicks = LifeTime - Projectile.timeLeft (0 on the first AI tick)
+    int LifetimeTicks { get; }              // Projectile.timeLeft at spawn (the generated LifeTime): with ElapsedTicks, the automation clock
     float ElapsedSeconds { get; }           // ElapsedTicks / 60 (derived)
     bool RotationFollowsMotion { get; set; }// false = keep the rotation this tick (Freeze)
     void MoveBy(Vector2 offset);            // Projectile.position += offset (+ netUpdate in a real wrapper)
@@ -74,7 +75,7 @@ public override void ExecuteBehavior(IBehaviorProjectile projectile)
 | `RotationFollowsMotion` | reset to true by `BehaviorRunner.AI()` at the start of every tick; the rotation stage follows the motion while `RotationFollowsMotion && Velocity != Vector2.Zero` (motion-pipeline.md) | a property the facade's `ApplyRotation` reads through `MotionPipeline.RotationFollowsVelocity` (generated code: `velocity != Vector2.Zero` alone, the same rule since Freeze is an override and ends at zero velocity) | Freeze; the runner (reset), `MotionPipeline.RotationFollowsVelocity` |
 | `MoveBy` | `_center += offset`, then clamp into the box | `Projectile.position += offset; Projectile.netUpdate = true;` (no clamp: can land in tiles) | Teleport |
 | `SwitchSprite` | `ApplySprite` + clamp | the generated `SetSprite` (frame 0, `Projectile.Resize(hitbox, hitbox)`) + new texture, cut, silhouette, facing; nothing without a readable file | Transform |
-| `StopDealingDamage` (2026-11-13) | nothing (the menu never deals damage) | `Projectile.damage = 0; penetrate = -1; tileCollide = false;` (IL of `Projectile.Damage`: NPC hits only while `damage > 0`; ExampleJavelinProjectile) | Stick to enemy |
+| `StopDealingDamage` (2026-11-13) | nothing (the menu never deals damage) | `Projectile.damage = 0; penetrate = -1; tileCollide = false;` (IL of `Projectile.Damage`: NPC hits only while `damage > 0`; ExampleJavelinProjectile) | Stick to enemy (saves the damage first in `MotionPipeline.HeldDamageSlot`, for `MotionPipeline.StrikeDamage`) |
 | `SplashRadius` (2026-11-13) | started from `WorkshopValues.ProjectileSettings.SplashRadius` | started from `ProjectileDefinition.SplashRadius` (generated: the `splashRadius` field) | SplashDamage (read on every hit), "Show damage area"; a later block / automation track writes it (Plans/BlackHole.md) |
 | `Damage` (2026-11-13) | the Stats panel's Damage (`WorkshopValues.CurrentWeapon.Damage`; the menu strikes nothing) | `Projectile.damage` | Splash Burst (the splash's base) |
 | `Spin` (2026-11-13) | `_spin` (rigid body angular velocity, radians per tick, + = clockwise) | `_spin` (the generated `_spin` field, `ProjectileMotionCodeGenerator.SpinField`) | Spin Block (adds, clamped to `RigidBodyPhysics.MaxSpin`); meaningless in Simple physics |

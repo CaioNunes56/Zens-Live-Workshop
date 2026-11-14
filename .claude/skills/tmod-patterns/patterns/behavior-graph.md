@@ -16,7 +16,8 @@ Anything that reads or changes *what the projectile does and when*: adding/remov
 lanes, the impact strip, the previewer, the code generator, the graph view.
 
 ## Don't use when
-- Global projectile settings (gravity, drag, lifetime, sprite): `WorkshopValues` fields, not graph nodes.
+- Global projectile settings (gravity, drag, lifetime, sprite): `WorkshopValues` (gravity, drag... are parameters of
+  `WorkshopValues.Motion`, automatable: automation-tracks.md), not graph nodes.
 
 ## Code
 ```csharp

@@ -73,6 +73,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             projectile.SetState(MotionPipeline.EnemyHold, MotionPipeline.HoldOffsetSlot, offset);
             projectile.SetState(MotionPipeline.EnemyHold, MotionPipeline.HoldDurationSlot, StickTicks);
             projectile.SetState(MotionPipeline.EnemyHold, MotionPipeline.EnemyHoldUntilTickSlot, TickRule.NotScheduled);
+            // Remembered before it is zeroed: a Splash Burst while stuck keeps its strength (MotionPipeline.StrikeDamage).
+            projectile.SetState(MotionPipeline.EnemyHold, MotionPipeline.HeldDamageSlot, projectile.Damage);
             projectile.StopDealingDamage();
         }
 
@@ -83,9 +85,10 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             builder.Append($"{Indent3}// {BlockName}: stuck in the enemy hit (sent to the other machines); the enemy hold in AI() carries it\n");
             builder.Append(StateAssignment(MotionPipeline.EnemyHold, MotionPipeline.HoldEnemySlot, $"{GeneratedCodeConstants.OnHitNPCTargetParameter}.whoAmI + 1"));
             builder.Append(StateAssignment(MotionPipeline.EnemyHold, MotionPipeline.HoldOffsetSlot,
-                $"{GeneratedCodeConstants.ProjectileCenter} - {GeneratedCodeConstants.OnHitNPCTargetParameter}.Center + {WeaponCompiler.ProjectileVelocityVariable}.SafeNormalize(Vector2.Zero) * {GeneratedCodeFormat.Float(Depth)}"));
-            builder.Append(StateAssignment(MotionPipeline.EnemyHold, MotionPipeline.HoldDurationSlot, StickTicks.ToString(CultureInfo.InvariantCulture)));
+                $"{GeneratedCodeConstants.ProjectileCenter} - {GeneratedCodeConstants.OnHitNPCTargetParameter}.Center + {WeaponCompiler.ProjectileVelocityVariable}.SafeNormalize(Vector2.Zero) * {Code(DepthParameter)}"));
+            builder.Append(StateAssignment(MotionPipeline.EnemyHold, MotionPipeline.HoldDurationSlot, Code(StickSecondsParameter, StickTicks.ToString(CultureInfo.InvariantCulture), GeneratedParameterValue.WaitTicks)));
             builder.Append(StateAssignment(MotionPipeline.EnemyHold, MotionPipeline.EnemyHoldUntilTickSlot, TickRule.NotScheduled.ToString(CultureInfo.InvariantCulture)));
+            builder.Append(StateAssignment(MotionPipeline.EnemyHold, MotionPipeline.HeldDamageSlot, GeneratedCodeConstants.ProjectileDamage));
             builder.Append($"{Indent3}// Its last hit: no more damage, and running out of pierce or touching a tile can't kill it\n");
             builder.Append($"{Indent3}{GeneratedCodeConstants.ProjectileDamage} = 0;\n");
             builder.Append($"{Indent3}{GeneratedCodeConstants.ProjectilePenetrate} = -1;\n");

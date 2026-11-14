@@ -162,6 +162,16 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// <param name="generatedNamespace">The namespace of the generated files (<see cref="GeneratedNamespace"/>).</param>
         public static string GenerateProjectileCode(string generatedNamespace)
         {
+            // Every parameter value of this file goes through GeneratedParameterValue, which asks this session for the
+            // automation lanes' helpers (Plans/AutomationTracks.md); without lanes nothing extra is written.
+            using (GeneratedAutomation.Begin())
+            {
+                return GenerateProjectileCodeInSession(generatedNamespace);
+            }
+        }
+
+        private static string GenerateProjectileCodeInSession(string generatedNamespace)
+        {
             StringBuilder codeBuilder = new StringBuilder();
             BehaviorCodeGenerator behavior = new BehaviorCodeGenerator(WorkshopValues.Behavior);
 
@@ -195,10 +205,13 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             // every hit (a value it owns, so a later block or track can change it in flight). Only with a radius, or when a
             // connected block calls the splash (Splash Burst: its RequiredHelpers include SplashAround).
             ProjectileDefinition splash = WorkshopProject.Current.Projectile;
-            bool hasSplash = splash.SplashRadius > 0f;
+            StatAutomationCodeGenerator stats = new StatAutomationCodeGenerator(WorkshopValues.ProjectileSettings, WorkshopValues.CurrentWeapon);
+            // An automated radius splashes whenever it is above 0 during the flight, even from a base of 0.
+            bool hasSplash = splash.SplashRadius > 0f || stats.AutomatesSplashRadius;
             bool blocksSplash = behavior.RequiredHelpers().Any(helper => helper.Key == SplashDamage.HelperMethod);
             if (hasSplash || blocksSplash)
                 codeBuilder.AppendLine($"\t\tprivate float {SplashDamage.RadiusField} = {GeneratedCodeFormat.Float(splash.SplashRadius)};");
+            stats.AppendFields(codeBuilder);
             motion.AppendMembers(codeBuilder);
 
             motion.AppendLoadUnload(codeBuilder);
@@ -254,19 +267,26 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             codeBuilder.AppendLine($"\t\t\tint {ElapsedTimeVariable} = LifeTime - Projectile.timeLeft;");
             pipeline.AppendTickStart(codeBuilder);
 
-            // The graph walk, as in the previewer: flow nodes linked straight from Spawn (first tick), the delays and
-            // repeats due this tick, then the timeline pass (each action at its time, with what is chained after it).
-            int lengthBeforeFlow = codeBuilder.Length;
-            behavior.AppendAIFlow(codeBuilder);
-            if (codeBuilder.Length == lengthBeforeFlow)
+            // Inside AI(), automated values read the elapsedTicks local.
+            using (GeneratedAutomation.InHook(ElapsedTimeVariable))
             {
-                // The flow's checks end with a blank line; without any, separate the locals from the timeline pass.
-                codeBuilder.AppendLine();
-            }
-            pipeline.AppendTimelinePass(codeBuilder);
+                // The automated stats this projectile owns (splash radius, damage, knockback), before the behaviour.
+                int lengthBeforeFlow = codeBuilder.Length;
+                stats.AppendUpdates(codeBuilder);
 
-            // 5. MOTION PIPELINE: default forces, steering, overrides, rotation (simple or rigid body, as in the previewer)
-            pipeline.AppendStages(codeBuilder);
+                // The graph walk, as in the previewer: flow nodes linked straight from Spawn (first tick), the delays and
+                // repeats due this tick, then the timeline pass (each action at its time, with what is chained after it).
+                behavior.AppendAIFlow(codeBuilder);
+                if (codeBuilder.Length == lengthBeforeFlow)
+                {
+                    // The flow's checks end with a blank line; without any, separate the locals from the timeline pass.
+                    codeBuilder.AppendLine();
+                }
+                pipeline.AppendTimelinePass(codeBuilder);
+
+                // 5. MOTION PIPELINE: default forces, steering, overrides, rotation (simple or rigid body, as in the previewer)
+                pipeline.AppendStages(codeBuilder);
+            }
 
             // End of AI Method
             codeBuilder.AppendLine("\t\t}");
@@ -275,7 +295,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             // otherwise keeps tModLoader's default (OnTileCollide returns true: it dies on the first tile hit).
             codeBuilder.Append(behavior.GenerateOnTileCollide());
             string splashCall = hasSplash
-                ? $"\t\t\t// Splash area: the other enemies around take splash damage\n\t\t\t{SplashDamage.HelperMethod}(target, {GeneratedCodeConstants.OnHitNPCSourceDamage});\n"
+                ? $"\t\t\t// Splash area: the other enemies around take splash damage\n\t\t\t{SplashDamage.HelperMethod}({SplashDamage.CallArguments("target", GeneratedCodeConstants.OnHitNPCSourceDamage)});\n"
                 : null;
             codeBuilder.Append(behavior.GenerateEventMethod(GeneratedCodeConstants.ModProjectileOnHitNPCSignature, GraphEventType.HitNPC, splashCall));
             codeBuilder.Append(behavior.GenerateEventMethod(GeneratedCodeConstants.ModProjectileOnKillSignature, GraphEventType.Death));
@@ -288,6 +308,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             behavior.AppendHelperMethods(codeBuilder);
             if (hasSplash && !blocksSplash)
                 codeBuilder.Append(SplashDamage.Helper(splash.SplashStyle, splash.SplashPercent).Source);
+            // The automation lanes' helpers (once each), after every value that calls them was written.
+            GeneratedAutomation.Current.AppendHelpers(codeBuilder);
             motion.AppendPreDraw(codeBuilder);
 
             // End of Class

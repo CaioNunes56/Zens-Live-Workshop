@@ -173,13 +173,17 @@ namespace ZensLiveWorkshop.Content.Behavior.Targets
         /// <see cref="TargetPointVariable"/>) for <paramref name="block"/>'s code, inside its own scope. Cursor writes the
         /// block's <see cref="CursorSlots"/> through StateAssignment (netUpdate included); the block must declare them.
         /// </summary>
-        public static string Statements(ActionBlock block, TargetKind kind, float range, bool needsLineOfSight, float aimSyncDistance = AimSyncDistance)
+        public static string Statements(ActionBlock block, TargetKind kind, float range, bool needsLineOfSight, float aimSyncDistance = AimSyncDistance) =>
+            Statements(block, kind, GeneratedCodeFormat.Float(range), needsLineOfSight, aimSyncDistance);
+
+        /// <summary>The same, with the range as generated code (<paramref name="rangeCode"/>: a literal, or an automation lane's call).</summary>
+        public static string Statements(ActionBlock block, TargetKind kind, string rangeCode, bool needsLineOfSight, float aimSyncDistance = AimSyncDistance)
         {
             StringBuilder builder = new StringBuilder();
             switch (kind)
             {
                 case TargetKind.NearestEnemy:
-                    builder.Append($"{Indent3}NPC {TargetNpcVariable} = {FindNearestEnemyMethod}({GeneratedCodeConstants.ProjectileCenter}, {GeneratedCodeFormat.Float(range)}, {(needsLineOfSight ? "true" : "false")});\n");
+                    builder.Append($"{Indent3}NPC {TargetNpcVariable} = {FindNearestEnemyMethod}({GeneratedCodeConstants.ProjectileCenter}, {rangeCode}, {(needsLineOfSight ? "true" : "false")});\n");
                     builder.Append($"{Indent3}bool {HasTargetVariable} = {TargetNpcVariable} != null;\n");
                     builder.Append($"{Indent3}Vector2 {TargetPointVariable} = {HasTargetVariable} ? {TargetNpcVariable}.Center : Vector2.Zero;\n");
                     break;

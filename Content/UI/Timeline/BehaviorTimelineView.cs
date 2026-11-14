@@ -5,7 +5,9 @@ using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
+using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.UI.ControlPanels;
 using ZensLiveWorkshop.Content.UI.EventStrips;
 
@@ -14,7 +16,8 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
     /// <summary>
     /// The timeline view of the behaviour graph: one strip per non-timeline event (On impact, On hit NPC, On death)
     /// side by side at the top, and under them the scrollable list of timeline lanes (one per block type on the Spawn
-    /// event). The strips grow with their buttons, so this element lays itself out in two steps in
+    /// event), then the automation lanes (<see cref="AutomationLane"/>, one per automated parameter,
+    /// Plans/AutomationTracks.md) and the "+ Automation" button. The strips grow with their buttons, so this element lays itself out in two steps in
     /// <see cref="Recalculate"/>: after the base pass the strips know their widths and fit their heights
     /// (<see cref="EventActionStrip.FitHeight"/>), the strip row takes the tallest and the lanes start below it; when
     /// that changed anything, the base pass runs once more (ui-dimension-timing.md).
@@ -42,6 +45,23 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
 
         /// <summary>The user asked to edit one block (a needle or a strip button). Nothing has been changed yet.</summary>
         public event Action<ActionBlock> BlockEditRequested;
+
+        /// <summary>The user clicked "+ Automation" (the button's rectangle, to anchor the picker). Nothing has been bound yet.</summary>
+        public event Action<Microsoft.Xna.Framework.Rectangle> AutomationAddRequested;
+
+        /// <summary>The user clicked an automation lane's remove button. Nothing has been removed yet.</summary>
+        public event Action<AutomationTarget> AutomationRemoveRequested;
+
+        /// <summary>The user double-clicked an automation point (lane, index, the point's square on screen). Nothing has changed yet.</summary>
+        public event Action<AutomationTarget, int, Microsoft.Xna.Framework.Rectangle> AutomationPointEditRequested;
+
+        /// <summary>The user clicked "Bundles" (its rectangle, to anchor the popup). Nothing has changed yet.</summary>
+        public event Action<Microsoft.Xna.Framework.Rectangle> BundlesRequested;
+
+        private const string BundlesText = "Bundles";
+        private const string BundlesHint = "Timeline bundles: blocks that start together and repeat together.\nRename them, set their time and repeat, or delete them.";
+        private const string AddAutomationText = "+ Automation";
+        private const string AddAutomationHint = "Make a value change over the projectile's life: a lane of points you drag.\nEach projectile reads it at its own age (previewer, arena and exported code).";
 
         /// <param name="bottomReserve">Height left free under the lanes (the menu previewer's knob strip; 0 in the arena).</param>
         public BehaviorTimelineView(float bottomReserve)
@@ -103,11 +123,13 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
                     laneTypes.Add(block.Type);
             }
 
+            // Every list item carries its position: UIList re-sorts on Add and keeps equal items in order only up to 16.
+            int listOrder = 0;
             foreach (int laneType in laneTypes)
             {
                 List<ActionBlock> laneBlocks = timelineActions.Where(block => block.Type == laneType).ToList();
 
-                TimelineLane lane = new TimelineLane(laneType, laneBlocks);
+                TimelineLane lane = new TimelineLane(laneType, laneBlocks) { ListOrder = listOrder++ };
                 lane.RemoveRequested += removed => LaneRemoveRequested?.Invoke(removed);
                 lane.BlockDeleteRequested += block => BlockDeleteRequested?.Invoke(block);
                 lane.BlockEditRequested += block => BlockEditRequested?.Invoke(block);
@@ -115,8 +137,40 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
                 _lanesList.Add(lane);
             }
 
+            // Under the block lanes: one lane per automated parameter, in the order they were added, then the add button.
+            foreach (AutomationTarget target in AutomationTargets.Lanes())
+            {
+                AutomationLane lane = new AutomationLane(target) { ListOrder = listOrder++ };
+                lane.RemoveRequested += removed => AutomationRemoveRequested?.Invoke(removed);
+                lane.PointEditRequested += (edited, index, anchor) => AutomationPointEditRequested?.Invoke(edited, index, anchor);
+                _lanesList.Add(lane);
+            }
+            _lanesList.Add(BuildAddAutomationRow(listOrder));
+
             // Fits the strips to their new buttons and lays out the new lanes.
             Recalculate();
+        }
+
+        /// <summary>The "+ Automation" button, left-aligned in a full-width row (sized to its label, ui-text-fit.md).</summary>
+        private OrderedListItem BuildAddAutomationRow(int listOrder)
+        {
+            OrderedListItem row = UIFactory.Create<OrderedListItem>(Dim.Fill(), Dim.Px(BehaviourPanelLayout.AddAutomationHeight));
+            row.ListOrder = listOrder;
+
+            float width = LabeledButton.WidthFor(AddAutomationText, BehaviourPanelLayout.AddAutomationTextScale);
+            LabeledButton button = new LabeledButton(AddAutomationText, width, BehaviourPanelLayout.AddAutomationHeight, BehaviourPanelLayout.AddAutomationTextScale);
+            button.OnLeftClick += (evt, element) => AutomationAddRequested?.Invoke(button.GetDimensions().ToRectangle());
+            HoverHint.AttachTo(button, AddAutomationHint);
+            row.Append(button);
+
+            // Beside it (Plans/Bundles.md): the timeline bundles popup.
+            float bundlesWidth = LabeledButton.WidthFor(BundlesText, BehaviourPanelLayout.AddAutomationTextScale);
+            LabeledButton bundles = new LabeledButton(BundlesText, bundlesWidth, BehaviourPanelLayout.AddAutomationHeight, BehaviourPanelLayout.AddAutomationTextScale)
+                .WithLeft(Dim.Px(width + BehaviourPanelLayout.LaneGap));
+            bundles.OnLeftClick += (evt, element) => BundlesRequested?.Invoke(bundles.GetDimensions().ToRectangle());
+            HoverHint.AttachTo(bundles, BundlesHint);
+            row.Append(bundles);
+            return row;
         }
 
         /// <summary>

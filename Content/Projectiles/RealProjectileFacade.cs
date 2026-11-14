@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.Behavior.Motion;
+using ZensLiveWorkshop.Content.Parameters.Automation;
 using ZensLiveWorkshop.Content.Previewer;
 using ZensLiveWorkshop.Content.State;
 using ZensLiveWorkshop.Content.Utilities;
@@ -53,6 +54,9 @@ namespace ZensLiveWorkshop.Content.Projectiles
         private int _frameTickCounter;
         /// <summary>Rigid body: angular velocity, radians per tick (the generated _spin field).</summary>
         private float _spin;
+        /// <summary>Projectile.damage / knockBack on the first AI tick (the shot's, with the player's bonuses): what an automated damage / knockback scales (Workshop.StatAutomation).</summary>
+        private int _launchDamage;
+        private float _launchKnockback;
 
         public RealProjectileFacade(Projectile projectile, ProjectileDefinition definition, int lifetimeTicks)
         {
@@ -92,6 +96,9 @@ namespace ZensLiveWorkshop.Content.Projectiles
         /// the projectile died at, like the previewer's counter.
         /// </summary>
         public int ElapsedTicks => _lifetimeTicks - (_timeLeftAtKill ?? _projectile.timeLeft);
+
+        /// <inheritdoc/>
+        public int LifetimeTicks => _lifetimeTicks;
 
         /// <inheritdoc/>
         public float ElapsedSeconds => ElapsedTicks / (float)TickRule.TicksPerSecond;
@@ -257,6 +264,34 @@ namespace ZensLiveWorkshop.Content.Projectiles
             ApplySprite(_definition.Sprite);
             _projectile.rotation = _projectile.velocity.ToRotation() - Facing;
             _spin = _definition.LaunchSpin;
+            _launchDamage = _projectile.damage;
+            _launchKnockback = _projectile.knockBack;
+        }
+
+        /// <summary>
+        /// Every AI tick, after <see cref="Launch"/> and before the runner: the automated stats this projectile owns, read at
+        /// its age (Workshop.StatAutomation, generated twin: the start of the generated AI()). The splash radius takes the
+        /// lane's value; the damage and knockback scale the launch values by the lane's value over the stat's base (the
+        /// damage stays 0 once Stick to enemy stopped it).
+        /// </summary>
+        public void ApplyAutomatedStats()
+        {
+            ItemDefinition weapon = WorkshopProject.Current.Weapon;
+            bool radius = _definition.SplashRadiusAutomated;
+            bool damage = weapon.DamageAutomated;
+            bool knockback = weapon.KnockbackAutomated;
+            if (!radius && !damage && !knockback)
+                return;
+
+            using (AutomationClock.At(ElapsedTicks, _lifetimeTicks))
+            {
+                if (radius)
+                    SplashRadius = _definition.SplashRadius;
+                if (damage && _projectile.damage != 0)
+                    _projectile.damage = StatAutomation.ScaledDamage(_launchDamage, weapon.Damage, weapon.BaseDamage);
+                if (knockback)
+                    _projectile.knockBack = StatAutomation.ScaledKnockback(_launchKnockback, weapon.Knockback, weapon.BaseKnockback);
+            }
         }
 
         /// <summary>

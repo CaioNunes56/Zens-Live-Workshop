@@ -63,7 +63,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
             string spin = ProjectileMotionCodeGenerator.SpinField;
             string max = ProjectileMotionCodeGenerator.MaxSpinConstant;
-            return $"\t\t\t{spin} = MathHelper.Clamp({spin} + {GeneratedCodeFormat.Float(Spin)}, -{max}, {max}); // {BlockName}\n";
+            return $"\t\t\t{spin} = MathHelper.Clamp({spin} + {Code(SpinParameter)}, -{max}, {max}); // {BlockName}\n";
         }
     }
 }
