@@ -93,6 +93,9 @@ namespace ZensLiveWorkshop.Content.Parameters
         /// <summary>The value the user set (the control's value), ignoring automation even inside a clock (e.g. the base a launch value is scaled by).</summary>
         public T GetBase<T>(Parameter<T> parameter) => (T)_values[IndexOf(parameter)];
 
+        /// <summary><see cref="GetBase{T}"/> without the type: what a saved project stores (never a lane's value).</summary>
+        public object GetBaseValue(Parameter parameter) => _values[IndexOf(parameter)];
+
         // ---------------------------------------------------------------- automation (Plans/AutomationTracks.md)
 
         /// <summary>Whether an automation lane is bound to <paramref name="parameter"/>.</summary>

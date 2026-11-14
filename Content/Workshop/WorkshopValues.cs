@@ -19,11 +19,16 @@ namespace ZensLiveWorkshop.Content.Workshop
     /// </summary>
     internal static class WorkshopValues
     {
+        // Before PreviewerShootingAngle: static fields are initialized in text order.
+        /// <summary>The aim a new project starts with (<see cref="PreviewerShootingAngle"/>, Y up).</summary>
+        public static readonly Vector2 DefaultShootingAngle = new(7, 3);
+
         /// <summary>
         /// The previewer's aim, as the user set it: Y up (counter-clockwise angle slider). The previewer converts it
         /// with <see cref="UserDirection.ToScreen"/> when it launches a projectile into the Y-down simulation.
+        /// Saved with the project (the stage setup).
         /// </summary>
-        public static Vector2 PreviewerShootingAngle = new(7, 3);
+        public static Vector2 PreviewerShootingAngle = DefaultShootingAngle;
         public static PlayerModelPosition PlayerModelPosition = PlayerModelPosition.Left;
         /// <summary>
         /// Arena stage (stage mode decision 1): true = the player swings the workshop weapon on their own, aiming with

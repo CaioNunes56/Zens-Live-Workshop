@@ -34,6 +34,9 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// <summary>The colour index the next bundle gets (saved with the project).</summary>
         public int NextBundleColor => _nextBundleColor;
 
+        /// <summary>Restore's "no saved next colour": it is worked out from the bundles.</summary>
+        public const int UnknownBundleColor = -1;
+
         public IReadOnlyList<GraphNode> Nodes => _nodes;
 
         public IReadOnlyList<GraphLink> Links => _links;
@@ -558,7 +561,8 @@ namespace ZensLiveWorkshop.Content.Behavior
             {
                 link.Id = _nextId++;
             }
-            _nextBundleColor = Math.Max(nextBundleColor, _bundles.Count > 0 ? _bundles.Max(bundle => bundle.ColorIndex) + 1 : 0);
+            // The saved next colour as it was (the user may have picked colours since); recomputed only when it is missing (negative).
+            _nextBundleColor = nextBundleColor >= 0 ? nextBundleColor : _bundles.Count > 0 ? _bundles.Max(bundle => bundle.ColorIndex) + 1 : 0;
 
             foreach (EventNode eventNode in _nodes.OfType<EventNode>().ToList())
             {
