@@ -1,6 +1,7 @@
 # Project save / load (2026-11-14)
 
-Status: DESIGN, waiting for the user's review (open questions at the end). Nothing built.
+Status: APPROVED by the user 2026-11-14 (every open question answered with the recommendation, see "Decisions");
+building, progress in "Status / what's left".
 Background: TODOS.md release checklist 1.2 (the user: "the most important"), QA findings "a separate JSON save file
 with all the configs to allow the weapon to be reloaded in the mod editor" + "a little import menu to load a current
 weapon"; ARCHITECTURE_REVIEW.md section 7 (versioned JSON, blocks by stable key, settings via parameters) and decision 5
@@ -244,7 +245,14 @@ menu again (today there is no way back to it from the workshop window).
 - **Report / confirm popups**: wrapped lines in a `StackPanel` with `EnableScrolling()`, max height = the host's
   room, OK / Cancel via `WidthFor`.
 
-## Open questions (each with my recommendation)
+## Decisions (the user, 2026-11-14: the recommendation on every question)
+
+1. Autosave + Save now, no dialogs. 2. Projects only in the Projects folder. 3. User files copied in, the original
+wins while it exists. 4. A file from a newer mod version opens as a copy. 5. (a) The project name is the weapon's Name;
+(b) picking a sprite starts a fresh project with default settings. 6. The stage setup is saved with the project, the
+debug toggles stay per user and unsaved.
+
+## Open questions (answered, kept for the reasoning)
 
 1. **Saving:** autosave (30 s after a change, plus on leave / open / new / export) with a "Save now" button and no
    prompts, **or** manual Save with an "unsaved changes" prompt? *Recommend autosave*: no lost work, no dialogs, and it
@@ -293,7 +301,7 @@ its children are drafts. Break the JSON: the current project stays, the error of
 
 ## Status / what's left
 
-- [x] 1. Plan file (2026-11-14), waiting for the user's answers.
+- [x] 1. Plan file (2026-11-14), approved 2026-11-14 (Decisions).
 - [ ] 2. Model: ids, FromPoints, TryCreate, HoldsFilePath, Restore; gencheck identical.
 - [ ] 3. Serializer + round-trip harness.
 - [ ] 4. Files + library + atomic writes.
