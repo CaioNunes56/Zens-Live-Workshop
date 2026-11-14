@@ -35,10 +35,6 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         private const float ButtonWidth = 160f;
         private const float ButtonHeight = 32f;
         private const float ButtonTextScale = 0.85f;
-        /// <summary>Padding of the picker popup's panel. The picker inside must still fit the sprite cutter.</summary>
-        private const float PickerPadding = 12f;
-        private const float PickerWidth = SpriteCutterWindow.WindowWidth + (2f * PickerPadding);
-        private const float PickerHeight = SpriteCutterWindow.WindowHeight + (2f * PickerPadding);
         private const string ChooseSpriteText = "Choose sprite...";
         private const string EditBodyText = "Facing and hitbox...";
         private const string EditBodyTitleFormat = "Facing, center of mass and hitbox of {0}";
@@ -178,27 +174,18 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         }
 
         /// <summary>
-        /// The same sprite list and cutter as the projectile's own sprite (SpritePickerWindow), in a popup over the
+        /// The same sprite list and cutter as the projectile's own sprite (UI.SpritePicker.SpriteChoice), in a popup over the
         /// workshop. Confirming the cut stores the sprite on this block (the config menu's draft).
         /// </summary>
         private void OpenSpritePicker(IPopupHost popupHost, UIText spriteText)
         {
-            UIPanel popup = UIFactory.Create<UIPanel>(Dim.Px(PickerWidth), Dim.Px(PickerHeight)).WithPadding(PickerPadding);
-            SpritePickerWindow picker = new SpritePickerWindow(WorkshopValues.SelectedWeaponClass, PickerTitle, showCancelButton: true, currentPath: Sprite?.TexturePath)
-                .WithSize(Dim.Fill(), Dim.Fill());
-
-            picker.SpriteChosen += (path, cut) =>
+            SpriteChoice.Open(popupHost, PickerTitle, Sprite?.TexturePath, (path, cut) =>
             {
                 // A new image starts from the middle and the automatic hitbox (frame pixels belong to the old image);
                 // the facing is kept.
                 Sprite = new ProjectileSprite(path, cut, Facing, ProjectileSprite.FrameCenter);
                 spriteText.SetText(SpriteDescription);
-                popupHost.ClosePopup(popup);
-            };
-            picker.Cancelled += () => popupHost.ClosePopup(popup);
-
-            popup.Append(picker);
-            popupHost.ShowPopup(popup);
+            });
         }
 
         /// <summary>

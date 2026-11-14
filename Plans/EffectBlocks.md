@@ -299,7 +299,7 @@ options; "Choose sprite..." sized by `LabeledButton.WidthFor`. Heights: 7 slider
 - [x] 1. This plan.
 - [x] 2. Model: `Behavior/Children/` (IChildSpawner, ChildSpawn, ChildBehavior, IChildBody, IChildCanvas,
   ChildSpawners, WaveRing, RingWave); `IBehaviorWorld.SpawnChild`; `IBehaviorProjectile.Knockback` (both facades).
-- [ ] 3. WaveBlock (parameters and hints, events, icon), the shared sprite choice extracted from TransformBlock, the
+- [x] 3. WaveBlock (parameters and hints, events, icon), the shared sprite choice extracted from TransformBlock, the
   built-in segment texture; room numbers measured.
 - [ ] 4. Menu host: PreviewChildren / PreviewChild, PreviewWorld.SpawnChild, PlayerPreviewer step + draw, band with
   "Show damage area".

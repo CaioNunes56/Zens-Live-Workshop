@@ -197,5 +197,15 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const string OnHitNPCSourceDamage = "hit.SourceDamage";
         /// <summary>Vanilla's "not a critter" rule (lifeMax must be above this; ExampleHomingProjectile, NPC.CanBeChasedBy).</summary>
         public const int CritterLifeMax = 5;
+
+        // --- Child projectiles (Plans/EffectBlocks.md; tModLoader.dll reflection + Projectile.cs.patch:672) ---
+
+        /// <summary>
+        /// <c>Projectile.NewProjectile(IEntitySource, Vector2 position, Vector2 velocity, int Type, int Damage, float KnockBack,
+        /// int Owner = -1, float ai0 = 0, float ai1 = 0, float ai2 = 0)</c>: returns the new projectile's index.
+        /// </summary>
+        public const string ProjectileNewProjectile = "Projectile.NewProjectile";
+        /// <summary><c>Entity.GetSource_FromThis()</c>: an EntitySource_Parent with the projectile (Entity.TML.Sources.cs).</summary>
+        public const string ProjectileSourceFromThis = "Projectile.GetSource_FromThis()";
     }
 }
