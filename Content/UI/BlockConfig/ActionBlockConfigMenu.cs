@@ -272,10 +272,14 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             if (repeat.Repeats)
             {
                 UIElement until = ParameterControls.Create(TimelineRepeat.UntilParameter, values, OnRepeatChanged);
-                // Centred on the toggle's height (Row only sets Left / Width).
+                // Centred on the toggle's height (Row only sets Left / Width). A Checkbox fills its parent's width by
+                // default, which pushed the toggle past the row's right edge (clipped): give it exactly its label's
+                // width and let the toggle take the rest of the row (it wraps its options if they don't fit).
                 repeats.WithTop(Dim.Px((ParameterControls.OptionToggleHeight - Checkbox.DefaultHeight) / 2f));
+                if (repeats is Checkbox box)
+                    repeats.WithWidth(Dim.Px(box.FullWidth));
                 firstRow.InsertChild(repeats);
-                firstRow.InsertChild(until);
+                firstRow.InsertFillingChild(until);
             }
             else
             {

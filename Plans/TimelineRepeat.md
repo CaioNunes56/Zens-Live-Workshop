@@ -45,10 +45,11 @@ block to repeat, scalable and visible. Example: a spear that speeds up and slows
 ## Deferred
 
 - Dragging the first ghost to change "Every": not built (the ghosts are drawn by the lane, not elements; a draggable
-  ghost would need its own element per block). Change "Every" in the config menu.
-- Delay on the timeline (the other half of the TODOS entry) is still open.
+  ghost would need its own element per block). Change "Every" in the config menu. Post-launch, only if needed (the user, 2026-11-13).
+- Delay on the timeline (the other half of the TODOS entry): post-launch, only if needed (the user, 2026-11-13: repeat covers it).
 - A Freeze followed later in timeline order by another Override block in the same tick (overlapping windows): the
   runner keeps the frozen rotation (RotationFollowsMotion false) while the export rotates with the non-zero velocity.
-  Pre-existing (not caused by repeats, but repeats make overlaps likelier): found headless, noted, not fixed.
+  Pre-existing (not caused by repeats, but repeats make overlaps likelier). FIXED 2026-11-13: Freeze has the last
+  word (`ActionBlock.HasFinalWord`, run after the other overrides in `MotionPipeline.StageActions` on both sides).
 - The config menu's options section gets less room when Repeats is on (it scrolls): see the room numbers in the report.
 - No save/load exists yet; `TimelineRepeat` is cloned with the link like `TriggerLimit` and will be saved with it.

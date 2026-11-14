@@ -58,7 +58,8 @@ graph walk   spawn-time flow (1st tick), due delays/repeats, timeline pass (inst
    forces    IMotionBody.ApplyDefaultForces(gravityOn): Simple: v.X *= AirDrag; v.Y += Gravity (if GravityOn) |
              rigid body: Step(applyLinear: true)
 2. steering  timed Steering actions running this tick, timeline order (skipped on a claimed tick)
-3. overrides timed Override actions running this tick, timeline order: the last word (Freeze)
+3. overrides timed Override actions running this tick, timeline order, except `HasFinalWord` blocks (Freeze) after
+             the others (MotionPipeline.StageActions, a stable sort): Freeze is the last word even before a later Orbit
 4. rotation  IMotionBody.ApplyRotation(defaultForcesRan): Simple: face the velocity while it moves; rigid body: if
              no default forces ran, Step(applyLinear: false) while it moves (the body still turns in the airflow)
 then         Terraria: tile collision + OnTileCollide (Collision stage: Bounce), position += velocity, timeLeft--
@@ -71,7 +72,7 @@ then         Terraria: tile collision + OnTileCollide (Collision stage: Bounce),
 | Recall (timed) | Steering | yes (overridden) | its turn sharpness and speed are the whole motion while it runs |
 | Teleport, Sound, Transform (instant) | None | no | gravity and drag apply on their tick |
 | Bounce (impact) | Collision (sealed for `ImpactActionBlock`) | no | runs in OnTileCollide, after the move's collision |
-| Orbit (timed) | Override | yes (default for overrides) | sets the velocity to the step onto its circle; a Freeze later on the timeline still wins |
+| Orbit (timed) | Override | yes (default for overrides) | sets the velocity to the step onto its circle; a Freeze overlapping it wins, earlier or later on the timeline (`HasFinalWord`) |
 | Homing (timed) | Steering | the "Flies on its own" setting (`ReplacesDefaultForces => IgnoreGravity`, asked on every use) | turns the velocity towards the target and keeps the speed; with gravity it still sinks (targets.md) |
 | Magnet (timed) | Steering | no | adds `direction * strength` towards (or away from) the target within its range; several Magnets and gravity add up |
 | Stick (impact) | Collision | - | starts the motion hold: zero velocity on impact, then held (no stages 1-2, zero velocity after stage 3) until its end tick |
@@ -144,6 +145,10 @@ after the block's window code; the runner's `RunCycleEnd`), together with the pe
   nothing new needs syncing.
 
 ## Common mistakes (compile but fail in-game)
+- An override that must win placed in plain timeline order: a later override on the same tick moved a frozen
+  projectile again, and the runner (RotationFollowsMotion cleared) and the generated code (`velocity != 0`) then
+  disagreed on the rotation (fixed 2026-11-13: `ActionBlock.HasFinalWord`, Freeze runs after the other overrides on
+  both sides through `StageActions`; headless repro: Freeze 0.3-0.9 s then Orbit 0.5-1.5 s, rotation now equal).
 - A velocity-changing block left at `MotionStage.None`: gravity and drag run after it on its tick, and Freeze no longer
   has the last word over it.
 - Writing a steering/override block's generated code with its own gravity handling, or reading gravity from

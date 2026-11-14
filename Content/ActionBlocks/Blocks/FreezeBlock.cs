@@ -26,6 +26,9 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
         /// </summary>
         public override MotionStage MotionStage => MotionStage.Override;
 
+        /// <summary>Runs after the other overrides on its ticks, so nothing moves the frozen projectile again (and its rotation stays frozen on both sides).</summary>
+        public override bool HasFinalWord => true;
+
         public override void SetStaticDefaults()
         {
             base.SetStaticDefaults();

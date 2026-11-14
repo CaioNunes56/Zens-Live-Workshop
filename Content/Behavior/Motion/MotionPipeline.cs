@@ -177,9 +177,15 @@ namespace ZensLiveWorkshop.Content.Behavior.Motion
         public static IEnumerable<ActionBlock> TimelinePassActions(BehaviorGraph graph) =>
             graph.Actions(GraphEventType.Spawn).Where(action => !RunsInMotionStage(action));
 
-        /// <summary>The timed timeline actions of a motion stage (Steering or Override), in timeline order.</summary>
+        /// <summary>
+        /// The timed timeline actions of a motion stage (Steering or Override), in timeline order, except that blocks with
+        /// <see cref="ActionBlock.HasFinalWord"/> (Freeze) come after the others (a stable sort: each group keeps its timeline
+        /// order). The runner and the generated AI() both run the stage in this order.
+        /// </summary>
         public static IEnumerable<TimedActionBlock> StageActions(BehaviorGraph graph, MotionStage stage) =>
-            graph.Actions(GraphEventType.Spawn).OfType<TimedActionBlock>().Where(action => RunsInMotionStage(action) && action.MotionStage == stage);
+            graph.Actions(GraphEventType.Spawn).OfType<TimedActionBlock>()
+                .Where(action => RunsInMotionStage(action) && action.MotionStage == stage)
+                .OrderBy(action => action.HasFinalWord);
 
         /// <summary>The timed timeline actions that stop the default forces on the ticks they run, in timeline order.</summary>
         public static IEnumerable<TimedActionBlock> DefaultForcesReplacers(BehaviorGraph graph) =>
@@ -195,8 +201,9 @@ namespace ZensLiveWorkshop.Content.Behavior.Motion
         /// <summary>
         /// Stage 4's rule: the rotation follows the motion only while the projectile moves and no block (Freeze) cleared
         /// <see cref="IBehaviorProjectile.RotationFollowsMotion"/> this tick. The generated code tests
-        /// <c>Projectile.velocity != Vector2.Zero</c> alone, which is the same rule: Freeze is an override, the last word
-        /// on the velocity, so a frozen projectile always ends its stages at zero velocity.
+        /// <c>Projectile.velocity != Vector2.Zero</c> alone, which is the same rule: Freeze is an override with the last word
+        /// on the velocity (<see cref="ActionBlock.HasFinalWord"/>: it runs after every other override, see
+        /// <see cref="StageActions"/>), so a frozen projectile always ends its stages at zero velocity.
         /// </summary>
         public static bool RotationFollowsVelocity(IBehaviorProjectile projectile) =>
             projectile.RotationFollowsMotion && projectile.Velocity != Vector2.Zero;

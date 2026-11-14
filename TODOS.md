@@ -35,7 +35,7 @@
 
 # Behavior graph
 
-- Repeat / Delay usable from the timeline (the user only uses the timeline, never the graph view): Repeat built 2026-11-13, not tested in-game (any timeline block repeats: config menu "Repeats", Plans/TimelineRepeat.md); Delay still only in the graph view
+- Repeat / Delay usable from the timeline (the user only uses the timeline, never the graph view): Repeat built 2026-11-13, tested in-game by the user (any timeline block repeats: config menu "Repeats", Plans/TimelineRepeat.md). Delay on the timeline: POST-LAUNCH, only if needed (the user, 2026-11-13: the timeline repeat covers what it was for; Delay stays in the graph view)
 
 - ~~Repeater~~: done as the Repeat flow node (phase 1 step 8): put it in front of any block or chain; runs it now, then every interval, N times or until the projectile dies, without a loop in the graph
 - More Branch conditions (e.g. "hit an enemy", "touching a tile", distance to owner) on top of first N times, age and speed. Since phase 1 step 8 each one is a single `BehaviorCondition` class (pattern `conditions.md`); "hit an enemy" / "touching a tile" need a new facade member first

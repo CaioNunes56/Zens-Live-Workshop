@@ -124,6 +124,14 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         public virtual bool ReplacesDefaultForces => MotionStage == MotionStage.Override;
 
         /// <summary>
+        /// An override that must have the last word on the velocity (FreezeBlock: holds the projectile still): in the
+        /// override stage it runs after the other overrides that run on the same tick, whatever their timeline order
+        /// (<see cref="MotionPipeline.StageActions"/>, the one order the runner and the generated AI() share). Without it a
+        /// later Orbit / Follow Cursor would move a frozen projectile again.
+        /// </summary>
+        public virtual bool HasFinalWord => false;
+
+        /// <summary>
         /// Whether the block can start the motion pipeline's hold (<see cref="MotionPipeline.Hold"/>: StickBlock). The
         /// generator only writes the hold's fields and checks when a connected block says so (MotionPipeline.UsesHold),
         /// so other projectiles generate the same code as before.

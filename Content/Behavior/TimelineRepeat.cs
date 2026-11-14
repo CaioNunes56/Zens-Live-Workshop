@@ -37,7 +37,7 @@ namespace ZensLiveWorkshop.Content.Behavior
             new("EverySeconds", "Every (seconds)", DefaultEverySeconds, MinEverySeconds, MaxEverySeconds) { StoredDecimals = 2, DisplayDecimals = 2 };
 
         public static readonly OptionParameter<RepeatUntil> UntilParameter =
-            new("Until", "Until", RepeatUntil.Forever, "It dies", "N times");
+            new("Until", "Until", RepeatUntil.Forever, "Until it dies", "N times");
 
         /// <summary>The number of runs IN ALL, the first one included ("3" = the first run and 2 repeats).</summary>
         public static readonly IntParameter TimesParameter = new("Times", "Runs in all", DefaultTimes, MinTimes, MaxTimes);
