@@ -1,6 +1,7 @@
 # Effect blocks: child projectiles + the Wave Block (shape Ring)
 
-Status: design only (2026-11-14), nothing built. Waiting for the user's review and the open questions below.
+Status: approved by the user 2026-11-14 (all five questions answered with the recommendation, see "Decisions");
+building, see "Build order / what's left". Nothing tested in-game yet.
 Background: TODOS.md "Area and visuals" > "Child projectiles + Wave block", items 1, 2, 2b, 3. Branch `feature/new-blocks`.
 
 The step: a block can spawn **another projectile** (a child). The first use is the **Wave Block**: a ring that grows
@@ -273,19 +274,19 @@ options; "Choose sprite..." sized by `LabeledButton.WidthFor`. Heights: 7 slider
 (`EnableScrolling`), and the menu is 540..760 px tall, so it scrolls at every height. To measure in the build with
 `TextShortener.Width` / `StackPanel.ContentHeight`, numbers in the report.
 
-## Open questions (with recommendations)
+## Decisions (the user, 2026-11-14: the recommendation on all five)
 
 1. **Automation:** radii, duration, damage % and knockback % are automatable (read when the wave spawns); edge width and
    fade start are not, since the export passes only three per-spawn values (ai[0..2]) and those two would need a custom
-   entity source in the user's code. Recommended: yes, as listed.
+   entity source in the user's code. **Decided: as listed.**
 2. **Crit:** a wave is a real projectile hit, so it can crit like the projectile (tModLoader passes the parent's crit
-   chance to its children); the splash never crits. Recommended: let it crit (vanilla children do).
+   chance to its children); the splash never crits. **Decided: it can crit.**
 3. **On hit NPC:** the wave is centred on the projectile (one rule for every event), not on the enemy hit.
-   Recommended: the projectile.
+   **Decided: the projectile.**
 4. **Export:** one generated class per Wave block (`MySwordWave1`, its own constants and texture), not one shared class
-   switching on ai[]. Recommended: one per block (readable, the same shape as the user's own child projectiles later).
+   switching on ai[]. **Decided: one per block.**
 5. **Built-in ring look:** drawn as segments so its line is exactly the edge width at every size, rather than one ring
-   image that gets thicker as it grows (and stops matching the band). Recommended: segments.
+   image that gets thicker as it grows (and stops matching the band). **Decided: segments.**
 
 ## Deferred / uncertain
 
