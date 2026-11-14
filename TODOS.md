@@ -7,7 +7,7 @@ where. Post-launch items are marked POST-LAUNCH where they appear and are not li
    1. ~~Child projectile mechanism + **Wave Block** (Ring)~~: DONE 2026-11-14, tested in-game by the user (`Plans/EffectBlocks.md`); also every export now goes into a folder named after the weapon (tested: works)
    2. **Project save / load** (moved up by the user, 2026-11-14: the most important): a JSON save file per weapon + a
       small import menu to reopen it (QA findings; it also gives the stable node ids and the one serializer the
-      multiplayer and tabs plans need, "Future plan"). Plan first: `Plans/ProjectSaveLoad.md`
+      multiplayer and tabs plans need, "Future plan"). Plan written 2026-11-14 (`Plans/ProjectSaveLoad.md`), waiting for the user's answers to its 6 open questions
    3. Wave Ground line, then the **After-death timeline**, then the **Spawn projectile** block ("Area and visuals" 2, 2b, 3)
    4. **Switch lanes** for on/off parameters ("Generic")
    5. **Screen Filter block**, vanilla filters only ("Area and visuals")
