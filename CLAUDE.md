@@ -40,6 +40,7 @@ Goal: remove the edit, rebuild, reload, test loop.
   `tmod-expert` subagent." (always delegate; more consistent, costs more usage per change).
 - **No Fable** (the user, 2026-11-12: out of Fable tokens; the Fable window that ran until 2026-11-16 ended early):
   never pass `model: "fable"`; `tmod-expert` always runs on its default model.
+- **The arena comes first** (the user, 2026-11-14): when something can't work properly in the main-menu previewer, don't look for a solution that covers both; make it right in the arena (and the export), and give the menu a simple approximation or leave it out there, saying so in the report.
 - Previewer behaviour and generated code must stay in sync: any change to a block's `ExecuteBehavior` needs the matching change in its generated code (`ActionStatements()` for instant blocks, `ToString()` for timed/impact). A setting's value in generated code always goes through `Code(parameter)` (automation lanes), never `GeneratedCodeFormat.Float(Property)`.
 - **Keep the `tmod-patterns` skill current:** any change to code a pattern describes updates that pattern in the same change; every new reusable mechanism (see ARCHITECTURE_REVIEW.md) gets a DRAFT pattern and an index row in SKILL.md.
 - Architecture direction and decisions: ARCHITECTURE_REVIEW.md (section 10 has the decisions).
