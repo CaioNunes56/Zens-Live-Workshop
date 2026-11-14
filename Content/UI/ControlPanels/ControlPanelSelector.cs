@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.CodeGeneration;
+using ZensLiveWorkshop.Content.Saving;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 
@@ -75,7 +76,12 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             row.InsertFillingChild(folderArea);
 
             LabeledButton export = new LabeledButton(ExportText, ExportWidth, TabHeight, TabTextScale);
-            export.OnLeftClick += (evt, element) => WeaponCompiler.ExportWeapon();
+            export.OnLeftClick += (evt, element) =>
+            {
+                // The project is written first when it changed (Plans/ProjectSaveLoad.md, decision 1).
+                ProjectSession.SaveIfChanged();
+                WeaponCompiler.ExportWeapon();
+            };
             row.InsertChild(export);
             return row;
         }

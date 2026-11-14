@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework.Input;
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.UI;
+using ZensLiveWorkshop.Content.Saving;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.World;
 
@@ -89,6 +90,8 @@ namespace ZensLiveWorkshop.Content.UI
         {
             _interface.SetState(null);
             DeferredUIActions.Clear();
+            // Leaving the arena (or the world) writes the open project when it changed (Plans/ProjectSaveLoad.md, decision 1).
+            ProjectSession.SaveIfChanged();
         }
 
         public override void UpdateUI(GameTime gameTime)

@@ -27,6 +27,16 @@ namespace ZensLiveWorkshop
 
         public override void Unload()
         {
+            // First, while every block is still registered: a reload (or closing the game, if it unloads mods) keeps the
+            // last changes of the open project. Never let a save problem stop the unload.
+            try
+            {
+                ProjectSession.SaveIfChanged();
+            }
+            catch (Exception exception)
+            {
+                Logger.Warn($"Couldn't save the open project while unloading: {exception.Message}");
+            }
             ActionBlockLoader.Unload();
             BehaviorConditionLoader.Unload();
             AudioFileLoader.Unload();

@@ -10,6 +10,8 @@ using Terraria.GameContent.UI.Elements;
 using Terraria.GameContent.UI.ResourceSets;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.Previewer;
+using ZensLiveWorkshop.Content.Projectiles;
+using ZensLiveWorkshop.Content.Saving;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.UI.Windows;
 using ZensLiveWorkshop.Content.Workshop;
@@ -121,16 +123,54 @@ namespace ZensLiveWorkshop.Content.UI
             });
         }
 
+        /// <summary>
+        /// The sprite and export folder are chosen: a new project with default settings (Plans/ProjectSaveLoad.md, decision
+        /// 5b; the project before it is saved first when it changed), then its workshop window.
+        /// </summary>
         private void LoadWeaponWorkshop(string path)
         {
-            // A custom hitbox is in the sprite's frame pixels: it belongs to the sprite it was drawn on. Re-entering
-            // with the same sprite keeps it; another image starts from the automatic box again.
-            if (path != WorkshopValues.RuntimeProjectileTexturePath)
-            {
-                WorkshopValues.CustomHitbox = null;
-            }
-            WorkshopValues.RuntimeProjectileTexturePath = path;
+            ProjectSession.StartNew(WorkshopValues.SelectedWeaponClass, path, WorkshopValues.ProjectileSpriteCut, WorkshopValues.OutputPath);
+            WorkshopProjectiles.KillLocalPlayers();
+            ShowWorkshopWindow();
+        }
 
+        /// <summary>
+        /// Opens a saved project straight into the workshop window (no sprite or folder steps). False with the reason when
+        /// its file can't be read; the open project is then untouched. What the open skipped is shown over the window.
+        /// </summary>
+        public bool OpenProject(string folder, bool fromBackup, out string error)
+        {
+            if (!ProjectSession.TryOpen(folder, fromBackup, out error))
+                return false;
+
+            WorkshopProjectiles.KillLocalPlayers();
+            ShowWorkshopWindow();
+            return true;
+        }
+
+        /// <summary>"New project...": the open one is saved when it changed, then the creation menu shows again from its root.</summary>
+        public void StartNewProject()
+        {
+            ProjectSession.SaveIfChanged();
+            DeferredUIActions.Enqueue(() =>
+            {
+                RemoveStageControls();
+                _workshopWindow = null;
+                _creationMenu = SizeWindow(new CreationSelectionWindow());
+                _creationMenu.SpriteSelected += (path) => GetOutputDestination(path);
+                _backgroundContainer.RemoveAllChildren();
+                _backgroundContainer.Append(_creationMenu);
+                _creationMenu.Activate();
+                _backgroundContainer.Recalculate();
+            });
+        }
+
+        /// <summary>
+        /// (Re)builds the workshop window on the open project: every panel reads WorkshopValues when it is made, so a new
+        /// window is the whole refresh after opening another project (here or in the other host, <see cref="Update"/>).
+        /// </summary>
+        private void ShowWorkshopWindow()
+        {
             _backgroundContainer.RemoveAllChildren();
 
             // Only the menu simulates the preview; in the arena the world is the previewer (decision 4).
@@ -139,9 +179,43 @@ namespace ZensLiveWorkshop.Content.UI
             _backgroundContainer.Append(_workshopWindow);
 
             _workshopWindow.Activate();
+            _builtForRevision = ProjectSession.Revision;
+            ProjectSession.WorkshopOpened();
 
             if (_layout == WorkshopUILayout.ArenaLeftPart)
+            {
+                // The stage strip shows the stage setup, which is the project's (decision 6): rebuilt with the window.
+                RemoveStageControls();
                 ShowStageControls();
+            }
+            _backgroundContainer.Recalculate();
+        }
+
+        /// <summary>The project the workshop window was built for (<see cref="ProjectSession.Revision"/>).</summary>
+        private int _builtForRevision;
+
+        public override void Update(GameTime gameTime)
+        {
+            base.Update(gameTime);
+            if (_workshopWindow == null || _workshopWindow.Parent == null)
+                return;
+
+            // Another project became the open one in the other host (menu / arena): this window shows the old one.
+            if (_builtForRevision != ProjectSession.Revision)
+            {
+                _builtForRevision = ProjectSession.Revision;
+                DeferredUIActions.Enqueue(ShowWorkshopWindow);
+                return;
+            }
+            ProjectSession.Update();
+        }
+
+        private void RemoveStageControls()
+        {
+            if (_stageControls == null)
+                return;
+            RemoveChild(_stageControls);
+            _stageControls = null;
         }
 
         /// <summary>

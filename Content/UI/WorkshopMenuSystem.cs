@@ -2,6 +2,7 @@
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.UI;
+using ZensLiveWorkshop.Content.Saving;
 using ZensLiveWorkshop.Content.UI.Components;
 
 namespace ZensLiveWorkshop.Content.UI
@@ -105,6 +106,8 @@ namespace ZensLiveWorkshop.Content.UI
                     _testSwitch = false;
                     _myCustomInterface.SetState(null);
                     DeferredUIActions.Clear();
+                    // Leaving the workshop writes the open project when it changed (Plans/ProjectSaveLoad.md, decision 1).
+                    ProjectSession.SaveIfChanged();
 
                     orig(self, gameTime);
                     return;
