@@ -305,10 +305,10 @@ options; "Choose sprite..." sized by `LabeledButton.WidthFor`. Heights: 7 slider
   "Show damage area".
 - [x] 5. World host: ChildProjectile, RealChildBody, ChildSpawnSource, RealWorld.SpawnChild; check the UNVERIFIED draw
   overload by reflection.
-- [ ] 6. Export: ProjectileExportPlan.Children, ChildCodeGenerator, the spawn statement, WeaponCompiler saving the child
+- [x] 6. Export: ProjectileExportPlan.Children, ChildCodeGenerator, the spawn statement, WeaponCompiler saving the child
   .cs + .png; gencheck byte-identical without waves; Roslyn compile of a weapon with two waves (one automated, one own
   animated sprite, one with damage off).
-- [ ] 7. Headless checks: menu child vs ChildProjectile vs compiled child, radius / opacity / lifetime per tick; Touches
+- [x] 7. Headless checks: menu child vs ChildProjectile vs compiled child, radius / opacity / lifetime per tick; Touches
   cases (fast ring, enemy inside the start radius, shrinking ring).
 - [ ] 8. Docs: the two DRAFT patterns + SKILL.md rows, the pattern updates above, CLAUDE.md, TODOS.md, this status.
 - [ ] 9. The user's in-game test (arena): each dummy hit once per wave, knockback outwards, repeat pulses, damage off,

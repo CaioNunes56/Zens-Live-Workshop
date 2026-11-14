@@ -288,8 +288,8 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
                 : "0f";
 
             StringBuilder builder = new StringBuilder();
-            builder.Append($"{Indent3}// {BlockName}: a ring from {CommentValue(StartRadiusParameter, GeneratedCodeFormat.Float(StartRadius))} to " +
-                           $"{CommentValue(EndRadiusParameter, GeneratedCodeFormat.Float(EndRadius))} px over " +
+            builder.Append($"{Indent3}// {BlockName}: a ring from {CommentValue(StartRadiusParameter, CommentNumber(StartRadius))} to " +
+                           $"{CommentValue(EndRadiusParameter, CommentNumber(EndRadius))} px over " +
                            $"{CommentValue(DurationParameter, DurationTicks.ToString(CultureInfo.InvariantCulture))} ticks " +
                            (DealsDamage ? $"({CommentValue(DamagePercentParameter, DamagePercent.ToString(CultureInfo.InvariantCulture))} % of the damage)" : "(no damage)") +
                            $", see {ExportClassName}.cs\n");
@@ -301,6 +301,9 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
             builder.Append($"{Indent3}}}\n");
             return builder.ToString();
         }
+
+        /// <summary>A number for a generated comment ("160", "0.5"), not a C# literal.</summary>
+        private static string CommentNumber(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
         /// <summary>
         /// <see cref="MotionPipeline.StrikeDamage"/> in generated code (as Splash Burst): the held damage only when the enemy

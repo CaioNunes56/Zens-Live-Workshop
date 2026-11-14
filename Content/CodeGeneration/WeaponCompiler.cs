@@ -73,13 +73,15 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         }
 
         /// <summary>
-        /// Exports the whole weapon into <see cref="WorkshopValues.OutputPath"/>: the projectile (code and textures) and
-        /// the item that shoots it. Both use <see cref="GeneratedNamespace"/>, so the item's ProjectileType reference resolves.
+        /// Exports the whole weapon into <see cref="WorkshopValues.OutputPath"/>: the projectile (code and textures), its child
+        /// projectiles (one class per Wave Block, ChildCodeGenerator) and the item that shoots it. All use
+        /// <see cref="GeneratedNamespace"/>, so the ProjectileType references resolve.
         /// </summary>
         public static void ExportWeapon()
         {
             string generatedNamespace = GeneratedNamespace();
             SaveGeneratedWeaponCode(ProjectileClassName(), GenerateProjectileCode(generatedNamespace));
+            ChildCodeGenerator.SaveAll(ProjectileExportPlan.Build(), generatedNamespace, WorkshopValues.OutputPath);
             SaveGeneratedItemCode(WorkshopValues.CurrentWeapon, generatedNamespace);
         }
 

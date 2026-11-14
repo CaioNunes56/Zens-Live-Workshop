@@ -8,6 +8,7 @@ using ZensLiveWorkshop.Content.ActionBlocks.Blocks;
 using ZensLiveWorkshop.Content.Utilities;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.Behavior.Children;
 
 namespace ZensLiveWorkshop.Content.CodeGeneration
 {
@@ -80,12 +81,34 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
     }
 
     /// <summary>
+    /// One child projectile class of the export (Plans/EffectBlocks.md): a Wave Block's ring, generated as its own
+    /// ModProjectile ("MySwordWave1.cs" + ".png" next to the projectile; CodeGeneration.ChildCodeGenerator).
+    /// </summary>
+    internal sealed class ExportChild
+    {
+        public WaveBlock Block { get; }
+
+        /// <summary>The generated class's name, also its .cs and .png files' names.</summary>
+        public string ClassName { get; }
+
+        /// <summary>The block's own sprite when its file can be read, else null: the built-in ring's segment is exported.</summary>
+        public ExportSprite Sprite { get; }
+
+        public ExportChild(WaveBlock block, string className, ExportSprite sprite)
+        {
+            Block = block;
+            ClassName = className;
+            Sprite = sprite;
+        }
+    }
+
+    /// <summary>
     /// The sprites and sounds of the exported projectile. Sprites: index 0 is its own sprite (WorkshopValues), then one
     /// per Transform Block with a readable sprite, in timeline order. Sounds: one per distinct readable file chosen by a
     /// Sound Block that runs (wired to an event). Built the same way for the generated code
     /// (WeaponCompiler.GenerateProjectileCode) and the asset files (WeaponCompiler.SaveGeneratedWeaponCode), so
     /// indices and file names always agree. Building it also sets each TransformBlock.ExportSpriteIndex and each
-    /// SoundBlock.ExportSoundSuffix.
+    /// SoundBlock.ExportSoundSuffix, and each connected WaveBlock.ExportClassName (<see cref="Children"/>).
     /// </summary>
     internal sealed class ProjectileExportPlan
     {
@@ -94,18 +117,24 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         public const string TextureExtension = ".png";
         /// <summary>Suffix of Sound Block files: "{ClassName}_Sound{index}.{ext}", next to the projectile's own texture.</summary>
         public const string SoundSuffix = "_Sound";
+        /// <summary>A Wave Block's child class: "{ProjectileClassName}Wave{n}", n from 1 in ChildSpawners.InRunOrder.</summary>
+        public const string WaveClassInfix = "Wave";
 
         public IReadOnlyList<ExportSprite> Sprites { get; }
 
         public IReadOnlyList<ExportSound> Sounds { get; }
 
+        /// <summary>The child projectile classes (connected Wave Blocks, chained ones included), in ChildSpawners.InRunOrder.</summary>
+        public IReadOnlyList<ExportChild> Children { get; }
+
         /// <summary>The projectile's own sprite can be read: drawing and transforms are only generated then.</summary>
         public bool HasReadableOwnSprite => Sprites[0].IsReadable;
 
-        private ProjectileExportPlan(IReadOnlyList<ExportSprite> sprites, IReadOnlyList<ExportSound> sounds)
+        private ProjectileExportPlan(IReadOnlyList<ExportSprite> sprites, IReadOnlyList<ExportSound> sounds, IReadOnlyList<ExportChild> children)
         {
             Sprites = sprites;
             Sounds = sounds;
+            Children = children;
         }
 
         public static ProjectileExportPlan Build()
@@ -131,7 +160,35 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 transform.ExportSpriteIndex = index;
             }
 
-            return new ProjectileExportPlan(sprites, BuildSounds(WorkshopValues.Behavior));
+            return new ProjectileExportPlan(sprites, BuildSounds(WorkshopValues.Behavior), BuildChildren(WorkshopValues.Behavior));
+        }
+
+        /// <summary>
+        /// One child class per connected Wave Block, numbered in ChildSpawners.InRunOrder (the order other machines find a
+        /// child's spawner in); drafts get no class (their statement is never written). Sets each WaveBlock.ExportClassName.
+        /// </summary>
+        private static List<ExportChild> BuildChildren(BehaviorGraph graph)
+        {
+            foreach (ActionNode node in graph.Nodes.OfType<ActionNode>())
+            {
+                if (node.Action is WaveBlock wave)
+                    wave.ExportClassName = null;
+            }
+
+            List<ExportChild> children = new List<ExportChild>();
+            string projectileClass = WeaponCompiler.ProjectileClassName();
+            foreach (IChildSpawner spawner in ChildSpawners.InRunOrder(graph))
+            {
+                if (spawner is not WaveBlock wave)
+                    continue;
+
+                string className = projectileClass + WaveClassInfix + (children.Count + 1).ToString(CultureInfo.InvariantCulture);
+                ProjectileSprite sprite = wave.ReadableSprite;
+                ExportSprite exportSprite = sprite != null ? new ExportSprite(sprite, string.Empty) : null;
+                children.Add(new ExportChild(wave, className, exportSprite != null && exportSprite.IsReadable ? exportSprite : null));
+                wave.ExportClassName = className;
+            }
+            return children;
         }
 
         /// <summary>
