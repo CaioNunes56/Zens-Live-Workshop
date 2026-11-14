@@ -286,6 +286,11 @@ and Particles / Screen shake blocks; they show no header until a block uses them
   EnemyScope's shared parameters appended to their own)
 - Content/ActionBlocks/Blocks/SpinBlock.cs (instant, stage None, writes the facade's `Spin`; generated code depends on the
   physics mode: a comment in Simple physics, where the `_spin` field doesn't exist)
+- Content/ActionBlocks/Blocks/WaveBlock.cs (2026-11-14; Effects, instant, all four events; an `IChildSpawner`: spawns a
+  child projectile through `World.SpawnChild` on the owner's machine (child-projectiles.md); builds its own config
+  section from `ParameterControls.Create` per visible parameter plus custom sprite rows, rebuilt through
+  `DeferredUIActions` when "Deals damage" shows or hides the percents; parameters opted out of automation where the
+  export has no ai slot left; the sprite choice is the shared `UI/SpritePicker/SpriteChoice.Open`, also used by Transform)
 - Content/ActionBlocks/Blocks/FollowCursorBlock.cs (timed Override with a window end moment: `HasWindowEnd`,
   `OnWindowEnd`, `WindowEndStatements`; slots depending on two settings; shares OrbitBlock's `AngleStep` / `AngleStepTerm`)
 - Content/ActionBlocks/Blocks/HomingBlock.cs, MagnetBlock.cs (timed Steering with a target from TargetSelector;

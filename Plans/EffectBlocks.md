@@ -1,7 +1,8 @@
 # Effect blocks: child projectiles + the Wave Block (shape Ring)
 
 Status: approved by the user 2026-11-14 (all five questions answered with the recommendation, see "Decisions");
-building, see "Build order / what's left". Nothing tested in-game yet.
+item 1 BUILT 2026-11-14 (commits b23da70 onwards), compiles, headless checks pass; NOT tested in-game (step 9's
+checklist). "As built" below lists where the build differs from the design.
 Background: TODOS.md "Area and visuals" > "Child projectiles + Wave block", items 1, 2, 2b, 3. Branch `feature/new-blocks`.
 
 The step: a block can spawn **another projectile** (a child). The first use is the **Wave Block**: a ring that grows
@@ -20,10 +21,9 @@ edge reaches it." Config menu (Options section, after the Label):
 | Slider | End radius (px) | 160 | 0..600 (smaller than the start = a ring closing in) | yes |
 | Slider | Duration (s) | 0.5 | 0.05..5 (ticks: `TickRule.RoundedTicks`, at least 1) | yes |
 | OptionToggle | Growth | Steady | Steady / Fast then slow (ease-out) | no (option) |
-| Slider | Starts fading at (%) | 50 | 0..100 of its life, then fades linearly to 0 | no (Q1) |
+| Slider | Fades from (%) | 50 | 0..100 of its life, then fades linearly to 0 | no (Q1) |
 | Slider | Edge width (px) | 24 | 2..200: the band that hits, and the built-in ring's line | no (Q1) |
-| OptionToggle | Sprite | Built-in ring | Built-in ring / Own sprite | no |
-| Note + button | "Sprite: name.png (4 frame(s))" + "Choose sprite..." | none | Own sprite only: the Transform Block's picker + cutter (animated sheets) | no |
+| Note + buttons | "Sprite: the built-in ring..." / "Sprite: name (4 frame(s))..." + "Choose sprite...", "Use built-in ring" | built-in ring | the Transform Block's picker + cutter (animated sheets); "Use built-in ring" only once a sprite is chosen | no |
 | Dropdown | Colour | White | White, Gold, Orange, Red, Pink, Purple, Blue, Cyan, Green (tints an own sprite too; White = as drawn) | no |
 | Checkbox | Deals damage | on | | no |
 | Slider (int) | Damage (%) | 50 | 1..300 of the projectile's damage; hint says so. Shown when Deals damage | yes |
@@ -240,15 +240,23 @@ VERIFIED (source read in `ModSources/TmodRepo/tModLoader`, or already used in th
   in-world-interpreter.md, state-slots.md, generated code); `TextureAssets.Projectile[Type].Value` (ExampleBullet:65);
   `Color * float` (ExampleSwingingEnergySword:214); `ModAssetExporter.WriteTextureAsPng` (mod-asset-export.md, DRAFT).
 
-UNVERIFIED (check before or while building):
-- `Main.EntitySpriteDraw` with a `Vector2` scale (the segments are stretched: chord x edge width). Check by reflection;
-  fallback `Main.spriteBatch.Draw(..., Vector2 scale, ...)`.
-- That `Projectile.Damage` has no rectangle pre-filter before `Colliding` (only the hunk was read). Harmless either way:
-  the hitbox is resized to the ring's square.
-- That NewProjectile sets ai[] after SetDefaults (the design reads ai[] on the first AI tick, so it doesn't depend on it).
-- Which tick a projectile spawned during another's AI first updates (same tick when its slot index is higher, else the
-  next: vanilla's first free slot): the menu picks "next tick"; the world may differ by one tick.
-- Clipping an own-sprite ring to the menu previewer's box (SpriteBatch restart with a scissor rectangle in DrawSelf).
+Resolved while building (2026-11-14; scratchpad tools: reflection `refl`, Cecil `ildump` on tModLoader.dll):
+- `Main.EntitySpriteDraw(Texture2D, Vector2, Rectangle?, Color, float, Vector2 origin, Vector2 scale, SpriteEffects,
+  float)` EXISTS (reflection): the segments use it, no fallback needed.
+- `Projectile.Damage` (IL): no rectangle test before `Colliding(Damage_GetHitbox(), npc.getRect())`: VERIFIED, so the
+  child's hitbox is NOT resized (it stays 2 x 2 at the centre; the plan's Resize was dropped).
+- `NewProjectile` (IL): first free slot from 0, `SetDefaults` -> ai[] -> ... -> `ProjectileLoader.OnSpawn` ->
+  `SendData(27)`: VERIFIED (ai[] is read on the first AI tick; the spawner OnSpawn stores is in the creation packet).
+- Slot order: `Main.projectile` is updated in index order (IL): a child in a higher slot than its parent runs the same
+  tick, a lower one the next. The menu uses "next tick": in a world a wave may start one tick earlier. Accepted.
+- Clipping an own-sprite ring to the menu box: done without a scissor (the frame's source rectangle is cropped to the
+  box, the ui-texture-fit-overlay pattern's idea); the built-in ring's segments outside the box are skipped.
+
+- `Asset<T>.Value` (ReLogic IL) returns the default (null) until the asset is loaded: the ring segment is requested with
+  `AssetRequestMode.ImmediateLoad` (`ModContent.Request(string, AssetRequestMode)`, reflection; ExampleMod CornerElement)
+  in `Utilities/ChildTextures`, from drawing code only.
+
+Still UNVERIFIED:
 - Ground line's floor scan (step 2, not now).
 
 ## New and updated patterns (with the build)
@@ -261,18 +269,25 @@ UNVERIFIED (check before or while building):
   classes, ExportPlan children), in-world-interpreter.md (second interpreter type, multiplayer), previewer-simulation.md
   (children), action-blocks.md (spawner blocks, shared sprite choice); CLAUDE.md architecture lines.
 
-## Room check (config menu)
+## Room check (config menu, as built)
 
 The block config menu is the same 480 px popup in both hosts (menu: full screen; arena: inside the left half, 960 px at
 1920x1080; it fits while the left half is at least 480 + 2 x 10 px margin = a 1000 px wide screen at the arena's 100 %
-UI scale). Options column: 480 minus panel padding and the scrollbar (15 + 6) = about 435 px. Labels are kept short
-(the explanation goes in hints): the longest slider line, "Starts fading at (%): 100", is ~25 characters, about 200 px
-at the slider's label scale (~8 px per character at 0.9, ui-text-fit.md), well inside 435. Toggles: "Fast then slow",
-"Built-in ring", "Own sprite" (OptionToggle sizes them); Dropdown "Colour" with "Orange" / "Purple" as the longest
-options; "Choose sprite..." sized by `LabeledButton.WidthFor`. Heights: 7 sliders x (42 + 6) + 2 toggles x 36 + checkbox
-30 + dropdown 34 + note and button 58 = about 530 px with every control shown; the Options section already scrolls
-(`EnableScrolling`), and the menu is 540..760 px tall, so it scrolls at every height. To measure in the build with
-`TextShortener.Width` / `StackPanel.ContentHeight`, numbers in the report.
+UI scale). Options column: 480 minus the panel's padding (12 each side) = 456 px, 435 px with the scrollbar (15 + 6).
+- **Widths** (estimated: fonts can't load headless, so `TextShortener.Width` wasn't run; ~8.75 px per character at scale
+  1, from ui-text-fit.md's "~7 px at 0.8"): the sliders keep their 200 px default width (as every block's), leaving
+  200 - widest value (~27 px for "600", ~36 for "0.05") - 8 = 156..165 px for the label at scale 1, and LinearSlider
+  shrinks it down to 0.7 before cutting. Longest: "Start radius (px)" 17 chars ~149 px (fits at 1.0); "End radius (px)" /
+  "Edge width (px)" ~131; "Fades from (%)" ~123 (renamed from "Starts fading at (%)", which would have been shrunk).
+  Growth toggle "Fast then slow" ~98 px at 0.8 (OptionToggle widens its options). Colour dropdown 110 px for "Orange" /
+  "Purple" (~42 px at 0.8). Buttons 160 px each (`LabeledButton.WidthFor` ~135 / ~142 px for "Choose sprite..." /
+  "Use built-in ring" at 0.85): a 330 px row < 435. The sprite note (~55 chars at 0.85, ~410 px) is a WrappedText: one
+  or two lines.
+- **Heights** (the controls' constants, summed like StackPanel.ContentHeight): 7 sliders x 42 + toggle 30 + note ~20 (40
+  if wrapped) + buttons 32 + dropdown 28 + checkbox 24 = 428; 10 spacers x 6 = 60; 21 child gaps x 5 = 105: about 593 px
+  with every control shown (477 with "Deals damage" off). The Options section is the menu's filling child with
+  `EnableScrolling` and the menu is 540..760 px tall, so the options scroll at every height (like Particles').
+- **To look at in-game:** no slider label shrunk to unreadable or cut with "..."; the note wraps cleanly.
 
 ## Decisions (the user, 2026-11-14: the recommendation on all five)
 
@@ -287,6 +302,24 @@ options; "Choose sprite..." sized by `LabeledButton.WidthFor`. Heights: 7 slider
    switching on ai[]. **Decided: one per block.**
 5. **Built-in ring look:** drawn as segments so its line is exactly the edge width at every size, rather than one ring
    image that gets thicker as it grows (and stops matching the band). **Decided: segments.**
+
+## As built (differences from the design above, 2026-11-14)
+
+- No hitbox resize: `Projectile.Damage` asks Colliding for every NPC without a rectangle test (IL), so the child keeps a
+  2 x 2 hitbox at its centre (the sketch's `Projectile.Resize` line is not generated).
+- The Sprite toggle became buttons: "Choose sprite..." and "Use built-in ring" (no sprite chosen = the built-in ring), so
+  a toggle and the chosen sprite can never disagree. The config section is built by hand (`ParameterControls.Create` per
+  visible setting + the sprite rows, rebuilt when "Deals damage" changes), since ParameterEditor owns its whole panel.
+- "Starts fading at (%)" is "Fades from (%)" (fits the 200 px slider without shrinking).
+- The duration's ticks are `TickRule.WaitTicks` (rounded, at least 1), generated `Math.Max(1, (int)MathF.Round(s * 60))`.
+- Opacity counts age / duration (the last drawn tick is still faintly visible); the radius counts age / (duration - 1),
+  so it ends exactly on the end radius.
+- Checks (scratchpad `wavecheck`, `gencheck`): 4 scenarios (default; a closing fast-then-slow ring without fade or damage
+  + a 3-tick ring on death; automated radii / duration / damage % with Stick to enemy; an own 4-frame sprite on impact)
+  compile with Roslyn against tModLoader.dll; each compiled child matches the PreviewChild on every tick (lifetime,
+  radius, opacity, animation frame, Colliding for 549 hitboxes): 0 mismatches; the runner's automated spawn values match
+  the lanes at the projectile's age; the hit rule's meaning (inside the start radius, 300 px per tick, a closing ring,
+  beyond the end radius) passes; a weapon without a Wave Block exports byte-identical (gencheck, 1730 lines).
 
 ## Deferred / uncertain
 
@@ -310,6 +343,6 @@ options; "Choose sprite..." sized by `LabeledButton.WidthFor`. Heights: 7 slider
   animated sprite, one with damage off).
 - [x] 7. Headless checks: menu child vs ChildProjectile vs compiled child, radius / opacity / lifetime per tick; Touches
   cases (fast ring, enemy inside the start radius, shrinking ring).
-- [ ] 8. Docs: the two DRAFT patterns + SKILL.md rows, the pattern updates above, CLAUDE.md, TODOS.md, this status.
+- [x] 8. Docs: the two DRAFT patterns + SKILL.md rows, the pattern updates above, CLAUDE.md, TODOS.md, this status.
 - [ ] 9. The user's in-game test (arena): each dummy hit once per wave, knockback outwards, repeat pulses, damage off,
   own animated sprite, the export compiling in a real mod.

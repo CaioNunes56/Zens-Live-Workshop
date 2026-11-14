@@ -97,6 +97,11 @@ new SimulatorProjectile(velocity, lifetime, _world);   // PlayerPreviewer; the 2
   everyone sees them; from OnHitNPC (owner only) only the owner does (noted, not solved).
 - `SoundBlock` calls `ExecuteBehavior(null)` for its edit-time preview: a block that uses `World` must never be
   previewed that way.
+- **Child projectiles (2026-11-14, Plans/EffectBlocks.md, child-projectiles.md):** `SpawnChild(ChildSpawn)` =
+  `Projectile.NewProjectile(source, center, velocity, type, damage, knockback, owner, ai0, ai1, ai2)`. Call it only where
+  `IsOwnerMachine` (WaveBlock does; RealWorld checks again). Menu: `PreviewWorld` (constructed with the previewer's
+  `PreviewChildren`) adds a `PreviewChild`; `Detached` discards it. World: `RealWorld` spawns a `ChildProjectile` with a
+  `ChildSpawnSource` (an EntitySource_Parent carrying the spawner).
 
 ## Common mistakes (compile but fail in-game)
 - Calling `Dust.NewDust*` or `Main.instance.CameraModifiers` from a block's `ExecuteBehavior`: works in the arena,
@@ -115,3 +120,4 @@ new SimulatorProjectile(velocity, lifetime, _world);   // PlayerPreviewer; the 2
 - Content/Behavior/Targets/TargetSelector.cs (the target members' user: targets.md), Content/World/StageCamera.cs (`AddShake`)
 - Content/ActionBlocks/Blocks/ParticlesBlock.cs, ScreenShakeBlock.cs; Content/CodeGeneration/GeneratedCodeConstants.cs
   (world effects section)
+- Content/ActionBlocks/Blocks/WaveBlock.cs (`SpawnChild`), Content/Previewer/PreviewChildren.cs, Content/Projectiles/ChildProjectile.cs

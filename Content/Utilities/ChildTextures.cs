@@ -16,14 +16,18 @@ namespace ZensLiveWorkshop.Content.Utilities
 
         private static Asset<Texture2D> _ringSegment;
 
-        /// <summary>The segment texture (requested once, like ActionBlockLoader's icons); null on a dedicated server.</summary>
+        /// <summary>
+        /// The segment texture, requested once with <see cref="AssetRequestMode.ImmediateLoad"/> (ExampleMod CornerElement):
+        /// Asset.Value returns the default (null) until an async request has loaded (ReLogic IL), which would hide the first
+        /// rings. Read from drawing code only (the main thread). Null on a dedicated server.
+        /// </summary>
         public static Texture2D RingSegment
         {
             get
             {
                 if (Main.dedServ)
                     return null;
-                _ringSegment ??= ModContent.Request<Texture2D>(RingSegmentPath);
+                _ringSegment ??= ModContent.Request<Texture2D>(RingSegmentPath, AssetRequestMode.ImmediateLoad);
                 return _ringSegment.Value;
             }
         }

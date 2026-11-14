@@ -143,6 +143,10 @@ generated `AI()` has the same order). `ElapsedTicks` is the generated `elapsedTi
   + the screen shake, for drawing only: preview-effects.md)
 - Content/Previewer/PreviewEffects.cs, PreviewWorld.cs (the menu's `IBehaviorWorld`; `SimulatorProjectile(velocity,
   lifetime, world)`, the 2-argument constructor uses `PreviewWorld.Detached`: behavior-world.md)
+- Content/Previewer/PreviewChildren.cs, PreviewChild.cs (2026-11-14: child projectiles, the Wave Block's rings: filled by
+  `PreviewWorld.SpawnChild`, stepped in the fixed loop after the projectiles (`_children.Step()`, a child's first tick is
+  the one after its spawn), drawn behind the projectiles, culled / cropped to the box (source-rectangle crop, no
+  scissor); child-projectiles.md)
 - Content/Previewer/MenuTimeTracker.cs, Content/Previewer/PlayerPreviewerBox.cs (resizeable wrapper)
 - Content/Workshop/RigidBodyPhysics.cs, SpriteSilhouette.cs, ProjectileHitbox.cs, UserDirection.cs
 - Content/Behavior/IBehaviorProjectile.cs (what blocks see)

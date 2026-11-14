@@ -36,6 +36,8 @@ public interface IBehaviorProjectile
     int LifetimeTicks { get; }              // Projectile.timeLeft at spawn (the generated LifeTime): with ElapsedTicks, the automation clock
     float ElapsedSeconds { get; }           // ElapsedTicks / 60 (derived)
     bool RotationFollowsMotion { get; set; }// false = keep the rotation this tick (Freeze)
+    int Damage { get; }                     // Projectile.damage (menu: the Stats panel's Damage)
+    float Knockback { get; }                // Projectile.knockBack (menu: the Stats panel's Knockback; 2026-11-14, Wave Block)
     void MoveBy(Vector2 offset);            // Projectile.position += offset (+ netUpdate in a real wrapper)
     void SwitchSprite(ProjectileSprite sprite); // the generated SetSprite(index)
     void Kill();                            // Projectile.Kill() -> Death event (OnKill)

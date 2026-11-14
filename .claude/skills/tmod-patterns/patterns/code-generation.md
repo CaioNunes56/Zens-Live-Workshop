@@ -68,6 +68,16 @@ computed members when automated (`private float Gravity => ...`, same name). The
 plain literals: it has no projectile age. Check byte-identity of a non-automated export after any change
 (behavior-graph.md "Checking codegen", scratchpad `gencheck`).
 
+## Extra generated classes (2026-11-14, child-projectiles.md)
+An export can write more than the projectile and the item: one ModProjectile per child spawner (a Wave Block's ring,
+`CodeGeneration.ChildCodeGenerator`, "{ProjectileClass}Wave{n}.cs" + ".png" in the same folder and namespace).
+`ProjectileExportPlan.Build()` names them (`Children`, numbered in `ChildSpawners.InRunOrder`) and sets
+`WaveBlock.ExportClassName` before the projectile's code is written, like `TransformBlock.ExportSpriteIndex`; the parent's
+statement references `ModContent.ProjectileType<Name>()`. `WeaponCompiler.ExportWeapon` saves them
+(`ChildCodeGenerator.SaveAll`). The child gets its per-spawn values through `NewProjectile`'s ai0..ai2 (written with
+`Code(parameter)`, so automated ones are lane calls at the parent's age) and its fixed settings as constants. Check:
+scratchpad `wavecheck` (Roslyn compile of parent + children, each compiled child against the previewer's PreviewChild).
+
 ## Why it works / undocumented details
 - **Units:** the previewer simulation uses Terraria's conventions: px/tick at a fixed 1/60 s step, Y down
   (Terraria: px/tick at 60 ticks/s, Y down). Values carry over unchanged, gravity included (`velocity.Y += Gravity`
@@ -182,6 +192,7 @@ plain literals: it has no projectile age. Check byte-identity of a non-automated
 
 ## Real examples in this repo
 - Content/CodeGeneration/WeaponCompiler.cs, BehaviorCodeGenerator.cs, MotionPipelineCodeGenerator.cs, ProjectileMotionCodeGenerator.cs, ProjectileExportPlan.cs, GeneratedCodeFormat.cs, GeneratedCodeConstants.cs
+- Content/CodeGeneration/ChildCodeGenerator.cs (a second ModProjectile class per Wave Block)
 - Content/Workshop/RigidBodyPhysics.cs, SpriteSilhouette.cs, ProjectileHitbox.cs, ProjectileSprite.cs
 - Content/Previewer/SimulatorProjectile.cs (the formulas being mirrored), PlayerPreviewer.cs (DrawProjectile: launch)
 - Block code in Content/ActionBlocks/Blocks/ (`ActionStatements()` / `ToString()` overrides)

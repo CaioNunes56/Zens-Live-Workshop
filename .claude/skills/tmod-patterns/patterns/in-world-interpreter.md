@@ -175,8 +175,16 @@ caller.Player.QuickSpawnItem(new EntitySource_DebugCommand("..."), ModContent.It
   stage-lock-camera.md), both skipped on a dedicated server. Nothing else in the interpreter changed; headless, the
   in-world traces of every older scenario are identical to before and the effect blocks don't change the motion.
 
+## A second interpreter type: ChildProjectile (2026-11-14, NOT tested in-game)
+Child projectiles a block spawns (the Wave Block's ring) run as `Projectiles.ChildProjectile`, one ModProjectile type for
+every child, hosting the spawner's `ChildBehavior` over a `RealChildBody`; it learns its spawner from OnSpawn's
+`ChildSpawnSource` (owner) or from the index in SendExtraAI (other machines), its per-spawn values from ai[0..2].
+See child-projectiles.md and custom-collision.md. Later children that run a timeline (after-death, Spawn projectile)
+are meant to host a BehaviorRunner over a RealProjectileFacade inside their behaviour.
+
 ## Real examples in this repo
 - Content/Projectiles/InterpreterProjectile.cs, Content/Projectiles/RealProjectileFacade.cs, Content/Projectiles/RealWorld.cs
+- Content/Projectiles/ChildProjectile.cs, ChildSpawnSource.cs, RealChildBody.cs (child projectiles)
 - Content/Workshop/Definitions/WorkshopProject.cs, ItemDefinition.cs, ProjectileDefinition.cs
 - Content/Items/RuntimeItem.cs (CanUseItem, ApplyWorkshopStats), Content/Commands/WorkshopCommand.cs
 - Content/Previewer/SimulatorProjectile.cs (the other host of the same runner)
