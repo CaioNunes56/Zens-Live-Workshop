@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace ZensLiveWorkshop.Content.Parameters.Automation
 {
@@ -42,6 +43,28 @@ namespace ZensLiveWorkshop.Content.Parameters.Automation
             Order = source.Order;
             Array.Copy(source._times, _times, PointCount);
             Array.Copy(source._levels, _levels, PointCount);
+        }
+
+        /// <summary>
+        /// A lane from saved points (Plans/ProjectSaveLoad.md), normalized like <see cref="MovePoint"/>: levels clamped into
+        /// 0..1 (not a number = 0), the first time 0 and the last 1, each time between the previous one and 1 (not a number
+        /// = the previous one). Gets the next <see cref="Order"/>, so lanes restored in their saved order keep it.
+        /// <see cref="MovePoint"/> can't do this point by point: it holds each time between its current neighbours.
+        /// Throws when the arrays don't hold exactly <see cref="PointCount"/> values (the reader checks first).
+        /// </summary>
+        public static AutomationCurve FromPoints(IReadOnlyList<float> times, IReadOnlyList<float> levels)
+        {
+            if (times == null || levels == null || times.Count != PointCount || levels.Count != PointCount)
+                throw new ArgumentException($"A lane has exactly {PointCount} points.");
+
+            AutomationCurve curve = new AutomationCurve(0f);
+            for (int i = 0; i < PointCount; i++)
+            {
+                curve._levels[i] = ClampLevel(levels[i]);
+                float earliest = i == 0 ? 0f : curve._times[i - 1];
+                curve._times[i] = i == 0 ? 0f : i == PointCount - 1 ? 1f : float.IsFinite(times[i]) ? Math.Clamp(times[i], earliest, 1f) : earliest;
+            }
+            return curve;
         }
 
         /// <summary>Point <paramref name="index"/>'s time, as a fraction of the lifetime (0..1).</summary>

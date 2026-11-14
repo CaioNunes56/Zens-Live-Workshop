@@ -67,7 +67,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         /// <summary>Full path of the chosen sound file; null until one is chosen. Chosen with the file stepper, so no standard control.</summary>
         private static readonly CustomParameter<string> FileParameter =
-            new("File", "Sound file", defaultValue: null) { VisibleWhen = SourceParameter.IsAnyOf(SoundSource.File) };
+            new("File", "Sound file", defaultValue: null) { VisibleWhen = SourceParameter.IsAnyOf(SoundSource.File), HoldsFilePath = true };
 
         private static readonly Parameter[] Declared = { SourceParameter, SoundParameter, FileParameter };
 

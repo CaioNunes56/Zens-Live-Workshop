@@ -12,6 +12,9 @@ namespace ZensLiveWorkshop.Content.Behavior
     /// </summary>
     public sealed class GraphLink : IStateOwner
     {
+        /// <summary>The link's stable id in its graph (given by BehaviorGraph when it adds the link, never reused; a re-wired link gets a new one). Saved with the project.</summary>
+        public int Id { get; internal set; }
+
         public GraphNode From { get; }
 
         /// <summary>The output pin of <see cref="From"/> (GraphNode.ThenPin, or BranchNode.TruePin / FalsePin).</summary>

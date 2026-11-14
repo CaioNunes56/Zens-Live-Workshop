@@ -11,6 +11,12 @@ namespace ZensLiveWorkshop.Content.Parameters
         {
         }
 
+        /// <summary>
+        /// For a string parameter: the value is the full path of a user file (the Sound Block's file), so saving a project
+        /// copies that file into it and opening finds it again (Saving.ProjectFiles), instead of storing it as text.
+        /// </summary>
+        public bool HoldsFilePath { get; init; }
+
         public override T Normalize(T value) => value;
     }
 }

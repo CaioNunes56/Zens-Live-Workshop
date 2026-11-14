@@ -302,7 +302,7 @@ its children are drafts. Break the JSON: the current project stays, the error of
 ## Status / what's left
 
 - [x] 1. Plan file (2026-11-14), approved 2026-11-14 (Decisions).
-- [ ] 2. Model: ids, FromPoints, TryCreate, HoldsFilePath, Restore; gencheck identical.
+- [x] 2. Model: ids (GraphNode / GraphLink / TimelineBundle.Id, BehaviorGraph.NextId / NextBundleColor), AutomationCurve.FromPoints, ActionBlock.Key + ActionBlockLoader.TryCreate, CustomParameter.HoldsFilePath (Sound File), BranchNode.ConditionInstances, BehaviorGraph.Restore; gencheck byte-identical (2026-11-14).
 - [ ] 3. Serializer + round-trip harness.
 - [ ] 4. Files + library + atomic writes.
 - [ ] 5. Session, autosave, rebuild on Revision, StartNew.

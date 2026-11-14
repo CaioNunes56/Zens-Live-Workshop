@@ -16,6 +16,9 @@ namespace ZensLiveWorkshop.Content.Behavior
 
         private string _name;
 
+        /// <summary>The bundle's stable id in its graph (given by BehaviorGraph.AddBundle, never reused). Saved with the project; links name their bundle by it.</summary>
+        public int Id { get; internal set; }
+
         /// <summary>What the user calls it (the config menu's dropdown, the bundles popup, the needles' hover, generated comments).</summary>
         public string Name
         {

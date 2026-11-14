@@ -39,6 +39,18 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
             return _registeredBlocks[type].Clone();
         }
 
+        /// <summary>
+        /// A fresh block (like <see cref="CreateFreshInstance"/>) of the class whose key is <paramref name="key"/>: the
+        /// block's <see cref="ActionBlock.Key"/>, its class name, how a saved project names it (Plans/ProjectSaveLoad.md;
+        /// the Type number depends on load order and is never saved). False for a key no registered block has.
+        /// </summary>
+        public static bool TryCreate(string key, out ActionBlock block)
+        {
+            ActionBlock template = _registeredBlocks.FirstOrDefault(candidate => candidate.Key == key);
+            block = template?.Clone();
+            return block != null;
+        }
+
         /// <summary>One template per block class, in registration order (index = the block's Type).</summary>
         public static IEnumerable<ActionBlock> GetTemplates()
         {

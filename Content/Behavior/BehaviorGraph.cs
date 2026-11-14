@@ -22,6 +22,17 @@ namespace ZensLiveWorkshop.Content.Behavior
         private readonly List<TimelineBundle> _bundles = new();
         /// <summary>The next bundle's tag colour (never reused, so two bundles look different until the palette wraps).</summary>
         private int _nextBundleColor;
+        /// <summary>The next stable id (nodes, links and bundles share the counter; never reused within the graph, saved with the project).</summary>
+        private int _nextId = FirstId;
+
+        /// <summary>The first id a graph gives out (0 = "in no graph yet").</summary>
+        public const int FirstId = 1;
+
+        /// <summary>The id the next node, link or bundle gets (saved with the project so ids are never reused).</summary>
+        public int NextId => _nextId;
+
+        /// <summary>The colour index the next bundle gets (saved with the project).</summary>
+        public int NextBundleColor => _nextBundleColor;
 
         public IReadOnlyList<GraphNode> Nodes => _nodes;
 
@@ -34,7 +45,7 @@ namespace ZensLiveWorkshop.Content.Behavior
             if (node == null)
             {
                 node = new EventNode(eventType);
-                _nodes.Add(node);
+                AddNode(node);
             }
             return node;
         }
@@ -152,9 +163,9 @@ namespace ZensLiveWorkshop.Content.Behavior
                 throw new InvalidOperationException($"{action.BlockName} does not support the {eventType} event.");
 
             ActionNode node = new ActionNode(action);
-            _nodes.Add(node);
+            AddNode(node);
             GraphLink link = new GraphLink(Event(eventType), GraphNode.ThenPin, node, limit) { Repeat = repeat };
-            _links.Add(link);
+            AddLink(link);
             SyncTimelineRepeats();
             return link;
         }
@@ -177,7 +188,23 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// <summary>Adds an unconnected flow node (a draft until the user wires it).</summary>
         public void AddFlowNode(FlowNode node)
         {
+            AddNode(node);
+        }
+
+        /// <summary>Adds a node, giving it the next id when it has none.</summary>
+        private void AddNode(GraphNode node)
+        {
+            if (node.Id < FirstId)
+                node.Id = _nextId++;
             _nodes.Add(node);
+        }
+
+        /// <summary>Adds a link (last), giving it the next id when it has none.</summary>
+        private void AddLink(GraphLink link)
+        {
+            if (link.Id < FirstId)
+                link.Id = _nextId++;
+            _links.Add(link);
         }
 
         /// <summary>
@@ -207,7 +234,7 @@ namespace ZensLiveWorkshop.Content.Behavior
 
             if (link != null)
                 _links.Remove(link);
-            _links.Add(new GraphLink(Event(eventType), GraphNode.ThenPin, node, limit) { Repeat = repeat });
+            AddLink(new GraphLink(Event(eventType), GraphNode.ThenPin, node, limit) { Repeat = repeat });
             DisconnectInvalidDescendants(node);
             SyncTimelineRepeats();
         }
@@ -310,7 +337,7 @@ namespace ZensLiveWorkshop.Content.Behavior
             if (existing != null)
                 _links.Remove(existing);
             // The repeat travels with the action (it only applies while the action sits on the timeline).
-            _links.Add(new GraphLink(from, pin, to, null) { Repeat = existing?.Repeat });
+            AddLink(new GraphLink(from, pin, to, null) { Repeat = existing?.Repeat });
             SyncTimelineRepeats();
             return true;
         }
@@ -352,6 +379,7 @@ namespace ZensLiveWorkshop.Content.Behavior
             _nodes.Clear();
             _links.Clear();
             _bundles.Clear();
+            _nextId = FirstId;
         }
 
         // ---------------------------------------------------------------- timeline bundles (Plans/Bundles.md)
@@ -374,6 +402,7 @@ namespace ZensLiveWorkshop.Content.Behavior
         public TimelineBundle AddBundle(float startTime, TimelineRepeat repeat)
         {
             TimelineBundle bundle = new TimelineBundle(NextBundleName(), startTime, repeat?.Clone() ?? new TimelineRepeat(), _nextBundleColor++);
+            bundle.Id = _nextId++;
             _bundles.Add(bundle);
             return bundle;
         }
@@ -447,6 +476,120 @@ namespace ZensLiveWorkshop.Content.Behavior
                 link.Repeat = link.Bundle.Repeat.Clone();
             }
         }
+
+        // ---------------------------------------------------------------- restoring a saved graph (Plans/ProjectSaveLoad.md)
+
+        /// <summary>
+        /// Replaces the whole graph with saved parts (the project reader): <paramref name="nodes"/> with their ids, then
+        /// <paramref name="bundles"/>, then <paramref name="links"/> in saved order (their Bundle pointing at one of
+        /// <paramref name="bundles"/> or null), each checked structurally (both ends here, an output pin the node has, one
+        /// link into a node, no loop). Then every link reached from an event is checked with CanConnect's placement rules
+        /// (the event supports the action, timed blocks straight on the timeline, nothing delayed before an impact block,
+        /// no Delay / Repeat after an event AI doesn't follow). What fails is left out (the link's target becomes a draft)
+        /// and described to <paramref name="report"/> in user-facing words. Links aren't replayed through Connect: a chain
+        /// wired before its parent reached an event would fail "connect this node to an event first" in saved order.
+        /// Ends with SyncTimelineRepeats (a bundle wins over its members' saved start and repeat).
+        /// </summary>
+        internal void Restore(IReadOnlyList<GraphNode> nodes, IReadOnlyList<TimelineBundle> bundles, IReadOnlyList<GraphLink> links,
+            int nextId, int nextBundleColor, Action<string> report)
+        {
+            Clear();
+            HashSet<int> usedIds = new HashSet<int>();
+            List<GraphNode> nodesWithoutId = new List<GraphNode>();
+            foreach (GraphNode node in nodes)
+            {
+                if (node == null || _nodes.Contains(node))
+                    continue;
+                if (node is EventNode eventNode && _nodes.OfType<EventNode>().Any(existing => existing.EventType == eventNode.EventType))
+                {
+                    report?.Invoke($"Skipped a second \"{GraphEventInfo.DisplayName(eventNode.EventType)}\" event.");
+                    continue;
+                }
+                if (node.Id < FirstId || !usedIds.Add(node.Id))
+                {
+                    node.Id = 0;
+                    nodesWithoutId.Add(node);
+                }
+                _nodes.Add(node);
+            }
+
+            foreach (TimelineBundle bundle in bundles)
+            {
+                if (bundle == null || _bundles.Contains(bundle))
+                    continue;
+                if (bundle.Id < FirstId || !usedIds.Add(bundle.Id))
+                    bundle.Id = 0;
+                _bundles.Add(bundle);
+            }
+
+            List<GraphLink> linksWithoutId = new List<GraphLink>();
+            foreach (GraphLink link in links)
+            {
+                if (link == null)
+                    continue;
+                if (!_nodes.Contains(link.From) || !_nodes.Contains(link.To) || link.From == link.To || !link.To.HasInputPin
+                    || link.FromPin < 0 || link.FromPin >= link.From.OutputPinCount || LinkInto(link.To) != null || IsReachable(link.To, link.From))
+                {
+                    if (_nodes.Contains(link.To))
+                        report?.Invoke($"Left out a connection into {NodeName(link.To)} that doesn't fit the graph's rules: it is unconnected now (Graph view).");
+                    continue;
+                }
+                if (link.Bundle != null && !_bundles.Contains(link.Bundle))
+                    link.Bundle = null;
+                if (link.Id < FirstId || !usedIds.Add(link.Id))
+                {
+                    link.Id = 0;
+                    linksWithoutId.Add(link);
+                }
+                _links.Add(link);
+            }
+
+            // The saved counter, never below an id in use; then whatever had no id (or a duplicate) gets a new one.
+            _nextId = Math.Max(Math.Max(nextId, FirstId), usedIds.Count > 0 ? usedIds.Max() + 1 : FirstId);
+            foreach (GraphNode node in nodesWithoutId)
+            {
+                node.Id = _nextId++;
+            }
+            foreach (TimelineBundle bundle in _bundles.Where(bundle => bundle.Id < FirstId))
+            {
+                bundle.Id = _nextId++;
+            }
+            foreach (GraphLink link in linksWithoutId)
+            {
+                link.Id = _nextId++;
+            }
+            _nextBundleColor = Math.Max(nextBundleColor, _bundles.Count > 0 ? _bundles.Max(bundle => bundle.ColorIndex) + 1 : 0);
+
+            foreach (EventNode eventNode in _nodes.OfType<EventNode>().ToList())
+            {
+                RemoveMisplacedLinks(eventNode, eventNode.EventType, false, report);
+            }
+            SyncTimelineRepeats();
+        }
+
+        /// <summary>Restore's placement check: drops each link below <paramref name="node"/> whose target doesn't suit its place (CanConnect's rules).</summary>
+        private void RemoveMisplacedLinks(GraphNode node, GraphEventType root, bool delayed, Action<string> report)
+        {
+            foreach (GraphLink link in _links.Where(link => link.From == node).ToList())
+            {
+                if (!SuitsContext(link.To, node, root, delayed, out string reason))
+                {
+                    _links.Remove(link);
+                    report?.Invoke($"{reason}: {NodeName(link.To)} is unconnected now (Graph view).");
+                    continue;
+                }
+                RemoveMisplacedLinks(link.To, root, delayed || RunsFollowingLater(link.To), report);
+            }
+        }
+
+        /// <summary>What the user calls a node in a report line.</summary>
+        private string NodeName(GraphNode node) => node switch
+        {
+            ActionNode actionNode when actionNode.Action != null => DisplayNameOf(actionNode.Action),
+            FlowNode flowNode => flowNode.DisplayName,
+            EventNode eventNode => GraphEventInfo.DisplayName(eventNode.EventType),
+            _ => "a node",
+        };
 
         private static bool RunsFollowingLater(GraphNode node) => node is FlowNode flowNode && flowNode.RunsFollowingNodesLater;
 

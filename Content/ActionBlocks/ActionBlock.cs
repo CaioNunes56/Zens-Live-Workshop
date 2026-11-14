@@ -63,7 +63,15 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         /// </summary>
         public Color DisplayColor { get; set; } = DefaultDisplayColor;
 
+        /// <summary>Index in ActionBlockLoader: depends on load order, so never saved (save/load uses <see cref="Key"/>).</summary>
         public int Type { get; private set; }
+
+        /// <summary>
+        /// The block's stable key: its class name (<c>ModType.Name</c>), how a saved project names it
+        /// (ActionBlockLoader.TryCreate). Never rename a block class that shipped without a migration step
+        /// (Saving.ProjectMigrations). When other mods add blocks, save FullName instead.
+        /// </summary>
+        public string Key => Name;
 
         public abstract string InfoTag { get; }
 

@@ -1,6 +1,7 @@
 ﻿using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Behavior.Conditions;
 using ZensLiveWorkshop.Content.Parameters;
@@ -13,6 +14,12 @@ namespace ZensLiveWorkshop.Content.Behavior
     {
         /// <summary>Output pin of nodes with a single output ("then").</summary>
         public const int ThenPin = 0;
+
+        /// <summary>
+        /// The node's stable id in its graph (given by BehaviorGraph when the node is added, never reused; 0 = in no graph
+        /// yet, e.g. a config draft). Saved with the project (Plans/ProjectSaveLoad.md) and, later, what edit operations name.
+        /// </summary>
+        public int Id { get; internal set; }
 
         /// <summary>Where the user dragged the node in the graph view (canvas pixels); null = placed automatically.</summary>
         public Vector2? CanvasPosition { get; set; }
@@ -292,6 +299,13 @@ namespace ZensLiveWorkshop.Content.Behavior
             ConditionKey = BehaviorConditionLoader.Get<T>().Key;
             return (T)Condition;
         }
+
+        /// <summary>
+        /// Every condition instance this node has made so far (selected or not), by key in ordinal order: what a saved
+        /// project keeps, so switching conditions after a load still finds each one's values (conditions.md).
+        /// </summary>
+        public IEnumerable<BehaviorCondition> ConditionInstances =>
+            _conditions.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => pair.Value);
 
         protected override void OnSettingsCloned()
         {
