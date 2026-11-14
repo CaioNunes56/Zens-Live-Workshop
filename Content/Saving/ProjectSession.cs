@@ -79,7 +79,28 @@ namespace ZensLiveWorkshop.Content.Saving
 
         private static string ContentText() => ProjectJson.ToText(ProjectWriter.WriteContent(ProjectState.Capture(ProjectId), new FileIdTable()));
 
-        private static bool HasChanges() => _baseline != null && ContentText() != _baseline;
+        /// <summary>
+        /// Whether the content differs from the last save. Runs from the UI's update twice a second: a bug in writing
+        /// some value must never take the game down, so anything it throws is logged once and counts as "no change".
+        /// </summary>
+        private static bool HasChanges()
+        {
+            if (_baseline == null)
+                return false;
+            try
+            {
+                return ContentText() != _baseline;
+            }
+            catch (Exception exception) when (exception is not OutOfMemoryException)
+            {
+                if (!_loggedCheckFailure)
+                    Log($"Couldn't check the project for changes: {exception}");
+                _loggedCheckFailure = true;
+                return false;
+            }
+        }
+
+        private static bool _loggedCheckFailure;
 
         // ---------------------------------------------------------------- which project is open
 
@@ -281,7 +302,8 @@ namespace ZensLiveWorkshop.Content.Saving
                 LastError = null;
                 return true;
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            // Every failure, IO or a bug: the save is retried later and never takes the game down (the old file is intact).
+            catch (Exception exception) when (exception is not OutOfMemoryException)
             {
                 LastError = exception.Message;
                 _lastFailureUtc = now;
