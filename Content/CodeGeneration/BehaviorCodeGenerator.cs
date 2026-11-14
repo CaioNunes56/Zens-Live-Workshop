@@ -271,12 +271,35 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// </summary>
         public string TimelineActionCode(ActionBlock action)
         {
+            if (action is TimedActionBlock timed)
+                return timed.ToString() + CycleEndCode(timed);
             if (action is not InstantActionBlock instant)
                 return action.ToString();
 
             ActionNode node = _graph.NodeOf(action);
             string body = instant.GenerateStatements(GraphEventType.Spawn) + VelocityClaim(instant) + EmitChildren(node, GraphNode.ThenPin, GraphEventType.Spawn, HookContext.AI);
             return instant.TimelineGuard + $"{Indent3}{{\n" + GeneratedCodeFormat.Indent(body) + $"{Indent3}}}\n";
+        }
+
+        /// <summary>
+        /// A timed block's end moment (BehaviorRunner.RunCycleEnd), right after its window code: on the tick after each of
+        /// its windows (TimelineRepeat.Schedule.EndCondition), its WindowEndStatements and, when it repeats, its state slots
+        /// back to their initial values so the next cycle sets up like the first. Empty when nothing happens there.
+        /// </summary>
+        private string CycleEndCode(TimedActionBlock timed)
+        {
+            if (!timed.HasCycleEnd)
+                return string.Empty;
+
+            StringBuilder body = new StringBuilder(timed.HasWindowEnd ? timed.WindowEndStatements() : string.Empty);
+            if (timed.TimelineSchedule.IsRepeating)
+            {
+                foreach (State.StateSlot slot in timed.StateSlots)
+                {
+                    body.Append(_state.ResetAssignment(timed, slot));
+                }
+            }
+            return timed.WindowEndGuard + $"{Indent3}{{\n" + GeneratedCodeFormat.Indent(body.ToString()) + $"{Indent3}}}\n";
         }
 
         /// <summary>

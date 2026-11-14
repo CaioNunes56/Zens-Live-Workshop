@@ -86,8 +86,8 @@ npc.SimpleStrikeNPC(damage, hitDirection, false, Projectile.knockBack, Projectil
   use this to trigger effects which ... also deal damage"), styled by `SplashDamage.DamageAt` (Full, Part of the hit,
   Falls off: int / float arithmetic written the same in the helper). No crit; hit direction = the projectile's side.
 - World members: `EnemiesTouchingCircle`, `DistanceToEnemyHitbox`, `StrikeEnemy`, `HitSourceDamage` (behavior-world.md).
-- **Splash on demand (step 2):** `SplashBurstBlock` (instant, all events) and `DamagePulseBlock` (timed, a pulse on the
-  window's first tick then every N ticks, `NextPulseTick` state slot) call `SplashBurstBlock.Burst`: the same `Strike`
+- **Splash on demand (step 2):** `SplashBurstBlock` (instant, all events; repeating on the timeline = pulses: it replaced
+  the Damage Pulse Block, timeline-repeat.md) calls `SplashBurstBlock.Burst`: the same `Strike`
   with the projectile's damage (`IBehaviorProjectile.Damage` = `Projectile.damage`) and `World.HitEnemy` as the excluded
   enemy (-1 outside On hit NPC); generated `SplashAround(target | null, Projectile.damage)`. Blocks list the helper in
   `RequiredHelpers` (`SplashBurstBlock.SplashHelpers()`), so WeaponCompiler writes the field and the helper with them.

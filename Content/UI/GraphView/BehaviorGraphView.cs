@@ -604,9 +604,18 @@ namespace ZensLiveWorkshop.Content.UI.GraphView
 
                 if (eventNode.EventType == GraphEventType.Spawn)
                 {
-                    return action is TimedActionBlock timed
+                    string when = action is TimedActionBlock timed
                         ? $"{Seconds(timed.StartTime)} to {Seconds(timed.StartTime + timed.Duration)}"
                         : $"at {Seconds(action.StartTime)}";
+                    // The timeline repeat lives on this link (Plans/TimelineRepeat.md): shown here so the graph stays the
+                    // visible source of truth (cut to the node by Fit like every subtitle).
+                    TimelineRepeat.Schedule schedule = action.TimelineSchedule;
+                    if (!schedule.IsRepeating)
+                        return when;
+                    string every = Seconds(schedule.Every / (float)TickRule.TicksPerSecond);
+                    return schedule.Count == TimelineRepeat.Schedule.Forever
+                        ? $"{when}, again every {every}"
+                        : $"{when}, again every {every} ({schedule.Count} in all)";
                 }
 
                 if (link.Limit != null && link.Limit.IsLimited)

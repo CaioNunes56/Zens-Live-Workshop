@@ -26,6 +26,15 @@ namespace ZensLiveWorkshop.Content.Behavior
         public TriggerLimit Limit { get; set; }
 
         /// <summary>
+        /// The timeline repeat of the action this link runs (Plans/TimelineRepeat.md): only meaningful on a link from the
+        /// Spawn event (a timeline lane); null = runs once. BehaviorGraph mirrors it onto the action (ActionBlock.TimelineRepeat).
+        /// </summary>
+        public TimelineRepeat Repeat { get; set; }
+
+        /// <summary>Whether this link puts its action on the timeline (from the Spawn event), where <see cref="Repeat"/> applies.</summary>
+        public bool IsTimelineLink => From is EventNode eventNode && eventNode.EventType == GraphEventType.Spawn;
+
+        /// <summary>
         /// The trigger counter (<see cref="TriggerLimit.TriggerCountSlot"/>) when the link is limited and leaves an event
         /// that can fire several times (GraphEventInfo.CanRepeat: tile impacts); nothing otherwise. The link, not the
         /// limit, owns the counter: editing the limit replaces the TriggerLimit, and flying projectiles keep their count.

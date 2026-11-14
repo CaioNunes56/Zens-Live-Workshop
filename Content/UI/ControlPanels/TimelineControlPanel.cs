@@ -158,7 +158,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             TimelineFit.FitBlock(freshBlock, WorkshopValues.Lifetime);
 
             // Starts on the block's default event; the menu lets the user pick another event it supports.
-            BlockConfigRequest request = new BlockConfigRequest(freshBlock, freshBlock.DefaultEvent, new TriggerLimit(), AddActionBlock);
+            BlockConfigRequest request = new BlockConfigRequest(freshBlock, freshBlock.DefaultEvent, new TriggerLimit(), null, AddActionBlock);
 
             if (BlockConfigRequested == null)
             {
@@ -170,9 +170,9 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         }
 
         /// <summary>The only place a picked block is added to the graph, linked from the chosen event.</summary>
-        public void AddActionBlock(ActionBlock actionBlock, GraphEventType eventType, TriggerLimit limit)
+        public void AddActionBlock(ActionBlock actionBlock, GraphEventType eventType, TriggerLimit limit, TimelineRepeat repeat)
         {
-            WorkshopValues.Behavior.AddAction(actionBlock, eventType, limit);
+            WorkshopValues.Behavior.AddAction(actionBlock, eventType, limit, repeat);
             RebuildLanes();
         }
 
@@ -181,24 +181,25 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         {
             GraphEventType eventType = WorkshopValues.Behavior.EventOf(original) ?? original.DefaultEvent;
             TriggerLimit limitDraft = WorkshopValues.Behavior.LinkInto(original)?.Limit?.Clone();
+            TimelineRepeat repeatDraft = WorkshopValues.Behavior.LinkInto(original)?.Repeat?.Clone();
 
             // Chained after another node (or a draft): the wiring decides when it runs, only its settings change here.
             if (!WorkshopValues.Behavior.IsDirectlyOnEvent(original))
             {
-                BlockConfigRequested?.Invoke(new BlockConfigRequest(original.Clone(), eventType, limitDraft,
-                    (edited, editedEvent, limit) => { WorkshopValues.Behavior.ReplaceActionInPlace(original, edited); RebuildLanes(); })
+                BlockConfigRequested?.Invoke(new BlockConfigRequest(original.Clone(), eventType, limitDraft, repeatDraft,
+                    (edited, editedEvent, limit, repeat) => { WorkshopValues.Behavior.ReplaceActionInPlace(original, edited); RebuildLanes(); })
                 { RunsFromGraphWiring = true });
                 return;
             }
 
-            BlockConfigRequested?.Invoke(new BlockConfigRequest(original.Clone(), eventType, limitDraft,
-                (edited, editedEvent, limit) => ReplaceActionBlock(original, edited, editedEvent, limit)));
+            BlockConfigRequested?.Invoke(new BlockConfigRequest(original.Clone(), eventType, limitDraft, repeatDraft,
+                (edited, editedEvent, limit, repeat) => ReplaceActionBlock(original, edited, editedEvent, limit, repeat)));
         }
 
         /// <summary>Puts the edited copy (and limit) in the original's place, or moves it when its event changed.</summary>
-        private void ReplaceActionBlock(ActionBlock original, ActionBlock edited, GraphEventType eventType, TriggerLimit limit)
+        private void ReplaceActionBlock(ActionBlock original, ActionBlock edited, GraphEventType eventType, TriggerLimit limit, TimelineRepeat repeat)
         {
-            WorkshopValues.Behavior.ReplaceAction(original, edited, eventType, limit);
+            WorkshopValues.Behavior.ReplaceAction(original, edited, eventType, limit, repeat);
             RebuildLanes();
         }
 

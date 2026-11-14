@@ -193,7 +193,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             behavior.AppendFields(codeBuilder);
             // The splash area (Stats > Projectile > Splash radius): the projectile's own radius, read by SplashAround on
             // every hit (a value it owns, so a later block or track can change it in flight). Only with a radius, or when a
-            // connected block calls the splash (Splash Burst, Damage Pulse: their RequiredHelpers include SplashAround).
+            // connected block calls the splash (Splash Burst: its RequiredHelpers include SplashAround).
             ProjectileDefinition splash = WorkshopProject.Current.Projectile;
             bool hasSplash = splash.SplashRadius > 0f;
             bool blocksSplash = behavior.RequiredHelpers().Any(helper => helper.Key == SplashDamage.HelperMethod);

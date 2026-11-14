@@ -41,7 +41,11 @@ The user's whole idea, in their order:
   each projectile's circle (`Utilities.DamageAreaOverlay`: translucent disc + outline, its own orange). The menu has no
   NPCs: there the area is only drawn.
 
-## Step 2: Splash Burst and Damage Pulse (built 2026-11-13)
+## Step 2: Splash Burst and Damage Pulse (built 2026-11-13; Damage Pulse removed the same day)
+
+Update 2026-11-13 (Plans/TimelineRepeat.md): every timeline block can now repeat, so the Damage Pulse Block was removed
+(the user's choice): a Splash Burst with "Repeats" (every N seconds, until it dies or N runs in all) gives the same pulses,
+the first on its start tick (checked headless: the same lives lost on the same ticks). What follows is the step as built.
 
 - **Splash Burst** (`SplashBurstBlock`, Combat, instant): every enemy in the splash area once. Timeline (a point), On
   impact (a ground-hit explosion), On hit NPC, On death. No settings of its own.

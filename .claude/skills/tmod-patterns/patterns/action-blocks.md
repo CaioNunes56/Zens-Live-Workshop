@@ -143,6 +143,9 @@ through `EnemyScope` (enemy-effects.md): Debuff, Lifesteal.
 A block that holds the projectile still across ticks from an event (StickBlock) overrides `StartsMotionHold => true` and
 writes the pipeline's hold slots (motion-pipeline.md, "Motion hold").
 
+Every block on the timeline can repeat (timeline-repeat.md): its tick rules go through `TimelineSchedule` (never
+`StartTick` / `EndTick` alone); a block where repeating makes no sense overrides `CanRepeatOnTimeline => false`.
+
 A block that writes a shared owner's slot (GravityBlock: `MotionPipeline.GravityOnSlot`, owner
 `MotionPipeline.DefaultForces`) uses the owner overloads: `projectile.GetState/SetState(MotionPipeline.DefaultForces,
 MotionPipeline.GravityOnSlot, ...)` and `StateField(owner, slot)` / `StateAssignment(owner, slot, value)`; the generator
@@ -270,7 +273,8 @@ and Particles / Screen shake blocks; they show no header until a block uses them
   the world through `projectile.World` (behavior-world.md), random only in visuals, generated code inside
   `if (!Main.dedServ)` with its own scoped locals; Particles: a `Dropdown` option whose member names are `DustID` field
   names, and a `VisibleWhen` reading a float parameter)
-- Content/ActionBlocks/Blocks/SplashBurstBlock.cs, DamagePulseBlock.cs (Combat; the shared splash rule; Damage Pulse =
+- Content/ActionBlocks/Blocks/SplashBurstBlock.cs (Combat; the shared splash rule; with a timeline repeat it pulses, which
+  replaced the Damage Pulse Block on 2026-11-13; the removed Damage Pulse was
   a timed block that acts every N ticks of its window through a "next tick" state slot)
 - Content/ActionBlocks/Blocks/DebuffBlock.cs, LifestealBlock.cs, PushBlock.cs (Combat group, On hit NPC first, `ActionStatements(eventType)`,
   EnemyScope's shared parameters appended to their own)

@@ -80,7 +80,7 @@ namespace ZensLiveWorkshop.Content.Behavior.Targets
 
         /// <summary>
         /// The generated <c>SplashAround(NPC hitTarget, int hitDamage)</c> method for the given style and percent (baked in;
-        /// the radius is the projectile's field). <c>hitTarget</c> may be null (Splash Burst / Damage Pulse outside a hit:
+        /// the radius is the projectile's field). <c>hitTarget</c> may be null (Splash Burst outside a hit, also when it repeats on the timeline:
         /// nobody is left out). Line for line <see cref="Strike"/> and Projectiles.RealWorld's members.
         /// </summary>
         public static GeneratedHelper Helper(SplashDamageStyle style, int percent)

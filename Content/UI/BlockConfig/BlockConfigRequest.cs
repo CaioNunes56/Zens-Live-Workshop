@@ -12,7 +12,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
     /// </summary>
     internal sealed class BlockConfigRequest
     {
-        private readonly Action<ActionBlock, GraphEventType, TriggerLimit> _onConfirm;
+        private readonly Action<ActionBlock, GraphEventType, TriggerLimit, TimelineRepeat> _onConfirm;
 
         public ActionBlock Draft { get; }
 
@@ -22,22 +22,27 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
         /// <summary>Always present while editing; only kept on confirm for events that can repeat (GraphEventInfo.CanRepeat).</summary>
         public TriggerLimit LimitDraft { get; }
 
+        /// <summary>The draft of the link's timeline repeat (only used on the Timeline event; Plans/TimelineRepeat.md).</summary>
+        public TimelineRepeat RepeatDraft { get; }
+
         /// <summary>
         /// True when the action is chained after another node in the graph (or not connected yet): where it runs is
         /// set by its wiring, so the menu shows that instead of the event choice, timing and trigger limit.
         /// </summary>
         public bool RunsFromGraphWiring { get; init; }
 
-        public BlockConfigRequest(ActionBlock draft, GraphEventType eventDraft, TriggerLimit limitDraft,
-            Action<ActionBlock, GraphEventType, TriggerLimit> onConfirm)
+        public BlockConfigRequest(ActionBlock draft, GraphEventType eventDraft, TriggerLimit limitDraft, TimelineRepeat repeatDraft,
+            Action<ActionBlock, GraphEventType, TriggerLimit, TimelineRepeat> onConfirm)
         {
             Draft = draft;
             EventDraft = eventDraft;
             LimitDraft = limitDraft ?? new TriggerLimit();
+            RepeatDraft = repeatDraft ?? new TimelineRepeat();
             _onConfirm = onConfirm;
         }
 
         public void Confirm() =>
-            _onConfirm(Draft, EventDraft, GraphEventInfo.CanRepeat(EventDraft) ? LimitDraft : null);
+            _onConfirm(Draft, EventDraft, GraphEventInfo.CanRepeat(EventDraft) ? LimitDraft : null,
+                EventDraft == GraphEventType.Spawn && Draft.CanRepeatOnTimeline && RepeatDraft.Repeats ? RepeatDraft : null);
     }
 }

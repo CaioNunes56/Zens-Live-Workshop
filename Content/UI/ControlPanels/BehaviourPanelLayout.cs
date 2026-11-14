@@ -141,5 +141,15 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         public const float DragThresholdPixels = 3f;
         /// <summary>A timed block's duration bar uses the block's DisplayColor at this opacity, so the needles stand out.</summary>
         public const float DurationBarOpacity = 0.4f;
+
+        // --- Timeline repeat ghosts (Plans/TimelineRepeat.md): fainter copies at every later run within the lifetime ---
+
+        /// <summary>A ghost needle's opacity (of the block's colour), and a ghost duration bar's (of DurationBarOpacity's colour).</summary>
+        public const float GhostOpacity = 0.45f;
+        public const float GhostBarOpacity = 0.2f;
+        /// <summary>Closer than this (pixels) between two runs, the ghosts become thin short ticks so a dense repeat stays readable.</summary>
+        public const float GhostMinSpacing = 6f;
+        /// <summary>The thin ticks' height, as a fraction of the track's inner height (from its top).</summary>
+        public const float GhostTickHeightFraction = 0.35f;
     }
 }

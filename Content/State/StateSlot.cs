@@ -58,6 +58,9 @@ namespace ZensLiveWorkshop.Content.State
         /// </summary>
         public static bool IsSupportedType(Type type) =>
             type == typeof(int) || type == typeof(float) || type == typeof(bool) || type == typeof(Vector2);
+
+        /// <summary>Writes the slot's initial value for <paramref name="owner"/> on <paramref name="projectile"/> (a repeating block's new cycle).</summary>
+        public abstract void ResetIn(Behavior.IBehaviorProjectile projectile, IStateOwner owner);
     }
 
     /// <summary>A slot holding a <typeparamref name="T"/> (int, float, bool or Vector2, see <see cref="StateSlot.IsSupportedType"/>).</summary>
@@ -77,5 +80,7 @@ namespace ZensLiveWorkshop.Content.State
 
             Initial = initial;
         }
+
+        public override void ResetIn(Behavior.IBehaviorProjectile projectile, IStateOwner owner) => projectile.SetState(owner, this, Initial);
     }
 }

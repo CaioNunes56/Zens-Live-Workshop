@@ -6,7 +6,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace ZensLiveWorkshop.Content.Utilities
 {
     /// <summary>
-    /// Short flashes of the splash area where a splash struck (Splash Burst, Damage Pulse, the automatic splash on hit), drawn
+    /// Short flashes of the splash area where a splash struck (Splash Burst, also repeating on the timeline, and the automatic splash on hit), drawn
     /// with "Show damage area" so the user sees every pulse even without enemies. A visual only: nothing reads it back, and the
     /// generated code has no flash. One list for the menu previewer (owned by Previewer.PreviewEffects, stepped with the
     /// simulation) and one for the world (<see cref="InWorld"/>, stepped by World.DamageAreaFlashSystem and drawn from the

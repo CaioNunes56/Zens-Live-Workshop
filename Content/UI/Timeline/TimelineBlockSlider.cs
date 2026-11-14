@@ -1,3 +1,7 @@
+using ZensLiveWorkshop.Content.Behavior;
+using Terraria.GameContent;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
 using Terraria.UI;
@@ -64,6 +68,67 @@ namespace ZensLiveWorkshop.Content.UI.Timeline
                 else if (block.UseType == BlockUseType.Instant)
                 {
                     Append(new TimelineBlockIndicator(block, this, KnobDeleteHandler, KnobEditHandler, controlStartTime: true));
+                }
+            }
+        }
+
+        /// <summary>
+        /// The repeats' ghosts, behind the real needles (drawn before the children): for every later run of a repeating
+        /// block within the lifetime (<see cref="MaxValue"/>), a fainter needle (instant) or a fainter duration bar with a
+        /// needle (timed), at the times TimelineRepeat.Schedule gives, the same rule the projectile runs. Not interactive:
+        /// they follow the block. Closer than <see cref="BehaviourPanelLayout.GhostMinSpacing"/> pixels apart they become
+        /// short thin ticks (and never more than one per pixel), so "every 0.1 s over 60 s" stays readable.
+        /// </summary>
+        protected override void DrawSelf(SpriteBatch spriteBatch)
+        {
+            base.DrawSelf(spriteBatch);
+
+            CalculatedStyle inner = GetInnerDimensions();
+            float range = MaxValue - MinValue;
+            if (range <= 0f || inner.Width <= 0f)
+                return;
+
+            int lifetimeTicks = TickRule.RoundedTicks(MaxValue);
+            float pixelsPerTick = inner.Width / (range * TickRule.TicksPerSecond);
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            int needleWidth = (int)BehaviourPanelLayout.NeedleWidth;
+            int fullHeight = (int)BehaviourPanelLayout.TrackInnerHeight;
+
+            foreach (ActionBlock block in _blocks)
+            {
+                TimelineRepeat.Schedule schedule = block.TimelineSchedule;
+                if (!schedule.IsRepeating)
+                    continue;
+
+                bool dense = schedule.Every * pixelsPerTick < BehaviourPanelLayout.GhostMinSpacing;
+                int windowWidth = (int)(schedule.Window * pixelsPerTick);
+                int lastX = int.MinValue;
+                bool first = true;
+                foreach (int startTick in schedule.CycleStarts(lifetimeTicks))
+                {
+                    if (first)
+                    {
+                        first = false; // the real needle / bar
+                        continue;
+                    }
+
+                    int x = (int)(inner.X + (FractionOf(startTick / (float)TickRule.TicksPerSecond) * inner.Width));
+                    if (x == lastX)
+                        continue;
+                    lastX = x;
+
+                    if (dense)
+                    {
+                        int tickHeight = (int)(fullHeight * BehaviourPanelLayout.GhostTickHeightFraction);
+                        spriteBatch.Draw(pixel, new Rectangle(x, (int)inner.Y, 1, tickHeight), block.DisplayColor * BehaviourPanelLayout.GhostOpacity);
+                        continue;
+                    }
+
+                    // A window running past the lifetime is cut at the track's end.
+                    int barWidth = Math.Min(windowWidth, (int)(inner.X + inner.Width) - x);
+                    if (barWidth > 0)
+                        spriteBatch.Draw(pixel, new Rectangle(x, (int)inner.Y, barWidth, fullHeight), block.DisplayColor * BehaviourPanelLayout.GhostBarOpacity);
+                    spriteBatch.Draw(pixel, new Rectangle(x - (needleWidth / 2), (int)inner.Y, needleWidth, fullHeight), block.DisplayColor * BehaviourPanelLayout.GhostOpacity);
                 }
             }
         }

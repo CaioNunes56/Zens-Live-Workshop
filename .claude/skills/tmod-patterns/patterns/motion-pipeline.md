@@ -109,7 +109,9 @@ overrides `HasWindowEnd => true` gets one more call on `WindowEndTick` = `EndTic
 `OnWindowEnd(projectile)` in the runner's stage loop (in timeline order, where the block would have run), and
 `WindowEndGuard` + `WindowEndStatements()` written right after the block's window code in the generated stage. The
 default forces of that tick already ran (stage 1: the window is over), so an end that sets the velocity has the last
-word that tick. Only for stage blocks (Steering / Override) today.
+word that tick. Since the timeline repeat (timeline-repeat.md) it runs after EVERY cycle's window (`IsWindowEndTick`,
+`EndCondition`) and also for timed blocks in the timeline pass (`BehaviorCodeGenerator.TimelineActionCode` writes it
+after the block's window code; the runner's `RunCycleEnd`), together with the per-cycle state reset.
 
 ## Why it works / undocumented details
 - **One set of rules:** `MotionPipeline` (static, `Content/Behavior/Motion/MotionPipeline.cs`) answers every question

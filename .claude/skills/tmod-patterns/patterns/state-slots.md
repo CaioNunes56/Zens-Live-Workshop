@@ -135,6 +135,10 @@ public override void ReceiveExtraAI(BinaryReader reader)
   switching one to Synced would also need `netUpdate` at those write sites; `StateAssignment` only covers statement
   writes. Revisit them if a design ever needs them synced.
 
+- **Repeating timeline blocks** (timeline-repeat.md): a repeating timed block's slots go back to their initial values
+  at the end of each cycle (`StateSlot.ResetIn` / `GeneratedStateFields.ResetAssignment`), so a "started" flag sets up
+  every cycle like the first.
+
 ## Common mistakes (compile but fail in-game)
 - A field on the block for per-projectile state: the block is shared by every projectile (and the generated field
   is per projectile, so previewer and export disagree).

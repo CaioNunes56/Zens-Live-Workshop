@@ -103,6 +103,9 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             return code;
         }
 
+        /// <summary>The slot back to its initial value (<see cref="Assignment"/> of its literal): a repeating block's new cycle.</summary>
+        public string ResetAssignment(IStateOwner owner, StateSlot slot) => Assignment(owner, slot, Literal(slot.ValueType, slot.InitialValue));
+
         /// <summary>One <c>private T name;</c> line per field (with <c>= initial</c> when it isn't the type's default).</summary>
         public void AppendDeclarations(StringBuilder builder)
         {

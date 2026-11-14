@@ -136,7 +136,7 @@ namespace ZensLiveWorkshop.Content.World
 
         public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
-            // The splash flashes (Splash Burst, Damage Pulse) with "Show damage area": drawn once per frame, by the first
+            // The splash flashes (Splash Burst, the splash on hit) with "Show damage area": drawn once per frame, by the first
             // dummy (a dummy is always there in the arena; the flash may outlive the projectile, e.g. a burst on death).
             if (WorkshopProject.Current.Stage.ShowDamageArea && IsFirstDummy())
                 DamageAreaFlashes.InWorld.Draw(spriteBatch, worldPosition => worldPosition - screenPos, 1f);

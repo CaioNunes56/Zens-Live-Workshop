@@ -62,6 +62,9 @@ graph.RemoveActions(b => b.Type == laneType && graph.EventOf(b) == GraphEventTyp
   `TimelineGuard`, `if (elapsedTicks == <start tick>)`). On the timeline the generator uses
   `BehaviorCodeGenerator.TimelineActionCode(block)` instead, which puts the chain inside the same guard. Timed and
   impact blocks override `ToString()`. Actions add generated usings with `RequiredUsings`.
+- Timeline repeat (timeline-repeat.md): a link from Spawn may carry a `TimelineRepeat` (`GraphLink.Repeat`), mirrored
+  onto its action by `BehaviorGraph.SyncTimelineRepeats` (called by every link-changing method). The timeline lanes'
+  repeat is NOT the Repeat flow node: no state, a stateless schedule.
 - Trigger limits only on TileImpact (`GraphEventInfo.CanRepeat`). Since the pierce stat HitNPC fires once per enemy
   hit (the texts say so since 2026-11-13), but its links still take no trigger limit and no Delay / Repeat
   (Plans/NewBlocks.md section 6). ExampleMod has no projectile killing itself inside OnHitNPC, so "despawn after N

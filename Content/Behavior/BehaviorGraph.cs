@@ -140,15 +140,19 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// event. <paramref name="limit"/> is the link's trigger limit (null = none). Throws when the action doesn't
         /// support the event, so an invalid combination can never be built.
         /// </summary>
-        public GraphLink AddAction(ActionBlock action, GraphEventType eventType, TriggerLimit limit)
+        public GraphLink AddAction(ActionBlock action, GraphEventType eventType, TriggerLimit limit) => AddAction(action, eventType, limit, null);
+
+        /// <summary><see cref="AddAction(ActionBlock, GraphEventType, TriggerLimit)"/> with the link's timeline repeat (Spawn only; null = none).</summary>
+        public GraphLink AddAction(ActionBlock action, GraphEventType eventType, TriggerLimit limit, TimelineRepeat repeat)
         {
             if (!action.Supports(eventType))
                 throw new InvalidOperationException($"{action.BlockName} does not support the {eventType} event.");
 
             ActionNode node = new ActionNode(action);
             _nodes.Add(node);
-            GraphLink link = new GraphLink(Event(eventType), GraphNode.ThenPin, node, limit);
+            GraphLink link = new GraphLink(Event(eventType), GraphNode.ThenPin, node, limit) { Repeat = repeat };
             _links.Add(link);
+            SyncTimelineRepeats();
             return link;
         }
 
@@ -163,7 +167,11 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// into it. On another event the node (with what follows it) is moved there, linked last; children that don't
         /// suit the new event are disconnected. Does nothing when <paramref name="original"/> isn't in the graph.
         /// </summary>
-        public void ReplaceAction(ActionBlock original, ActionBlock edited, GraphEventType eventType, TriggerLimit limit)
+        public void ReplaceAction(ActionBlock original, ActionBlock edited, GraphEventType eventType, TriggerLimit limit) =>
+            ReplaceAction(original, edited, eventType, limit, LinkInto(original)?.Repeat);
+
+        /// <summary><see cref="ReplaceAction(ActionBlock, ActionBlock, GraphEventType, TriggerLimit)"/> with the link's timeline repeat.</summary>
+        public void ReplaceAction(ActionBlock original, ActionBlock edited, GraphEventType eventType, TriggerLimit limit, TimelineRepeat repeat)
         {
             ActionNode node = NodeOf(original);
             if (node == null)
@@ -174,13 +182,47 @@ namespace ZensLiveWorkshop.Content.Behavior
             if (link != null && link.From is EventNode eventNode && eventNode.EventType == eventType)
             {
                 link.Limit = limit;
+                link.Repeat = repeat;
+                SyncTimelineRepeats();
                 return;
             }
 
             if (link != null)
                 _links.Remove(link);
-            _links.Add(new GraphLink(Event(eventType), GraphNode.ThenPin, node, limit));
+            _links.Add(new GraphLink(Event(eventType), GraphNode.ThenPin, node, limit) { Repeat = repeat });
             DisconnectInvalidDescendants(node);
+            SyncTimelineRepeats();
+        }
+
+        /// <summary>Sets the timeline repeat of the link into <paramref name="action"/> (null = none).</summary>
+        public void SetRepeat(ActionBlock action, TimelineRepeat repeat)
+        {
+            GraphLink link = LinkInto(action);
+            if (link == null)
+                return;
+            link.Repeat = repeat;
+            SyncTimelineRepeats();
+        }
+
+        /// <summary>The timeline repeat that applies to <paramref name="action"/> (its link is from Spawn and repeats), or null.</summary>
+        public TimelineRepeat RepeatOf(ActionBlock action)
+        {
+            GraphLink link = LinkInto(action);
+            return link != null && link.IsTimelineLink ? link.Repeat : null;
+        }
+
+        /// <summary>
+        /// Mirrors every link's <see cref="GraphLink.Repeat"/> onto its action (ActionBlock.TimelineRepeat: the block's own
+        /// tick rules read it), only for links from the Spawn event; every other action gets none. Called by every method
+        /// that changes links or replaces actions.
+        /// </summary>
+        private void SyncTimelineRepeats()
+        {
+            foreach (ActionNode node in _nodes.OfType<ActionNode>())
+            {
+                GraphLink link = LinkInto(node);
+                node.Action.TimelineRepeat = link != null && link.IsTimelineLink ? link.Repeat : null;
+            }
         }
 
         /// <summary>
@@ -192,6 +234,7 @@ namespace ZensLiveWorkshop.Content.Behavior
             ActionNode node = NodeOf(original);
             if (node != null)
                 node.Action = edited;
+            SyncTimelineRepeats();
         }
 
         /// <summary>True when <paramref name="action"/> sits straight on an event (timeline lane or event strip), not chained or a draft.</summary>
@@ -247,7 +290,9 @@ namespace ZensLiveWorkshop.Content.Behavior
             GraphLink existing = LinkInto(to);
             if (existing != null)
                 _links.Remove(existing);
-            _links.Add(new GraphLink(from, pin, to, null));
+            // The repeat travels with the action (it only applies while the action sits on the timeline).
+            _links.Add(new GraphLink(from, pin, to, null) { Repeat = existing?.Repeat });
+            SyncTimelineRepeats();
             return true;
         }
 
@@ -257,6 +302,7 @@ namespace ZensLiveWorkshop.Content.Behavior
             GraphLink link = LinkInto(node);
             if (link != null)
                 _links.Remove(link);
+            SyncTimelineRepeats();
         }
 
         /// <summary>Removes a node (not an event) and every link touching it; what followed it becomes a draft.</summary>
@@ -267,6 +313,7 @@ namespace ZensLiveWorkshop.Content.Behavior
 
             _nodes.Remove(node);
             _links.RemoveAll(link => link.From == node || link.To == node);
+            SyncTimelineRepeats();
         }
 
         /// <summary>Removes the action nodes whose block matches, with every link touching them.</summary>

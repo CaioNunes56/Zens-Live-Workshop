@@ -30,6 +30,7 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 | Scenario | File | Status |
 |---|---|---|
 | Behaviour graph: events -> actions/chains/Delay/Branch/Repeat (repeat every N, N times or until death), validation, previewer walk + codegen, trigger limits, views, checking codegen and previewer-vs-generated firing ticks | [patterns/behavior-graph.md](patterns/behavior-graph.md) | DRAFT |
+| Timeline repeat: any timeline block runs again every N seconds (N times or until death), stored on the Spawn link, one stateless schedule for runner + generated guards, the end moment and state reset per cycle, lane ghosts | [patterns/timeline-repeat.md](patterns/timeline-repeat.md) | DRAFT |
 | Adding a Branch condition (registered type: texts, parameters, state, previewer check + generated expression), condition keys for save/load | [patterns/conditions.md](patterns/conditions.md) | DRAFT |
 | Per-projectile state (counters, timers, flags, stored values) for blocks, flow nodes, conditions, links; multiplayer sync (SendExtraAI / ReceiveExtraAI, netUpdate; the in-world interpreter's sync order, BehaviorStateOwners) | [patterns/state-slots.md](patterns/state-slots.md) | DRAFT |
 | Creating a new action block (instant / timed / impact), adding a block category | [patterns/action-blocks.md](patterns/action-blocks.md) | DRAFT |

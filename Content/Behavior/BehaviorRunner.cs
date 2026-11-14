@@ -331,7 +331,13 @@ namespace ZensLiveWorkshop.Content.Behavior
             foreach (ActionBlock block in MotionPipeline.TimelinePassActions(_graph).ToList())
             {
                 if (!block.RunsOnTimelineTick(elapsedTicks))
+                {
+                    // A timed block's end moment (each cycle's, when it repeats), right after its window code (generated:
+                    // BehaviorCodeGenerator.TimelineActionCode).
+                    if (block is TimedActionBlock timed && timed.HasCycleEnd && timed.IsWindowEndTick(elapsedTicks))
+                        RunCycleEnd(timed);
                     continue;
+                }
 
                 RunAction(block);
                 ActionNode node = _graph.NodeOf(block);
@@ -340,6 +346,24 @@ namespace ZensLiveWorkshop.Content.Behavior
                 // What is chained after an instant action runs once, right after it (same tick).
                 if (block is InstantActionBlock)
                     RunChildren(node, GraphNode.ThenPin, null);
+            }
+        }
+
+        /// <summary>
+        /// A timed block's end moment, on the tick after each of its windows (generated twin:
+        /// BehaviorCodeGenerator.CycleEndCode): OnWindowEnd, then, for a repeating block, its state slots back to their
+        /// initial values (the next cycle sets up like the first: Orbit's angle, Follow Cursor's start speed).
+        /// </summary>
+        private void RunCycleEnd(TimedActionBlock block)
+        {
+            if (block.HasWindowEnd)
+                block.OnWindowEnd(_projectile);
+            if (block.TimelineSchedule.IsRepeating)
+            {
+                foreach (State.StateSlot slot in block.StateSlots)
+                {
+                    slot.ResetIn(_projectile, block);
+                }
             }
         }
 
@@ -399,10 +423,10 @@ namespace ZensLiveWorkshop.Content.Behavior
                     RunAction(block);
                     Report(_graph.NodeOf(block));
                 }
-                else if (block.HasWindowEnd && elapsedTicks == block.WindowEndTick)
+                else if (block.HasCycleEnd && block.IsWindowEndTick(elapsedTicks))
                 {
                     // The block's end moment, in its place in the stage (generated: right after its window code).
-                    block.OnWindowEnd(_projectile);
+                    RunCycleEnd(block);
                 }
             }
         }

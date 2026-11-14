@@ -36,7 +36,16 @@ namespace ZensLiveWorkshop.Content.Behavior
             if (latest <= lifetimeSeconds + Tolerance)
                 return false;
 
-            Scale(blocks, lifetimeSeconds / latest);
+            float factor = lifetimeSeconds / latest;
+            Scale(blocks, factor);
+            // Repeats keep their shape too (Plans/TimelineRepeat.md): "every" shrinks by the same factor (clamped to its
+            // minimum by the parameter; a timed block's repeat is also kept at least its window by the run rule).
+            foreach (ActionBlock block in blocks)
+            {
+                TimelineRepeat repeat = graph.RepeatOf(block);
+                if (repeat != null && repeat.Repeats)
+                    repeat.EverySeconds *= Math.Max(0f, factor);
+            }
             return true;
         }
 

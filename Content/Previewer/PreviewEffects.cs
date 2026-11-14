@@ -65,7 +65,7 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         private readonly List<Particle> _particles = new List<Particle>();
 
-        /// <summary>Splash flashes (Splash Burst, Damage Pulse), stepped with the simulation, drawn by PlayerPreviewer with "Show damage area".</summary>
+        /// <summary>Splash flashes (Splash Burst, the automatic splash on hit), stepped with the simulation, drawn by PlayerPreviewer with "Show damage area".</summary>
         public DamageAreaFlashes Flashes { get; } = new DamageAreaFlashes();
         private readonly List<Shake> _shakes = new List<Shake>();
         private readonly Random _random = new Random();

@@ -8,6 +8,9 @@ using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.CodeGeneration;
+using ZensLiveWorkshop.Content.Parameters;
+using System.Globalization;
 
 namespace ZensLiveWorkshop.Content.UI.BlockConfig
 {
@@ -41,6 +44,12 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
         private static readonly Color HintColor = Color.Orange;
         /// <summary>Gap between the max-triggers slider and the despawn checkbox.</summary>
         private const float TriggerRowGap = 12f;
+        /// <summary>Gap between the controls side by side in the repeat rows.</summary>
+        private const float RepeatRowGap = 12f;
+        /// <summary>Height and text scale of the repeat section's one-line notes (plain lines, cut to the width: ui-text-fit).</summary>
+        private const float RepeatNoteHeight = 20f;
+        private const float RepeatNoteScale = 0.8f;
+        private static readonly Color RepeatNoteColor = new Color(200, 200, 220);
 
         private const float SwatchSize = 24f;
         private const float SwatchGap = 8f;
@@ -66,6 +75,10 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
         private readonly ActionBlock _draft;
         private readonly TimedActionBlock _timedDraft;
         private StackPanel _timingArea;
+        /// <summary>The menu's own column (the timing area is sized from its content, then the column lays out again).</summary>
+        private StackPanel _layout;
+        private UIText _repeatNote;
+        private UIText _repeatClampNote;
         private readonly List<ColorSwatch> _swatches = new List<ColorSwatch>();
         private LinearSlider _startSlider;
         private LinearSlider _endSlider;
@@ -91,6 +104,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             UIPanel background = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill());
 
             StackPanel layout = new StackPanel().WithSize(Dim.Fill(), Dim.Fill());
+            _layout = layout;
 
             layout.InsertChild(new UIText(draft.BlockName, TitleTextScale, large: true));
             layout.InsertChild(WrappedText(draft.InfoTag));
@@ -154,14 +168,27 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             _timingArea = new StackPanel().WithSize(Dim.Fill(), Dim.Px(TimingAreaHeight));
             layout.InsertChild(_timingArea);
             BuildTimingArea(_timingArea);
+            FitTimingArea();
         }
 
         private void RebuildTimingArea()
         {
             _timingArea.Clear();
             BuildTimingArea(_timingArea);
+            FitTimingArea();
             _timingArea.Activate();
-            _timingArea.Recalculate();
+            _layout.Recalculate();
+        }
+
+        /// <summary>
+        /// The timing area is as tall as its content, at least <see cref="TimingAreaHeight"/> (so switching events with short
+        /// content doesn't move the rest): the repeat controls make it taller, and the options section below (the filling,
+        /// scrolling child) gets the rest of the menu. Every child of a timeline area has a pixel height (sliders, rows,
+        /// one-line notes), so <see cref="StackPanel.ContentHeight"/> is exact there.
+        /// </summary>
+        private void FitTimingArea()
+        {
+            _timingArea.Height.Set(Math.Max(TimingAreaHeight, _timingArea.ContentHeight), 0f);
         }
 
         private void BuildTimingArea(StackPanel area)
@@ -219,7 +246,122 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
                 _endSlider.ValueChanged += OnEndChanged;
                 layout.InsertChild(_endSlider);
             }
+
+            if (_draft.CanRepeatOnTimeline)
+            {
+                layout.InsertSpace(SliderGap);
+                BuildRepeatSection(layout);
+            }
         }
+
+        /// <summary>
+        /// The link's timeline repeat (Plans/TimelineRepeat.md), under the start / end sliders: a "Repeats" checkbox and, when
+        /// on, "Until" (it dies / N times) beside it, then "Every (seconds)" and the count side by side, and a one-line note
+        /// (how many runs fit in the lifetime; for a timed block, the shortest "every" its window allows). Rebuilt when
+        /// Repeats or Until change (what is shown changes); the notes follow every edit.
+        /// </summary>
+        private void BuildRepeatSection(StackPanel layout)
+        {
+            TimelineRepeat repeat = _request.RepeatDraft;
+            ParameterSet values = repeat.Settings;
+            _repeatNote = null;
+            _repeatClampNote = null;
+
+            Row firstRow = new Row(RepeatRowGap).WithWidth(Dim.Fill());
+            UIElement repeats = ParameterControls.Create(TimelineRepeat.RepeatsParameter, values, OnRepeatChanged);
+            if (repeat.Repeats)
+            {
+                UIElement until = ParameterControls.Create(TimelineRepeat.UntilParameter, values, OnRepeatChanged);
+                // Centred on the toggle's height (Row only sets Left / Width).
+                repeats.WithTop(Dim.Px((ParameterControls.OptionToggleHeight - Checkbox.DefaultHeight) / 2f));
+                firstRow.InsertChild(repeats);
+                firstRow.InsertChild(until);
+            }
+            else
+            {
+                firstRow.InsertChild(repeats);
+            }
+            layout.InsertChild(firstRow);
+
+            if (!repeat.Repeats)
+                return;
+
+            Row secondRow = new Row(RepeatRowGap).WithWidth(Dim.Fill());
+            float halfGap = RepeatRowGap / 2f;
+            secondRow.InsertChild(ParameterControls.Create(TimelineRepeat.EverySecondsParameter, values, OnRepeatChanged).WithWidth(Dim.Of(-halfGap, 0.5f)));
+            if (repeat.Until == RepeatUntil.Times)
+                secondRow.InsertChild(ParameterControls.Create(TimelineRepeat.TimesParameter, values, OnRepeatChanged).WithWidth(Dim.Of(-halfGap, 0.5f)));
+            layout.InsertChild(secondRow);
+
+            _repeatNote = RepeatNoteLine();
+            layout.InsertChild(_repeatNote);
+            if (_timedDraft != null)
+            {
+                _repeatClampNote = RepeatNoteLine();
+                layout.InsertChild(_repeatClampNote);
+            }
+            UpdateRepeatNotes();
+        }
+
+        private static UIText RepeatNoteLine()
+        {
+            UIText note = new UIText(string.Empty, RepeatNoteScale).WithSize(Dim.Fill(), Dim.Px(RepeatNoteHeight));
+            note.TextColor = RepeatNoteColor;
+            return note;
+        }
+
+        /// <summary>The notes are cut to the area's width, known only once laid out.</summary>
+        public override void Recalculate()
+        {
+            base.Recalculate();
+            UpdateRepeatNotes();
+        }
+
+        /// <summary>Repeats / Until change what is shown: rebuild after the click (DeferredUIActions); other edits only update the notes.</summary>
+        private void OnRepeatChanged(Parameter parameter)
+        {
+            if (parameter == TimelineRepeat.RepeatsParameter || parameter == TimelineRepeat.UntilParameter)
+            {
+                DeferredUIActions.Enqueue(RebuildTimingArea);
+                return;
+            }
+            UpdateRepeatNotes();
+        }
+
+        /// <summary>
+        /// "6 runs in this 3 s lifetime" (TimelineRepeat.Schedule.CycleStarts, the same rule the projectile uses), and for a
+        /// timed block "Repeats its whole window: every at least 0.53 s" when the chosen "every" is shorter than that.
+        /// Cut to the menu's width (TextShortener) so a line never runs past the edge.
+        /// </summary>
+        private void UpdateRepeatNotes()
+        {
+            if (_repeatNote == null || !_request.RepeatDraft.Repeats)
+                return;
+
+            int lifetimeTicks = WeaponCompiler.LifetimeTicks(WorkshopValues.Lifetime);
+            int startTick = TickRule.TimelineTick(_draft.StartTime);
+            int windowTicks = _timedDraft != null ? TickRule.TimelineTick(_timedDraft.StartTime + _timedDraft.Duration) - startTick : 0;
+            TimelineRepeat.Schedule schedule = TimelineRepeat.ScheduleFor(_request.RepeatDraft, startTick, windowTicks);
+            int runs = 0;
+            foreach (int _ in schedule.CycleStarts(lifetimeTicks))
+                runs++;
+
+            float width = _timingArea.GetInnerDimensions().Width;
+            string lifetime = WorkshopValues.Lifetime.ToString("0.##", CultureInfo.InvariantCulture);
+            SetNote(_repeatNote, $"{runs} run{(runs == 1 ? "" : "s")} in this {lifetime} s lifetime (every {Seconds(schedule.Every)} s)", width);
+
+            if (_repeatClampNote != null)
+            {
+                bool clamped = TickRule.WaitTicks(_request.RepeatDraft.EverySeconds) < TimelineRepeat.MinEveryTicks(windowTicks);
+                SetNote(_repeatClampNote, clamped ? $"Repeats its whole window: every at least {Seconds(TimelineRepeat.MinEveryTicks(windowTicks))} s" : string.Empty, width);
+                _repeatClampNote.TextColor = clamped ? HintColor : RepeatNoteColor;
+            }
+        }
+
+        private static string Seconds(int ticks) => (ticks / (float)TickRule.TicksPerSecond).ToString("0.##", CultureInfo.InvariantCulture);
+
+        private static void SetNote(UIText note, string text, float width) =>
+            note.SetText(width > 0f ? TextShortener.Shorten(text, width, RepeatNoteScale) : text);
 
         /// <summary>
         /// The link's trigger limit (event-run actions such as impact blocks): how many times the event runs the block
@@ -246,6 +388,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             if (_timedDraft == null)
             {
                 _draft.StartTime = start;
+                UpdateRepeatNotes();
                 return;
             }
 
@@ -261,6 +404,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
 
             _timedDraft.StartTime = start;
             _timedDraft.Duration = end - start;
+            UpdateRepeatNotes();
         }
 
         private void OnEndChanged(float end)
@@ -277,6 +421,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
             }
 
             _timedDraft.Duration = end - start;
+            UpdateRepeatNotes();
         }
 
         private void BuildColorSection(StackPanel layout)

@@ -47,7 +47,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 
         /// <summary>
         /// One splash with the projectile's damage, the Stats panel's style and percent; the enemy being hit (On hit NPC) is
-        /// left out (World.HitEnemy is -1 elsewhere). Shared with DamagePulseBlock.
+        /// left out (World.HitEnemy is -1 elsewhere).
         /// </summary>
         internal static void Burst(IBehaviorProjectile projectile)
         {

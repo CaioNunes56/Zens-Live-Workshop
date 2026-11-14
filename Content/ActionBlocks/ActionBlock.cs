@@ -87,6 +87,25 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         /// <summary>Whether a timeline action runs on tick <paramref name="elapsedTicks"/> (the generated time guard). False for blocks that can't sit on the timeline.</summary>
         public virtual bool RunsOnTimelineTick(int elapsedTicks) => false;
 
+        /// <summary>
+        /// Whether the block may repeat on the timeline (Plans/TimelineRepeat.md): true for every block; a block overrides it
+        /// only where repeating makes no sense. The config menu then hides "Repeats" and its repeat is ignored.
+        /// </summary>
+        public virtual bool CanRepeatOnTimeline => true;
+
+        /// <summary>
+        /// The repeat of the link that puts this block on the timeline (GraphLink.Repeat from the Spawn event), mirrored here
+        /// by BehaviorGraph so the block's tick rules follow it; null off the timeline. Placement, not an option: never in
+        /// <see cref="Settings"/>.
+        /// </summary>
+        internal TimelineRepeat TimelineRepeat { get; set; }
+
+        /// <summary>The repeat that applies: <see cref="TimelineRepeat"/> when the block may repeat, else none.</summary>
+        protected TimelineRepeat ActiveTimelineRepeat => CanRepeatOnTimeline ? TimelineRepeat : null;
+
+        /// <summary>When the block runs on the timeline: its start, window and repeat (TimelineRepeat.Schedule, stateless).</summary>
+        public virtual TimelineRepeat.Schedule TimelineSchedule => TimelineRepeat.ScheduleFor(ActiveTimelineRepeat, StartTick, 0);
+
         // --- Motion pipeline (Behavior.Motion.MotionPipeline): where the block's effect on the velocity goes. ---
 
         /// <summary>
@@ -303,12 +322,15 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         /// </summary>
         protected virtual string ActionStatements(GraphEventType eventType) => ActionStatements();
 
-        /// <summary>The timeline's time guard line: the action runs on the tick elapsedTicks == <see cref="ActionBlock.StartTick"/>.</summary>
+        /// <summary>
+        /// The timeline's time guard line: the action runs on the tick elapsedTicks == <see cref="ActionBlock.StartTick"/>, or,
+        /// repeating, on every cycle's first tick (<see cref="ActionBlock.TimelineSchedule"/>).
+        /// </summary>
         public string TimelineGuard =>
-            $"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} == {StartTick.ToString(CultureInfo.InvariantCulture)})\n";
+            $"\t\t\tif ({TimelineSchedule.Condition(WeaponCompiler.ElapsedTimeVariable)})\n";
 
-        /// <summary>On the timeline: once, on the tick <see cref="TimelineGuard"/> checks.</summary>
-        public sealed override bool RunsOnTimelineTick(int elapsedTicks) => elapsedTicks == StartTick;
+        /// <summary>On the timeline: on the ticks <see cref="TimelineGuard"/> checks.</summary>
+        public sealed override bool RunsOnTimelineTick(int elapsedTicks) => TimelineSchedule.RunsOn(elapsedTicks);
 
         /// <summary>Timeline code: the action at its tick, inside <see cref="TimelineGuard"/>.</summary>
         public sealed override string ToString()
@@ -342,14 +364,28 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
         /// The generated window test <c>elapsedTicks &gt;= StartTick &amp;&amp; elapsedTicks &lt;= EndTick</c>: the ticks the action
         /// runs on, which are also the ticks its motion stage applies on (the pipeline's default-forces check uses it too).
         /// </summary>
-        public string TimelineWindowCondition =>
-            $"{WeaponCompiler.ElapsedTimeVariable} >= {StartTick.ToString(CultureInfo.InvariantCulture)} && {WeaponCompiler.ElapsedTimeVariable} <= {EndTick.ToString(CultureInfo.InvariantCulture)}";
+        public string TimelineWindowCondition => TimelineSchedule.Condition(WeaponCompiler.ElapsedTimeVariable);
+
+        /// <summary>The window lasts from StartTick to EndTick; repeating, every cycle has the same window (TimelineRepeat.Schedule).</summary>
+        public override TimelineRepeat.Schedule TimelineSchedule => TimelineRepeat.ScheduleFor(ActiveTimelineRepeat, StartTick, EndTick - StartTick);
 
         /// <summary>The generated time window line: <c>if (</c><see cref="TimelineWindowCondition"/><c>)</c> (3-tab indent, newline).</summary>
         protected string TimelineWindowGuard => $"\t\t\tif ({TimelineWindowCondition})\n";
 
         /// <summary>On the timeline: every tick of <see cref="TimelineWindowGuard"/>'s window.</summary>
-        public sealed override bool RunsOnTimelineTick(int elapsedTicks) => TickRule.InWindow(elapsedTicks, StartTick, EndTick);
+        public sealed override bool RunsOnTimelineTick(int elapsedTicks) => TimelineSchedule.RunsOn(elapsedTicks);
+
+        /// <summary>
+        /// Whether <paramref name="elapsedTicks"/> is the tick after one of the block's windows (each cycle's, when it repeats):
+        /// the end moment (<see cref="OnWindowEnd"/>) and, for a repeating block, where its state starts over.
+        /// </summary>
+        public bool IsWindowEndTick(int elapsedTicks) => TimelineSchedule.IsEndTick(elapsedTicks);
+
+        /// <summary>
+        /// Whether something happens on the end ticks: <see cref="HasWindowEnd"/>, or a repeating block with state slots
+        /// (they start over each cycle, so a "started" flag sets up every cycle like the first).
+        /// </summary>
+        public bool HasCycleEnd => HasWindowEnd || (TimelineSchedule.IsRepeating && StateSlots.Count > 0);
 
         // --- The window's end (step 10, Follow Cursor): one extra moment, the tick after the window's last one. ---
 
@@ -373,7 +409,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks
 
         /// <summary>The generated guard line of the end moment (3-tab indent, newline).</summary>
         public string WindowEndGuard =>
-            $"\t\t\tif ({WeaponCompiler.ElapsedTimeVariable} == {WindowEndTick.ToString(CultureInfo.InvariantCulture)}) // {BlockName}: its window is over\n";
+            $"\t\t\tif ({TimelineSchedule.EndCondition(WeaponCompiler.ElapsedTimeVariable)}) // {BlockName}: its window is over\n";
     }
 
     /// <summary>
