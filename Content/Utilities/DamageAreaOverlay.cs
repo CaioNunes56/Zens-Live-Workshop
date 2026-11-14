@@ -52,7 +52,26 @@ namespace ZensLiveWorkshop.Content.Utilities
             Texture2D disc = Disc();
             float scale = screenRadius / DiscTextureRadius;
             spriteBatch.Draw(disc, screenCenter, null, FillColor, 0f, new Vector2(DiscTextureRadius, DiscTextureRadius), scale, SpriteEffects.None, 0f);
+            DrawOutline(spriteBatch, screenCenter, screenRadius);
+        }
 
+        /// <summary>
+        /// A Wave Block ring's band that can hit this tick (Behavior.Children.WaveRing.Band): its outer and inner outlines,
+        /// in screen pixels. No fill: the ring's own drawing is the fill.
+        /// </summary>
+        public static void DrawBand(SpriteBatch spriteBatch, Vector2 screenCenter, float innerScreenRadius, float outerScreenRadius)
+        {
+            if (outerScreenRadius <= 0f)
+                return;
+
+            DrawOutline(spriteBatch, screenCenter, outerScreenRadius);
+            if (innerScreenRadius > 0f)
+                DrawOutline(spriteBatch, screenCenter, innerScreenRadius);
+        }
+
+        /// <summary>The circle's outline: a polygon of MagicPixel strips, <see cref="OutlineThickness"/> thick at any size.</summary>
+        private static void DrawOutline(SpriteBatch spriteBatch, Vector2 screenCenter, float screenRadius)
+        {
             Texture2D pixel = TextureAssets.MagicPixel.Value;
             Vector2 previous = screenCenter + new Vector2(screenRadius, 0f);
             for (int i = 1; i <= OutlineSegments; i++)

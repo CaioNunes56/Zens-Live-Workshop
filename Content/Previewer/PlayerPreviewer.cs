@@ -26,6 +26,8 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         /// <summary>The menu's particles and screen shake (vanilla dust and the camera only exist in a world), stepped with the projectiles.</summary>
         private readonly PreviewEffects _effects = new PreviewEffects();
+        /// <summary>The child projectiles (Wave Block rings), stepped and drawn with the projectiles; they outlive their parent.</summary>
+        private readonly PreviewChildren _children = new PreviewChildren();
         /// <summary>The blocks' world in the menu (IBehaviorWorld): given to every projectile, writes into <see cref="_effects"/>.</summary>
         private readonly PreviewWorld _world;
         /// <summary>This frame's shake, in screen pixels: added to everything the simulation draws (not to the collision box).</summary>
@@ -49,7 +51,7 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         public PlayerPreviewer()
         {
-            _world = new PreviewWorld(_effects);
+            _world = new PreviewWorld(_effects, _children);
             Width.Set(0, 1f);
             Height.Set(0, 1f);
             SetPadding(40f);
@@ -205,6 +207,7 @@ namespace ZensLiveWorkshop.Content.Previewer
                 {
                     proj.AI();
                 }
+                _children.Step();
                 _effects.Step();
                 _accumulatedTime -= FixedTimeStep;
             }
@@ -213,6 +216,8 @@ namespace ZensLiveWorkshop.Content.Previewer
             // from the player (the menu's camera stand-in).
             _shakeScreenOffset = -_effects.ShakeOffset(ownerCenter) * _zoom;
             _effects.DrawParticles(spriteBatch, DrawPosition, _zoom, _previewerArea);
+            // Children (Wave rings) behind the projectiles, culled and cropped to the box.
+            _children.Draw(spriteBatch, DrawPosition, _zoom, _previewerArea);
 
             foreach (SimulatorProjectile proj in _displayProjectiles)
             {
@@ -243,6 +248,7 @@ namespace ZensLiveWorkshop.Content.Previewer
             if (WorkshopValues.ShowDamageArea)
             {
                 _effects.Flashes.Draw(spriteBatch, DrawPosition, _zoom);
+                _children.DrawDamageBands(spriteBatch, DrawPosition, _zoom);
                 foreach (SimulatorProjectile proj in _displayProjectiles)
                 {
                     if (proj.Active)

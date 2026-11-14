@@ -301,7 +301,7 @@ options; "Choose sprite..." sized by `LabeledButton.WidthFor`. Heights: 7 slider
   ChildSpawners, WaveRing, RingWave); `IBehaviorWorld.SpawnChild`; `IBehaviorProjectile.Knockback` (both facades).
 - [x] 3. WaveBlock (parameters and hints, events, icon), the shared sprite choice extracted from TransformBlock, the
   built-in segment texture; room numbers measured.
-- [ ] 4. Menu host: PreviewChildren / PreviewChild, PreviewWorld.SpawnChild, PlayerPreviewer step + draw, band with
+- [x] 4. Menu host: PreviewChildren / PreviewChild, PreviewWorld.SpawnChild, PlayerPreviewer step + draw, band with
   "Show damage area".
 - [ ] 5. World host: ChildProjectile, RealChildBody, ChildSpawnSource, RealWorld.SpawnChild; check the UNVERIFIED draw
   overload by reflection.

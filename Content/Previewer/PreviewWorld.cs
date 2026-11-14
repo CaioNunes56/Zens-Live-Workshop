@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.Behavior.Children;
 
 namespace ZensLiveWorkshop.Content.Previewer
 {
@@ -22,10 +23,13 @@ namespace ZensLiveWorkshop.Content.Previewer
         private const int NoEnemy = -1;
 
         private readonly PreviewEffects _effects;
+        /// <summary>The previewer's child projectiles (Wave Block rings); null = spawns are discarded (<see cref="Detached"/>).</summary>
+        private readonly PreviewChildren _children;
 
-        public PreviewWorld(PreviewEffects effects)
+        public PreviewWorld(PreviewEffects effects, PreviewChildren children = null)
         {
             _effects = effects;
+            _children = children;
         }
 
         /// <summary>
@@ -95,9 +99,7 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// <summary>Into the previewer's flashes (PreviewEffects), drawn with "Show damage area".</summary>
         public void FlashDamageArea(Vector2 center, float radius) => _effects?.Flashes.Add(center, radius);
 
-        /// <summary>Placeholder until the previewer's children exist (Plans/EffectBlocks.md step 4).</summary>
-        public void SpawnChild(Behavior.Children.ChildSpawn spawn)
-        {
-        }
+        /// <summary>Into the previewer's children (PreviewChildren): first tick on the next simulation tick.</summary>
+        public void SpawnChild(ChildSpawn spawn) => _children?.Add(spawn);
     }
 }
