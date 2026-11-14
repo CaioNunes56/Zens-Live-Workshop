@@ -14,6 +14,12 @@ namespace ZensLiveWorkshop.Content.UI.Components
         /// <summary>How wide <paramref name="text"/> draws at <paramref name="scale"/> (UIText's font), in pixels.</summary>
         public static float Width(string text, float scale) => FontAssets.MouseText.Value.MeasureString(text ?? string.Empty).X * scale;
 
+        /// <summary>
+        /// How wide <paramref name="text"/> draws in a <c>large: true</c> UIText at <paramref name="scale"/>: the big font
+        /// (FontAssets.DeathText, which tModLoader's UIAutoScaleTextTextPanel also uses for large text), in pixels.
+        /// </summary>
+        public static float LargeWidth(string text, float scale) => FontAssets.DeathText.Value.MeasureString(text ?? string.Empty).X * scale;
+
         /// <summary><paramref name="text"/> as is when it fits <paramref name="width"/> at <paramref name="scale"/>, else cut with "...".</summary>
         public static string Shorten(string text, float width, float scale)
         {

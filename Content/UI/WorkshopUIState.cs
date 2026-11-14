@@ -12,6 +12,7 @@ using Terraria.UI;
 using ZensLiveWorkshop.Content.Previewer;
 using ZensLiveWorkshop.Content.Projectiles;
 using ZensLiveWorkshop.Content.Saving;
+using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.UI.Windows;
 using ZensLiveWorkshop.Content.Workshop;
@@ -60,11 +61,18 @@ namespace ZensLiveWorkshop.Content.UI
             Height.Set(0, 1f);
             _backgroundContainer = CreateContainer();
 
-            _creationMenu = SizeWindow(new CreationSelectionWindow());
-
-            _creationMenu.SpriteSelected += (path) => GetOutputDestination(path);
+            _creationMenu = CreateCreationMenu();
             _backgroundContainer.Append(_creationMenu);
             Append(_backgroundContainer);
+        }
+
+        /// <summary>The creation menu at its root: a sprite pick continues with the output folder, a saved project opens straight away.</summary>
+        private CreationSelectionWindow CreateCreationMenu()
+        {
+            CreationSelectionWindow menu = SizeWindow(new CreationSelectionWindow());
+            menu.SpriteSelected += (path) => GetOutputDestination(path);
+            menu.ProjectOpener = OpenFromList;
+            return menu;
         }
 
         /// <summary>
@@ -135,17 +143,46 @@ namespace ZensLiveWorkshop.Content.UI
         }
 
         /// <summary>
-        /// Opens a saved project straight into the workshop window (no sprite or folder steps). False with the reason when
-        /// its file can't be read; the open project is then untouched. What the open skipped is shown over the window.
+        /// Opens a saved project straight into the workshop window (no sprite or folder steps), for the project lists:
+        /// null when it opened, else the reason its file can't be read (the open project is then untouched). The window is
+        /// swapped after the click that asked for it is handled (the list doing the asking is inside the old tree), then
+        /// what the open skipped is shown over it.
         /// </summary>
-        public bool OpenProject(string folder, bool fromBackup, out string error)
+        private string OpenFromList(string folder, bool fromBackup)
         {
-            if (!ProjectSession.TryOpen(folder, fromBackup, out error))
-                return false;
+            if (!ProjectSession.TryOpen(folder, fromBackup, out string error))
+                return error;
 
-            WorkshopProjectiles.KillLocalPlayers();
-            ShowWorkshopWindow();
-            return true;
+            DeferredUIActions.Enqueue(() =>
+            {
+                WorkshopProjectiles.KillLocalPlayers();
+                ShowWorkshopWindow();
+                ShowLoadReport();
+            });
+            return null;
+        }
+
+        private const string ReportTitleFormat = "Opened {0}, with {1} change(s):";
+        private const string ReportOkText = "OK";
+        /// <summary>The load report's share of the workshop window (it scrolls inside).</summary>
+        private const float ReportWidthShare = 0.6f;
+        private const float ReportHeightShare = 0.5f;
+
+        /// <summary>What the last open skipped or changed, over the workshop window; nothing after a clean open.</summary>
+        private void ShowLoadReport()
+        {
+            LoadReport report = ProjectSession.TakeReport();
+            if (report == null || _workshopWindow == null)
+                return;
+
+            MessagePopup popup = null;
+            WorkshopWindow window = _workshopWindow;
+            popup = new MessagePopup(
+                string.Format(System.Globalization.CultureInfo.InvariantCulture, ReportTitleFormat, WorkshopValues.CurrentWeapon.Name, report.Lines.Count),
+                report.Lines,
+                new StyleDimensionPair(Dim.Pct(ReportWidthShare), Dim.Pct(ReportHeightShare)),
+                new (string, Action)[] { (ReportOkText, () => DeferredUIActions.Enqueue(() => window.ClosePopup(popup))) });
+            window.ShowPopup(popup);
         }
 
         /// <summary>"New project...": the open one is saved when it changed, then the creation menu shows again from its root.</summary>
@@ -156,8 +193,7 @@ namespace ZensLiveWorkshop.Content.UI
             {
                 RemoveStageControls();
                 _workshopWindow = null;
-                _creationMenu = SizeWindow(new CreationSelectionWindow());
-                _creationMenu.SpriteSelected += (path) => GetOutputDestination(path);
+                _creationMenu = CreateCreationMenu();
                 _backgroundContainer.RemoveAllChildren();
                 _backgroundContainer.Append(_creationMenu);
                 _creationMenu.Activate();
@@ -176,6 +212,8 @@ namespace ZensLiveWorkshop.Content.UI
             // Only the menu simulates the preview; in the arena the world is the previewer (decision 4).
             bool showPreviewerBox = _layout == WorkshopUILayout.FullScreen;
             _workshopWindow = SizeWindow(new WorkshopWindow(showPreviewerBox));
+            _workshopWindow.ProjectOpener = OpenFromList;
+            _workshopWindow.NewProjectRequested += StartNewProject;
             _backgroundContainer.Append(_workshopWindow);
 
             _workshopWindow.Activate();

@@ -24,6 +24,8 @@ namespace ZensLiveWorkshop.Content.UI.SelectionCards
         /// <summary>Space between the card's edge and the art, in pixels.</summary>
         private const float ArtInset = 12f;
         private const float LabelTextScale = 0.6f;
+        /// <summary>Room kept free on each side of the label inside its bar, in pixels.</summary>
+        private const float LabelSideInset = 6f;
         private const string ComingSoonText = "Coming soon";
 
         private static readonly Color UpcomingBackground = Color.Black;
@@ -39,6 +41,9 @@ namespace ZensLiveWorkshop.Content.UI.SelectionCards
 
         private readonly Asset<Texture2D> _art;
         private readonly UIPanel _labelBar;
+        private readonly UIText _label;
+        /// <summary>The scale the label is drawn at now (smaller than LabelTextScale when the card is too narrow for it).</summary>
+        private float _labelScale = LabelTextScale;
 
         public CreationCategory Category { get; }
 
@@ -64,8 +69,24 @@ namespace ZensLiveWorkshop.Content.UI.SelectionCards
             label.IgnoresMouseInteraction = true;
             if (category.Upcoming)
                 label.TextColor = UpcomingLabelColor;
+            _label = label;
             _labelBar.Append(label);
             Append(_labelBar);
+        }
+
+        /// <summary>The label fits its bar (pattern ui-text-fit): drawn smaller when the card is too narrow for it at full size.</summary>
+        public override void Recalculate()
+        {
+            base.Recalculate();
+            float room = _labelBar.GetInnerDimensions().Width - (2f * LabelSideInset);
+            float fullWidth = TextShortener.LargeWidth(Category.Label, LabelTextScale);
+            float scale = room > 0f && fullWidth > room ? LabelTextScale * room / fullWidth : LabelTextScale;
+            if (scale != _labelScale)
+            {
+                _labelScale = scale;
+                _label.SetText(Category.Label, scale, true);
+                _labelBar.Recalculate();
+            }
         }
 
         public override void LeftClick(UIMouseEvent evt)

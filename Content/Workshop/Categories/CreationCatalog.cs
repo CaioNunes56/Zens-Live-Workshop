@@ -22,9 +22,15 @@ namespace ZensLiveWorkshop.Content.Workshop.Categories
         private static readonly Color BossAccent = new Color(140, 40, 40);
         private static readonly Color BiomesAccent = new Color(48, 128, 96);
         private static readonly Color OtherAccent = new Color(96, 96, 112);
+        private static readonly Color ProjectsAccent = new Color(40, 104, 136);
+
+        /// <summary>The "My projects" card's key and label (the saved projects list, Plans/ProjectSaveLoad.md).</summary>
+        public const string ProjectsKey = "Projects";
+        public const string ProjectsLabel = "My projects";
 
         public static readonly CreationCategory Root = new CreationCategory(RootKey, RootLabel, CardArt.Item(ItemID.HammerStatue), OtherAccent, children: new[]
         {
+            new CreationCategory(ProjectsKey, ProjectsLabel, CardArt.Item(ItemID.Book), ProjectsAccent, opensProjects: true),
             new CreationCategory("Weapons", "Weapons", CardArt.Item(ItemID.TerraBlade), WeaponsAccent, children: new[]
             {
                 new CreationCategory("Weapons.Melee", "Melee", CardArt.Item(ItemID.NightsEdge), MeleeAccent, weaponClass: SupportedWeaponClass.Melee),

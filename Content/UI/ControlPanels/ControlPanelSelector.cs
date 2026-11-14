@@ -12,7 +12,9 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
     /// The workshop window's top bar: one labelled tab per control panel (Motion | Stats | Behaviour), the open one
     /// highlighted, and at the right end the Export button, always there whatever panel is open (it writes the generated
     /// weapon into the chosen output folder, WeaponCompiler.ExportWeapon), with the export folder just before it
-    /// (<see cref="OutputFolderButton"/>; clicking it raises <see cref="OutputFolderRequested"/>).
+    /// (<see cref="OutputFolderButton"/>; clicking it raises <see cref="OutputFolderRequested"/>), and between them the
+    /// <see cref="ProjectButton"/> (save state square; clicking it raises <see cref="ProjectMenuRequested"/>,
+    /// Plans/ProjectSaveLoad.md). Export writes the project first when it changed.
     /// </summary>
     internal class ControlPanelSelector : UIElement
     {
@@ -46,6 +48,9 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         /// <summary>The user clicked the export folder: the owner lets them choose another one. Nothing has changed yet.</summary>
         public event Action OutputFolderRequested;
 
+        /// <summary>The user clicked "Project": the owner opens the Project menu under it (the button's rectangle, UI coordinates).</summary>
+        public event Action<Microsoft.Xna.Framework.Rectangle> ProjectMenuRequested;
+
         public override void OnInitialize()
         {
             _layout = new StackPanel().WithSize(Dim.Fill(), Dim.Fill());
@@ -74,6 +79,11 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             folder.OnLeftClick += (evt, element) => OutputFolderRequested?.Invoke();
             folderArea.Append(folder);
             row.InsertFillingChild(folderArea);
+
+            // The project menu (Plans/ProjectSaveLoad.md): save now / a copy, open another, start a new one.
+            ProjectButton project = new ProjectButton(TabHeight, TabTextScale);
+            project.OnLeftClick += (evt, element) => ProjectMenuRequested?.Invoke(project.GetDimensions().ToRectangle());
+            row.InsertChild(project);
 
             LabeledButton export = new LabeledButton(ExportText, ExportWidth, TabHeight, TabTextScale);
             export.OnLeftClick += (evt, element) =>

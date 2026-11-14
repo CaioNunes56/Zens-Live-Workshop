@@ -32,10 +32,13 @@ namespace ZensLiveWorkshop.Content.Workshop.Categories
         /// <summary>The weapon class a leaf starts; null on non-leaves and on upcoming nodes.</summary>
         public SupportedWeaponClass? WeaponClass { get; }
 
+        /// <summary>A leaf that opens the saved projects list instead of a creation (the "My projects" card, Plans/ProjectSaveLoad.md).</summary>
+        public bool OpensProjects { get; }
+
         public bool IsLeaf => Children.Count == 0;
 
         public CreationCategory(string key, string label, CardArt art, Color accentColor, bool upcoming = false,
-            IReadOnlyList<CreationCategory> children = null, SupportedWeaponClass? weaponClass = null)
+            IReadOnlyList<CreationCategory> children = null, SupportedWeaponClass? weaponClass = null, bool opensProjects = false)
         {
             Key = key ?? throw new ArgumentNullException(nameof(key));
             Label = label ?? throw new ArgumentNullException(nameof(label));
@@ -44,9 +47,12 @@ namespace ZensLiveWorkshop.Content.Workshop.Categories
             Upcoming = upcoming;
             Children = children ?? Array.Empty<CreationCategory>();
             WeaponClass = upcoming ? null : weaponClass;
+            OpensProjects = !upcoming && opensProjects;
 
             if (!IsLeaf && weaponClass != null)
                 throw new ArgumentException($"{key}: only a leaf can set a weapon class.", nameof(weaponClass));
+            if ((!IsLeaf || weaponClass != null) && opensProjects)
+                throw new ArgumentException($"{key}: only a leaf without a weapon class can open the projects list.", nameof(opensProjects));
         }
     }
 }

@@ -5,6 +5,7 @@ using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
+using ZensLiveWorkshop.Content.UI.Projects;
 using ZensLiveWorkshop.Content.UI.SelectionCards;
 using ZensLiveWorkshop.Content.UI.SpritePicker;
 using ZensLiveWorkshop.Content.Workshop;
@@ -21,6 +22,8 @@ namespace ZensLiveWorkshop.Content.UI.Windows
     /// stores it in <see cref="WorkshopValues.ProjectileSpriteCut"/> and raises <see cref="SpriteSelected"/>
     /// (<see cref="WorkshopUIState"/> continues with the output folder). Back first cancels an open popup (the sprite
     /// cutter) like Escape does, else goes one level up; hidden at the root. The host sizes this element.
+    /// The "My projects" leaf (<see cref="CreationCategory.OpensProjects"/>) shows the saved projects list instead
+    /// (<see cref="ProjectPickerWindow"/>, Plans/ProjectSaveLoad.md), opening through <see cref="ProjectOpener"/>.
     /// </summary>
     internal class CreationSelectionWindow : UIElement
     {
@@ -43,6 +46,9 @@ namespace ZensLiveWorkshop.Content.UI.Windows
         /// <summary>A sprite and its cut were chosen: the sprite's file path.</summary>
         public event Action<string> SpriteSelected;
 
+        /// <summary>How the host opens a saved project (folder, from its backup): null when it opened, else why not.</summary>
+        public Func<string, bool, string> ProjectOpener { get; set; }
+
         public override void OnInitialize()
         {
             base.OnInitialize();
@@ -57,7 +63,9 @@ namespace ZensLiveWorkshop.Content.UI.Windows
 
         private CreationCategory Current => _path.Count > 0 ? _path.Peek() : CreationCatalog.Root;
 
-        private bool ShowingSpriteList => _path.Count > 0 && _path.Peek().IsLeaf;
+        private bool ShowingSpriteList => _path.Count > 0 && _path.Peek().IsLeaf && !_path.Peek().OpensProjects;
+
+        private bool ShowingProjects => _path.Count > 0 && _path.Peek().OpensProjects;
 
         /// <summary>Rebuilds the header and the content for the current level (the StackPanel can't swap one child).</summary>
         private void Rebuild()
@@ -66,7 +74,9 @@ namespace ZensLiveWorkshop.Content.UI.Windows
             _layout.InsertChild(BuildHeader());
             _layout.InsertSpace(ContentGap);
 
-            UIElement content = ShowingSpriteList ? BuildSpritePicker(Current) : BuildCardGrid(Current);
+            UIElement content = ShowingProjects ? new ProjectPickerWindow(OpenProject, showCancelButton: false)
+                : ShowingSpriteList ? BuildSpritePicker(Current)
+                : BuildCardGrid(Current);
             content.WithWidth(Dim.Fill());
             _layout.InsertFillingChild(content);
 
@@ -130,7 +140,7 @@ namespace ZensLiveWorkshop.Content.UI.Windows
             if (category.Upcoming)
                 return;
 
-            if (category.IsLeaf)
+            if (category.IsLeaf && !category.OpensProjects)
             {
                 if (category.WeaponClass == null)
                     return;   // a leaf kind this window doesn't handle yet
@@ -141,6 +151,10 @@ namespace ZensLiveWorkshop.Content.UI.Windows
             _path.Push(category);
             Rebuild();
         }
+
+        private string OpenProject(string folder, bool fromBackup) => ProjectOpener?.Invoke(folder, fromBackup) ?? NoOpenerText;
+
+        private const string NoOpenerText = "Projects can't be opened from here.";
 
         /// <summary>Back: what Escape does first (cancel the topmost popup, e.g. the sprite cutter), else one level up.</summary>
         private void GoBack()

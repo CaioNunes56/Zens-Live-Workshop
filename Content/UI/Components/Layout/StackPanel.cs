@@ -44,6 +44,10 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
             _layoutChildren.Width.Set(0, 1f);
             _layoutChildren.Height.Set(0, 1f);
             _layoutChildren.ListPadding = DefaultChildGap;
+            // Children stay in insertion order. UIList sorts by CompareTo on every Add, and UIElement.CompareTo is 0 for
+            // all, which List.Sort only keeps in order for small lists; tModLoader's UIList docs (UIList.TML.cs) give
+            // this empty sort for lists filled in order, as its mod config lists use.
+            _layoutChildren.ManualSortMethod = _ => { };
             SetPadding(padding);
             base.Append(_layoutChildren);
         }

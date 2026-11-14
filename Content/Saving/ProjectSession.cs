@@ -146,9 +146,13 @@ namespace ZensLiveWorkshop.Content.Saving
                     TryKeepOpenedBackup(folder);
             }
             BecameCurrent();
-            // From the backup: an empty baseline differs from any content, so the damaged file is rewritten at the next autosave.
-            if (Folder != null)
-                _baseline = fromBackup ? string.Empty : ContentText();
+            // From the backup: an empty baseline differs from any content, so the damaged file is rewritten at the next
+            // autosave. Otherwise the baseline is taken once the window shows it (WorkshopOpened).
+            if (fromBackup && Folder != null)
+            {
+                _baseline = string.Empty;
+                _baselineWhenShown = false;
+            }
             _pendingReport = result.Report.IsEmpty ? null : result.Report;
             foreach (string line in result.Report.Lines)
             {
@@ -169,9 +173,25 @@ namespace ZensLiveWorkshop.Content.Saving
             return SaveNow();
         }
 
+        /// <summary>
+        /// A project folder was deleted from the list: when it is the open project's, the project goes on unsaved (a new
+        /// folder is made only if it changes again: deleting it was the user's choice).
+        /// </summary>
+        public static void ForgetFolder(string folder)
+        {
+            if (Folder == null || !string.Equals(Path.GetFullPath(Folder), Path.GetFullPath(folder), StringComparison.OrdinalIgnoreCase))
+                return;
+            Folder = null;
+            LastSavedUtc = null;
+            _baseline = ContentText();
+            _unsaved = false;
+            _unsavedSinceUtc = null;
+        }
+
         private static void BecameCurrent()
         {
             _baseline = null;
+            _baselineWhenShown = true;
             _unsaved = false;
             _unsavedSinceUtc = null;
             _lastFailureUtc = null;
@@ -180,14 +200,20 @@ namespace ZensLiveWorkshop.Content.Saving
             Revision++;
         }
 
+        /// <summary>True from the moment a project became current until its workshop window shows it (WorkshopOpened).</summary>
+        private static bool _baselineWhenShown;
+
         /// <summary>
-        /// The workshop window opened on the current project: a project never written takes what it shows now as its
-        /// starting point, so only a real change (not choosing the export folder) makes it worth writing.
+        /// The workshop window opened on the current project: what it shows now is the starting point, so only a real
+        /// change makes the project worth writing. Taken after the window is built, because building it can add what the
+        /// views create on first use (the event nodes) and a new project's export folder is chosen just before.
         /// </summary>
         public static void WorkshopOpened()
         {
-            if (Folder == null && _baseline == null)
-                _baseline = ContentText();
+            if (!_baselineWhenShown)
+                return;
+            _baselineWhenShown = false;
+            _baseline = ContentText();
         }
 
         // ---------------------------------------------------------------- saving

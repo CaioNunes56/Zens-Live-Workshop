@@ -5,10 +5,12 @@ using System.ComponentModel;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
 using ZensLiveWorkshop.Content.Previewer;
+using ZensLiveWorkshop.Content.Saving;
 using ZensLiveWorkshop.Content.UI.BlockConfig;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.UI.ControlPanels;
+using ZensLiveWorkshop.Content.UI.Projects;
 using ZensLiveWorkshop.Content.Workshop;
 
 namespace ZensLiveWorkshop.Content.UI.Windows
@@ -47,6 +49,17 @@ namespace ZensLiveWorkshop.Content.UI.Windows
         private ModalPopup _activeModal;
         /// <summary>Popups opened through <see cref="IPopupHost"/> (e.g. by a block's options), by their content.</summary>
         private readonly Dictionary<UIElement, ModalPopup> _hostedPopups = new();
+        /// <summary>The open Project menu, or null (at most one).</summary>
+        private ProjectMenu _projectMenu;
+
+        /// <summary>
+        /// How this window's host opens a saved project (folder, from its backup): null when it opened (the host then
+        /// replaces this window), else why it couldn't. Set by WorkshopUIState before the window is activated.
+        /// </summary>
+        public Func<string, bool, string> ProjectOpener { get; set; }
+
+        /// <summary>The Project menu's "New project...": the host goes back to the creation menu.</summary>
+        public event Action NewProjectRequested;
 
         /// <param name="showPreviewerBox">True to simulate the preview in a <see cref="PlayerPreviewerBox"/> (the main
         /// menu); false when the world is the previewer (the arena): no box is created.</param>
@@ -76,6 +89,7 @@ namespace ZensLiveWorkshop.Content.UI.Windows
                 RefreshControlPanel();
             };
             _controlPanelSelector.OutputFolderRequested += OpenOutputFolderPicker;
+            _controlPanelSelector.ProjectMenuRequested += OpenProjectMenu;
 
             Append(_backgroundPanel);
 
@@ -304,6 +318,57 @@ namespace ZensLiveWorkshop.Content.UI.Windows
             {
                 popup.Close();
             }
+        }
+
+        /// <summary>
+        /// The Project menu (Plans/ProjectSaveLoad.md) under the Project button. Its actions close it first (after the
+        /// click is handled); Save a copy and opening another project make the host rebuild this window.
+        /// </summary>
+        private void OpenProjectMenu(Rectangle anchor)
+        {
+            if (_projectMenu != null)
+                return;
+
+            ProjectMenu menu = new ProjectMenu();
+            _projectMenu = menu;
+            void Close() => DeferredUIActions.Enqueue(() =>
+            {
+                ClosePopup(menu);
+                if (_projectMenu == menu)
+                    _projectMenu = null;
+            });
+            menu.Cancelled += Close;
+            menu.SaveNowClicked += () =>
+            {
+                Close();
+                ProjectSession.SaveNow();
+            };
+            menu.SaveCopyClicked += () =>
+            {
+                Close();
+                ProjectSession.SaveACopy();
+            };
+            menu.OpenClicked += () =>
+            {
+                Close();
+                DeferredUIActions.Enqueue(OpenProjectPicker);
+            };
+            menu.NewClicked += () =>
+            {
+                Close();
+                NewProjectRequested?.Invoke();
+            };
+            ShowPopupAt(menu, anchor);
+        }
+
+        /// <summary>"Open another project...": the saved projects list as a popup; opening one replaces this window.</summary>
+        private void OpenProjectPicker()
+        {
+            if (ProjectOpener == null)
+                return;
+            ProjectPickerPopup picker = null;
+            picker = new ProjectPickerPopup(ProjectOpener, () => DeferredUIActions.Enqueue(() => ClosePopup(picker)));
+            ShowPopup(picker);
         }
 
         /// <summary>
