@@ -164,9 +164,13 @@ so custom sections look like generated ones.
 - Localization (later, ARCHITECTURE_REVIEW 5.7): the key is the stable part. Planned keys:
   `Mods.ZensLiveWorkshop.{OwnerType}.{Key}.Label`, `.Options.{EnumMember}.Label` / `.Description`. `Label` and the
   option texts stay as the English fallback. Nothing in code builds these keys yet.
-- Save/load (later): write `Key -> GetValue(...)` per owner (enums by member name), read back with `TrySetValue`,
-  which clamps old values into the current ranges. `CustomParameter` values (Transform's `ProjectileSprite`) need
-  their own serialization.
+- Save/load (built 2026-11-14, pattern project-save-load.md, DRAFT): `Saving.SettingsCodec` writes every value of
+  every ParameterSet by key in declaration order (`ParameterSet.GetBaseValue`: never a lane's value; enums by member
+  name, ChoiceParameter by its key), defaults included, and its automation lanes; reading goes through
+  `TrySetValue`, which clamps old values into the current ranges (unknown keys and refused values are reported).
+  A new parameter is saved with no extra code. `CustomParameter` values need a codec in SettingsCodec: today
+  `ProjectileSprite` (SpriteCodec) and `CustomParameter<string> { HoldsFilePath = true }` (a user file, copied into the
+  project: the Sound Block's File); any other custom type is NOT saved until its codec is added.
 
 ## Common mistakes (compile but fail in-game)
 - Declaring a parameter whose `VisibleWhen` uses `ModeParameter.IsAnyOf(...)` ABOVE `ModeParameter`: the static

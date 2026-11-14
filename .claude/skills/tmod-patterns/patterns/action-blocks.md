@@ -234,6 +234,12 @@ and Particles / Screen shake blocks; they show no header until a block uses them
   `value.ToString(CultureInfo.InvariantCulture)`.
   Turn percentages into multipliers with `/ 100f`, not `* 0.01f` (0.01f is not exact in binary, so the product can print as a long literal; dividing gives the float nearest to the intended value).
 
+- Saved with the project (project-save-load.md): a block is saved by `ActionBlock.Key` (its class name, never the
+  load-order `Type`) and recreated by `ActionBlockLoader.TryCreate(key)`; its Settings by key (nothing to add for a new
+  parameter); outside Settings only StartTime, Duration (timed) and DisplayColor are saved. Keep every user-set value in
+  a parameter, or add it to ProjectWriter.WriteNode / ProjectReader.ReadNode. Never rename a block class that shipped
+  without a ProjectMigrations step.
+
 ## Common mistakes (compile but fail in-game)
 - Hand-building sliders/checkboxes in `BuildConfigSection` or keeping a setting in a plain auto-property: the menu,
   Clone and save/load/Tween/AI by key then miss it, and rounding drifts between previewer and codegen. Declare it.

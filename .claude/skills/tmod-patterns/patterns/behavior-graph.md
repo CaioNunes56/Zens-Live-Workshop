@@ -229,6 +229,16 @@ before and after the runner refactor) and, with a third argument, also dumps `Ge
 - Conditions are registered by tModLoader while loading, which a harness doesn't do: register the templates by
   reflection first (conditions.md, "Common mistakes").
 
+## Saved with the project (pattern project-save-load.md, DRAFT)
+- Every node, link and bundle has a stable `Id` from one counter per graph (`BehaviorGraph.NextId`, saved; given in
+  `AddNode` / `AddLink` / `AddBundle`; `Clear` restarts it). Nothing but the serializer reads them yet; edit operations
+  (multiplayer, undo) will name "node 4", never an object.
+- Order is saved and matters: `Nodes` (the "#2" names), `Links` (sibling run order), `Bundles`.
+- Loading never replays `Connect` (a chain wired before its parent reached an event would fail in saved order):
+  `BehaviorGraph.Restore(nodes, bundles, links, nextId, nextBundleColor, report)` checks the structure, then
+  CanConnect's placement rules from each event, drops what fails (reported, target = draft), then SyncTimelineRepeats.
+- A new node kind: give it a kind name in `ProjectReader.FlowNodeKinds` (flow nodes are saved by class name).
+
 ## Common mistakes (compile but fail in-game)
 - Keeping per-projectile state on the block or link objects: they are shared by every projectile. Declare a state
   slot instead (state-slots.md): the previewer keys it by (owner, slot), the generator gives it a field.

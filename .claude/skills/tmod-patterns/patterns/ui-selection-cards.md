@@ -91,6 +91,11 @@ private void GoBack()
   checks `Upcoming` instead of hiding the card, so the layout is the same for both.
 - `UIPanel.BackgroundColor` / `BorderColor` are public fields set every frame in `DrawSelf` (as LabeledButton, TextInputBox).
 
+- A leaf can open something other than a creation: `CreationCategory.OpensProjects` (the "My projects" card, first at
+  the root) shows the saved projects list (`UI/Projects/ProjectPickerWindow`) in place of the sprite list (DRAFT,
+  2026-11-14). A card's label shrinks to fit its bar in `SelectionCard.Recalculate` (`TextShortener.LargeWidth`: the
+  large font is FontAssets.DeathText, as tModLoader's UIAutoScaleTextTextPanel measures it).
+
 ## Common mistakes (compile but fail in-game)
 - Sizing the cards in the constructor: the grid's width is 0 before the first layout pass; do it in `Recalculate`.
 - Appending the label bar before `base.DrawSelf`'s art: children always draw after `DrawSelf`, so the bar is over the art

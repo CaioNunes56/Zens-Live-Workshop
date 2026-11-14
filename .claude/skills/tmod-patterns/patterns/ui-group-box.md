@@ -35,6 +35,10 @@ row.InsertChild(group);                                         // AFTER FitHeig
 - The title's pixel height is only known after layout: `Recalculate` centres it on the header bar.
 - `Append` / `RemoveAllChildren` are `[Obsolete(error)]` like StackPanel/Row (ui-container-insertchild.md).
 
+- StackPanel keeps its children in insertion order: its inner UIList has `ManualSortMethod = _ => { }` (2026-11-14).
+  UIList sorts by CompareTo on every Add and UIElement.CompareTo is 0 for all, which List.Sort only leaves in order
+  for 16 items or fewer; tModLoader's UIList docs (UIList.TML.cs) give this empty sort for lists filled in order.
+
 ## Common mistakes (compile but fail in-game)
 - Calling `FitHeight` before filling the body, or a ParameterEditor rebuild (a `VisibleWhen` change) that changes
   the content height: the box keeps its old height and clips (the body's list hides overflow). Call `FitHeight` again

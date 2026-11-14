@@ -1,7 +1,8 @@
 # Project save / load (2026-11-14)
 
 Status: APPROVED by the user 2026-11-14 (every open question answered with the recommendation, see "Decisions");
-building, progress in "Status / what's left".
+BUILT 2026-11-14 (steps 2-8, commits 7b2bf36..), headless checks pass, NOT tested in-game: step 9's checklist.
+"As built" lists where the build differs from the design.
 Background: TODOS.md release checklist 1.2 (the user: "the most important"), QA findings "a separate JSON save file
 with all the configs to allow the weapon to be reloaded in the mod editor" + "a little import menu to load a current
 weapon"; ARCHITECTURE_REVIEW.md section 7 (versioned JSON, blocks by stable key, settings via parameters) and decision 5
@@ -207,13 +208,15 @@ menu again (today there is no way back to it from the workshop window).
 | API | Status | What was checked |
 |---|---|---|
 | Newtonsoft.Json 13.0.3 (`JObject`, `JsonConvert`, `JsonTextWriter`) | VERIFIED available | `Libraries/Newtonsoft.Json/13.0.3` in the install, a dependency in `tModLoader.deps.json`; in-game build references every Libraries dll (`ModCompile.GetTerrariaReferences`), `dotnet build` through tMLMod.targets' `Libraries/**/*.dll`; tModLoader itself uses it (`ConfigManager`: `JsonConvert.PopulateObject` / `SerializeObject`); ExampleMod uses `Newtonsoft.Json.Linq` (ExampleFlask). Not yet compiled in this mod: step 2 checks. |
-| float round-trip text (`WriteValue(float)`) | UNVERIFIED | Expected shortest round-trip, invariant culture; step 3's round-trip test proves it (save -> load -> save byte-identical, under pt-BR too). |
+| float round-trip text (`new JValue(float)`) | VERIFIED (headless) | Probe against the shipped dll: the `JValue(Single)` ctor exists and writes "0.1", "12.0", "-1.5707964", "1E-07" under pt-BR; the round-trip harness gives byte-identical files in en-US and pt-BR. |
 | `Main.SavePath` | VERIFIED | Repo code (`ZensLiveWorkshop.SetupProductionDataFolders`, `WeaponCompiler.InputFolder`). |
 | `Mod.Version` (for `modVersion`) | VERIFIED | `public virtual Version Version => File.Version;` in tModLoader's `Mod.cs` (ModSources/TmodRepo). |
-| `ModSystem.PreSaveAndQuit` (save when leaving a world) | VERIFIED exists | `ModSystem.cs` line 272 (TmodRepo); not used in this repo yet: when it runs relative to SubworldLibrary's switch is UNVERIFIED. |
-| A hook when the game closes | UNVERIFIED, not relied on | none found in tModLoader's patches; the 30 s autosave bounds the loss. |
+| `ModSystem.PreSaveAndQuit` (save when leaving a world) | VERIFIED exists | `ModSystem.cs` line 272 (TmodRepo). Its timing against SubworldLibrary's switch doesn't matter: the save only writes the project's own files (ProjectSaveSystem). |
+| A hook when the game closes | UNVERIFIED, not relied on | none found in tModLoader's patches; the 30 s autosave bounds the loss. `Mod.Unload` also flushes (runs on Build + Reload; whether it runs on closing the game is unknown, harmless either way). |
 | Packing of non-source files in a mod folder | VERIFIED | `ModCompile.IgnoreResource` / `IgnoreCompletely` (TmodRepo source; the installed 2026.9 may differ slightly). |
-| `Projectile.Kill()` on in-flight projectiles, a loop over `Main.projectile` | Kill VERIFIED (repo: ChildProjectile, RealProjectileFacade); the loop (`active`, `owner == Main.myPlayer`, `ModProjectile is InterpreterProjectile`) is plain vanilla, DRAFT | |
+| `Projectile.Kill()` on in-flight projectiles, `foreach (Projectile p in Main.ActiveProjectiles)` | VERIFIED in source | Kill: repo (ChildProjectile, RealProjectileFacade); `Main.ActiveProjectiles`: ExampleMod (DamageOverTimeGlobalNPC, ExampleInfoDisplay); collected first, then killed. Not run in-game yet. |
+| `FontAssets.DeathText` (large UIText's font, to fit card labels) | VERIFIED in source | tModLoader's UIAutoScaleTextTextPanel measures large text with it. |
+| `UIList.ManualSortMethod` (StackPanel keeps insertion order) | VERIFIED in source | tModLoader's UIList.TML.cs docs and its mod config lists (`ManualSortMethod = (list) => { }`). |
 | `IPopupHost.ShowPopupAt`, `ModalPopup`, `SheetPreviewStrip`, `SelectionCardGrid`, `LabeledButton.WidthFor` | VERIFIED / DRAFT per their patterns | repo widgets, patterns ui-dropdown (VERIFIED), ui-modal-popup, ui-selection-cards (DRAFT) |
 | `System.IO` (`File.Move(…, overwrite)`, `Directory`), `System.Security.Cryptography.SHA256`, `Guid` | .NET 8 BCL | not tModLoader APIs |
 
@@ -299,6 +302,32 @@ graph positions kept, export identical to before. Same from the arena. Rename th
 reopen: it opens with the copy and says so. Put an unknown block key in the JSON by hand: it opens, reports it,
 its children are drafts. Break the JSON: the current project stays, the error offers the backup.
 
+## As built (2026-11-14)
+
+- Autosave: 30 s after the FIRST unsaved change (not after the last one: a user tweaking for minutes still gets saves).
+- Folder names: `GeneratedIdentifiers.ToClassName(name)` ("StarFury", "StarFury2"...); a copy is "Star Fury copy" in
+  "StarFuryCopy" (the weapon Name allows no brackets).
+- "Changed" is measured from when the workshop window shows the project (`ProjectSession.WorkshopOpened`), because
+  building the window can create the graph's event nodes on first use and a new project's export folder is chosen
+  just before it. A backup-open is the exception: it is written again at the next autosave.
+- A file from a newer version opens as a copy with no folder: it is written only after a change, like a new project.
+- Deleting the open project's folder from the list: the project goes on unsaved and gets a new folder only after a
+  change (`ProjectSession.ForgetFolder`).
+- The missing export folder is reported on open (the table's row).
+- Not in the design: `StackPanel` keeps insertion order for any number of children (`ManualSortMethod`); selection
+  card labels shrink to fit their card (`TextShortener.LargeWidth`); `WeaponCompiler.WorkshopFolder` /
+  `InputFolderName` replace two copies of the folder names; `WorkshopValues.DefaultShootingAngle`.
+- Room check: the UI sizes itself from its text at run time (`LabeledButton.WidthFor`, `TextShortener.Width`,
+  `LargeWidth`), which needs the game's fonts: the numbers below are estimates from the ui-text-fit pattern's ~7 px
+  per character at 0.8 (MouseText), to confirm in-game. Selector row: 3 tabs x 110 + Project (WidthFor("Project", 0.9)
+  + 12 px for the square, ~83) + Export 130 + 5 gaps x 10 = ~593 px fixed; the folder button gets the rest up to 260.
+  1920x1080: menu window ~1700 px wide (folder 260), arena ~916 px (folder 260). The folder keeps 120 px down to a
+  window ~713 px wide (arena at a screen ~1510 px wide); at 1280x720 the arena window is ~596 px and the folder text is
+  cut to "..." (full path on hover; it had ~96 px before). Project menu: ~225 x 168 px. Project row: 200 + 10 + strip +
+  Copy (~44) + Delete (~58) + 4 gaps x 8 = ~344 px + the strip (~200 px at 1280x720 arena, ~520 at 1920). Message
+  popups: 460 x 220 px (the narrowest host, the arena at 1280x720, is ~570 px wide); the load report: 60 % x 50 % of
+  the workshop window, its lines scroll.
+
 ## Status / what's left
 
 - [x] 1. Plan file (2026-11-14), approved 2026-11-14 (Decisions).
@@ -308,5 +337,7 @@ its children are drafts. Break the JSON: the current project stays, the error of
 - [x] 5. Session wired: StartNew on the sprite pick (WorkshopUIState.LoadWeaponWorkshop), OpenProject / StartNewProject, both hosts rebuild their window (and the arena strip) on ProjectSession.Revision, ProjectSession.Update ticks while a window is shown, SaveIfChanged on Escape (menu), leaving the arena, PreSaveAndQuit (ProjectSaveSystem), Export and Mod.Unload; WorkshopProjectiles.KillLocalPlayers on open / new (2026-11-14).
 - [x] 6. UI: "My projects" card (CreationCategory.OpensProjects, label fitted to the card: TextShortener.LargeWidth), UI/Projects (ProjectPickerWindow, ProjectFileRow, ProjectPickerPopup, ProjectMenu + ProjectStatusText), ControlPanels/ProjectButton (state square, hover), Components/MessagePopup (report, errors, delete confirm); StackPanel keeps insertion order (ManualSortMethod); room check in the final report (2026-11-14).
 - [x] 7. Error cases, headless (scratchpad sl/roundtrip, "errors"): not JSON / other format / no version refused; unknown block, unknown flow node (its follower a draft), unknown setting, refused value, invalid link, damaged lane, newer version, missing export folder, moved sprite (copy used, original kept on the next save), sprite gone with its copy, resized sprite, same-name files, library list / copy / delete / outside-root refusal / damaged row; session: open + backup, change noticed, SaveIfChanged, autosave after the delay, Save a copy, damaged file refused + open the backup, a new project written only after a change. 39 checks, en-US and pt-BR (2026-11-14). Read-only folders not tested.
-- [ ] 8. Docs and patterns.
+- [x] 8. Docs: pattern project-save-load.md (DRAFT) + SKILL.md row; parameters, behavior-graph, automation-tracks,
+  timeline-bundles, conditions, action-blocks, ui-selection-cards, in-game-ui, ui-group-box updated; CLAUDE.md
+  (Content/Saving, UI/Projects, MessagePopup, ProjectButton, OpensProjects), TODOS.md 1.2 (2026-11-14).
 - [ ] 9. In-game test by the user.

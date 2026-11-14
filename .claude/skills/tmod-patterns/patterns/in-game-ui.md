@@ -111,6 +111,12 @@ Open with `_interface.SetState(_state)`, close with `SetState(null)`.
   `UserInterface.SetState` runs `Activate` + `Recalculate`, so the state is laid out at the new scale. In a world,
   `Main.SaveSettings` runs only from `IngameOptions.Close` and `UpdateSettingUnlocks`; `Main_Exiting` doesn't save.
 
+- (DRAFT part, 2026-11-14, project-save-load.md) Both hosts keep their own WorkshopUIState over the same
+  WorkshopValues: when another project becomes the open one (`ProjectSession.Revision`), each host rebuilds its
+  WorkshopWindow (and the arena's stage strip) the next time it updates; `ProjectSession.Update` (autosave) is ticked
+  from `WorkshopUIState.Update` while a workshop window is shown; closing the arena UI and Escape in the menu call
+  `ProjectSession.SaveIfChanged`.
+
 ## Common mistakes (compile but fail in-game)
 - Forgetting `mouseInterface`: every click on the UI also swings the weapon.
 - Forgetting `IsVisible = true` on the `UserInterface`: same symptom, because `IsElementUnderMouse()` is then always

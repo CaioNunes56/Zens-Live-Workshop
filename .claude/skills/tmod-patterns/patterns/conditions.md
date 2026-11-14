@@ -105,7 +105,8 @@ BehaviorConditionLoader.Templates;                            // every registere
   |---|---|---|
   | Selected condition | the node's `Settings`, key `Condition` (property `ConditionKey`) | `"FirstTimesCondition"` |
   | A condition's values | `ConditionFor(key).Settings`, the condition's parameter keys | `Times = 3`, `Seconds = 1.5`, `Speed = 6.5` |
-  Condition key = the class name (`ModType.Name`). Planned save format per branch:
+  Condition key = the class name (`ModType.Name`). Save format per branch (built 2026-11-14, project-save-load.md;
+  `BranchNode.ConditionInstances` lists them, by key):
   `{ "Condition": "FirstTimesCondition", "Conditions": { "FirstTimesCondition": { "Times": 3 }, "SpeedAtLeastCondition": { "Speed": 6.5 } } }`
   (all instances, so switching after a load keeps the values). When other mods register conditions, store
   `FullName` (`Mod/Name`) instead; nothing does that yet. Never rename a condition class or a parameter key that

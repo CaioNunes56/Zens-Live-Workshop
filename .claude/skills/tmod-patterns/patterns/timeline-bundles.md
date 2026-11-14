@@ -57,6 +57,10 @@ foreach (string code in behaviorCodeGenerator.TimelineCode(actionsInOrder)) buil
   projectile dies (bundle "Pulse")"), each part names its block (`BehaviorGraph.DisplayNameOf`, plus the block type
   when the label differs) and what it does (`ActionBlock.CodeSummary`, the description by default).
 
+- Saved with the project (project-save-load.md): per graph the bundles in order (id, name, start, colour index,
+  repeat by key) and `nextBundleColor` as it was; each Spawn link names its bundle by id. On open the bundle wins over
+  the members' saved start and repeat (Restore ends with SyncTimelineRepeats).
+
 ## Common mistakes (compile but fail in-game)
 - Setting a member's `StartTime` or link repeat directly: the next sync puts the bundle's back. Change the bundle.
 - Sharing one `TimelineRepeat` object between links: scaling it per member scales it several times.

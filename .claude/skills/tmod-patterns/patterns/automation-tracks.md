@@ -97,6 +97,11 @@ private float SplashRadiusAutomation1(int ageTicks)
   `DragThresholdPixels`, so clicks don't move it). Owners are named by `BehaviorGraph.DisplayNameOf` (the block's
   `Label`, or its name with "#2").
 
+- Saved with the project (project-save-load.md): each lane inside its ParameterSet's `automation` with its 5
+  `[time, level]` points and a `rank` (its place in Order order). Restored at the end of reading, by rank, with
+  `AutomationCurve.FromPoints` (normalizes like MovePoint; MovePoint can't restore points one by one because it holds
+  each time between its current neighbours), so the lanes list keeps its order.
+
 ## Common mistakes (compile but fail in-game)
 - A new block writing `GeneratedCodeFormat.Float(Strength)` instead of `Code(StrengthParameter)`: the previewer and
   the arena follow the lane, the exported mod doesn't. Grep new blocks for `GeneratedCodeFormat.Float(` on a setting.
