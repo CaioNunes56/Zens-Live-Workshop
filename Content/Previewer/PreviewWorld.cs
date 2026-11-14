@@ -94,5 +94,10 @@ namespace ZensLiveWorkshop.Content.Previewer
 
         /// <summary>Into the previewer's flashes (PreviewEffects), drawn with "Show damage area".</summary>
         public void FlashDamageArea(Vector2 center, float radius) => _effects?.Flashes.Add(center, radius);
+
+        /// <summary>Placeholder until the previewer's children exist (Plans/EffectBlocks.md step 4).</summary>
+        public void SpawnChild(Behavior.Children.ChildSpawn spawn)
+        {
+        }
     }
 }

@@ -31,6 +31,9 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// <summary>The Stats panel's Damage (what the shot projectile would deal; the menu strikes nothing).</summary>
         public int Damage => WorkshopValues.CurrentWeapon.Damage;
 
+        /// <summary>The Stats panel's Knockback (what the shot projectile would push with).</summary>
+        public float Knockback => WorkshopValues.CurrentWeapon.Knockback;
+
         /// <inheritdoc/>
         /// <summary>The rigid body's <see cref="_spin"/> (radians per tick, screen space, positive = clockwise).</summary>
         public float Spin

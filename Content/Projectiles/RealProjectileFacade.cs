@@ -112,6 +112,9 @@ namespace ZensLiveWorkshop.Content.Projectiles
         /// <inheritdoc/>
         public int Damage => _projectile.damage;
 
+        /// <inheritdoc/>
+        public float Knockback => _projectile.knockBack;
+
         /// <summary>The rigid body's spin (the generated _spin field), radians per tick, positive = clockwise.</summary>
         public float Spin
         {

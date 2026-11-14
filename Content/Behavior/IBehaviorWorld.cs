@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using System.Collections.Generic;
+using ZensLiveWorkshop.Content.Behavior.Children;
 
 namespace ZensLiveWorkshop.Content.Behavior
 {
@@ -128,5 +129,15 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// (Utilities.DamageAreaFlashes). Nothing reads it back and the generated code has no flash.
         /// </summary>
         void FlashDamageArea(Vector2 center, float radius);
+
+        // ---------------------------------------------------------------- child projectiles (Plans/EffectBlocks.md)
+
+        /// <summary>
+        /// <c>Projectile.NewProjectile(source, center, velocity, type, damage, knockback, Projectile.owner, ai0, ai1, ai2)</c>:
+        /// a child projectile (the Wave Block's ring). Call it only where <see cref="IsOwnerMachine"/> (vanilla spawns on the
+        /// owner, and NewProjectile sends the new projectile to everyone). Menu: the previewer's children
+        /// (Previewer.PreviewChildren); world: Projectiles.ChildProjectile. See the child-projectiles pattern (DRAFT).
+        /// </summary>
+        void SpawnChild(ChildSpawn spawn);
     }
 }

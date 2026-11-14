@@ -241,6 +241,11 @@ namespace ZensLiveWorkshop.Content.Projectiles
                 DamageAreaFlashes.InWorld.Add(center, radius);
         }
 
+        /// <summary>Placeholder until ChildProjectile exists (Plans/EffectBlocks.md step 5).</summary>
+        public void SpawnChild(Behavior.Children.ChildSpawn spawn)
+        {
+        }
+
         /// <summary>The point of the NPC's hitbox nearest to <paramref name="point"/> (the generated <c>Vector2.Clamp</c>).</summary>
         private static Vector2 NearestHitboxPoint(NPC npc, Vector2 point) => Vector2.Clamp(point, npc.position, npc.position + npc.Size);
     }

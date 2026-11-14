@@ -86,6 +86,12 @@ namespace ZensLiveWorkshop.Content.Behavior
         /// </summary>
         int Damage { get; }
 
+        /// <summary>
+        /// Projectile.knockBack: the knockback the projectile deals (the weapon's, when shot). The base of a Wave Block's
+        /// knockback. Menu: the Stats panel's Knockback.
+        /// </summary>
+        float Knockback { get; }
+
         /// <summary>Projectile.position += offset (a teleport: the velocity is kept). A real projectile also sets netUpdate.</summary>
         void MoveBy(Vector2 offset);
 
