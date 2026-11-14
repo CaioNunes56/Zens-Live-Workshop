@@ -1,10 +1,38 @@
-# Before 1st release
+# Release checklist (tidied 2026-11-14)
 
-- Stricter code rules and error handling everywhere
-- Remove all magic numbers into central constants
-- `Plans/` is packed into the .tmod (build.txt only ignores `lib\*`): add it to `buildIgnore` before release (the arena map now lives in `Content/World/`)
-- Testing
-- Comments
+The one list of what is left before the first release, in order. Details live in the sections below; each line says
+where. Post-launch items are marked POST-LAUNCH where they appear and are not listed here.
+
+1. **Features, in this order** (each ends with an in-game test)
+   1. Child projectile mechanism + **Wave Block** (Ring) (`Plans/EffectBlocks.md`, being drafted; "Area and visuals")
+   2. Wave Ground line, then the **After-death timeline**, then the **Spawn projectile** block ("Area and visuals" 2, 2b, 3)
+   3. **Project save / load**: a JSON save file per weapon + a small import menu to reopen it (QA findings; it also
+      gives the stable node ids and the one serializer the multiplayer and tabs plans need, "Future plan")
+   4. **Switch lanes** for on/off parameters ("Generic")
+   5. **Screen Filter block**, vanilla filters only ("Area and visuals")
+   6. **Physics rework**: Gravity Block, free spin, Stability / Launch Spin hints; Recall under rigid body; rotating
+      hitboxes ("Physics and motion", "New findings")
+   7. Transform into a vanilla or previously made projectile ("New findings")
+   8. Imports from other mods (e.g. spawn a Calamity projectile) (QA findings; needs the Spawn projectile block)
+   9. Project tabs: several isolated projects at once (QA findings; after save / load)
+2. **Test in-game**: the "built, not tested in-game" backlog
+   - Blocks: Gravity, Orbit, Homing, Magnet, Debuff, Lifesteal, Push, Stick, Stick to enemy, Spin (Plans/NewBlocks.md
+     steps 1, 2, 4-9)
+   - Fixes: projectile class names from file names, OnHitNPC `netUpdate`, TimelineFit (fresh block + shorter lifetime),
+     Transform's "Facing and hitbox...", the output-folder button, block config menu wrapped descriptions ("Bugs", QA findings)
+   - Multiplayer: never tested anywhere (in-world spike checklist; arena subservers, Synced slots)
+3. **Bugs** ("Bugs"): UI not responding until refocused (school computers); button hitboxes offset from their drawing;
+   Transform back to the original sprite loses its facing / centre of mass; CS0169 / CS0649 warnings in exports without
+   a Transform Block; small cleanups (misplaced doc comment, unused usings, `ResetValues` never called)
+4. **Code quality**: stricter code rules and error handling everywhere; every magic number into central constants;
+   comments; improve the generated code's readability ("Code generation")
+5. **Final pass** (the last step): the UI / sprites / icons pass (designs in `Plans/`); a short tutorial per control
+   panel; the workshop arena's music (file in `Plans/`); the arena map redesign ("Next features")
+6. **Packaging**: add `Plans\*` and `*.TEdit` to `buildIgnore` in build.txt (today only `lib\*`, so `Plans/` is packed
+   into the .tmod)
+7. **Decide** (open release questions, "Release decisions"): ship the graph view as work in progress? Multiplayer
+   editing at launch? Ranged / Magic / Summon classes ("Coming soon" cards today)? The mod status / upcoming features
+   button? Translations (only en-US today)?
 
 # Next features
 
@@ -22,7 +50,7 @@
 - ~~Multiplayer: actions run from `OnHitNPC` (owner only, e.g. Speed) don't set `Projectile.netUpdate`, so other clients only see the change at the next sync~~: fixed 2026-11-13, not tested in-game (Plans/NewBlocks.md step 5): when an action reached from On hit NPC changes the motion (`MotionPipeline.ChangesMotionOn`), the generated OnHitNPC ends with `Projectile.netUpdate = true;` and `InterpreterProjectile.OnHitNPC` sets it too
 - Generated projectiles without a Transform Block get compiler warnings CS0169 (`SpriteTextures` never used) and CS0649 (`_spriteIndex` never assigned): harmless, but they show in the user's build
 - ~~Generated `OnKill` reads the age as `(LifeTime - Projectile.timeLeft)`, but `Projectile.Kill` sets `timeLeft = 0` before calling OnKill, so a Death-event Branch on "elapsed at least" always sees the full lifetime (previewer and in-world interpreter use the real age). Fix: use OnKill's `timeLeft` parameter there (`GeneratedCodeConstants.ElapsedTicksInAnyHook` is wrong only in OnKill)~~: fixed in item stats step 3 (2026-11-11, tested in-game: works): conditions read the age through `BehaviorCondition.ElapsedTicksExpression`, which BehaviorCodeGenerator sets to `GeneratedCodeConstants.ElapsedTicksInOnKill` (`(LifeTime - timeLeft)`, OnKill's parameter) in OnKill, the same age the interpreter uses (RealProjectileFacade.MarkKilled)
-- ~~Stick to enemy breaks the splash (the user, 2026-11-14): a Splash Burst while the projectile is stuck in an enemy does 1 damage. Cause: `StickToEnemyBlock` stops the contact hits by setting the damage to 0 (`StopDealingDamage`: `Projectile.damage = 0`), and Splash Burst uses the projectile's damage as its base, so every splash falls to the minimum `SplashDamage.MinSplashDamage` = 1 (Full style: 0). Fix: stop contact hits without losing the damage value (keep the damage for the splash, or stop the hits another way), menu, arena and export together~~: fixed 2026-11-14, not tested in-game: Stick to enemy saves the damage first (`MotionPipeline.HeldDamageSlot`, Local) and Splash Burst strikes with `MotionPipeline.StrikeDamage` (generated: `(Projectile.damage > 0 ? Projectile.damage : <held>)`, only when the enemy-hold fields exist, so other weapons export unchanged). A damage lane while stuck uses the damage at the moment it stuck
+- ~~Stick to enemy breaks the splash (the user, 2026-11-14): a Splash Burst while the projectile is stuck in an enemy does 1 damage. Cause: `StickToEnemyBlock` stops the contact hits by setting the damage to 0 (`StopDealingDamage`: `Projectile.damage = 0`), and Splash Burst uses the projectile's damage as its base, so every splash falls to the minimum `SplashDamage.MinSplashDamage` = 1 (Full style: 0). Fix: stop contact hits without losing the damage value (keep the damage for the splash, or stop the hits another way), menu, arena and export together~~: fixed 2026-11-14, tested in-game 2026-11-14: Stick to enemy saves the damage first (`MotionPipeline.HeldDamageSlot`, Local) and Splash Burst strikes with `MotionPipeline.StrikeDamage` (generated: `(Projectile.damage > 0 ? Projectile.damage : <held>)`, only when the enemy-hold fields exist, so other weapons export unchanged). A damage lane while stuck uses the damage at the moment it stuck
 - Small cleanups: a doc comment in `GeneratedCodeConstants.cs` sits above the wrong constant; unused usings in `WeaponCompiler.cs`; `WorkshopValues.ResetValues` is never called (so `SpeedMultiplier` starts at 0 until the motion panel writes it)
 
 - ~~The stage dummy's hitbox is bigger than its sprite (the user, 2026-11-11): the hitbox is the size of a real Target Dummy (`StageDummy.HitboxWidth/Height` = 32 x 48) but the sprite is smaller than usual. Likely cause: `StageDummy.Texture` is the Target Dummy *item* icon (`Item_{ItemID.TargetDummy}`), not the placed dummy's art. Fix: draw the real dummy art, or size the hitbox to the sprite~~: fixed 2026-11-12, tested in-game: works: `StageDummy.PreDraw` draws the placed dummy tile's cells (sizes from its TileObjectData)
@@ -46,7 +74,7 @@
 
 Movement (since phase 1 step 9 each movement block declares its stage in the per-tick motion pipeline, pattern `motion-pipeline.md`)
 - Homing toward the nearest enemy: built 2026-11-13, not tested in-game (`HomingBlock`, timed Steering, nearest enemy only, "Flies on its own" = `ReplacesDefaultForces`; targets from `Behavior.Targets.TargetSelector`; the stage dummies are chaseable now: no longer `immortal`, they refill their life)
-- Home toward the cursor: now the Follow Cursor Block (2026-11-13, not tested in-game; Plans/NewBlocks.md step 10): Magic Missile's feel, Follow / Circle around, only while holding the button; the Homing Block lost its Cursor target (a fixed turn rate orbited the cursor)
+- Home toward the cursor: now the Follow Cursor Block (2026-11-13, tested in-game by the user 2026-11-14; Plans/NewBlocks.md step 10): Magic Missile's feel, Follow / Circle around, only while holding the button; the Homing Block lost its Cursor target (a fixed turn rate orbited the cursor)
 - Orbit a point or the owner: built 2026-11-12, not tested in-game (`OrbitBlock`, timed Override: Owner / Where it started / Cursor (2026-11-13))
 - Magnet: pull every projectile onto a target: built 2026-11-13, not tested in-game (`MagnetBlock`, timed Steering, Owner / Nearest enemy / Cursor, Repel; several pulls and gravity add up)
 - Gravity on/off switch at a point in the timeline: built 2026-11-12, NEEDS REWORK with the physics rework below, not tested in-game (`GravityBlock`: Off / On / Toggle, Timeline + On impact; placeholder icon)
@@ -59,23 +87,23 @@ On hit / combat
 - Pull enemies in or push them away: built 2026-11-13, not tested in-game (`PushBlock`, Combat group; test with "Dummies can be pushed" in the arena; singleplayer / host only)
 
 Area and visuals
-- Black hole weapon (the user, 2026-11-13; Plans/BlackHole.md): 1. splash area stat: built 2026-11-13, not tested in-game (Stats > Projectile > Splash radius + Splash damage Full / Part of the hit / Falls off; "Show damage area" toggle); 2. Splash Burst (+ a timeline repeat = damage pulses; the Damage Pulse Block was removed for it): built 2026-11-13, not tested in-game; 3. automation tracks to grow values (the radius is already a per-projectile value)
+- Black hole weapon (the user, 2026-11-13; Plans/BlackHole.md): 1. splash area stat: built 2026-11-13, tested in-game (Stats > Projectile > Splash radius + Splash damage Full / Part of the hit / Falls off; "Show damage area" toggle); 2. Splash Burst (+ a timeline repeat = damage pulses; the Damage Pulse Block was removed for it): built 2026-11-13, tested in-game; 3. automation tracks to grow values: done and tested 2026-11-14 (Plans/AutomationTracks.md). All three DONE
 - Child projectiles + Wave block (the user, 2026-11-14, brainstorm; not designed yet, write `Plans/EffectBlocks.md` first, after the automation tracks are in): effects that make projectiles feel alive and can hurt enemies instead of the splash zone. Always a projectile, never a do-nothing sprite (only projectiles deal damage in Terraria; a "Deals damage" switch off = pure visual). Particles and Screen shake stay as they are (client-only visuals). Order:
   1. The child projectile mechanism (a block spawns another projectile: previewer host, one shared interpreter type that reads its spawning block's settings, a second generated class per weapon, multiplayer), with the **Wave block** (Effects group, all events) as its first use: shape **Ring** = grows from a start to an end radius over its duration and fades, for the black hole's pulse; sprite = a built-in ring or the user's own (Transform block's picker + cutter, animated sheets); damage none / % of the projectile's damage + knockback, each enemy hit once when the ring's edge band reaches it (`Colliding`), unlike Splash Burst's all-at-once. Decided (the user, 2026-11-14): it stays centred where it spawned (one origin point, no "follows" option); it behaves like a piercing projectile: each enemy is hit ONCE per wave, continuous hits are the Splash Burst block's job; the name is **Wave Block**
   2. Wave block shape **Ground line**: a row of sprites marching along the floor, one or both ways, each popping up a bit later and further (like Deerclops' ice spikes, which vanilla builds from separate spike projectiles)
   2b. **After-death timeline** (the user, 2026-11-14, design agreed): a final effect with time-based actions whatever the death's cause (e.g. bounce 3 times then die: you can't know when on the flight timeline). Terraria can't cancel a kill (`Projectile.Kill` always deactivates, pattern `in-world-interpreter.md`), so the dying projectile's OnKill spawns a child projectile (step 1's mechanism) that runs it; the On death strip stays as it is. Behaviour panel: a **Flight | After death** switch on the timeline view (not stacked lanes); its own length (e.g. 0.1 to 10 s); it behaves like any other timeline (same blocks where they make sense, repeats, automation lanes). What's left behind: "Nothing visible" / "The projectile stays where it died" / "Keeps falling". No contact damage, only through blocks (Splash Burst, Wave...). Fading is left to future Fade in / Fade out blocks placed before the death
   3. **Spawn projectile** block on the same mechanism: children the user designs fully (own sprite, stats, timeline), e.g. split arrows, fragments. Later: a "Customize..." button turning a Wave into a full child
 - Area: configure a sprite and an effect over an area
-- Particle spawner: built 2026-11-12, not tested in-game (`ParticlesBlock`, Effects group: vanilla dust from a curated list; continuous = a Repeat node in front of it; the menu draws an approximation)
-- Screen shake within a radius of the player: built 2026-11-12, not tested in-game (`ScreenShakeBlock`; in the arena through StageCamera's own camera-modifier stack)
+- Particle spawner: built 2026-11-12, tested in-game 2026-11-13 (`ParticlesBlock`, Effects group: vanilla dust from a curated list; continuous = a Repeat node in front of it; the menu draws an approximation)
+- Screen shake within a radius of the player: built 2026-11-12, tested in-game 2026-11-13 (`ScreenShakeBlock`; in the arena through StageCamera's own camera-modifier stack)
 - **Screen Filter block** (the user, 2026-11-14; after the Wave block, not designed yet): a timed Effects block that tints / distorts the screen for its window, e.g. together with Screen shake. Option 1 = vanilla's registered scene filters only (`Filters.Scene`: dropdown of the usable ones, colour, strength, fade in / out); client-only like Screen shake, through `IBehaviorWorld`; the menu previewer fakes it over its box (colour overlay, like `PreviewEffects`). All UNVERIFIED: which filters vanilla registers and their names, how a mod activates / deactivates them, whether Retro / Trippy lighting disables them (no pattern yet, check vanilla / ExampleMod first). POST-LAUNCH: our own compiled shaders (RGB split "3D" look during a shake, vignette, wobble, scanlines), which need a shader-compile step and exporting the effect file with the weapon
 
 Generic
 - Effect: change an entity property from a list of options
-- Tween: change any slider value over time (automate sliders)
+- ~~Tween: change any slider value over time (automate sliders)~~: DONE as the automation tracks, tested in-game 2026-11-14 (e8c1e8a)
   - Automation tracks prototype built 2026-11-14 (Plans/AutomationTracks.md); retested on WIP a125391 (2026-11-14), fixes for
     items 2-6 and 9/11 built (bigger scrolling config menu, wider needles, damage lane while stuck, splash percent shown in
-    its own Stats group, controls hidden by an automated value now shown, bundle colour strip + colour choice): retest
+    its own Stats group, controls hidden by an automated value now shown, bundle colour strip + colour choice): retested 2026-11-14, all good
   - **Switch lanes** for on/off parameters (the user, 2026-11-14, agreed): the same lane and 5 points, but for a bool parameter each point snaps to the top (on) or bottom (off), dragging past the middle flips it, drawn as a square wave (holds until the next point, so every switch is a point you can see and drag); the helper returns the last passed point's value. Later: dropdown / option parameters as step lanes with one level per option
 
 # Physics and motion
@@ -187,7 +215,7 @@ The idea will also to have some sort of AI in the mod to allow users to input wh
 Results of manual QA tests done concerning the main functionality of the app while token usage resets (these will have to be fixed before release to ensure a quality product):
 
  - Findings (might already be on this todo list somewhere please verify)
-  - Add a menu visible at all times in the players HUD to replace commands (leave and enter workshop) -> if player is in overworld button will display a enter workshop. There should be no commands to open the UI sonce while in the workshop it will always be open (already decided in this spike). Make the escape key only close ui elements in the previewer and not close the entire UI itself/leave the arena
+  - DONE 2026-11-12 (stage mode step 3, tested in-game: the HUD "Enter workshop" button; Escape cancels popups only): Add a menu visible at all times in the players HUD to replace commands (leave and enter workshop) -> if player is in overworld button will display a enter workshop. There should be no commands to open the UI sonce while in the workshop it will always be open (already decided in this spike). Make the escape key only close ui elements in the previewer and not close the entire UI itself/leave the arena
   - Timelines have very wide (must be thinner) segments and the time string is very small (make it a bit larger for players to see it better). DONE 2026-11-12 with the Behaviour panel redesign (2 px / 1 px ticks, labels and counters scaled up with `BehaviourPanelLayout.LaneScale`), tested in-game: works
   - Allow imports from other existing mods (like a projectile that spawns a calamity projectile)
   - Make a separate JSON save file with all the configs to allow the weapon to be reloaded in the mod editor if the user wants to change it in the future
@@ -201,7 +229,7 @@ Results of manual QA tests done concerning the main functionality of the app whi
   - DONE 2026-11-11 (tested in-game: works): Improve collision/projectile hitbox because right now for the test sprite the hitbox is so big it triggers a collision with the floor when i shoot it in a straight line in front of the player. Maybe add a resizable square for the hitbox in the physics panel -> motion panel, Hitbox mode of the sprite view: a resizable W x H box centred on the centre of mass (drag to move, edge handles to resize, Auto / Full frame buttons), used by the previewer, the arena interpreter and the generated code (pattern `projectile-hitbox.md`). Debug view added 2026-11-11 (tested: works): "Show hitboxes" in the previewer controls outlines the box on projectiles in flight, menu previewer and arena.
   - Add a small tutorial for each control panel (wanted to do animation/video examples bu tnot sure how doable that is)
   - Add a song that plays when int the workshop subworld (music will be provided in the /Plans folder)
-  - Add particles support (unsure if imprted particles or if we provide a template)
+  - DONE 2026-11-12 as the Particles Block (vanilla dust, tested in-game 2026-11-13; imported particles not offered): Add particles support (unsure if imprted particles or if we provide a template)
   - The transform block currently uses a circular slider for something points?. The text is being clipped and its not clear what it does. DONE 2026-11-12, not tested in-game: the dial is gone; "Facing and hitbox..." opens the motion panel's sprite editor (`SpriteBodyEditor` in a `SpriteBodyPopup`) on the Transform sprite: facing, center of mass and hitbox
   - A lot of text is being clipped, for example in the action block creation panel when you select the OnHitNPC option the description is being clipped. DONE 2026-11-12 for the block config menu, not tested in-game: its description lines wrap (`ActionBlockConfigMenu.WrappedText`, IsWrapped + full width); say if other places still clip
   - Add a way to reopen the file explorer after selection in case the user accidently chooses the wrong location. Next to whatever button maybe display the mods name and its full path. DONE 2026-11-12, not tested in-game: `ControlPanels/OutputFolderButton` just left of Export shows "MyMod/Content/Items" (orange folder name outside ModSources), the full path on hover; clicking opens the file explorer as a popup in the current folder ("<" or Escape keeps the old one)
@@ -213,11 +241,11 @@ Results of manual QA tests done concerning the main functionality of the app whi
  
 Release decisions (what im not sure should be in the first release or as an update)
   - Maybe add the editing graph as a work in progress item and leave it to be updated in future versions.
-  - FL studio like automation track/LFO like tool to automate parameter changes in the timeline view (ex fluctuating gravity force, any values that are input not in the timeline such as damage (increasing damage over time) or speed.
-  - An alternative to the automation track would be a new special type of action block that you can bind to any paramter on creation and define with slider how they change over time
+  - DONE 2026-11-14 (automation tracks, in the release): FL studio like automation track/LFO like tool to automate parameter changes in the timeline view (ex fluctuating gravity force, any values that are input not in the timeline such as damage (increasing damage over time) or speed.
+  - (moot: the automation tracks were built) An alternative to the automation track would be a new special type of action block that you can bind to any paramter on creation and define with slider how they change over time
   - Multiplayer editing (project is being built with that in mind but not sure if it should be available on first launch)
   - A flashy but small button to display mod status and up and coming features
-  - Add a way to bundle effects maybe? This might only add more confusion but instead of dragging many action blocks tp trigger at the exact same time add some sort of bundle action block that hold a list. 
+  - DONE 2026-11-14 (timeline bundles, Plans/Bundles.md, tested in-game): Add a way to bundle effects maybe? This might only add more confusion but instead of dragging many action blocks tp trigger at the exact same time add some sort of bundle action block that hold a list. 
     Maybe instead just add a feature when creating an action block to set the start/end times as part of a bundle which would clip it to the appropriate (not essential but might be nice)
     - The user, 2026-11-14: start this soon (after the automation UI step). Two purposes: 1. stacking effects that start together without setting the same start time on each (a bundle dropdown next to the start time in the config menu sets it to the bundle's); 2. clean exported code: blocks firing on the same tick share one guard instead of one `if (elapsedTicks == N)` each (today every timeline block gets its own guard, `ActionBlock.TimelineGuard`). Design being discussed: write `Plans/Bundles.md`
 
