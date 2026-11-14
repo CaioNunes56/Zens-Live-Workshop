@@ -68,6 +68,7 @@ Area and visuals
 - Area: configure a sprite and an effect over an area
 - Particle spawner: built 2026-11-12, not tested in-game (`ParticlesBlock`, Effects group: vanilla dust from a curated list; continuous = a Repeat node in front of it; the menu draws an approximation)
 - Screen shake within a radius of the player: built 2026-11-12, not tested in-game (`ScreenShakeBlock`; in the arena through StageCamera's own camera-modifier stack)
+- **Screen Filter block** (the user, 2026-11-14; after the Wave block, not designed yet): a timed Effects block that tints / distorts the screen for its window, e.g. together with Screen shake. Option 1 = vanilla's registered scene filters only (`Filters.Scene`: dropdown of the usable ones, colour, strength, fade in / out); client-only like Screen shake, through `IBehaviorWorld`; the menu previewer fakes it over its box (colour overlay, like `PreviewEffects`). All UNVERIFIED: which filters vanilla registers and their names, how a mod activates / deactivates them, whether Retro / Trippy lighting disables them (no pattern yet, check vanilla / ExampleMod first). POST-LAUNCH: our own compiled shaders (RGB split "3D" look during a shake, vignette, wobble, scanlines), which need a shader-compile step and exporting the effect file with the weapon
 
 Generic
 - Effect: change an entity property from a list of options
