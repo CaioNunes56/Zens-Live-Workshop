@@ -579,7 +579,7 @@ namespace ZensLiveWorkshop.Content.Behavior
                 if (!SuitsContext(link.To, node, root, delayed, out string reason))
                 {
                     _links.Remove(link);
-                    report?.Invoke($"{reason}: {NodeName(link.To)} is unconnected now (Graph view).");
+                    report?.Invoke($"{NodeName(link.To)} is unconnected now (Graph view). {reason}.");
                     continue;
                 }
                 RemoveMisplacedLinks(link.To, root, delayed || RunsFollowingLater(link.To), report);

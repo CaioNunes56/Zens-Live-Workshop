@@ -36,6 +36,10 @@ namespace ZensLiveWorkshop.Content.Saving
         /// <summary>How often the content is compared with the last save (a project is a few KB of JSON).</summary>
         public const float ChangeCheckSeconds = 0.5f;
 
+        private const string DamagedFileFormat = "The project file is damaged ({0}).";
+        private const string NotProjectFormat = "The project file can't be used: {0}.";
+        private const char SentenceEnd = '.';
+
         private static string _baseline;
         private static IReadOnlyDictionary<string, string> _originalsOfCopies = new Dictionary<string, string>();
         private static DateTime? _unsavedSinceUtc;
@@ -124,8 +128,16 @@ namespace ZensLiveWorkshop.Content.Saving
                 error = exception.Message;
                 return false;
             }
-            if (!ProjectJson.TryParse(text, out JObject root, out error) || !ProjectReader.TryRead(root, folder, out ProjectReadResult result, out error))
+            if (!ProjectJson.TryParse(text, out JObject root, out error))
+            {
+                error = string.Format(DamagedFileFormat, error?.TrimEnd(SentenceEnd));
                 return false;
+            }
+            if (!ProjectReader.TryRead(root, folder, out ProjectReadResult result, out error))
+            {
+                error = string.Format(NotProjectFormat, error?.TrimEnd(SentenceEnd));
+                return false;
+            }
 
             SaveIfChanged();
             result.State.Apply();

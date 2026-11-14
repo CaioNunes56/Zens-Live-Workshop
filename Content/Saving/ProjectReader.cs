@@ -78,6 +78,8 @@ namespace ZensLiveWorkshop.Content.Saving
                     report.Add($"The weapon class \"{ProjectJson.String(root[ProjectKeys.WeaponClass])}\" isn't in this version: it is {state.WeaponClass} now.");
             });
             state.ExportFolder = ProjectJson.String(root[ProjectKeys.ExportFolder]);
+            if (!string.IsNullOrEmpty(state.ExportFolder) && !System.IO.Directory.Exists(state.ExportFolder))
+                report.Add($"The export folder {state.ExportFolder} doesn't exist any more: choose another with the export folder button (Export would make it again).");
 
             JObject item = (root[ProjectKeys.Items] as JArray)?.Count > 0 ? root[ProjectKeys.Items][0] as JObject : null;
             Section(report, "weapon's stats", () => SettingsCodec.Read(state.Weapon.Settings, item?[ProjectKeys.Stats], context, "Weapon"));

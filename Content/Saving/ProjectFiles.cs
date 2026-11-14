@@ -39,7 +39,7 @@ namespace ZensLiveWorkshop.Content.Saving
                 JObject entry = property.Value as JObject;
                 string original = ProjectJson.String(entry?[ProjectKeys.FileOriginal]);
                 string copy = ProjectJson.String(entry?[ProjectKeys.FileCopy]);
-                string copyPath = projectFolder != null && !string.IsNullOrEmpty(copy) ? Path.Combine(projectFolder, copy) : null;
+                string copyPath = CopyPath(projectFolder, copy);
                 string name = FileResolver.FileNameOf(original ?? copy);
 
                 if (!string.IsNullOrEmpty(original) && File.Exists(original))
@@ -126,7 +126,16 @@ namespace ZensLiveWorkshop.Content.Saving
             }
         }
 
-        private static string RelativeCopyPath(string copyPath) => ProjectKeys.FilesFolderName + "/" + Path.GetFileName(copyPath);
+        /// <summary>The files section's "copy" ("Files/Star.png", always with "/") as a full path in this system's form; null without both.</summary>
+        public static string CopyPath(string projectFolder, string copy) =>
+            projectFolder != null && !string.IsNullOrEmpty(copy)
+                ? Path.GetFullPath(Path.Combine(projectFolder, copy.Replace(CopySeparator, Path.DirectorySeparatorChar)))
+                : null;
+
+        /// <summary>The separator the files section writes in copy paths, whatever the system.</summary>
+        private const char CopySeparator = '/';
+
+        private static string RelativeCopyPath(string copyPath) => ProjectKeys.FilesFolderName + CopySeparator + Path.GetFileName(copyPath);
 
         private static bool IsInside(string path, string folder)
         {

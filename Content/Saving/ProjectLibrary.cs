@@ -105,8 +105,7 @@ namespace ZensLiveWorkshop.Content.Saving
             string original = ProjectJson.String(entry[ProjectKeys.FileOriginal]);
             if (!string.IsNullOrEmpty(original) && File.Exists(original))
                 return original;
-            string copy = ProjectJson.String(entry[ProjectKeys.FileCopy]);
-            string copyPath = string.IsNullOrEmpty(copy) ? null : Path.Combine(folder, copy);
+            string copyPath = ProjectFiles.CopyPath(folder, ProjectJson.String(entry[ProjectKeys.FileCopy]));
             return copyPath != null && File.Exists(copyPath) ? copyPath : null;
         }
 
