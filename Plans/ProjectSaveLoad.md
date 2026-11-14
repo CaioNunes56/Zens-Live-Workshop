@@ -304,7 +304,7 @@ its children are drafts. Break the JSON: the current project stays, the error of
 - [x] 1. Plan file (2026-11-14), approved 2026-11-14 (Decisions).
 - [x] 2. Model: ids (GraphNode / GraphLink / TimelineBundle.Id, BehaviorGraph.NextId / NextBundleColor), AutomationCurve.FromPoints, ActionBlock.Key + ActionBlockLoader.TryCreate, CustomParameter.HoldsFilePath (Sound File), BranchNode.ConditionInstances, BehaviorGraph.Restore; gencheck byte-identical (2026-11-14).
 - [x] 3. Serializer (Content/Saving: ProjectKeys, ProjectState, ProjectJson, SettingsCodec, SpriteCodec, ProjectWriter, ProjectReader, ReadContext, LoadReport, ProjectMigrations, FileIdTable / FileResolver) + round-trip harness (scratchpad sl/roundtrip): save -> load -> save byte-identical, empty report, generated code identical after Apply, en-US and pt-BR give the same file (2026-11-14).
-- [ ] 4. Files + library + atomic writes.
+- [x] 4. Files + library + atomic writes: ProjectFiles (Resolve, Store with SHA-256 and "-2" names, unreferenced copies deleted, WriteAtomically, PNG header size), ProjectLibrary (List, NewFolderFor, CopyName, TryCopy, TryDelete), the Projects folder on mod load, WeaponCompiler.WorkshopFolder (2026-11-14). ProjectSession written (step 5 wires it).
 - [ ] 5. Session, autosave, rebuild on Revision, StartNew.
 - [ ] 6. UI: card, list, Project button + menu, report popup; room check.
 - [ ] 7. Error cases.

@@ -76,7 +76,8 @@ namespace ZensLiveWorkshop.Content.Saving
             foreach ((string id, string path) in table.Entries)
             {
                 bool isCopy = IsInside(path, filesFolder);
-                string original = isCopy && originalsOfCopies != null && originalsOfCopies.TryGetValue(path, out string known) ? known : path;
+                // A copy in use (this project's, or the one "Save a copy" started from) keeps recording the true original.
+                string original = originalsOfCopies != null && originalsOfCopies.TryGetValue(path, out string known) ? known : path;
                 JObject entry = new JObject();
 
                 if (File.Exists(path))

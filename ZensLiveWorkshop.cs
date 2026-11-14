@@ -10,6 +10,8 @@ using System.IO;
 using Newtonsoft.Json.Serialization;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Behavior.Conditions;
+using ZensLiveWorkshop.Content.CodeGeneration;
+using ZensLiveWorkshop.Content.Saving;
 using ZensLiveWorkshop.Content.Utilities;
 using ZensLiveWorkshop.Content.Workshop;
 
@@ -34,16 +36,18 @@ namespace ZensLiveWorkshop
         private void SetupProductionDataFolders()
         {
             string[] classFolders = Enum.GetNames<SupportedWeaponClass>();
-            string parentFolder = Path.Combine(Main.SavePath, "ZensWeaponWorkshop");
+            string parentFolder = WeaponCompiler.WorkshopFolder;
 
             string generatedWeaponsRoot = Path.Combine(parentFolder, "GeneratedWeapons");
-            string inputFolderRoot = Path.Combine(parentFolder, "InputFolder");
+            string inputFolderRoot = Path.Combine(parentFolder, WeaponCompiler.InputFolderName);
 
             foreach (string className in classFolders)
             {
                 Directory.CreateDirectory(Path.Combine(generatedWeaponsRoot, className));
                 Directory.CreateDirectory(Path.Combine(inputFolderRoot, className));
             }
+            // Saved projects (Plans/ProjectSaveLoad.md): one folder each.
+            Directory.CreateDirectory(ProjectLibrary.RootFolder);
         }
     }
 }

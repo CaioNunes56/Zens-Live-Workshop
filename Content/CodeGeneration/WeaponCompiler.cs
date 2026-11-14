@@ -397,9 +397,18 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             //string targetFolder = Path.Combine(Main.SavePath, "ZensWeaponWorkshop", "GeneratedWeapons", "Melee"); //TEMP SOLUTION
         }
 
+        /// <summary>The mod's own folder in the save folder: input sprites, generated weapons, saved projects.</summary>
+        public const string WorkshopFolderName = "ZensWeaponWorkshop";
+
+        /// <summary>The input folders' parent inside <see cref="WorkshopFolder"/>.</summary>
+        public const string InputFolderName = "InputFolder";
+
+        /// <summary><c>Main.SavePath/ZensWeaponWorkshop</c>.</summary>
+        public static string WorkshopFolder => Path.Combine(Main.SavePath, WorkshopFolderName);
+
         /// <summary>The user's input folder for a class (sprites and sound files), created by the mod on load.</summary>
         public static string InputFolder(SupportedWeaponClass selectedClass) =>
-            Path.Combine(Main.SavePath, "ZensWeaponWorkshop", "InputFolder", Enum.GetName(selectedClass));
+            Path.Combine(WorkshopFolder, InputFolderName, Enum.GetName(selectedClass));
 
         /// <summary>The .png files in a class's input folder, by name (Directory.GetFiles' order isn't guaranteed).</summary>
         public static string[] FetchUploadedWeaponSprites(SupportedWeaponClass selectedClass)
