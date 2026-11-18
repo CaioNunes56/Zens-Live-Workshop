@@ -6,6 +6,10 @@ code byte-identical to the hand-written settings (en-US and pt-BR, values set th
 previewer trace identical, and 158 checks of the mechanics (scratchpad `paramtest`, see "Checking" below). The config
 menus built from parameters have NOT been looked at in-game yet. Step 8 (2026-10-24): `ChoiceParameter`, the Branch
 conditions' settings on the conditions, the Repeat node (196 paramtest checks).
+2026-11-18: standard "one source per setting" (the user, pre-release review finding F1: the Motion panel's sliders had
+their own copies of the ranges, so raising Launch Spin's max in `MotionSettings` didn't reach the slider). Section
+"One source per setting" below; the Motion panel now builds its sliders through `ParameterControls`. Not tested
+in-game yet.
 
 ## Use when
 Something the modder configures has settings: an action block's options, a flow node's numbers, a link's trigger
@@ -172,7 +176,35 @@ so custom sections look like generated ones.
   `ProjectileSprite` (SpriteCodec) and `CustomParameter<string> { HoldsFilePath = true }` (a user file, copied into the
   project: the Sound Block's File); any other custom type is NOT saved until its codec is added.
 
+## One source per setting (standard, the user, 2026-11-18)
+- A setting's label, default, range and decimals live ONLY in its `Parameter` declaration, written as named constants
+  at the top of the class that owns it (`MotionSettings.MaxLaunchSpin`, `DefaultWeight`...), next to each other. To
+  change a default or a range, a developer edits that one place.
+- Every control for a setting is built from the parameter: `ParameterControls.Create(parameter, ownerSettings)` (one
+  control, e.g. a panel with its own layout) or `ParameterEditor` (a whole set laid out). That gives the range, label,
+  decimals and current value from the declaration, writes on change (`ValueChanged` -> `ParameterSet.Set`, so
+  normalized and `Changed` raised), and attaches the `AutomationLock` when the parameter is automatable.
+- A panel keeps only its layout and its own rules about the control: cast the result to its type when it needs one
+  (`(LinearSlider)ParameterControls.Create(...)` for a FloatParameter, to set `.Enabled`: ProjectileMotionPanel.CreateSlider).
+- Elsewhere, read a range from the descriptor (`parameter.Min` / `.Max`, `AutomationMin` / `AutomationMax`), never
+  from a copy of the number.
+
+```csharp
+// ProjectileMotionPanel: the slider follows MotionSettings.LaunchSpinParameter's range, label and decimals.
+ParameterSet flight = WorkshopValues.Motion.Settings;
+_launchSpinSlider = CreateSlider(MotionSettings.LaunchSpinParameter, flight);
+
+private static LinearSlider CreateSlider(FloatParameter parameter, ParameterSet values) =>
+    ((LinearSlider)ParameterControls.Create(parameter, values)).WithWidth(Dim.Fill());
+```
+
 ## Common mistakes (compile but fail in-game)
+- Building a setting's control by hand (`new LinearSlider(0f, 0f, -0.5f, 0.5f, "Launch Spin")`): the copy of the range,
+  label and decimals drifts from the parameter (the Launch Spin max changed in `MotionSettings`, the slider stayed at
+  0.5). Use `ParameterControls.Create`.
+- Writing a control's value back by polling it in `Update` (`WorkshopValues.Gravity = _gravitySlider.Value;` every
+  frame): the control becomes the value's owner and overwrites any other writer one frame later (opening a project
+  without a rebuild, undo/redo, another player's edit). Write on the control's change event (ParameterControls does).
 - Declaring a parameter whose `VisibleWhen` uses `ModeParameter.IsAnyOf(...)` ABOVE `ModeParameter`: the static
   initializer calls `IsAnyOf` on null, so the block's type initializer throws (TypeInitializationException) the first
   time its parameters are used. Put the option first.
@@ -231,9 +263,10 @@ Editor / controls options added for it:
 ## Not covered yet
 - `StartTime` / `Duration` / `DisplayColor` (timeline timing has coupled start/end sliders in ActionBlockConfigMenu).
 - Class settings (`WorkshopValues`) are not parameters yet. The Motion panel's flight values are
-  (`Workshop.MotionSettings`, `WorkshopValues.Motion`, 2026-11-14, for the automation lanes): Gravity, Speed, AirDrag,
-  Weight, Stability, LaunchSpin; `WorkshopValues.Gravity`... delegate to it; the panel keeps its own LinearSliders and
-  writes through those properties (no ParameterEditor there).
+  (`MotionSettings`, `WorkshopValues.Motion`, 2026-11-14, for the automation lanes): Gravity, Speed, AirDrag,
+  Weight, Stability, LaunchSpin; `WorkshopValues.Gravity`... delegate to it. Since 2026-11-18 the panel builds its six
+  sliders with `ParameterControls.Create` (its own three-column layout, no ParameterEditor) instead of its own
+  LinearSliders written back every frame.
 
 ## Checking (scratchpad harnesses, see behavior-graph.md "Checking codegen")
 - `codegen3 <dll> <culture> bykey` sets every block, flow-node and trigger-limit setting through
@@ -252,3 +285,5 @@ Editor / controls options added for it:
   of owned settings; RepeatNode: bool + VisibleWhen rule), TriggerLimit.cs
 - Content/Behavior/Conditions/*.cs (a condition's own parameters; ElapsedAtLeastCondition: DynamicMax)
 - Content/UI/GraphView/FlowNodeConfigMenu.cs, Content/UI/BlockConfig/ActionBlockConfigMenu.cs (BuildTriggerLimitRow)
+- Content/UI/ControlPanels/ProjectileMotionPanel.cs (single controls from ParameterControls.Create in its own layout,
+  cast to LinearSlider), ItemStatsPanel.cs (ParameterEditor per group)

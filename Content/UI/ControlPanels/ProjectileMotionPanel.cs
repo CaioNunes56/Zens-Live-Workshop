@@ -80,25 +80,17 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
             _backgroundPanel = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill());
 
-            _gravitySlider = new LinearSlider(0f, 0f, 0, 0.25f, "Gravity").WithWidth(Dim.Fill());
-            _velocitySlider = new LinearSlider(0f, 0f, 0, 30f, "Speed").WithWidth(Dim.Fill());
-            _airDragSlider = new LinearSlider(0f, 0f, 0.8f, 1f, "Air Drag").WithWidth(Dim.Fill());
-            // Rigid body only.
-            _weightSlider = new LinearSlider(0f, 0f, 0.1f, 5f, "Weight").WithWidth(Dim.Fill());
-            _weightSlider.Decimals = 2;
-            _stabilitySlider = new LinearSlider(0f, 0f, 0f, 1f, "Stability").WithWidth(Dim.Fill());
-            _stabilitySlider.Decimals = 2;
-            _launchSpinSlider = new LinearSlider(0f, 0f, -0.5f, 0.5f, "Launch Spin").WithWidth(Dim.Fill());
-            _launchSpinSlider.Decimals = 2;
-
-            // Greyed out while an automation lane drives them (Speed and Launch Spin are read at launch only: never bound).
+            // Each slider is built from its parameter (label, range, decimals, current value), writes the value when it is
+            // dragged, and greys out while an automation lane drives it (Speed and Launch Spin are read at the launch only,
+            // so they are never automated): ParameterControls, the same controls as the Stats panel and the block menus.
             ParameterSet flight = WorkshopValues.Motion.Settings;
-            AutomationLock.AttachTo(_gravitySlider, flight, MotionSettings.GravityParameter, null);
-            AutomationLock.AttachTo(_airDragSlider, flight, MotionSettings.AirDragParameter, null);
-            AutomationLock.AttachTo(_weightSlider, flight, MotionSettings.WeightParameter, null);
-            AutomationLock.AttachTo(_stabilitySlider, flight, MotionSettings.StabilityParameter, null);
-
-            SetSliderDefaults();
+            _gravitySlider = CreateSlider(MotionSettings.GravityParameter, flight);
+            _velocitySlider = CreateSlider(MotionSettings.SpeedParameter, flight);
+            _airDragSlider = CreateSlider(MotionSettings.AirDragParameter, flight);
+            // Rigid body only.
+            _weightSlider = CreateSlider(MotionSettings.WeightParameter, flight);
+            _stabilitySlider = CreateSlider(MotionSettings.StabilityParameter, flight);
+            _launchSpinSlider = CreateSlider(MotionSettings.LaunchSpinParameter, flight);
 
             // Top offset is set by the stack, so only the alignment is given here.
             _screenHeader = new UIText("Motion Panel", 0.8f, large: false)
@@ -137,43 +129,11 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             Append(_backgroundPanel);
 
             ApplyMode();
-
-            // --- Commented-out / temporary code ---
-            // (was right after the _changeWeaponButton layout)
-            //HAlign = 0f;
-            //VAlign = 0f;
         }
 
-        public override void Update(GameTime gameTime)
-        {
-            base.Update(gameTime);
-
-            if (_gravitySlider != null)
-            {
-                WorkshopValues.Gravity = _gravitySlider.Value;
-            }
-            if (_velocitySlider != null)
-            {
-                WorkshopValues.SpeedMultiplier = _velocitySlider.Value;
-            }
-            if (_airDragSlider != null)
-            {
-                WorkshopValues.AirDrag = _airDragSlider.Value;
-            }
-            if (_weightSlider != null)
-            {
-                WorkshopValues.BodyWeight = _weightSlider.Value;
-            }
-            if (_stabilitySlider != null)
-            {
-                WorkshopValues.BodyStability = _stabilitySlider.Value;
-            }
-            if (_launchSpinSlider != null)
-            {
-                WorkshopValues.LaunchSpin = _launchSpinSlider.Value;
-            }
-
-        }
+        /// <summary>The standard control of a flight value (ParameterControls gives a FloatParameter a LinearSlider), filling its column.</summary>
+        private static LinearSlider CreateSlider(FloatParameter parameter, ParameterSet values) =>
+            ((LinearSlider)ParameterControls.Create(parameter, values)).WithWidth(Dim.Fill());
 
         /// <summary>Weight, Stability and Launch Spin only matter for rigid-body physics.</summary>
         private void ApplyMode()
@@ -196,16 +156,6 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             }
             column.Height.Set(column.ContentHeight, 0f);
             return column;
-        }
-
-        private void SetSliderDefaults()
-        {
-            _gravitySlider.Value = WorkshopValues.Gravity;
-            _velocitySlider.Value = WorkshopValues.SpeedMultiplier;
-            _airDragSlider.Value = WorkshopValues.AirDrag;
-            _weightSlider.Value = WorkshopValues.BodyWeight;
-            _stabilitySlider.Value = WorkshopValues.BodyStability;
-            _launchSpinSlider.Value = WorkshopValues.LaunchSpin;
         }
     }
 }

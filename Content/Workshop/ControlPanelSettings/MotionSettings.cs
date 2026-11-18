@@ -8,8 +8,8 @@ namespace ZensLiveWorkshop.Content.Workshop.ControlPanelSettings
     /// <see cref="WorkshopValues.AirDrag"/>... are properties delegating to <see cref="WorkshopValues.Motion"/>, so their
     /// readers (the previewer, Definitions.ProjectileDefinition, the code generator) didn't change. The ranges are the
     /// sliders' ranges and the defaults the values the panel started with (the air drag's old start, 0, was below its
-    /// slider's range: it starts at the range's bottom now). The panel keeps its own LinearSliders and writes through
-    /// these properties, so it looks and behaves as before.
+    /// slider's range: it starts at the range's bottom now). The panel builds its sliders from these parameters
+    /// (ParameterControls.Create), so a range, label or default changed here is what the slider shows.
     /// </summary>
     public class MotionSettings : IConfigurable
     {
