@@ -41,6 +41,11 @@ Goal: remove the edit, rebuild, reload, test loop.
   below). Continue an existing agent with SendMessage instead of spawning a new one when it already has
   the context. *To revert:* replace this rule with the previous one, "For design or coding work on this mod, prefer the
   `tmod-expert` subagent." (always delegate; more consistent, costs more usage per change).
+- **Pre-release review and refactor** (the user, 2026-11-18): features are frozen for the first release; polish happens on
+  `polish/pre-release`. The user reviews the code with the `code-architect` agent (`claude --agent code-architect`; skills
+  `create-diagram`: the Excalidraw overview in `Docs/Architecture/`, `revise-tmodpatterns`: change a pattern then refactor its
+  users, `explain`: why code is the way it is from the dated notes and git). Findings, decisions and the user's standards are
+  logged in `Docs/Architecture/Review.md`.
 - **No Fable** (the user, 2026-11-12: out of Fable tokens; the Fable window that ran until 2026-11-16 ended early):
   never pass `model: "fable"`; `tmod-expert` always runs on its default model.
 - **The arena comes first** (the user, 2026-11-14): when something can't work properly in the main-menu previewer, don't look for a solution that covers both; make it right in the arena (and the export), and give the menu a simple approximation or leave it out there, saying so in the report.
