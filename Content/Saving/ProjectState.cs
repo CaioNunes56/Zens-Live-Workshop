@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using System;
 using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.Workshop.ControlPanelSettings;
 
 namespace ZensLiveWorkshop.Content.Saving
 {
@@ -22,9 +23,9 @@ namespace ZensLiveWorkshop.Content.Saving
         /// <summary>Where Export writes (WorkshopValues.OutputPath); null until chosen.</summary>
         public string ExportFolder { get; set; }
 
-        public WeaponState Weapon { get; set; } = new();
+        public WeaponStateSettings Weapon { get; set; } = new();
 
-        public ProjectileStats Stats { get; set; } = new();
+        public ProjectileStatsSettings Stats { get; set; } = new();
 
         public MotionSettings Motion { get; set; } = new();
 

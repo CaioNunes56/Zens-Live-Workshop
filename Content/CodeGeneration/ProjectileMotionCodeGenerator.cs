@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using ZensLiveWorkshop.Content.Parameters;
 using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.Workshop.ControlPanelSettings;
 
 namespace ZensLiveWorkshop.Content.CodeGeneration
 {

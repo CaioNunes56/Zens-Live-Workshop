@@ -14,7 +14,7 @@ namespace ZensLiveWorkshop.Content.ActionBlocks.Blocks
 {
     public class FreezeBlock : TimedActionBlock
     {
-        public override string InfoTag => "ice ice baby";
+        public override string InfoTag => "Is it cold in here?";
 
         public override string BlockName => "Freeze Block";
 

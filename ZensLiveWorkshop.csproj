@@ -29,7 +29,7 @@
 	     precompiled". Same command with the paths quoted; MSBuildProjectDirectory has no trailing backslash, which
 	     would escape the closing quote. -->
 	<Target Name="BuildMod" AfterTargets="Build" Condition="'$(BuildMod)' == 'true'">
-		<Exec Command="dotnet $(tMLServerPath) -build &quot;$(MSBuildProjectDirectory)&quot; -eac &quot;$(TargetPath)&quot; -define &quot;$(DefineConstants)&quot; -unsafe $(AllowUnsafeBlocks) $(ExtraBuildModFlags)" WorkingDirectory="$(tMLSteamPath)"/>
+		<Exec Command="dotnet $(tMLServerPath) -build &quot;$(MSBuildProjectDirectory)&quot; -eac &quot;$(TargetPath)&quot; -define &quot;$(DefineConstants)&quot; -unsafe $(AllowUnsafeBlocks) $(ExtraBuildModFlags)" WorkingDirectory="$(tMLSteamPath)" />
 	</Target>
 
 </Project>

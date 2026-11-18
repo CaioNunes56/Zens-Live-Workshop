@@ -49,7 +49,7 @@ namespace ZensLiveWorkshop.Content.Projectiles
             Projectile.hostile = false;
             Projectile.penetrate = -1;                  // never used up
             Projectile.usesLocalNPCImmunity = true;     // each enemy once per child
-            Projectile.localNPCHitCooldown = ProjectileStats.HitEachNPCOnce;
+            Projectile.localNPCHitCooldown = ProjectileStatsSettings.HitEachNPCOnce;
             Projectile.tileCollide = false;             // stays where it was spawned
             Projectile.timeLeft = TimeLeftBeforeStart;
         }

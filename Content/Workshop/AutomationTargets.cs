@@ -5,6 +5,7 @@ using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.Parameters;
 using ZensLiveWorkshop.Content.Parameters.Automation;
+using ZensLiveWorkshop.Content.Workshop.ControlPanelSettings;
 
 namespace ZensLiveWorkshop.Content.Workshop
 {
@@ -34,7 +35,7 @@ namespace ZensLiveWorkshop.Content.Workshop
 
     /// <summary>
     /// What the automation lanes can bind (Plans/AutomationTracks.md), in the picker's order: the projectile's stats
-    /// (<see cref="ProjectileStats"/>), the weapon's Damage and Knockback only, the Motion panel's values
+    /// (<see cref="ProjectileStatsSettings"/>), the weapon's Damage and Knockback only, the Motion panel's values
     /// (<see cref="MotionSettings"/>) and every placed block's parameters, each only where
     /// <see cref="Parameter.Automatable"/>. The previewer controls are never offered. The lanes themselves are not stored
     /// here: a lane is an automated parameter of one of these owners (<see cref="ParameterSet.GetAutomation"/>), so a
@@ -48,7 +49,7 @@ namespace ZensLiveWorkshop.Content.Workshop
         public const string MotionOwner = "Motion";
 
         /// <summary>The only weapon stats a lane may bind (the user's choice): the projectile's own damage and knockback.</summary>
-        private static readonly Parameter[] WeaponParameters = { WeaponState.DamageParameter, WeaponState.KnockbackParameter };
+        private static readonly Parameter[] WeaponParameters = { WeaponStateSettings.DamageParameter, WeaponStateSettings.KnockbackParameter };
 
         /// <summary>Every parameter that can be automated, bound or not, in picker order.</summary>
         public static IEnumerable<AutomationTarget> All()

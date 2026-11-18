@@ -69,7 +69,7 @@ namespace ZensLiveWorkshop.Content.Projectiles
             if (definition.UsesLocalNPCImmunity)
             {
                 Projectile.usesLocalNPCImmunity = true;
-                Projectile.localNPCHitCooldown = ProjectileStats.HitEachNPCOnce;
+                Projectile.localNPCHitCooldown = ProjectileStatsSettings.HitEachNPCOnce;
             }
             Projectile.timeLeft = lifetimeTicks;
             // "Collides with tiles" off: flies through tiles, never calls OnTileCollide (as the generated SetDefaults).

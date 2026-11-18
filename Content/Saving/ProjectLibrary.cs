@@ -5,7 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using ZensLiveWorkshop.Content.CodeGeneration;
-using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.Workshop.ControlPanelSettings;
 
 namespace ZensLiveWorkshop.Content.Saving
 {
@@ -112,7 +112,7 @@ namespace ZensLiveWorkshop.Content.Saving
         /// <summary>A new, unused folder for a project called <paramref name="name"/>: its class name ("StarFury"), numbered when taken.</summary>
         public static string NewFolderFor(string root, string name)
         {
-            string baseName = GeneratedIdentifiers.ToClassName(name, WeaponState.DefaultName);
+            string baseName = GeneratedIdentifiers.ToClassName(name, WeaponStateSettings.DefaultName);
             for (int number = FirstFolderNumber - 1; ; number++)
             {
                 string candidate = Path.Combine(root, number < FirstFolderNumber ? baseName : baseName + number.ToString(CultureInfo.InvariantCulture));
@@ -122,7 +122,7 @@ namespace ZensLiveWorkshop.Content.Saving
         }
 
         /// <summary>A copy's name: the weapon's name + " copy", made valid by the Name parameter (allowed characters, length).</summary>
-        public static string CopyName(string name) => WeaponState.NameParameter.Normalize((name ?? WeaponState.DefaultName) + CopyNameSuffix);
+        public static string CopyName(string name) => WeaponStateSettings.NameParameter.Normalize((name ?? WeaponStateSettings.DefaultName) + CopyNameSuffix);
 
         /// <summary>Copies a saved project into a new folder: a new id, the name + " copy", the same files. False with the reason when it can't.</summary>
         public static bool TryCopy(string root, string folder, out string newFolder, out string error)
@@ -138,7 +138,7 @@ namespace ZensLiveWorkshop.Content.Saving
                 project[ProjectKeys.Name] = name;
                 if ((project[ProjectKeys.Items] as JArray)?.FirstOrDefault() is JObject item
                     && item[ProjectKeys.Stats]?[ProjectKeys.Values] is JObject values)
-                    values[WeaponState.NameParameter.Key] = name;
+                    values[WeaponStateSettings.NameParameter.Key] = name;
 
                 newFolder = NewFolderFor(root, name);
                 Directory.CreateDirectory(newFolder);

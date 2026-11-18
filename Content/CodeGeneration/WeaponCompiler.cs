@@ -17,6 +17,7 @@ using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Workshop.Definitions;
 using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.Behavior.Targets;
+using ZensLiveWorkshop.Content.Workshop.ControlPanelSettings;
 
 namespace ZensLiveWorkshop.Content.CodeGeneration
 {
@@ -40,7 +41,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         private static readonly string[] FixedUsings = { "System", "Microsoft.Xna.Framework", "Terraria", "Terraria.ModLoader" };
 
         /// <summary>Name of the generated ModItem class (and of its .cs and .png files): the weapon's Name as a C# class name.</summary>
-        public static string ItemClassName(WeaponState weapon) => GeneratedIdentifiers.ToClassName(weapon.Name, WeaponState.DefaultName);
+        public static string ItemClassName(WeaponStateSettings weapon) => GeneratedIdentifiers.ToClassName(weapon.Name, WeaponStateSettings.DefaultName);
 
         /// <summary>The projectile's class name when the sprite's file name has no letter or digit at all.</summary>
         public const string DefaultProjectileClassName = "WorkshopProjectile";
@@ -108,7 +109,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         /// default ModItem.Texture is the class's namespace path + name). For now the sprite is always the previewer's
         /// sword, RuntimeItem.png: creating the sword itself isn't part of the workshop yet.
         /// </summary>
-        public static void SaveGeneratedItemCode(WeaponState weapon, string generatedNamespace)
+        public static void SaveGeneratedItemCode(WeaponStateSettings weapon, string generatedNamespace)
         {
             string targetFolder = ExportFolder();
             Directory.CreateDirectory(targetFolder);
@@ -124,7 +125,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             }
         }
 
-        public static string GenerateWeaponCode(WeaponState weapon, string computedNameSpace)
+        public static string GenerateWeaponCode(WeaponStateSettings weapon, string computedNameSpace)
         {
             string className = ItemClassName(weapon);
             StringBuilder codeBuilder = new StringBuilder();
@@ -154,7 +155,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
                 codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemAutoReuse} = true;\n");
             if (stats.NoMelee)
                 codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemNoMelee} = true;\n");
-            if (stats.Scale != WeaponState.DefaultScale)
+            if (stats.Scale != WeaponStateSettings.DefaultScale)
                 codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemScale} = {GeneratedCodeFormat.Float(stats.Scale)};\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemWidth} = 40;\n");
             codeBuilder.Append($"\t\t\t{GeneratedCodeConstants.ModItemHeight} = 40;\n");
@@ -262,7 +263,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             {
                 // Hits each NPC once and keeps its own immunity, so it doesn't stop the sword or other shots from hitting.
                 codeBuilder.AppendLine($"\t\t\t{GeneratedCodeConstants.ProjectileUsesLocalNPCImmunity} = true;");
-                codeBuilder.AppendLine($"\t\t\t{GeneratedCodeConstants.ProjectileLocalNPCHitCooldown} = {ProjectileStats.HitEachNPCOnce.ToString(CultureInfo.InvariantCulture)};");
+                codeBuilder.AppendLine($"\t\t\t{GeneratedCodeConstants.ProjectileLocalNPCHitCooldown} = {ProjectileStatsSettings.HitEachNPCOnce.ToString(CultureInfo.InvariantCulture)};");
             }
             if (!projectile.CollidesWithTiles)
             {

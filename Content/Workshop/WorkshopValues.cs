@@ -11,6 +11,7 @@ using Terraria.ModLoader;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.Items;
 using ZensLiveWorkshop.Content.Behavior;
+using ZensLiveWorkshop.Content.Workshop.ControlPanelSettings;
 
 namespace ZensLiveWorkshop.Content.Workshop
 {
@@ -53,7 +54,7 @@ namespace ZensLiveWorkshop.Content.Workshop
         /// </summary>
         public static bool DummiesPushable = false;
         /// <summary>
-        /// The weapon's use time and use animation in ticks (the Stats panel's "Use time", <see cref="WeaponState.UseTime"/>):
+        /// The weapon's use time and use animation in ticks (the Stats panel's "Use time", <see cref="WeaponStateSettings.UseTime"/>):
         /// the menu previewer's swing length, the in-world weapon's use time and the generated item's (read through
         /// ItemDefinition.UseTicks in a world).
         /// </summary>
@@ -87,9 +88,9 @@ namespace ZensLiveWorkshop.Content.Workshop
         }
 
         /// <summary>The projectile's non-motion settings (the Stats panel's Projectile group).</summary>
-        public static ProjectileStats ProjectileSettings = new();
+        public static ProjectileStatsSettings ProjectileSettings = new();
 
-        /// <summary>How long the projectile lives, in seconds (<see cref="ProjectileStats.Lifetime"/>).</summary>
+        /// <summary>How long the projectile lives, in seconds (<see cref="ProjectileStatsSettings.Lifetime"/>).</summary>
         public static float Lifetime
         {
             get => ProjectileSettings.Lifetime;
@@ -98,6 +99,7 @@ namespace ZensLiveWorkshop.Content.Workshop
         /// <summary>The projectile's behaviour: events linked to actions. Single source of truth for the timeline, the
         /// impact strip, the previewer and the code generator.</summary>
         public static BehaviorGraph Behavior = new BehaviorGraph();
+
         public static Item RuntimeItem = new();
         public static string RuntimeProjectileTexturePath;
 
@@ -154,14 +156,14 @@ namespace ZensLiveWorkshop.Content.Workshop
             set => Motion.LaunchSpin = value;
         }
 
-        public static WeaponState CurrentWeapon = new();
+        public static WeaponStateSettings CurrentWeapon = new();
 
         private static SupportedWeaponClass _selectedWeaponClass = SupportedWeaponClass.Melee;
 
         /// <summary>
         /// The weapon class chosen with the selection cards (CreationSelectionWindow, a leaf card such as Weapons > Melee):
         /// its input folder is the list of sprites to choose from, and it
-        /// sets the weapon's damage class (<see cref="WeaponState.Class"/>), so the in-world weapon and the generated item
+        /// sets the weapon's damage class (<see cref="WeaponStateSettings.Class"/>), so the in-world weapon and the generated item
         /// deal that class's damage.
         /// </summary>
         public static SupportedWeaponClass SelectedWeaponClass
@@ -179,19 +181,19 @@ namespace ZensLiveWorkshop.Content.Workshop
         /// generated class uses CodeGeneration.WeaponCompiler.ProjectileClassName).</summary>
         public static string RuntimeProjectileName => Path.GetFileNameWithoutExtension(RuntimeProjectileTexturePath);
 
-        public static string TempLog2
-        {
-            get;
-            set;
-        }
+        //public static string TempLog2
+        //{
+        //    get;
+        //    set;
+        //}
 
-        public static void ResetValues()
-        {
-            Gravity = 0.1f;
-            SpeedMultiplier = 1f;
-            AirDrag = 0.99f;
-            Lifetime = ProjectileStats.DefaultLifetimeSeconds;
-            Behavior.Clear();
-        }
+        //public static void ResetValues()
+        //{
+        //    Gravity = 0.1f;
+        //    SpeedMultiplier = 1f;
+        //    AirDrag = 0.99f;
+        //    Lifetime = ProjectileStatsSettings.DefaultLifetimeSeconds;
+        //    Behavior.Clear();
+        //}
     }
 }

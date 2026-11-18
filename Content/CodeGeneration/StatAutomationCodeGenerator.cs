@@ -3,6 +3,7 @@ using ZensLiveWorkshop.Content.Behavior.Motion;
 using ZensLiveWorkshop.Content.Behavior.Targets;
 using ZensLiveWorkshop.Content.Parameters;
 using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.Workshop.ControlPanelSettings;
 
 namespace ZensLiveWorkshop.Content.CodeGeneration
 {
@@ -19,10 +20,10 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
         private const string LaunchKnockbackField = "launchKnockBack";
         private const string Indent3 = "\t\t\t";
 
-        private readonly ProjectileStats _projectile;
-        private readonly WeaponState _weapon;
+        private readonly ProjectileStatsSettings _projectile;
+        private readonly WeaponStateSettings _weapon;
 
-        public StatAutomationCodeGenerator(ProjectileStats projectile, WeaponState weapon)
+        public StatAutomationCodeGenerator(ProjectileStatsSettings projectile, WeaponStateSettings weapon)
         {
             _projectile = projectile;
             _weapon = weapon;
@@ -71,16 +72,16 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
 
             if (AutomatesSplashRadius)
             {
-                builder.AppendLine($"{Indent3}{SplashDamage.RadiusField} = {GeneratedParameterValue.Float(_projectile.Settings, ProjectileStats.SplashRadiusParameter)};");
+                builder.AppendLine($"{Indent3}{SplashDamage.RadiusField} = {GeneratedParameterValue.Float(_projectile.Settings, ProjectileStatsSettings.SplashRadiusParameter)};");
             }
 
             if (AutomatesDamage)
             {
                 // StatAutomation.ScaledDamage; 0 = Stick to enemy stopped the damage: it stays 0.
                 ParameterSet weapon = _weapon.Settings;
-                string automated = GeneratedParameterValue.Int(weapon, WeaponState.DamageParameter);
-                string baseDamage = GeneratedCodeFormat.Float(weapon.GetBase(WeaponState.DamageParameter));
-                string scaled = $"Math.Max({WeaponState.MinDamage}, (int)MathF.Round({LaunchDamageField} * ({automated} / {baseDamage})))";
+                string automated = GeneratedParameterValue.Int(weapon, WeaponStateSettings.DamageParameter);
+                string baseDamage = GeneratedCodeFormat.Float(weapon.GetBase(WeaponStateSettings.DamageParameter));
+                string scaled = $"Math.Max({WeaponStateSettings.MinDamage}, (int)MathF.Round({LaunchDamageField} * ({automated} / {baseDamage})))";
                 builder.AppendLine($"{Indent3}if ({GeneratedCodeConstants.ProjectileDamage} != 0)");
                 builder.AppendLine($"{Indent3}{{");
                 builder.AppendLine($"{Indent3}\t{GeneratedCodeConstants.ProjectileDamage} = {scaled};");
@@ -101,8 +102,8 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             {
                 // StatAutomation.ScaledKnockback: scaled from the launch value, or the lane's value itself over a base of 0.
                 ParameterSet weapon = _weapon.Settings;
-                string automated = GeneratedParameterValue.Float(weapon, WeaponState.KnockbackParameter);
-                float baseKnockback = weapon.GetBase(WeaponState.KnockbackParameter);
+                string automated = GeneratedParameterValue.Float(weapon, WeaponStateSettings.KnockbackParameter);
+                float baseKnockback = weapon.GetBase(WeaponStateSettings.KnockbackParameter);
                 string value = baseKnockback > 0f
                     ? $"{LaunchKnockbackField} * ({automated} / {GeneratedCodeFormat.Float(baseKnockback)})"
                     : automated;

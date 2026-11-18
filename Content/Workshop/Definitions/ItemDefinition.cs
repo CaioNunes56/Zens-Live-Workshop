@@ -1,6 +1,7 @@
 using System;
 using Terraria;
 using Terraria.ModLoader;
+using ZensLiveWorkshop.Content.Workshop.ControlPanelSettings;
 
 namespace ZensLiveWorkshop.Content.Workshop.Definitions
 {
@@ -18,12 +19,12 @@ namespace ZensLiveWorkshop.Content.Workshop.Definitions
         /// </summary>
         public const int MinUseTicks = 1;
 
-        private static WeaponState Weapon => WorkshopValues.CurrentWeapon;
+        private static WeaponStateSettings Weapon => WorkshopValues.CurrentWeapon;
 
         /// <summary>The display name as typed (Item.SetNameOverride in a world); the generated class name is made from it (WeaponCompiler.ItemClassName).</summary>
         public string Name => Weapon.Name;
 
-        /// <summary>Item.damage: the Stats panel's Damage (<see cref="WeaponState.DamageParameter"/>).</summary>
+        /// <summary>Item.damage: the Stats panel's Damage (<see cref="WeaponStateSettings.DamageParameter"/>).</summary>
         public int Damage => Weapon.Damage;
 
         /// <summary>Item.knockBack.</summary>
@@ -33,19 +34,19 @@ namespace ZensLiveWorkshop.Content.Workshop.Definitions
         public bool DamageAutomated => StatAutomation.DamageAutomated(Weapon);
 
         /// <summary>The Damage the user set, ignoring automation (what the lane's value is compared with).</summary>
-        public int BaseDamage => Weapon.Settings.GetBase(WeaponState.DamageParameter);
+        public int BaseDamage => Weapon.Settings.GetBase(WeaponStateSettings.DamageParameter);
 
         /// <summary>Whether an automation lane drives the projectile's knockback.</summary>
         public bool KnockbackAutomated => StatAutomation.KnockbackAutomated(Weapon);
 
         /// <summary>The Knockback the user set, ignoring automation.</summary>
-        public float BaseKnockback => Weapon.Settings.GetBase(WeaponState.KnockbackParameter);
+        public float BaseKnockback => Weapon.Settings.GetBase(WeaponStateSettings.KnockbackParameter);
 
         /// <summary>Item.crit (bonus crit chance in percent).</summary>
         public int CritChance => Weapon.CritChance;
 
         /// <summary>
-        /// Item.useTime and Item.useAnimation, in ticks: the Stats panel's "Use time" (<see cref="WeaponState.UseTime"/>),
+        /// Item.useTime and Item.useAnimation, in ticks: the Stats panel's "Use time" (<see cref="WeaponStateSettings.UseTime"/>),
         /// the one use time the menu previewer swings with, the in-world RuntimeItem uses (arena auto-swing included) and
         /// the generated item exports.
         /// </summary>
@@ -79,7 +80,7 @@ namespace ZensLiveWorkshop.Content.Workshop.Definitions
         /// <summary>Item.shootSpeed: the launch speed in pixels per tick, as the previewer launches (PlayerPreviewer) and the generated item exports.</summary>
         public float ShootSpeed => WorkshopValues.SpeedMultiplier;
 
-        /// <summary>Item.DamageType: the DamageClass named like <see cref="WeaponState.Class"/> (the generated item writes <c>DamageClass.{Class}</c>).</summary>
+        /// <summary>Item.DamageType: the DamageClass named like <see cref="WeaponStateSettings.Class"/> (the generated item writes <c>DamageClass.{Class}</c>).</summary>
         public DamageClass DamageType => Weapon.Class switch
         {
             WeaponClass.Ranged => DamageClass.Ranged,

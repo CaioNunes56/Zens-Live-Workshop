@@ -1,6 +1,6 @@
 using ZensLiveWorkshop.Content.Parameters;
 
-namespace ZensLiveWorkshop.Content.Workshop
+namespace ZensLiveWorkshop.Content.Workshop.ControlPanelSettings
 {
     /// <summary>
     /// The Motion panel's "Flight" values (UI.ControlPanels.ProjectileMotionPanel's sliders) as parameters, so an

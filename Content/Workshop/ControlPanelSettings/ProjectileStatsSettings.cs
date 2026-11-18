@@ -21,7 +21,7 @@ namespace ZensLiveWorkshop.Content.Workshop
     /// Pierce only matters on enemy hits, which the menu previewer doesn't simulate (no NPCs): the in-world interpreter
     /// (Definitions.ProjectileDefinition) and the generated projectile use it.
     /// </summary>
-    public class ProjectileStats : IConfigurable
+    public class ProjectileStatsSettings : IConfigurable
     {
         public const float DefaultLifetimeSeconds = 10f;
         /// <summary>Shortest lifetime: a few ticks, so a projectile always exists long enough to be seen.</summary>

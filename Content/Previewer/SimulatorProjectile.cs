@@ -259,7 +259,7 @@ namespace ZensLiveWorkshop.Content.Previewer
         /// </summary>
         private void ApplyAutomatedStats()
         {
-            ProjectileStats stats = WorkshopValues.ProjectileSettings;
+            ProjectileStatsSettings stats = WorkshopValues.ProjectileSettings;
             if (!StatAutomation.SplashRadiusAutomated(stats))
                 return;
 

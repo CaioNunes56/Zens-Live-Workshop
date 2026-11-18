@@ -9,13 +9,14 @@ using ZensLiveWorkshop.Content.Parameters;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
 using ZensLiveWorkshop.Content.Workshop;
+using ZensLiveWorkshop.Content.Workshop.ControlPanelSettings;
 
 namespace ZensLiveWorkshop.Content.UI.ControlPanels
 {
     /// <summary>
     /// The Stats tab: everything about the weapon that isn't motion, in <see cref="GroupBox"/>es built from parameters
-    /// (<see cref="ParameterEditor"/>): Combat, Use and Item and Shop from <see cref="WeaponState"/>'s groups, Projectile
-    /// from <see cref="ProjectileStats"/>. Edits apply to the in-world weapon on its next use (rarity and price at once,
+    /// (<see cref="ParameterEditor"/>): Combat, Use and Item and Shop from <see cref="WeaponStateSettings"/>'s groups, Projectile
+    /// from <see cref="ProjectileStatsSettings"/>. Edits apply to the in-world weapon on its next use (rarity and price at once,
     /// RuntimeItem.UpdateInventory), to the menu previewer's swing at once, and to the generated item on export.
     /// Two arrangements of the same groups:
     /// <list type="bullet">
@@ -68,14 +69,14 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
 
             List<GroupBox> groups = new List<GroupBox>
             {
-                CreateGroup(CombatTitle, WorkshopValues.CurrentWeapon.Settings, WeaponState.CombatParameters, out _),
-                CreateGroup(UseTitle, WorkshopValues.CurrentWeapon.Settings, WeaponState.UseParameters, out _useGroup),
+                CreateGroup(CombatTitle, WorkshopValues.CurrentWeapon.Settings, WeaponStateSettings.CombatParameters, out _),
+                CreateGroup(UseTitle, WorkshopValues.CurrentWeapon.Settings, WeaponStateSettings.UseParameters, out _useGroup),
                 CreateItemGroup(out _itemGroup),
-                CreateGroup(ShopTitle, WorkshopValues.CurrentWeapon.Settings, WeaponState.ShopParameters, out _),
-                CreateGroup(ProjectileTitle, WorkshopValues.ProjectileSettings.Settings, ProjectileStats.ProjectileParameters, out _projectileGroup, OnProjectileStatChanged),
+                CreateGroup(ShopTitle, WorkshopValues.CurrentWeapon.Settings, WeaponStateSettings.ShopParameters, out _),
+                CreateGroup(ProjectileTitle, WorkshopValues.ProjectileSettings.Settings, ProjectileStatsSettings.ProjectileParameters, out _projectileGroup, OnProjectileStatChanged),
                 // Its own group (radius, style, percent): in the menu's 200 px panel the percent was below the Projectile
                 // group's visible part (seven settings, about 286 px in a 150 px body) and only showed by scrolling.
-                CreateGroup(SplashTitle, WorkshopValues.ProjectileSettings.Settings, ProjectileStats.SplashParameters, out _splashGroup, OnProjectileStatChanged),
+                CreateGroup(SplashTitle, WorkshopValues.ProjectileSettings.Settings, ProjectileStatsSettings.SplashParameters, out _splashGroup, OnProjectileStatChanged),
             };
             UpdateTitles();
 
@@ -117,7 +118,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         /// </summary>
         private void OnProjectileStatChanged(Parameter parameter)
         {
-            if (parameter == ProjectileStats.LifetimeParameter)
+            if (parameter == ProjectileStatsSettings.LifetimeParameter)
                 TimelineFit.FitTimeline(WorkshopValues.Behavior, WorkshopValues.Lifetime);
 
             if (!_wide && _projectileGroup != null)
@@ -142,7 +143,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
             group = new GroupBox(ItemTitle);
 
             StackPanel stats = new StackPanel();
-            new ParameterEditor(stats, WorkshopValues.CurrentWeapon.Settings, ParameterEditor.ControlGap, WeaponState.ItemParameters, _popupRelay, fillWidth: true);
+            new ParameterEditor(stats, WorkshopValues.CurrentWeapon.Settings, ParameterEditor.ControlGap, WeaponStateSettings.ItemParameters, _popupRelay, fillWidth: true);
             stats.WithSize(Dim.Fill(), Dim.Px(stats.ContentHeight));
             group.InsertChild(stats);
 
@@ -199,7 +200,7 @@ namespace ZensLiveWorkshop.Content.UI.ControlPanels
         /// <summary>Titles that show derived values: swings per second for the use time, the class for the item.</summary>
         private void UpdateTitles()
         {
-            WeaponState weapon = WorkshopValues.CurrentWeapon;
+            WeaponStateSettings weapon = WorkshopValues.CurrentWeapon;
             float swingsPerSecond = (float)TickRule.TicksPerSecond / weapon.UseTime;
             _useGroup?.SetTitle($"{UseTitle}  ({swingsPerSecond.ToString("0.0", CultureInfo.InvariantCulture)} swings/s)");
             _itemGroup?.SetTitle($"{ItemTitle}  ({weapon.Class})");

@@ -91,12 +91,12 @@ namespace ZensLiveWorkshop.Content.Behavior.Targets
         /// call passes the lane's value at its hook's age (OnKill included). Otherwise it is baked in, as before.
         /// </summary>
         public static bool PercentIsArgument =>
-            GeneratedParameterValue.IsAutomated(WorkshopProject.Current.Projectile.StatSettings, ProjectileStats.SplashPercentParameter);
+            GeneratedParameterValue.IsAutomated(WorkshopProject.Current.Projectile.StatSettings, ProjectileStatsSettings.SplashPercentParameter);
 
         /// <summary>The arguments of a generated SplashAround call: <c>hitTarget, hitDamage</c>, plus the percent when it is an argument.</summary>
         public static string CallArguments(string hitTarget, string hitDamage) =>
             PercentIsArgument
-                ? $"{hitTarget}, {hitDamage}, {GeneratedParameterValue.Int(WorkshopProject.Current.Projectile.StatSettings, ProjectileStats.SplashPercentParameter)}"
+                ? $"{hitTarget}, {hitDamage}, {GeneratedParameterValue.Int(WorkshopProject.Current.Projectile.StatSettings, ProjectileStatsSettings.SplashPercentParameter)}"
                 : $"{hitTarget}, {hitDamage}";
 
         private const string PercentArgument = "splashPercent";

@@ -2,7 +2,7 @@
 using Terraria.GameContent.UI;
 using ZensLiveWorkshop.Content.Parameters;
 
-namespace ZensLiveWorkshop.Content.Workshop
+namespace ZensLiveWorkshop.Content.Workshop.ControlPanelSettings
 {
     /// <summary>
     /// The weapon item's stats, as parameters (<see cref="Settings"/>), shown by the Stats panel
@@ -11,7 +11,7 @@ namespace ZensLiveWorkshop.Content.Workshop
     /// three always agree. The defaults are the values the generated item had before they were editable. Name,
     /// description and class are still fixed values (name and pierce are deferred).
     /// </summary>
-    public class WeaponState : IConfigurable
+    public class WeaponStateSettings : IConfigurable
     {
         public const int DefaultDamage = 20;
         /// <summary>Item.damage of 0 would not hit at all.</summary>

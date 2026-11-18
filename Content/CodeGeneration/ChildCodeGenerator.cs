@@ -111,7 +111,7 @@ namespace ZensLiveWorkshop.Content.CodeGeneration
             b.AppendLine("\t\t\tProjectile.hostile = false;");
             b.AppendLine("\t\t\tProjectile.penetrate = -1; // never used up");
             b.AppendLine($"\t\t\t{GeneratedCodeConstants.ProjectileUsesLocalNPCImmunity} = true; // each enemy once per wave");
-            b.AppendLine($"\t\t\t{GeneratedCodeConstants.ProjectileLocalNPCHitCooldown} = {I(ProjectileStats.HitEachNPCOnce)};");
+            b.AppendLine($"\t\t\t{GeneratedCodeConstants.ProjectileLocalNPCHitCooldown} = {I(ProjectileStatsSettings.HitEachNPCOnce)};");
             b.AppendLine($"\t\t\t{GeneratedCodeConstants.ProjectileTileCollide} = false; // stays where it was spawned");
             b.AppendLine("\t\t\tProjectile.timeLeft = 2; // set from Duration on the first tick");
             b.AppendLine("\t\t}");
