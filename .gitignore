@@ -439,3 +439,6 @@ obj/
 Thumbs.db
 
 TODOS.txt
+
+# AI usage log (Claude Code hook, ~/.claude/hooks/log_prompt.py): kept local
+Docs/ai-log/

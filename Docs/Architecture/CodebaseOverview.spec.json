@@ -1,0 +1,590 @@
+{
+  "title": "Zen's Live Workshop: codebase overview",
+  "subtitle": "drawn at commit e11a6a8 (2026-11-18), branch polish/pre-release. Colours: domain = blue, runtime = green, codegen = violet, UI = yellow, world/arena = orange, saving = teal, red = problems",
+  "diagrams": [
+    {
+      "title": "1. Layers and folders",
+      "note": "One box per Content/ folder with its key types. Arrows = 'uses / depends on', taken from a type-reference scan of every .cs file (not from CLAUDE.md). Red dashed arrows = dependencies that go the wrong way or skip a layer (listed in CodebaseOverview.md, open questions).",
+      "columns": 4,
+      "groups": [
+        {
+          "id": "g1_workshop", "label": "Workshop", "color": "blue",
+          "note": "the user's work as static state + domain types",
+          "nodes": [
+            {"id": "d1_WorkshopValues", "label": "WorkshopValues", "note": "shared statics: everything the menu edits"},
+            {"id": "d1_WeaponState", "label": "WeaponState", "note": "item stats as Parameters"},
+            {"id": "d1_ProjectileStats", "label": "ProjectileStats", "note": "lifetime, pierce, splash area"},
+            {"id": "d1_MotionSettings", "label": "MotionSettings", "note": "gravity, drag, weight, spin"},
+            {"id": "d1_AutomationTargets", "label": "AutomationTargets", "note": "what a lane can bind"},
+            {"id": "d1_ProjectileSprite", "label": "ProjectileSprite + Hitbox", "note": "image, cut, facing, ForFrame"}
+          ]
+        },
+        {
+          "id": "g1_definitions", "label": "Workshop/Definitions", "color": "blue",
+          "note": "decision 5: world code's ONE door to the user's work",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d1_WorkshopProject", "label": "WorkshopProject.Current", "note": "today: live views of WorkshopValues"},
+            {"id": "d1_Definitions", "label": "Item / Projectile / StageDefinition", "note": "what the item, projectile, stage read"}
+          ]
+        },
+        {
+          "id": "g1_parameters", "label": "Parameters (+ Automation)", "color": "blue",
+          "note": "settings as data",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d1_Parameter", "label": "Parameter types", "note": "Float/Int/Bool/Option/Choice/Text/Custom"},
+            {"id": "d1_ParameterSet", "label": "ParameterSet", "note": "an owner's values + lanes, Changed"},
+            {"id": "d1_Automation", "label": "AutomationCurve / Clock", "note": "value over the projectile's age"}
+          ]
+        },
+        {
+          "id": "g1_state", "label": "State", "color": "blue",
+          "note": "per-projectile state",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d1_StateSlot", "label": "StateSlot<T> / IStateOwner", "note": "declared static readonly, Local/Synced"},
+            {"id": "d1_StateStore", "label": "StateStore", "note": "one projectile's values"}
+          ]
+        },
+        {
+          "id": "g1_actionblocks", "label": "ActionBlocks", "color": "blue",
+          "note": "what a projectile can do (22 blocks)",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d1_ActionBlock", "label": "ActionBlock (Instant/Timed/Impact)", "note": "ExecuteBehavior + its generated code"},
+            {"id": "d1_ActionBlockLoader", "label": "ActionBlockLoader", "note": "registry, CreateFreshInstance, groups"},
+            {"id": "d1_Blocks", "label": "Blocks/* (22)", "note": "Speed ... Wave, each .png beside its .cs"}
+          ]
+        },
+        {
+          "id": "g1_behavior", "label": "Behavior", "color": "green",
+          "note": "the graph = single source of truth; the shared interpreter",
+          "nodes": [
+            {"id": "d1_BehaviorGraph", "label": "BehaviorGraph", "note": "events, actions, flow nodes, links"},
+            {"id": "d1_BehaviorRunner", "label": "BehaviorRunner", "note": "runs the graph on ONE projectile"},
+            {"id": "d1_Facades", "label": "IBehaviorProjectile / IBehaviorWorld", "note": "what blocks act on"},
+            {"id": "d1_TickRules", "label": "TickRule / TimelineRepeat", "note": "seconds -> ticks, the repeat schedule"},
+            {"id": "d1_StateOwners", "label": "BehaviorStateOwners", "note": "THE state / sync order"},
+            {"id": "d1_TimelineFit", "label": "TimelineFit / Bundles", "note": "keep blocks in the lifetime"}
+          ]
+        },
+        {
+          "id": "g1_behaviorrules", "label": "Behavior/Motion, Targets, Children, Conditions", "color": "green",
+          "note": "the shared rules blocks call (each also writes its generated twin)",
+          "nodes": [
+            {"id": "d1_MotionPipeline", "label": "MotionPipeline", "note": "stages 1-4, holds, velocity claim"},
+            {"id": "d1_TargetSelector", "label": "TargetSelector", "note": "owner / nearest enemy / cursor"},
+            {"id": "d1_EnemyRules", "label": "EnemyScope / SplashDamage", "note": "who an enemy effect hits"},
+            {"id": "d1_Children", "label": "IChildSpawner / RingWave", "note": "child projectiles (the Wave)"},
+            {"id": "d1_Conditions", "label": "BehaviorCondition (+Loader)", "note": "what a Branch checks"}
+          ]
+        },
+        {
+          "id": "g1_codegen", "label": "CodeGeneration", "color": "violet",
+          "note": "the export: C# source mirroring the runtime",
+          "nodes": [
+            {"id": "d1_WeaponCompiler", "label": "WeaponCompiler", "note": "export entry, folders, LifetimeTicks"},
+            {"id": "d1_BehaviorCodeGenerator", "label": "BehaviorCodeGenerator", "note": "graph fields, AI flow, hooks"},
+            {"id": "d1_MotionCodeGen", "label": "MotionPipeline / ProjectileMotion CodeGenerator", "note": "the stages, physics, PreDraw"},
+            {"id": "d1_GeneratedParameterValue", "label": "GeneratedParameterValue", "note": "THE emitter of a setting's value"},
+            {"id": "d1_GeneratedStateFields", "label": "GeneratedStateFields", "note": "one field per slot, SendExtraAI"},
+            {"id": "d1_ChildCodeGenerator", "label": "ChildCodeGenerator / ExportPlan", "note": "child classes, sprites, sounds"}
+          ]
+        },
+        {
+          "id": "g1_previewer", "label": "Previewer", "color": "green",
+          "note": "the menu's simulated stage (host 1 of the runner)",
+          "nodes": [
+            {"id": "d1_PlayerPreviewer", "label": "PlayerPreviewer", "note": "simulation + drawing, 1/60 s step"},
+            {"id": "d1_SimulatorProjectile", "label": "SimulatorProjectile", "note": "hosts a BehaviorRunner"},
+            {"id": "d1_PreviewWorld", "label": "PreviewWorld / PreviewEffects", "note": "menu IBehaviorWorld, fake dust"},
+            {"id": "d1_PreviewChildren", "label": "PreviewChildren", "note": "the menu's child projectiles"},
+            {"id": "d1_PreviewTextureCache", "label": "PreviewTextureCache", "note": "user PNG -> Texture2D cache"}
+          ]
+        },
+        {
+          "id": "g1_projectiles", "label": "Projectiles", "color": "orange",
+          "note": "the in-world interpreter (host 2 of the runner)",
+          "nodes": [
+            {"id": "d1_InterpreterProjectile", "label": "InterpreterProjectile", "note": "ModProjectile running the graph"},
+            {"id": "d1_RealProjectileFacade", "label": "RealProjectileFacade", "note": "IBehaviorProjectile over Projectile"},
+            {"id": "d1_RealWorld", "label": "RealWorld", "note": "world IBehaviorWorld: dust, NPCs"},
+            {"id": "d1_ChildProjectile", "label": "ChildProjectile", "note": "one type for every child"}
+          ]
+        },
+        {
+          "id": "g1_world", "label": "World + Items + Commands", "color": "orange",
+          "note": "the arena subworld and the workshop weapon",
+          "nodes": [
+            {"id": "d1_WorkshopArena", "label": "WorkshopArena / ArenaMap", "note": "SubworldLibrary subworld"},
+            {"id": "d1_StagePlayer", "label": "StagePlayer / StageCamera", "note": "stage lock, framing, shakes"},
+            {"id": "d1_StageDummy", "label": "StageDummy (+System)", "note": "never-dying target dummies"},
+            {"id": "d1_RuntimeItem", "label": "Items/RuntimeItem", "note": "the weapon: shoots the interpreter"},
+            {"id": "d1_WorkshopCommand", "label": "Commands/WorkshopCommand", "note": "/zlw item, arena, leave"}
+          ]
+        },
+        {
+          "id": "g1_saving", "label": "Saving", "color": "teal",
+          "note": "project save / open (autosave, no dialogs)",
+          "nodes": [
+            {"id": "d1_ProjectSession", "label": "ProjectSession", "note": "the open project, autosave, Revision"},
+            {"id": "d1_ProjectState", "label": "ProjectState", "note": "Capture / Apply WorkshopValues"},
+            {"id": "d1_ProjectWriterReader", "label": "ProjectWriter / Reader", "note": "THE serializer (Newtonsoft)"},
+            {"id": "d1_ProjectLibrary", "label": "ProjectLibrary / ProjectFiles", "note": "folders, copies, atomic write"}
+          ]
+        },
+        {
+          "id": "g1_ui", "label": "UI (hosts, windows, panels)", "color": "yellow",
+          "note": "one WorkshopUIState, two hosts: main menu and arena",
+          "nodes": [
+            {"id": "d1_UIHosts", "label": "WorkshopMenuSystem / WorldUISystem", "note": "menu host / arena host"},
+            {"id": "d1_WorkshopUIState", "label": "WorkshopUIState", "note": "creation -> folder -> workshop"},
+            {"id": "d1_ControlPanels", "label": "ControlPanels", "note": "Motion | Stats | Behaviour, Export"},
+            {"id": "d1_TimelineGraph", "label": "Timeline / GraphView / EventStrips", "note": "views of the behaviour graph"},
+            {"id": "d1_BlockConfig", "label": "BlockConfig / BlockPicker", "note": "block menus, the picker"},
+            {"id": "d1_Hud", "label": "Hud / Projects / SelectionCards", "note": "HUD button, project list, cards"}
+          ]
+        },
+        {
+          "id": "g1_uicomponents", "label": "UI/Components (+ Layout, CustomStyles)", "color": "yellow",
+          "note": "reusable widgets",
+          "nodes": [
+            {"id": "d1_ParameterControls", "label": "ParameterControls / Editor", "note": "a control per Parameter"},
+            {"id": "d1_Widgets", "label": "Dropdown, NumberField, Sliders...", "note": "the widgets"},
+            {"id": "d1_LayoutWidgets", "label": "StackPanel / Row / GroupBox", "note": "layout containers"},
+            {"id": "d1_CircularSlider", "label": "CircularSlider", "note": "angle knob"}
+          ]
+        },
+        {
+          "id": "g1_utilities", "label": "Utilities", "color": "grey",
+          "note": "leaf helpers, depend on nothing of ours",
+          "nodes": [
+            {"id": "d1_FileLoaders", "label": "TextureFileLoader / AudioFileLoader", "note": "user files from disk"},
+            {"id": "d1_Overlays", "label": "DamageAreaOverlay / HitboxOverlay", "note": "debug drawing, flashes"}
+          ]
+        },
+        {
+          "id": "g1_smells", "label": "Dependency smells (details in the .md)", "color": "red",
+          "note": "found by the scan; to review with the user, nothing changed yet",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d1_SmellGlobals", "label": "S1 Domain reads globals", "note": "blocks / rules read WorkshopValues, Current"},
+            {"id": "d1_SmellUI", "label": "S2 Domain -> UI", "note": "ActionBlock builds its own config UI"},
+            {"id": "d1_SmellPaths", "label": "S3 Rules parked in WeaponCompiler", "note": "LifetimeTicks, workshop folder paths"},
+            {"id": "d1_SmellPhysics", "label": "S4 Simple physics written 3 times", "note": "Simulator, RealFacade, generated"}
+          ]
+        }
+      ],
+      "edges": [
+        {"from": "g1_ui", "to": "g1_workshop", "label": "edits"},
+        {"from": "g1_ui", "to": "g1_previewer", "label": "hosts (menu)"},
+        {"from": "g1_ui", "to": "g1_saving", "label": "save / open"},
+        {"from": "d1_ControlPanels", "to": "d1_WeaponCompiler", "label": "Export"},
+        {"from": "g1_ui", "to": "g1_uicomponents", "label": "built from"},
+        {"from": "d1_ParameterControls", "to": "g1_parameters", "label": "controls from descriptors"},
+        {"from": "d1_SimulatorProjectile", "to": "d1_BehaviorRunner", "label": "hosts"},
+        {"from": "d1_InterpreterProjectile", "to": "d1_BehaviorRunner", "label": "hosts"},
+        {"from": "g1_previewer", "to": "d1_WorkshopValues", "label": "reads directly"},
+        {"from": "g1_projectiles", "to": "g1_definitions", "label": "reads"},
+        {"from": "g1_world", "to": "g1_definitions", "label": "reads"},
+        {"from": "d1_RuntimeItem", "to": "d1_InterpreterProjectile", "label": "shoots"},
+        {"from": "g1_definitions", "to": "d1_WorkshopValues", "label": "live views of"},
+        {"from": "d1_BehaviorRunner", "to": "d1_ActionBlock", "label": "runs"},
+        {"from": "d1_ActionBlock", "to": "d1_Facades", "label": "acts on"},
+        {"from": "d1_ActionBlock", "to": "g1_parameters", "label": "DeclaredParameters"},
+        {"from": "d1_ActionBlock", "to": "d1_StateSlot", "label": "StateSlots"},
+        {"from": "d1_Blocks", "to": "g1_behaviorrules", "label": "call the shared rules"},
+        {"from": "d1_ActionBlock", "to": "d1_GeneratedParameterValue", "label": "own their code (Code(p))"},
+        {"from": "d1_BehaviorRunner", "to": "d1_MotionPipeline", "label": "stages"},
+        {"from": "d1_BehaviorCodeGenerator", "to": "d1_BehaviorGraph", "label": "walks"},
+        {"from": "d1_WeaponCompiler", "to": "d1_WorkshopValues", "label": "reads directly"},
+        {"from": "d1_ProjectState", "to": "d1_WorkshopValues", "label": "Capture / Apply"},
+        {"from": "d1_ProjectWriterReader", "to": "d1_BehaviorGraph", "label": "Restore"},
+        {"from": "d1_Blocks", "to": "d1_WorkshopValues", "label": "S1 Sound/Transform/Wave", "style": "dashed", "color": "red"},
+        {"from": "d1_EnemyRules", "to": "d1_WorkshopProject", "label": "S1 SplashDamage codegen", "style": "dashed", "color": "red"},
+        {"from": "d1_Conditions", "to": "d1_WorkshopValues", "label": "S1 ElapsedAtLeast max", "style": "dashed", "color": "red"},
+        {"from": "d1_CircularSlider", "to": "d1_WorkshopValues", "label": "S1 widget reads a global", "style": "dashed", "color": "red"},
+        {"from": "d1_ActionBlock", "to": "d1_LayoutWidgets", "label": "S2 BuildConfigSection", "style": "dashed", "color": "red"},
+        {"from": "d1_RealProjectileFacade", "to": "d1_PreviewTextureCache", "label": "S5 world uses previewer cache", "style": "dashed", "color": "red"},
+        {"from": "d1_SimulatorProjectile", "to": "d1_WeaponCompiler", "label": "S3 LifetimeTicks", "style": "dashed", "color": "red"},
+        {"from": "d1_ProjectLibrary", "to": "d1_WeaponCompiler", "label": "S3 WorkshopFolder", "style": "dashed", "color": "red"},
+        {"from": "d1_StagePlayer", "to": "d1_UIHosts", "label": "S6 StageCamera asks IsOpen", "style": "dashed", "color": "red"},
+        {"from": "d1_PlayerPreviewer", "to": "d1_BlockConfig", "label": "S7 dead field ActionBlockButton", "style": "dashed", "color": "red"}
+      ]
+    },
+    {
+      "title": "2. Where the user's work lives",
+      "note": "The UI writes the statics; three consumers read them. The menu previewer and the export read WorkshopValues directly; world code goes through WorkshopProject.Current (decision 5: later the synced project document). ProjectSession saves and opens beside it, by capturing / applying the same statics.",
+      "columns": 3,
+      "groups": [
+        {
+          "id": "g2_ui", "label": "UI panels (both hosts)", "color": "yellow",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d2_MotionPanel", "label": "ProjectileMotionPanel", "note": "sprite body, Flight sliders"},
+            {"id": "d2_StatsPanel", "label": "ItemStatsPanel", "note": "GroupBoxes from WeaponState / Stats"},
+            {"id": "d2_BehaviourPanel", "label": "TimelineControlPanel + lanes", "note": "timeline, strips, automation lanes"},
+            {"id": "d2_GraphView", "label": "BehaviorGraphView", "note": "the graph as nodes and wires"},
+            {"id": "d2_BlockConfigMenu", "label": "ActionBlockConfigMenu", "note": "a block's When + Options"},
+            {"id": "d2_PreviewerControls", "label": "PreviewerControlPanel", "note": "stage / debug toggles"}
+          ]
+        },
+        {
+          "id": "g2_state", "label": "The user's work (static, in memory)", "color": "blue",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d2_WorkshopValues", "label": "WorkshopValues", "note": "the statics everything hangs off"},
+            {"id": "d2_WeaponState", "label": "WeaponState", "note": "Damage, UseTime, Name, Rarity..."},
+            {"id": "d2_MotionSettings", "label": "MotionSettings", "note": "Gravity, Speed, AirDrag, Weight..."},
+            {"id": "d2_ProjectileStats", "label": "ProjectileStats", "note": "Lifetime, Pierce, Splash..."},
+            {"id": "d2_BehaviorGraph", "label": "BehaviorGraph (WorkshopValues.Behavior)", "note": "blocks, flow, links, bundles"},
+            {"id": "d2_Sprite", "label": "Sprite, cut, facing, hitbox", "note": "ProjectileSprite.FromWorkshop"}
+          ]
+        },
+        {
+          "id": "g2_definitions", "label": "WorkshopProject.Current", "color": "blue",
+          "note": "world code's only access (decision 5)",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d2_ItemDefinition", "label": ".Weapon (ItemDefinition)", "note": "the generated item's stats"},
+            {"id": "d2_ProjectileDefinition", "label": ".Projectile (ProjectileDefinition)", "note": "graph, lifetime ticks, sprite, physics"},
+            {"id": "d2_StageDefinition", "label": ".Stage (StageDefinition)", "note": "player spot, auto-swing, angle"}
+          ]
+        },
+        {
+          "id": "g2_previewer", "label": "Consumer 1: menu previewer", "color": "green",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d2_PlayerPreviewer", "label": "PlayerPreviewer", "note": "spawns, steps, draws"},
+            {"id": "d2_SimulatorProjectile", "label": "SimulatorProjectile", "note": "BehaviorRunner on a fake projectile"}
+          ]
+        },
+        {
+          "id": "g2_world", "label": "Consumer 2: in a world / the arena", "color": "orange",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d2_RuntimeItem", "label": "RuntimeItem", "note": "stats applied in CanUseItem"},
+            {"id": "d2_InterpreterProjectile", "label": "InterpreterProjectile", "note": "BehaviorRunner on a real Projectile"},
+            {"id": "d2_Stage", "label": "StagePlayer / StageDummy / Camera", "note": "the stage setup"}
+          ]
+        },
+        {
+          "id": "g2_export", "label": "Consumer 3: export", "color": "violet",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d2_WeaponCompiler", "label": "WeaponCompiler.ExportWeapon", "note": "item + projectile + children .cs/.png"},
+            {"id": "d2_ExportFolder", "label": "ExportFolder()", "note": "<output>/<ItemClass>/, namespace follows"}
+          ]
+        },
+        {
+          "id": "g2_saving", "label": "Save / open (beside it)", "color": "teal",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d2_ProjectSession", "label": "ProjectSession", "note": "changed check 0.5 s, autosave 30 s"},
+            {"id": "d2_ProjectState", "label": "ProjectState", "note": "Capture / Apply / Fresh"},
+            {"id": "d2_WriterReader", "label": "ProjectWriter / ProjectReader", "note": "deterministic JSON, LoadReport"},
+            {"id": "d2_Disk", "label": "Projects/<Class>/project.json", "note": "+ Files/ copies, project.opened.json"}
+          ]
+        }
+      ],
+      "edges": [
+        {"from": "g2_ui", "to": "g2_state", "label": "edit (Parameters, Set...)"},
+        {"from": "d2_WorkshopValues", "to": "d2_WeaponState", "label": "holds"},
+        {"from": "g2_definitions", "to": "d2_WorkshopValues", "label": "live views of"},
+        {"from": "g2_previewer", "to": "d2_WorkshopValues", "label": "reads directly"},
+        {"from": "g2_world", "to": "g2_definitions", "label": "reads"},
+        {"from": "g2_export", "to": "d2_WorkshopValues", "label": "reads directly"},
+        {"from": "d2_WeaponCompiler", "to": "g2_definitions", "label": "also reads (5 places)", "style": "dashed", "color": "red"},
+        {"from": "d2_ProjectState", "to": "g2_state", "label": "Capture / Apply"},
+        {"from": "d2_ProjectSession", "to": "d2_ProjectState", "label": "save / open"},
+        {"from": "d2_WriterReader", "to": "d2_Disk", "label": "writes / reads"},
+        {"from": "d2_ProjectSession", "to": "d2_WriterReader", "label": "uses"},
+        {"from": "d2_ProjectSession", "to": "g2_ui", "label": "Revision -> hosts rebuild", "style": "dashed"},
+        {"from": "g2_ui", "to": "d2_WeaponCompiler", "label": "Export button: SaveIfChanged, then export"},
+        {"from": "g2_ui", "to": "d2_ProjectSession", "label": "SaveIfChanged (Escape, leave arena...)", "style": "dashed"}
+      ]
+    },
+    {
+      "title": "3. One projectile tick",
+      "note": "The same order in BehaviorRunner (both hosts) and in the generated ModProjectile. Hooks run in Projectile.Update order; AI() = the graph walk then the motion pipeline; the host moves and collides. The automation clock (AutomationClock.At(age, lifetime)) is set by every hook, so automated settings read their lane's value.",
+      "columns": 3,
+      "groups": [
+        {
+          "id": "g3_hooks", "label": "Hooks, in Projectile.Update order", "color": "green",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d3_OnSpawn", "label": "OnSpawn", "note": "reports Spawn only; launch setup on 1st AI tick (world)"},
+            {"id": "d3_AI", "label": "1. AI()", "note": "graph walk + motion pipeline"},
+            {"id": "d3_Move", "label": "2. move + tile collision", "note": "HandleMovement (host)"},
+            {"id": "d3_OnTileCollide", "label": "OnTileCollide", "note": "impact links, trigger limits, kill votes"},
+            {"id": "d3_OnHitNPC", "label": "3. OnHitNPC", "note": "owner only; HitEnemy/HitDamage set around it"},
+            {"id": "d3_Age", "label": "4. timeLeft-- / ElapsedTicks++", "note": "the automation clock's age"},
+            {"id": "d3_OnKill", "label": "5. Kill -> OnKill", "note": "Death links; age from timeLeft param"}
+          ]
+        },
+        {
+          "id": "g3_walk", "label": "AI(): the graph walk", "color": "green",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d3_Reset", "label": "reset tick flags", "note": "no velocity claim, rotation follows motion"},
+            {"id": "d3_SpawnFlow", "label": "spawn flow nodes (1st tick)", "note": "Delay / Branch / Repeat from Spawn"},
+            {"id": "d3_DueWaits", "label": "RunDueWaits", "note": "delays + repeats due, LinksInRunOrder"},
+            {"id": "d3_Timeline", "label": "RunTimeline", "note": "TimelinePassActions on their ticks"},
+            {"id": "d3_CycleEnd", "label": "cycle end", "note": "OnWindowEnd + reset slots (repeats)"}
+          ]
+        },
+        {
+          "id": "g3_motion", "label": "AI(): the motion pipeline", "color": "green",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d3_Holds", "label": "UpdateHold / UpdateEnemyHold", "note": "Stick / Stick to enemy; may kill"},
+            {"id": "d3_Stage1", "label": "1. default forces", "note": "gravity + drag; not if claimed/replaced/held"},
+            {"id": "d3_Stage2", "label": "2. steering", "note": "Recall, Homing, Magnet; not claimed/held"},
+            {"id": "d3_Stage3", "label": "3. overrides", "note": "Orbit, Follow cursor; Freeze last word"},
+            {"id": "d3_HeldEnd", "label": "held: FollowEnemy / zero velocity", "note": "keeps its angle"},
+            {"id": "d3_Stage4", "label": "4. rotation", "note": "IMotionBody.ApplyRotation"}
+          ]
+        },
+        {
+          "id": "g3_rules", "label": "The rules the walk asks", "color": "green",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d3_TickRule", "label": "TickRule", "note": "truncate points, round waits, IsDue"},
+            {"id": "d3_Schedule", "label": "TimelineRepeat.Schedule", "note": "RunsOn / IsEndTick: stateless"},
+            {"id": "d3_Bundles", "label": "SyncBundles", "note": "bundle -> plain per-block start + repeat"},
+            {"id": "d3_Clock", "label": "AutomationClock.At", "note": "automated values at this age"}
+          ]
+        },
+        {
+          "id": "g3_facades", "label": "What the runner sees", "color": "blue",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d3_IBehaviorProjectile", "label": "IBehaviorProjectile", "note": "Velocity, Center, ElapsedTicks, state"},
+            {"id": "d3_IMotionBody", "label": "IMotionBody", "note": "physics of stages 1 and 4"},
+            {"id": "d3_IBehaviorWorld", "label": "IBehaviorWorld (projectile.World)", "note": "dust, shake, enemies, SpawnChild"},
+            {"id": "d3_StateStore", "label": "StateStore", "note": "(owner, slot) -> value"}
+          ]
+        },
+        {
+          "id": "g3_hosts", "label": "Their hosts", "color": "orange",
+          "nodes": [
+            {"id": "d3_SimulatorProjectile", "label": "SimulatorProjectile (menu)", "note": "box as tiles, own Update order"},
+            {"id": "d3_PreviewWorld", "label": "PreviewWorld (menu)", "note": "approximate dust, drawing shake"},
+            {"id": "d3_RealProjectileFacade", "label": "RealProjectileFacade (world)", "note": "over a real Projectile"},
+            {"id": "d3_RealWorld", "label": "RealWorld (world)", "note": "Dust, PunchCameraModifier, NPCs"},
+            {"id": "d3_GeneratedAI", "label": "generated ModProjectile", "note": "the same order, written out"}
+          ]
+        }
+      ],
+      "edges": [
+        {"from": "d3_OnSpawn", "to": "d3_AI", "label": "then every tick"},
+        {"from": "d3_AI", "to": "d3_Move"},
+        {"from": "d3_Move", "to": "d3_OnTileCollide", "label": "hit a tile"},
+        {"from": "d3_OnTileCollide", "to": "d3_OnHitNPC"},
+        {"from": "d3_OnHitNPC", "to": "d3_Age"},
+        {"from": "d3_Age", "to": "d3_OnKill", "label": "lifetime over / killed"},
+        {"from": "d3_AI", "to": "g3_walk", "label": "first"},
+        {"from": "d3_Reset", "to": "d3_SpawnFlow"},
+        {"from": "d3_SpawnFlow", "to": "d3_DueWaits"},
+        {"from": "d3_DueWaits", "to": "d3_Timeline"},
+        {"from": "d3_Timeline", "to": "d3_CycleEnd", "label": "tick after a window"},
+        {"from": "g3_walk", "to": "g3_motion", "label": "then"},
+        {"from": "d3_Holds", "to": "d3_Stage1"},
+        {"from": "d3_Stage1", "to": "d3_Stage2"},
+        {"from": "d3_Stage2", "to": "d3_Stage3"},
+        {"from": "d3_Stage3", "to": "d3_HeldEnd"},
+        {"from": "d3_HeldEnd", "to": "d3_Stage4"},
+        {"from": "d3_Timeline", "to": "d3_Schedule", "label": "RunsOnTimelineTick", "style": "dashed"},
+        {"from": "d3_DueWaits", "to": "d3_TickRule", "label": "IsDue", "style": "dashed"},
+        {"from": "d3_Stage1", "to": "d3_IMotionBody", "label": "ApplyDefaultForces", "style": "dashed"},
+        {"from": "g3_walk", "to": "d3_IBehaviorProjectile", "label": "blocks act on", "style": "dashed"},
+        {"from": "d3_SimulatorProjectile", "to": "d3_IBehaviorProjectile", "label": "implements"},
+        {"from": "d3_RealProjectileFacade", "to": "d3_IBehaviorProjectile", "label": "implements"},
+        {"from": "d3_PreviewWorld", "to": "d3_IBehaviorWorld", "label": "implements"},
+        {"from": "d3_RealWorld", "to": "d3_IBehaviorWorld", "label": "implements"}
+      ]
+    },
+    {
+      "title": "4. Previewer vs generated code: the pairs that must stay in sync",
+      "note": "Left: the runtime rule (previewer + in-world interpreter). Right: what writes its generated twin. Top group: the rule and its code live in ONE class (the safe kind). Bottom groups: the twin lives in another class, kept in sync by hand and by the cross-reference comments. Red = written separately in several places.",
+      "columns": 3,
+      "groups": [
+        {
+          "id": "g4_oneclass", "label": "One class writes both sides", "color": "green",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d4_ActionBlock", "label": "ActionBlock", "note": "ExecuteBehavior | ActionStatements / ToString"},
+            {"id": "d4_Condition", "label": "BehaviorCondition", "note": "Evaluate | GenerateExpression"},
+            {"id": "d4_Schedule", "label": "TimelineRepeat.Schedule", "note": "RunsOn | Condition / EndCondition"},
+            {"id": "d4_TargetSelector", "label": "TargetSelector", "note": "TryResolve | Statements + helper"},
+            {"id": "d4_EnemyScope", "label": "EnemyScope", "note": "ForEach | Wrap"},
+            {"id": "d4_SplashDamage", "label": "SplashDamage", "note": "Strike | SplashAround helper"},
+            {"id": "d4_AutomationCurve", "label": "AutomationCurve", "note": "ValueAt | RawValueAt = AutomationAt"},
+            {"id": "d4_ProjectileHitbox", "label": "ProjectileHitbox.ForFrame", "note": "one rule, both read it"}
+          ]
+        },
+        {
+          "id": "g4_runtime", "label": "Runtime side", "color": "green",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d4_RunNode", "label": "BehaviorRunner.RunNode", "note": "action / delay / repeat / branch"},
+            {"id": "d4_RunDueWaits", "label": "BehaviorRunner.RunDueWaits", "note": "delays + repeats due"},
+            {"id": "d4_RunTimeline", "label": "BehaviorRunner.RunTimeline", "note": "the timeline pass"},
+            {"id": "d4_RunCycleEnd", "label": "BehaviorRunner.RunCycleEnd", "note": "window end + slot reset"},
+            {"id": "d4_RunMotionPipeline", "label": "BehaviorRunner.RunMotionPipeline", "note": "stages, holds, claim"},
+            {"id": "d4_SimplePhysics", "label": "Simple physics (2 hosts)", "note": "Simulator + RealFacade, each its own"},
+            {"id": "d4_RigidBody", "label": "RigidBodyPhysics.Step", "note": "shared by both hosts"},
+            {"id": "d4_StateStore", "label": "StateStore + StateSlot", "note": "per-projectile values"},
+            {"id": "d4_SyncedSlots", "label": "BehaviorStateOwners.SyncedSlots", "note": "interpreter's SendExtraAI order"},
+            {"id": "d4_StatAutomation", "label": "StatAutomation", "note": "splash radius / damage / knockback"},
+            {"id": "d4_RingWave", "label": "RingWave / WaveRing", "note": "THE ring rule"}
+          ]
+        },
+        {
+          "id": "g4_codegen", "label": "Generated side", "color": "violet",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d4_EmitNode", "label": "BehaviorCodeGenerator.EmitNode", "note": "nested ifs per node"},
+            {"id": "d4_AppendAIFlow", "label": "BehaviorCodeGenerator.AppendAIFlow", "note": "fire-tick checks"},
+            {"id": "d4_AppendTimelinePass", "label": "MotionPipelineCodeGen.AppendTimelinePass", "note": "shared guards per tick"},
+            {"id": "d4_CycleEndCode", "label": "BehaviorCodeGenerator.CycleEndCode", "note": "after the window code"},
+            {"id": "d4_AppendStages", "label": "MotionPipelineCodeGen.AppendStages", "note": "velocitySet local, stages"},
+            {"id": "d4_GenSimple", "label": "ProjectileMotionCodeGenerator", "note": "velocity.X *= AirDrag; Y += Gravity"},
+            {"id": "d4_GenStepRigidBody", "label": "generated StepRigidBody", "note": "ProjectileMotionCodeGenerator"},
+            {"id": "d4_GeneratedStateFields", "label": "GeneratedStateFields", "note": "fields, own Synced order loop"},
+            {"id": "d4_GenSendExtraAI", "label": "generated SendExtraAI", "note": "GeneratedStateFields"},
+            {"id": "d4_StatAutomationCodeGen", "label": "StatAutomationCodeGenerator", "note": "start of generated AI()"},
+            {"id": "d4_ChildCodeGenerator", "label": "ChildCodeGenerator", "note": "the generated Wave class"}
+          ]
+        }
+      ],
+      "edges": [
+        {"from": "d4_RunNode", "to": "d4_EmitNode", "label": "twin"},
+        {"from": "d4_RunDueWaits", "to": "d4_AppendAIFlow", "label": "twin"},
+        {"from": "d4_RunTimeline", "to": "d4_AppendTimelinePass", "label": "twin"},
+        {"from": "d4_RunCycleEnd", "to": "d4_CycleEndCode", "label": "twin"},
+        {"from": "d4_RunMotionPipeline", "to": "d4_AppendStages", "label": "twin"},
+        {"from": "d4_SimplePhysics", "to": "d4_GenSimple", "label": "3 copies of one rule", "style": "dashed", "color": "red"},
+        {"from": "d4_RigidBody", "to": "d4_GenStepRigidBody", "label": "twin"},
+        {"from": "d4_StateStore", "to": "d4_GeneratedStateFields", "label": "twin"},
+        {"from": "d4_SyncedSlots", "to": "d4_GenSendExtraAI", "label": "same order, derived twice", "style": "dashed", "color": "red"},
+        {"from": "d4_StatAutomation", "to": "d4_StatAutomationCodeGen", "label": "twin"},
+        {"from": "d4_RingWave", "to": "d4_ChildCodeGenerator", "label": "twin"}
+      ]
+    },
+    {
+      "title": "5. Extension points: how a new piece plugs in",
+      "note": "Each group = one kind of addition, in the order you touch things. The note on the first node is the pattern file (.claude/skills/tmod-patterns/patterns/) that owns the rules.",
+      "columns": 4,
+      "groups": [
+        {
+          "id": "g5_block", "label": "A new action block", "color": "blue",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d5_BlockClass", "label": "Blocks/<Name>Block.cs + .png", "note": "action-blocks.md (+ -impact.md)"},
+            {"id": "d5_BlockLoader", "label": "ActionBlockLoader", "note": "autoloaded ModTexturedType, Group"},
+            {"id": "d5_BlockParams", "label": "DeclaredParameters", "note": "config menu built from them"},
+            {"id": "d5_BlockCode", "label": "ExecuteBehavior + ActionStatements", "note": "or ToString (timed / impact)"},
+            {"id": "d5_BlockStage", "label": "MotionStage / ReplacesDefaultForces", "note": "motion-pipeline.md"}
+          ]
+        },
+        {
+          "id": "g5_condition", "label": "A new Branch condition", "color": "green",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d5_ConditionClass", "label": "Conditions/<Name>Condition.cs", "note": "conditions.md"},
+            {"id": "d5_ConditionLoader", "label": "BehaviorConditionLoader", "note": "autoloaded, key = class name"},
+            {"id": "d5_ConditionCode", "label": "Evaluate + GenerateExpression", "note": "previewer | generated"}
+          ]
+        },
+        {
+          "id": "g5_parameter", "label": "A new setting", "color": "blue",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d5_ParamDecl", "label": "static readonly XParameter", "note": "parameters.md"},
+            {"id": "d5_ParamSet", "label": "owner's ParameterSet", "note": "typed Get/Set, saved by key"},
+            {"id": "d5_ParamControls", "label": "ParameterControls", "note": "the standard control"},
+            {"id": "d5_ParamCode", "label": "Code(parameter)", "note": "GeneratedParameterValue, automation"},
+            {"id": "d5_ParamAuto", "label": "Automatable -> AutomationTargets", "note": "automation-tracks.md"}
+          ]
+        },
+        {
+          "id": "g5_state", "label": "New per-projectile state", "color": "blue",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d5_SlotDecl", "label": "static readonly StateSlot<T>", "note": "state-slots.md"},
+            {"id": "d5_SlotOwner", "label": "IStateOwner.StateSlots", "note": "block, flow node, condition, link"},
+            {"id": "d5_SlotOrder", "label": "BehaviorStateOwners.InRunOrder", "note": "field + sync order"},
+            {"id": "d5_SlotGen", "label": "GeneratedStateFields", "note": "{base}{n}{Key}, SendExtraAI if Synced"}
+          ]
+        },
+        {
+          "id": "g5_child", "label": "A new child spawner", "color": "green",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d5_ChildSpawner", "label": "IChildSpawner.CreateChild", "note": "child-projectiles.md"},
+            {"id": "d5_ChildBehavior", "label": "ChildBehavior", "note": "Tick, Touches, Draw, damage band"},
+            {"id": "d5_ChildOrder", "label": "ChildSpawners.InRunOrder", "note": "index on other machines, export no."},
+            {"id": "d5_ChildHosts", "label": "PreviewChildren / ChildProjectile", "note": "menu / world hosts"},
+            {"id": "d5_ChildExport", "label": "ExportPlan.Children -> ChildCodeGen", "note": "one class per spawner"}
+          ]
+        },
+        {
+          "id": "g5_world", "label": "A new world call", "color": "orange",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d5_WorldMember", "label": "IBehaviorWorld member", "note": "behavior-world.md"},
+            {"id": "d5_WorldMenu", "label": "PreviewWorld", "note": "menu approximation or nothing"},
+            {"id": "d5_WorldReal", "label": "RealWorld", "note": "the Terraria call"},
+            {"id": "d5_WorldGen", "label": "the generated call", "note": "same name as the Terraria call"}
+          ]
+        },
+        {
+          "id": "g5_facade", "label": "A new projectile member", "color": "orange",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d5_FacadeMember", "label": "IBehaviorProjectile member", "note": "projectile-facade.md"},
+            {"id": "d5_FacadeSim", "label": "SimulatorProjectile", "note": "menu host"},
+            {"id": "d5_FacadeReal", "label": "RealProjectileFacade", "note": "world host"}
+          ]
+        },
+        {
+          "id": "g5_save", "label": "A saved-format change", "color": "teal",
+          "nodeColumns": 1,
+          "nodes": [
+            {"id": "d5_SaveKeys", "label": "ProjectKeys", "note": "project-save-load.md; every JSON key"},
+            {"id": "d5_SaveMigration", "label": "ProjectMigrations", "note": "one JObject step per version"},
+            {"id": "d5_SaveCodec", "label": "SettingsCodec / SpriteCodec", "note": "custom parameter types"}
+          ]
+        }
+      ],
+      "edges": [
+        {"from": "d5_BlockClass", "to": "d5_BlockLoader", "label": "registered by"},
+        {"from": "d5_BlockLoader", "to": "d5_BlockParams"},
+        {"from": "d5_BlockParams", "to": "d5_BlockCode"},
+        {"from": "d5_BlockCode", "to": "d5_BlockStage"},
+        {"from": "d5_ConditionClass", "to": "d5_ConditionLoader", "label": "registered by"},
+        {"from": "d5_ConditionLoader", "to": "d5_ConditionCode"},
+        {"from": "d5_ParamDecl", "to": "d5_ParamSet"},
+        {"from": "d5_ParamSet", "to": "d5_ParamControls"},
+        {"from": "d5_ParamControls", "to": "d5_ParamCode"},
+        {"from": "d5_ParamCode", "to": "d5_ParamAuto"},
+        {"from": "d5_SlotDecl", "to": "d5_SlotOwner"},
+        {"from": "d5_SlotOwner", "to": "d5_SlotOrder"},
+        {"from": "d5_SlotOrder", "to": "d5_SlotGen"},
+        {"from": "d5_ChildSpawner", "to": "d5_ChildBehavior"},
+        {"from": "d5_ChildBehavior", "to": "d5_ChildOrder"},
+        {"from": "d5_ChildOrder", "to": "d5_ChildHosts"},
+        {"from": "d5_ChildHosts", "to": "d5_ChildExport"},
+        {"from": "d5_WorldMember", "to": "d5_WorldMenu"},
+        {"from": "d5_WorldMenu", "to": "d5_WorldReal"},
+        {"from": "d5_WorldReal", "to": "d5_WorldGen"},
+        {"from": "d5_FacadeMember", "to": "d5_FacadeSim"},
+        {"from": "d5_FacadeSim", "to": "d5_FacadeReal"},
+        {"from": "d5_SaveKeys", "to": "d5_SaveMigration"},
+        {"from": "d5_SaveMigration", "to": "d5_SaveCodec"}
+      ]
+    }
+  ]
+}

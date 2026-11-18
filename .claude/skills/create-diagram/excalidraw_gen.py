@@ -24,7 +24,8 @@ diagram can be regenerated after every change). Spec shape:
         }
       ],
       "edges": [
-        {"from": "SimulatorProjectile", "to": "BehaviorRunner", "label": "hosts", "style": "solid"}  # or "dashed"
+        {"from": "SimulatorProjectile", "to": "BehaviorRunner", "label": "hosts", "style": "solid"}  # or "dashed";
+        # optional "color": red / grey / blue / violet / green or "#rrggbb" (red = a dependency smell)
       ]
     }
   ]
@@ -142,7 +143,10 @@ def _border_point(box, toward):
     return cx + dx * scale, cy + dy * scale
 
 
-def _arrow(start_box, end_box, label, style):
+EDGE_COLORS = {"red": "#e03131", "grey": "#868e96", "blue": "#1971c2", "violet": "#7048e8", "green": "#2f9e44"}
+
+
+def _arrow(start_box, end_box, label, style, color=None):
     start_c = (start_box["x"] + start_box["width"] / 2, start_box["y"] + start_box["height"] / 2)
     end_c = (end_box["x"] + end_box["width"] / 2, end_box["y"] + end_box["height"] / 2)
     sx, sy = _border_point(start_box, end_c)
@@ -151,7 +155,8 @@ def _arrow(start_box, end_box, label, style):
                   strokeStyle="dashed" if style == "dashed" else "solid", roundness={"type": 2},
                   startBinding={"elementId": start_box["id"], "focus": 0, "gap": 4},
                   endBinding={"elementId": end_box["id"], "focus": 0, "gap": 4},
-                  startArrowhead=None, endArrowhead="arrow", elbowed=False, lastCommittedPoint=None)
+                  startArrowhead=None, endArrowhead="arrow", elbowed=False, lastCommittedPoint=None,
+                  strokeColor=EDGE_COLORS.get(color, color) if color else STROKE)
     start_box["boundElements"].append({"type": "arrow", "id": arrow["id"]})
     end_box["boundElements"].append({"type": "arrow", "id": arrow["id"]})
     if label:
@@ -209,7 +214,7 @@ def _draw_diagram(diagram, top):
     for edge in diagram.get("edges", []):
         if edge["from"] not in boxes or edge["to"] not in boxes:
             raise SystemExit(f"edge {edge['from']} -> {edge['to']}: unknown id in diagram '{diagram['title']}'")
-        _arrow(boxes[edge["from"]], boxes[edge["to"]], edge.get("label"), edge.get("style", "solid"))
+        _arrow(boxes[edge["from"]], boxes[edge["to"]], edge.get("label"), edge.get("style", "solid"), edge.get("color"))
     return y
 
 
