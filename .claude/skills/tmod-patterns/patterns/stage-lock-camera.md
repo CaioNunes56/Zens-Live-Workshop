@@ -143,6 +143,16 @@ All from tModLoader.dll 2026.9 IL (Mono.Cecil, 2026-11-11):
   stays still, the framing comes back exactly after the shake; a shake in a normal world still works; leaving the
   arena during a shake leaves nothing behind.
 
+## The workshop weapon in the hand, full inventory (2026-11-18, DRAFT: compiles, not tested in-game)
+`StagePlayer.HoldWorkshopWeapon` never drops the weapon (a full inventory can't pick it up, and the subworld isn't saved):
+- a RuntimeItem in the main inventory (0-49) is swapped into the selected hotbar slot;
+- none: a fresh one (`new Item()` + `SetDefaults(ModContent.ItemType<RuntimeItem>())`) goes into an empty main slot;
+- no empty slot: the selected slot's item is set aside in a field and the weapon takes its place. The field is saved with
+  the player (`ModPlayer.SaveData` / `LoadData`: `tag[key] = ItemIO.Save(item)`, `ItemIO.Load(tag.GetCompound(key))`,
+  Terraria.ModLoader.IO), since the game can save while in the arena; on the first tick outside the arena
+  (`RestoreSetAsideItem`, local player only) it replaces the RuntimeItem, else goes into an empty slot, else
+  `QuickSpawnClonedItem` (keeps prefix and modded data) at the player's feet in the normal world.
+
 ## Common mistakes (compile but fail in-game)
 - Adding a shake to `Main.instance.CameraModifiers` while `ModifyScreenPosition` sets the position outright: vanilla
   applied it before the hook, so it is overwritten and nothing shakes. Apply your own stack after the framing.

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Terraria.GameContent.UI.Elements;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
+using ZensLiveWorkshop.Content.UI.CustomStyles;
 
 namespace ZensLiveWorkshop.Content.UI.Components
 {
@@ -11,7 +12,7 @@ namespace ZensLiveWorkshop.Content.UI.Components
     /// button is what Escape does (<see cref="ICancellable"/>). Used for the project load report, the "couldn't open"
     /// error and the delete confirmation (Plans/ProjectSaveLoad.md).
     /// </summary>
-    internal sealed class MessagePopup : UIPanel, ICancellable
+    internal sealed class MessagePopup : ArtBorderPanel, ICancellable
     {
         private const float Padding = 12f;
         private const float TitleTextScale = 0.95f;

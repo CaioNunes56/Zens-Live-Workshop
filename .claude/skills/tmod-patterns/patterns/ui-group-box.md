@@ -39,6 +39,10 @@ row.InsertChild(group);                                         // AFTER FitHeig
   UIList sorts by CompareTo on every Add and UIElement.CompareTo is 0 for all, which List.Sort only leaves in order
   for 16 items or fewer; tModLoader's UIList docs (UIList.TML.cs) give this empty sort for lists filled in order.
 
+- Hand-drawn border (2026-11-18, DRAFT, not tested in-game): DrawSelf insets the header and body fills by the
+  border's thickness - 1 and then draws `ArtBorderStyle.Current` around the whole box (ui-art-border.md); the title is
+  centred on the part of the header the border leaves. The border (6 px) fits inside `DefaultPadding` (6).
+
 ## Common mistakes (compile but fail in-game)
 - Calling `FitHeight` before filling the body, or a ParameterEditor rebuild (a `VisibleWhen` change) that changes
   the content height: the box keeps its old height and clips (the body's list hides overflow). Call `FitHeight` again

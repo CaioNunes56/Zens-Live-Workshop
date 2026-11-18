@@ -1,5 +1,6 @@
 using Terraria;
 using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
 using ZensLiveWorkshop.Content.Items;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Workshop.Definitions;
@@ -30,10 +31,17 @@ namespace ZensLiveWorkshop.Content.World
         private const int MainInventorySlots = 50;
         /// <summary>The hotbar slots the selected item can be (selectedItem 0-9).</summary>
         private const int HotbarSlots = 10;
-        private const string GiveWeaponContext = "ZensLiveWorkshop_StageWeapon";
 
-        /// <summary>One workshop weapon given per visit, so a full inventory (the item drops instead) doesn't spawn one per tick.</summary>
-        private bool _gaveWeaponThisVisit;
+
+        private const string RestoreWeaponContext = "ZensLiveWorkshop_StageSetAside";
+        private const string SetAsideItemKey = "setAsideItem";
+
+        /// <summary>
+        /// The item the workshop weapon replaced in the selected slot when the inventory had no room for it (it was
+        /// dropped before, and a full inventory can't pick it up). Saved with the player (<see cref="SaveData"/>), since
+        /// the game can save while in the arena, and put back on the first tick outside it (<see cref="RestoreSetAsideItem"/>).
+        /// </summary>
+        private Item _setAsideItem;
 
         /// <summary>The lock applies to the local player in the arena; remote players are their own client's business.</summary>
         private bool IsLocked => Player.whoAmI == Main.myPlayer && WorkshopArena.IsPlayerInside;
@@ -42,9 +50,12 @@ namespace ZensLiveWorkshop.Content.World
 
         public override void PreUpdate()
         {
+            if (Player.whoAmI != Main.myPlayer)
+                return;
+
             if (!IsLocked)
             {
-                _gaveWeaponThisVisit = false;
+                RestoreSetAsideItem();
                 return;
             }
 
@@ -52,8 +63,9 @@ namespace ZensLiveWorkshop.Content.World
         }
 
         /// <summary>
-        /// Swaps the workshop weapon into the selected hotbar slot (only positions change), or gives one (like
-        /// <c>/zlw item</c>) if the player has none; it is picked up into the inventory and swapped in on a later tick.
+        /// Swaps the workshop weapon into the selected hotbar slot (only positions change). If the player has none, one
+        /// is put straight into an empty main slot (swapped in on the next tick) or, with a full inventory, into the
+        /// selected slot, setting its item aside. Never dropped on the ground.
         /// </summary>
         private void HoldWorkshopWeapon()
         {
@@ -69,11 +81,72 @@ namespace ZensLiveWorkshop.Content.World
                 }
             }
 
-            if (!_gaveWeaponThisVisit)
+            Item weapon = new Item();
+            weapon.SetDefaults(ModContent.ItemType<RuntimeItem>());
+
+            int emptySlot = FindEmptyMainSlot();
+            if (emptySlot >= 0)
             {
-                _gaveWeaponThisVisit = true;
-                Player.QuickSpawnItem(Player.GetSource_Misc(GiveWeaponContext), ModContent.ItemType<RuntimeItem>());
+                Player.inventory[emptySlot] = weapon;
+                return;
             }
+
+            // Full inventory: only one item is ever set aside (the weapon then stays in this slot until the player leaves).
+            if (_setAsideItem != null)
+                return;
+
+            _setAsideItem = Player.inventory[Player.selectedItem];
+            Player.inventory[Player.selectedItem] = weapon;
+        }
+
+        /// <summary>
+        /// Outside the arena: the set-aside item takes the workshop weapon's place (the weapon was only there for the
+        /// visit), else an empty slot, else it is dropped at the player's feet (a normal world, so it can be picked up).
+        /// </summary>
+        private void RestoreSetAsideItem()
+        {
+            if (_setAsideItem == null)
+                return;
+
+            Item item = _setAsideItem;
+            _setAsideItem = null;
+
+            for (int i = 0; i < MainInventorySlots; i++)
+            {
+                if (Player.inventory[i].ModItem is RuntimeItem)
+                {
+                    Player.inventory[i] = item;
+                    return;
+                }
+            }
+
+            int emptySlot = FindEmptyMainSlot();
+            if (emptySlot >= 0)
+                Player.inventory[emptySlot] = item;
+            else
+                Player.QuickSpawnClonedItem(Player.GetSource_Misc(RestoreWeaponContext), item, item.stack);
+        }
+
+        private int FindEmptyMainSlot()
+        {
+            for (int i = 0; i < MainInventorySlots; i++)
+            {
+                if (Player.inventory[i].IsAir)
+                    return i;
+            }
+
+            return -1;
+        }
+
+        public override void SaveData(TagCompound tag)
+        {
+            if (_setAsideItem != null && !_setAsideItem.IsAir)
+                tag[SetAsideItemKey] = ItemIO.Save(_setAsideItem);
+        }
+
+        public override void LoadData(TagCompound tag)
+        {
+            _setAsideItem = tag.ContainsKey(SetAsideItemKey) ? ItemIO.Load(tag.GetCompound(SetAsideItemKey)) : null;
         }
 
         public override void SetControls()

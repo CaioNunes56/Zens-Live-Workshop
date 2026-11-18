@@ -47,6 +47,7 @@ incomplete and this mod relies on undocumented APIs, so **patterns here beat you
 | UI: collapsible sections, each opened/closed on its own and sized to its content, in one scrolling list (the block-group picker) | [patterns/ui-accordion.md](patterns/ui-accordion.md) | VERIFIED |
 | UI: integer input with - / + buttons (IntStepper) | [patterns/ui-int-stepper.md](patterns/ui-int-stepper.md) | DRAFT |
 | UI: a titled section of controls with a coloured header (GroupBox), sizing a StackPanel to its content (ContentHeight, ChildGap) | [patterns/ui-group-box.md](patterns/ui-group-box.md) | VERIFIED |
+| UI: a hand-drawn box border from a strip image (corner + side pieces mirrored and repeated, ArtBorderStyle / ArtBorderPanel, Content/Assets/CustomBorders) | [patterns/ui-art-border.md](patterns/ui-art-border.md) | DRAFT |
 | UI: choosing one of many options from a list (Dropdown, anchored popup via IPopupHost.ShowPopupAt, option colours such as rarities) | [patterns/ui-dropdown.md](patterns/ui-dropdown.md) | VERIFIED |
 | UI: typing text or a number into a box (vanilla UISearchBar: Main.GetInputText, PlayerInput.WritingText, IME), NumberField / IntControl.Field, Escape and hotkeys while typing (TextInputFocus) | [patterns/ui-text-input.md](patterns/ui-text-input.md) | VERIFIED |
 | UI: dragging a handle/knob with the mouse | [patterns/ui-drag-handle.md](patterns/ui-drag-handle.md) | DRAFT |
