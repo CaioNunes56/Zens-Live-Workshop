@@ -17,6 +17,9 @@ where. Post-launch items are marked POST-LAUNCH where they appear and are not li
    7. Transform into a vanilla or previously made projectile ("New findings")
    8. Imports from other mods (e.g. spawn a Calamity projectile) (QA findings; needs the Spawn projectile block)
    9. Project tabs: several isolated projects at once (QA findings; after save / load)
+   10. **Animation editor** (added 2026-11-18 by the user: IN the first release, the one exception to the feature
+       freeze; place in this order still to decide): a sprite-sheet animation editor that works on its own, also for
+       modders who write their own code ("Next features", Animation editor)
 2. **Test in-game**: the "built, not tested in-game" backlog
    - Blocks: Gravity, Orbit, Homing, Magnet, Debuff, Lifesteal, Push, Stick, Stick to enemy, Spin (Plans/NewBlocks.md
      steps 1, 2, 4-9)
@@ -38,6 +41,18 @@ where. Post-launch items are marked POST-LAUNCH where they appear and are not li
 
 # Next features
 
+- **Animation editor** (the user, 2026-11-18: in the first release). Why: showing the mod on the Terraria Discord,
+  beginners liked it but advanced modders said they'd rather write code with ExampleMod (and use hot reload); the one
+  tool they said they would use themselves is an out-of-the-box animation editor. It should win that side over from
+  launch, so it has to be useful WITHOUT the weapon workflow: give it a sprite sheet, set up the frames and their
+  timing, watch it play, and take the result into a hand-written mod. Builds on what exists: the sprite cutter
+  (`SpriteSheetCut`), animated sheets on the projectile and the Transform / Wave sprites, `SpriteSheetExporter`, frame
+  drawing in the generated `PreDraw`. To design before building (a plan in `Plans/`, new area: `tmod-expert`):
+  - Where it opens: its own card in the creation menu, a tab in the workshop, or both? Main menu and arena?
+  - What it makes: per-frame durations, loops / ping-pong, several animations per sheet (idle / attack...)?
+  - What it gives a coder: generated C# (FindFrame-style frame code), a copy-to-clipboard snippet, exported data?
+  - How the workshop's own projectile uses the same animation (one rule for preview, world and export, as usual)
+  - Its pattern(s), and where it sits in the F4 folder layout (Docs/Architecture/Review.md)
 - Ranged and Magic classes: since the selection cards (2026-11-12, `Plans/SelectionCards.md` decision 2) they are upcoming cards (black, "Coming soon", not clickable; Summon too) although their folders exist and since item stats step 3 (2026-11-11) the class sets the damage type (`WeaponState.Class` from `WorkshopValues.SelectedWeaponClass`: `Item.DamageType` in world and in the generated item). To turn one on: drop its `upcoming` in `CreationCatalog` and give it `weaponClass`. Still the same otherwise: ammo, mana cost, use style (always Swing) and the class's own stats are not built yet
 - Multi-layer sprite rendering
 - Translation engine (only en-US localization exists, UI text isn't localized)

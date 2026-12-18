@@ -157,6 +157,13 @@ paths the UI shows (a `ScreenPath` helper in the file explorer header and two ho
 reverted at the user's request: the code is back as it was at `e11a6a8`, and the switches, `ScreenPath` and its pattern
 are gone.
 
+## Scope decisions
+
+- **The animation editor goes into the first release** (the user, 2026-11-18): the one exception to the feature
+  freeze, so the advanced modders who prefer writing code have a tool they'd use from launch (Discord feedback). In
+  TODOS.md (release checklist 1.10 + "Next features"); needs a design plan first. Keep the sprite / animation code
+  separable during the review (F4) so the editor can stand on its own.
+
 ## Standards the user stated
 
 - **One source per setting** (the user, 2026-11-18, F1): a setting's label, default, range and decimals live only in
