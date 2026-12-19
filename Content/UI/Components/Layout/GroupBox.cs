@@ -4,7 +4,6 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria.GameContent;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
-using ZensLiveWorkshop.Content.UI.CustomStyles;
 
 namespace ZensLiveWorkshop.Content.UI.Components.Layout
 {
@@ -33,9 +32,6 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
 
         public Color HeaderColor { get; set; } = DefaultHeaderColor;
 
-        /// <summary>The hand-drawn frame around the box (its thickness fits inside <see cref="DefaultPadding"/>).</summary>
-        private static ArtBorderStyle Border => ArtBorderStyle.Current;
-
         /// <summary>The height that shows the header and every child of the body whole.</summary>
         public float FittedHeight => HeaderHeight + (2f * _padding) + Body.ContentHeight;
 
@@ -50,8 +46,6 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
             Body = new StackPanel()
                 .WithSize(Dim.Fill(-2f * padding), Dim.Fill(-(HeaderHeight + (2f * padding))))
                 .WithPosition(Dim.Px(padding), Dim.Px(HeaderHeight + padding));
-
-            OverrideSamplerState = SamplerState.PointClamp;
 
             base.Append(_title);
             base.Append(Body);
@@ -70,9 +64,8 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
         {
             base.Recalculate();
 
-            // The title's pixel height is only known now: centre it on the part of the header bar the border leaves.
-            float borderInset = Math.Max(0, Border.Thickness - 1);
-            float titleTop = borderInset + ((HeaderHeight - borderInset - _title.GetOuterDimensions().Height) / 2f);
+            // The title's pixel height is only known now: centre it on the header bar.
+            float titleTop = (HeaderHeight - _title.GetOuterDimensions().Height) / 2f;
             if (Math.Abs(_title.Top.Pixels - titleTop) > float.Epsilon)
             {
                 _title.Top.Set(titleTop, 0f);
@@ -82,18 +75,12 @@ namespace ZensLiveWorkshop.Content.UI.Components.Layout
 
         protected override void DrawSelf(SpriteBatch spriteBatch)
         {
-            Rectangle outer = GetDimensions().ToRectangle();
-            // The fills stop under the border's inner line, so nothing shows past its hand-drawn outer edge.
-            int inset = Math.Max(0, Border.Thickness - 1);
-            Rectangle area = new Rectangle(outer.X + inset, outer.Y + inset,
-                Math.Max(0, outer.Width - (2 * inset)), Math.Max(0, outer.Height - (2 * inset)));
-            int headerHeight = Math.Max(0, (int)HeaderHeight - inset);
-            Rectangle header = new Rectangle(area.X, area.Y, area.Width, headerHeight);
-            Rectangle body = new Rectangle(area.X, area.Y + headerHeight, area.Width, Math.Max(0, area.Height - headerHeight));
+            Rectangle area = GetDimensions().ToRectangle();
+            Rectangle header = new Rectangle(area.X, area.Y, area.Width, (int)HeaderHeight);
+            Rectangle body = new Rectangle(area.X, area.Y + (int)HeaderHeight, area.Width, Math.Max(0, area.Height - (int)HeaderHeight));
 
             spriteBatch.Draw(TextureAssets.MagicPixel.Value, body, BodyColor);
             spriteBatch.Draw(TextureAssets.MagicPixel.Value, header, HeaderColor);
-            Border.Draw(spriteBatch, outer, Color.Transparent);
         }
 
         [Obsolete("Use InsertChild instead of Append on GroupBox.", true)]

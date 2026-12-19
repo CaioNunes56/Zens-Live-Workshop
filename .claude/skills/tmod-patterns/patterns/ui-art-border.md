@@ -46,5 +46,5 @@ ArtBorderStyle.Current.Draw(spriteBatch, GetDimensions().ToRectangle(), Color.Tr
 - A box smaller than two corners: the border is skipped (only the fill draws).
 
 ## Real examples in this repo
-- Content/UI/CustomStyles/ArtBorderStyle.cs, ArtBorderPanel.cs; used by GroupBox, ActionBlockConfigMenu (background),
-  MessagePopup.
+- Content/UI/CustomStyles/ArtBorderStyle.cs, ArtBorderPanel.cs; not used by any element now (GroupBox,
+  ActionBlockConfigMenu and MessagePopup wore it until 2026-12-18; commit 0e4735f shows how they were wired).

@@ -6,7 +6,6 @@ using Terraria.UI;
 using ZensLiveWorkshop.Content.ActionBlocks;
 using ZensLiveWorkshop.Content.UI.Components;
 using ZensLiveWorkshop.Content.UI.Components.Layout;
-using ZensLiveWorkshop.Content.UI.CustomStyles;
 using ZensLiveWorkshop.Content.Workshop;
 using ZensLiveWorkshop.Content.Behavior;
 using ZensLiveWorkshop.Content.CodeGeneration;
@@ -117,7 +116,7 @@ namespace ZensLiveWorkshop.Content.UI.BlockConfig
 
             this.WithSize(Dim.Px(MenuWidth), Dim.Px(MaxMenuHeight));
 
-            UIPanel background = UIFactory.Create<ArtBorderPanel>(Dim.Fill(), Dim.Fill());
+            UIPanel background = UIFactory.Create<UIPanel>(Dim.Fill(), Dim.Fill());
 
             StackPanel layout = new StackPanel().WithSize(Dim.Fill(), Dim.Fill());
             _layout = layout;
