@@ -1,3 +1,5 @@
 displayName = Zen&#39;s Live Workshop
 author = ZenPN
 version = 0.1
+modReferences = SubworldLibrary@2.2.3.3
+buildIgnore = lib\*, Docs\*

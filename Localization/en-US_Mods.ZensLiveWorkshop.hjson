@@ -4,3 +4,11 @@ Items: {
 		Tooltip: ""
 	}
 }
+
+Projectiles: {
+	InterpreterProjectile.DisplayName: Workshop Projectile
+	ChildProjectile.DisplayName: Child Projectile
+}
+
+Subworlds.WorkshopArena.DisplayName: Workshop Arena
+NPCs.StageDummy.DisplayName: Stage Dummy
